@@ -86,10 +86,45 @@ Per-episode numbers come from HexaShell's record: `result.json` (`success`, `ste
 `tokens`, `robot_calls`) and `events.jsonl` (`run_skill` events with steps, wall and model seconds).
 `python -m policy.hexashell_run_skill_check summarize` turns a list of runs into a results CSV.
 
-## Test of (c), scripted, no LLM (job 34973677)
+## Test of (c), scripted, no LLM (Nov 28, Bouchet, CPU node)
 
-OpenDrawer, target split. Checkpoint `fs_mse_sentence_all18/ckpt_0300000.pt` on CPU.
-Results: see "Results" below (filled in when the job finishes).
+OpenDrawer, target split, checkpoint `fs_mse_sentence_all18/ckpt_0300000.pt` on CPU in the policy service.
+The script is HexaShell's own scripted mode (`--set script=`), so the real sandbox, worker, proxy, host,
+server and records run; only the LLM is replaced. No LLM was called. The prompt in the record has the
+run_skill row (variant `skill`).
+
+**Single call** (seed 1000, `robot.run_skill("open", object="drawer", instruction=robot.task.instruction,
+max_seconds=30)`), job 34975907: success, 292 steps = 14.6 s robot time, the skill took 29.0 s wall (8.5 s of
+it in the model), the episode 54.7 s wall including 24.0 s to open the scene. 0 LLM calls, 0 tokens.
+
+**Same seeds as policy/eval.py, 10 seeds** (1000 to 1009, the script calls run_skill until the episode ends,
+so it covers the same 750-step horizon as policy/eval.py):
+
+| | HexaShell + run_skill | policy/eval.py (CPU) |
+|---|---|---|
+| success | 9/10 | 9/10 |
+| same outcome per seed | 10/10 | |
+| same step count per seed | 10/10 | |
+| same scene (layout, instruction) | 10/10 | |
+| first obs the policy sees (2 images, 16-number state) | identical, 0 difference, 10/10 | |
+| mean wall s per episode (skill only) | 48.3 (29.6) | about 90 |
+
+CSVs: `results/2026-11-28_hexashell_scripted_run_skill_OpenDrawer_f64.csv`,
+`results/2026-11-28_policy_only_cpu_fs_mse_sentence_all18_OpenDrawer_s1000x10_f64.csv`; records in
+`$ROOT/runs/hexashell_run_skill/34975907/`.
+
+**Why the first run differed, and the fix.** The first 10-seed run (job 34973677) gave 8/10 against 9/10,
+with the same outcome on 9 seeds and the same step count on 1. A per-chunk trace (job 34975280,
+`policy/slurm/hexashell_trace_check.sh`) showed: policy/eval.py and HexaShell's CasaSim run in our env give
+identical trajectories; real HexaShell got the same first images and state but a first action 4e-10 off,
+because the service sent the chunk as float32. The closed loop amplified that to 3 cm by step 80 and a
+different outcome on seed 1000. With float64 chunks (job 34975680) the HexaShell trajectory is bit-identical
+to policy/eval.py's at every chunk. Two lessons: the rollouts are chaotic, so single-seed outcomes flip on
+tiny numeric changes (the GPU run of policy/eval.py, bf16, also gets 8/10 on these seeds, and fails seed
+1000); and condition (b) and (c) should use the same device for the policy.
+
+Not run: any LLM, any task but OpenDrawer, point-format checkpoints inside HexaShell (the pixel lift on the
+host is untested in a real episode), the warm-server daemon, parallel episodes on one service.
 
 ## Open questions for when William's branch appears
 

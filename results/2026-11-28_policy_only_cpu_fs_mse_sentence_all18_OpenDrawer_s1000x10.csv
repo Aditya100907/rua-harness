@@ -1,0 +1,11 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,0,1000,1,90.02,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,292,Open the right drawer.,6.31,,,sentence,0.0,,,,5.8,mse,1,zero,1
+OpenDrawer,1,1001,1,81.32,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,302,Open the right drawer.,7.04,,,sentence,0.0,,,,8.9,mse,1,zero,1
+OpenDrawer,2,1002,1,113.63,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,332,Open the right drawer.,7.48,,,sentence,0.0,,,,6.0,mse,1,zero,1
+OpenDrawer,3,1003,1,86.0,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,285,Open the left drawer.,6.29,,,sentence,0.0,,,,5.0,mse,1,zero,1
+OpenDrawer,4,1004,0,213.92,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,750,Open the right drawer.,16.55,,,sentence,0.0,,,,8.3,mse,1,zero,1
+OpenDrawer,5,1005,1,90.95,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,303,Open the left drawer.,6.61,,,sentence,0.0,,,,5.4,mse,1,zero,1
+OpenDrawer,6,1006,1,97.2,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,260,Open the right drawer.,5.66,,,sentence,0.0,,,,6.1,mse,1,zero,1
+OpenDrawer,7,1007,1,90.48,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,267,Open the left drawer.,5.93,,,sentence,0.0,,,,5.8,mse,1,zero,1
+OpenDrawer,8,1008,1,92.76,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,283,Open the right drawer.,6.48,,,sentence,0.0,,,,7.4,mse,1,zero,1
+OpenDrawer,9,1009,1,89.58,0,0,0,0,69e0c3d,300000,sentence,fs_mse_sentence_all18,299,Open the left drawer.,6.61,,,sentence,0.0,,,,5.3,mse,1,zero,1
