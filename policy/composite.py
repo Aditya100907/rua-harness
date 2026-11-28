@@ -98,9 +98,15 @@ def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5) -> dict:
     except Exception:
         labeler = None
     steps, hist, rows, success = 0, [], [], False
+    # the demos end with a "task complete" label segment: not a command (before Nov 28 16:50 it was run as one)
+    segs = [g for g in segs if not re.search(r"task complete", g["lang"], re.I)]
     for k, sgm in enumerate(segs):
         at = atomic_for(sgm["name"], sgm["lang"])
-        r = run_skill(env, sgm["lang"], max_seconds=slack * sgm["len"] / 20, checkpoint=ckpt, task=at, obs=obs)
+        base = steps
+        # the labeler needs every step (before Nov 28 16:50 it saw one step per segment, so stages were not valid)
+        hook = (lambda e, t, b=base: labeler_stage(labeler, e, b + t, hist)) if labeler else None
+        r = run_skill(env, sgm["lang"], max_seconds=slack * sgm["len"] / 20, checkpoint=ckpt, task=at, obs=obs,
+                      on_step=hook)
         obs, steps = r["obs"], steps + r["steps"]
         success = success or r["grading_only"]["success"]
         stage = labeler_stage(labeler, env, steps, hist) if labeler else ""
