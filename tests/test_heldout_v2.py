@@ -109,3 +109,20 @@ def test_dominant_target_not_a_candidate():
     cat = {"PickPlaceToasterToCounter": [_scene(i, ("obj", "sandwich_bread")) for i in range(9)] + [_scene(9, ("obj", "apple"))]}
     keep, rej = H.candidates(cat)
     assert keep == ["apple"] and "sandwich_bread" in rej
+
+
+def test_bundle_decor_rules():
+    bowl = {"name": "decor", "cat": "fruit_bowl", "model": "", "decor": True}
+    rows = [{"episode": i, "objects": [{"name": "obj", "cat": "kiwi" if i < 2 else f"x{i}", "model": ""}]
+             + ([bowl] if i < 1 else [])} for i in range(10)]
+    cat = {"PickPlaceCounterToCabinet": rows}
+    contents = {"fruit_bowl": {"banana", "kiwi"}}
+    implied, excluded, sh = H.bundle_rules(cat, contents)      # bowl in 10% of scenes: contents implied
+    assert implied == {"fruit_bowl": {"banana", "kiwi"}} and not excluded
+    assert "banana" in H.scene_cats(rows[0], implied) and "banana" not in H.scene_cats(rows[5], implied)
+    for r in rows[:6]:
+        r["objects"].append(bowl)
+    implied, excluded, sh = H.bundle_rules(cat, contents)      # bowl in 60%: contents not candidates
+    assert not implied and set(excluded) == {"banana", "kiwi"}
+    keep, rej = H.candidates(cat, excluded=excluded)
+    assert "kiwi" not in keep and "fruit_bowl" in rej["kiwi"]
