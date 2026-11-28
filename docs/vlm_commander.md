@@ -69,3 +69,59 @@ The server stops itself 20 minutes after its last request (40 minutes if none ev
 idle for YCRC's 1-hour limit. Clients wait up to 60 minutes for `runs/vlm_server.txt`.
 
 ## Results
+
+## Qwen3.8-Flash-Next (main commander, Nov 28)
+
+The main commander for every agent experiment (docs/STANDING_ORDERS.md, "Commander model"); Qwen3-VL-8B
+above stays as the weak-agent point. Open weights, Qwen community license, served by us at no cost.
+
+| item | value |
+|---|---|
+| checkpoint | `Qwen/Qwen3.8-Flash-Next-FP8` (official FP8, 128 x 128 weight blocks, 186 GB on disk), in `$SCR/cache/hf` |
+| model | 125B total, 6B active per token, 512 experts (10 per token), plus a 51B n-gram embedding and a 4B MTP head; vision encoder (images in), 262k context |
+| env | `$PROJ/envs/vllm030`: Python 3.12, vLLM 0.33.0, torch 2.14.0+cu130, transformers 5.20.2. Built by `setup/setup_vllm030_bouchet.sh`. `$PROJ/envs/vllm` (vLLM 0.11, the 8B server) is untouched |
+| driver | Bouchet 580.178 (CUDA 13.0), runs the cu130 torch |
+| GPUs | 2 x H200 (141 GB each), `gpu_h200`, 12 CPUs (limit 6 per GPU), 320 GB RAM |
+| job | `policy/slurm/vlm_server_flash.sbatch` (sets the knobs, then runs `vlm_server.sbatch`) |
+| address file | `runs/vlm_server_flash.txt` (TAG=flash), port 18410, served model name `vlm` |
+
+Flags (from the vLLM recipe, https://recipes.vllm.ai/Qwen/Qwen3.8-Flash-Next, FP8 on Hopper, at TP2 instead of TP8):
+`--tensor-parallel-size 2 --enable-expert-parallel --moe-backend triton --max-num-seqs 256 --enable-prefix-caching
+--kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 --speculative-config {"method":"mtp","num_speculative_tokens":3}
+--enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3
+--default-chat-template-kwargs {"enable_thinking":false} --max-model-len 32768 --limit-mm-per-prompt {"image": 12}
+--gpu-memory-utilization 0.92 --seed 0`. Plain TP does not work with the FP8 block size; tensor + expert parallel does.
+`MTP=0` turns speculative decoding off, `THINK=true` turns thinking on by default, `EXTRA_MORE` adds flags.
+
+**Thinking is off by default.** The model thinks by default (effort xhigh). Our commander caps a reply at 400
+tokens and forces one JSON object, so thinking would use up the budget. A client can turn it on per request
+with `"chat_template_kwargs": {"enable_thinking": true}`; any reasoning text goes to `reasoning_content`, not
+`content`. William's docs do not say which mode HexaShell uses; match his launch command when it arrives.
+Recommended non-thinking sampling (model card) is temperature 0.7, top_p 0.8, top_k 20, presence_penalty 1.5;
+our commander uses greedy (temperature 0, seed 0) for repeatability.
+
+### How to launch
+
+```
+cd $PROJ/apollo-lab/rua-harness
+squeue -u ak3288 -t R -O tres-per-job:40      # sum the GPUs first: the project cap is 8 at once
+sbatch --time=04:00:00 policy/slurm/vlm_server_flash.sbatch           # size --time to the batch
+cat $PROJ/apollo-lab/runs/vlm_server_flash.txt                        # host:port, url, job, model, end time
+```
+
+Smoke test (one tool-call request, one structured-output request, one 800-token decode, then ONE OpenDrawer
+commander episode, all inside the server job, which then stops):
+`CLIENT_CMD="bash $PROJ/apollo-lab/rua-harness/scripts/flash_smoke_client.sh" sbatch --time=01:00:00 policy/slurm/vlm_server_flash.sbatch`.
+Output: `logs/vlm_flash_<job>.out`, `runs/vlm_smoke_flash_<job>.json`, `runs/vlm_commander/flash_smoke_<job>.csv`.
+
+### Pointing clients at it
+
+- Our commander: `python -m policy.commander.open_model --url $(sed -n 2p runs/vlm_server_flash.txt | cut -d' ' -f2) --model-id Qwen/Qwen3.8-Flash-Next-FP8 ...`
+  (served name is `vlm`, the default `--model`), or `TAG=flash` for `policy/slurm/vlm_eval_array.sbatch`.
+  Note: the 0-to-1000 point convention in the system prompt was written for Qwen3-VL; check the Flash-Next point
+  errors in `final.json` before trusting them.
+- HexaShell (or any OpenAI-compatible client): base URL `http://<host>:18410/v1`, model `vlm`, any API key
+  string. Tool calls come back as OpenAI `tool_calls` (parser `qwen3_coder`).
+
+### Measured
+
