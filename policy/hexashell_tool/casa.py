@@ -15,6 +15,7 @@ The success flag goes back only under `grading_only`; the host must not show it 
 """
 from __future__ import annotations
 
+import json
 import os
 import socket
 import time
@@ -159,6 +160,12 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
         tm = time.time()
         try:
             chunk = np.asarray(pc.call("act", images=imgs, state=psim.state16(obs))["chunk"], np.float64)
+            trace = os.environ.get("RUA_SKILL_TRACE")
+            if trace:   # one line per chunk: step, state, first action (divergence checks against policy/eval.py)
+                with open(trace, "a") as f:
+                    f.write(json.dumps({"seed": (getattr(sim, "facts", None) or {}).get("seed"), "t": int(sim.steps),
+                                        "state": psim.state16(obs).tolist(), "a0": chunk[0].tolist(),
+                                        "img_sum": int(imgs.astype(np.int64).sum())}) + "\n")
         except (wire.WireError, OSError) as exc:
             _drop_client()
             raise RuntimeError(f"run_skill: lost the skill model mid-skill after {steps} steps ({exc})") from None
