@@ -217,3 +217,12 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 | sentence smoke 20k | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 |
 - Agent alone (William, same seeds): 0/7 so far on OpenDrawer. The same all18 checkpoint scores 73%, 41%, 51% on these tasks on the target split: pretrain kitchens (layouts up to 56) are outside training. 10 episodes per task: 4/10 has a 95% interval of about 17 to 69%.
 - (c) agent plus policy: smoke episode (OpenDrawer seed 1000) queued for the first free GPU (34982918), then the 7 seeds, then 30.
+
+### Sat Nov 28 18:13 Agent plus policy in William's setup, first episodes (OpenDrawer, pretrain, Qwen3.8-Flash-Next via ycrc-llm, reasoning high, 18-task sentence policy on CPU)
+| Seed | Prompt | Result | run_skill calls (words, when) | Replies | Prompt / completion tokens | Wall s |
+|---|---|---|---|---|---|---|
+| 1000 | v1 | fail, 750 steps | 1 ("Open the drawer.", at step 250, 500 steps) | 20 | 277k / 30k | 537 |
+| 1000 | v2 (pass the task sentence) | fail, 750 steps | 1 ("Open the left drawer.", at step about 350, 400 steps) | 29 | 470k / 71k | 1339 |
+- Policy alone on seed 1000 also fails (opens on 1002, 1004, 1007, 1009 of 1000-1009). Agent alone (William) 0/7 on 1000-1006.
+- The agent explores and drives the arm by hand first, then hands over late with half or less of the budget. Wall time is dominated by the hosted model (about 20 to 46 s per reply with reasoning high).
+- Prompt v2 fixed the wording (the task's own sentence reaches the policy). Seeds 1001-1006 running (job 34983967).
