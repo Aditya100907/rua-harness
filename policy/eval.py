@@ -280,7 +280,7 @@ def main() -> None:
                     help="N3: drop a field; 'all' = no command (control)")
     ap.add_argument("--blank-images", action="store_true", help="control: the policy's camera images are zeroed")
     ap.add_argument("--depth-noise", default="", help="point-map formats: depth-noise level at test (policy/noise SWEEP)")
-    ap.add_argument("--rename", default="", help="N4: call the object by this name")
+    ap.add_argument("--rename", default="", help="N4: call the object by this name (underscores become spaces)")
     ap.add_argument("--name-swap", action="store_true",
                     help="referent test: name another object in the scene, keep the point on the true target")
     ap.add_argument("--no-determinism-fix", action="store_true",
@@ -405,7 +405,7 @@ def main() -> None:
                 wrong = args.distractor or (args.distractor_rate > 0 and
                                             np.random.default_rng(seed + 991).random() < args.distractor_rate)
                 opts = dict(point_error_cm=args.point_error_cm, distractor=wrong, drop=args.drop,
-                            rename=args.rename, name_swap=args.name_swap)
+                            rename=args.rename.replace("_", " "), name_swap=args.name_swap)
                 if args.twin_point:
                     opts["twin"] = True
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
