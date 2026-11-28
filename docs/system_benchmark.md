@@ -107,7 +107,7 @@ so it covers the same 750-step horizon as policy/eval.py):
 | same step count per seed | 10/10 | |
 | same scene (layout, instruction) | 10/10 | |
 | first obs the policy sees (2 images, 16-number state) | identical, 0 difference, 10/10 | |
-| mean wall s per episode (skill only) | 48.3 (29.6) | about 90 |
+| mean wall s per episode | 52.8 (33.8 in run_skill, the rest opening the scene) | 113.7 (renders 3 cameras every step as camera obs; run_skill renders only the policy's 2 per chunk) |
 
 CSVs: `results/2026-11-28_hexashell_scripted_run_skill_OpenDrawer_f64.csv`,
 `results/2026-11-28_policy_only_cpu_fs_mse_sentence_all18_OpenDrawer_s1000x10_f64.csv`; records in
