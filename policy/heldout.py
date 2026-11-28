@@ -94,6 +94,7 @@ def main() -> None:
 # ======================================================================================================
 import difflib
 import gzip
+import re
 
 V2_TASKS = list(paths.ATOMIC_SEEN)                    # the 18 tasks; the 3 smoke tasks are among them
 V2_FRAC, V2_SEED, V2_RADIUS_M, V2_MINUS = 0.15, 0, 0.10, 50
@@ -180,13 +181,29 @@ def scene_objects(ep_meta: dict) -> list[dict]:
     return out
 
 
+ZOO_RE = re.compile(r"/objects/(objaverse|lightwheel|aigen_objs|aigen|sketchfab)/([A-Za-z0-9_]+)/([A-Za-z0-9_.-]+)/")
+
+
+def decor_objects(xml: str, objects: list[dict]) -> list[dict]:
+    """Object-zoo meshes in the scene's model XML that are not object_cfgs objects: kitchen decor and clutter
+    (accessory fixtures such as spice jars, shakers, glass cups, placed in every kitchen)."""
+    own = {o["model"] for o in objects}
+    seen = sorted({m.groups() for m in ZOO_RE.finditer(xml)})
+    return [{"name": "decor", "cat": c, "model": f"{r}/{c}/{m}", "decor": True}
+            for r, c, m in seen if f"{r}/{c}/{m}" not in own]
+
+
 def catalog_task(task: str) -> list[dict]:
     from policy.extract_frames import episode_lengths
     ds = paths.task_dir(task)
     rows = []
     for ep in range(len(episode_lengths(ds))):
-        with open(ds / "extras" / f"episode_{ep:06d}" / "ep_meta.json") as f:
-            rows.append({"episode": ep, "objects": scene_objects(json.load(f))})
+        d = ds / "extras" / f"episode_{ep:06d}"
+        with open(d / "ep_meta.json") as f:
+            objs = scene_objects(json.load(f))
+        with gzip.open(d / "model.xml.gz", "rt") as f:
+            objs += decor_objects(f.read(), objs)
+        rows.append({"episode": ep, "objects": objs})
     return rows
 
 
@@ -200,16 +217,49 @@ def frame0_positions(task: str, eps: list[int]) -> dict[int, dict[str, list[floa
     for ep in eps:
         obs = sim.reset_to_episode(env, ds, ep)
         s0 = sim.state16(obs)
-        out[ep] = {n: [round(float(v), 4) for v in world_to_base(env.sim.data.body_xpos[b], s0)]
-                   for n, b in env.obj_body_id.items()}
+        b = lambda p: [round(float(v), 4) for v in world_to_base(p, s0)]  # noqa: E731
+        out[ep] = {n: b(env.sim.data.body_xpos[i]) for n, i in env.obj_body_id.items()}
+        for name, fx in getattr(env, "fixtures", {}).items():   # decor: accessory fixtures from the object zoo
+            m = ZOO_RE.search(str(getattr(fx, "file", "")).replace("\\", "/"))
+            if not m:
+                continue
+            try:
+                p = env.sim.data.body_xpos[env.sim.model.body_name2id(fx.root_body)]
+            except Exception:
+                p = fx.pos
+            out[ep][f"fx:{name}|{m.group(2)}"] = b(p)
     env.close()
     return out
 
 
-def choose_heldout(catalogs: dict[str, list[dict]], frac: float = V2_FRAC, seed: int = V2_SEED) -> list[str]:
-    """Draw the held-out categories from the pick-like tasks' target ('obj') categories, fixed seed."""
-    cands = sorted({o["cat"] for t, rows in catalogs.items() if is_pick_like(t)
-                    for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"]})
+def _pos_cat(name: str, by_name: dict[str, str]) -> str:
+    return name.split("|", 1)[1] if name.startswith("fx:") else by_name.get(name, "")
+
+
+def candidates(catalogs: dict[str, list[dict]], groups=None, models=None) -> tuple[list[str], dict[str, str]]:
+    """Held-out candidates: pick-like targets ('obj') that never appear as kitchen decor and have no
+    near-twin that does (decor is in nearly every scene, so such a category can never be unseen).
+    Returns (candidates, {rejected category: reason})."""
+    tg = sorted({o["cat"] for t, rows in catalogs.items() if is_pick_like(t)
+                 for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"]})
+    decor = {o["cat"] for rows in catalogs.values() for r in rows for o in r["objects"] if o.get("decor")}
+    keep, rej = [], {}
+    for c in tg:
+        if c in decor:
+            rej[c] = "appears as kitchen decor"
+            continue
+        tw = [d for d in sorted(decor) if twin_reason(c, d, groups, models)]
+        if tw:
+            rej[c] = f"near-twin of decor {tw[0]}"
+            continue
+        keep.append(c)
+    return keep, rej
+
+
+def choose_heldout(catalogs: dict[str, list[dict]], frac: float = V2_FRAC, seed: int = V2_SEED,
+                   groups=None, models=None) -> list[str]:
+    """Draw the held-out categories from the candidates (fraction `frac` of them), fixed seed."""
+    cands, _ = candidates(catalogs, groups, models)
     rng = np.random.default_rng(seed)
     return sorted(rng.choice(cands, size=max(1, int(round(frac * len(cands)))), replace=False).tolist())
 
@@ -256,15 +306,17 @@ def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dic
                 excl.append({"episode": e, "why": "no position"})
                 continue
             p_t = np.asarray(pos[e]["obj"])
+            names = {o["name"]: o["cat"] for o in by_ep[e]["objects"] if not o.get("decor")}
             why = ""
-            for o in by_ep[e]["objects"]:
-                if o["name"] == "obj" or o["cat"] not in familiar or o["name"] not in pos[e]:
+            for n, p in sorted(pos[e].items()):
+                c = _pos_cat(n, names)
+                if n == "obj" or c not in familiar:
                     continue
-                p = np.asarray(pos[e][o["name"]])
+                p = np.asarray(p)
                 if np.linalg.norm(p - spot) < radius:
-                    why = f"familiar {o['cat']} ({o['name']}) within {radius * 100:.0f} cm of the usual spot"
+                    why = f"familiar {c} ({n}) within {radius * 100:.0f} cm of the usual spot"
                 elif np.linalg.norm(p - p_t) < radius:
-                    why = f"familiar {o['cat']} ({o['name']}) within {radius * 100:.0f} cm of the target"
+                    why = f"familiar {c} ({n}) within {radius * 100:.0f} cm of the target"
                 if why:
                     break
             (excl.append({"episode": e, "why": why}) if why else keep.append(e))
@@ -337,10 +389,13 @@ def main_v2(argv: list[str]) -> None:
             for o in r["objects"]:
                 if o["model"]:
                     models.setdefault(o["cat"], set()).add(o["model"].split("/")[-1].lower())
-    held = choose_heldout(cat, a.frac, a.seed)
-    twins = near_twins(held, vocab, robocasa_groups(), models)
+    groups = robocasa_groups()
+    cands, rejected = candidates(cat, groups, models)
+    held = choose_heldout(cat, a.frac, a.seed, groups, models)
+    twins = near_twins(held, vocab, groups, models)
     s = build_v2(cat, positions, held, twins, a.radius, a.seed)
     s["frac"], s["n_categories_seen"] = a.frac, len(vocab)
+    s["candidates"], s["rejected_candidates"] = cands, rejected
     s["n_target_categories"] = len({o["cat"] for t, rows in cat.items() if is_pick_like(t)
                                     for r in rows for o in r["objects"] if o["name"] == "obj"})
     (out / "objsplit2_full.json").write_text(json.dumps(s, indent=1))
