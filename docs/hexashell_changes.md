@@ -50,3 +50,43 @@ scene draws are the same; they only make fallbacks reproducible.
 ep_meta objects (name, category, model), fixture refs, instruction, every object's initial position,
 the robot base position and the task's target part (`simlib.truth`), from both sides, and compares
 them (positions to 0.1 mm). Results: `docs/hexashell_target_check.md`.
+
+## 2. `run_skill`: our trained policy as a robot call (Nov 28 2026)
+
+**Why.** Condition (c) of the system benchmark (`docs/system_benchmark.md`) is HexaShell's agent with our
+policy as one more robot call. Agent alone and agent plus policy must run through the same HexaShell code,
+scenes and step budget, so the policy goes inside HexaShell's RoboCasa port rather than in a separate loop.
+
+**Patch.** `setup/patches/hexashell_run_skill.patch`, made on top of `hexashell_target_split.patch`
+(`git diff` from 914d482 + target split). Apply both with
+`bash setup/patches/apply_hexashell_run_skill.sh [HEXASHELL_DIR]` (idempotent; applies the target split
+first). Applied on the Mac clone and on Bouchet (Nov 28).
+
+**What changed.**
+
+| file | change |
+|---|---|
+| `hexashell/benches/robocasa/proxy.py` | `Robot.run_skill(skill, *, object, target, source, direction, instruction, max_seconds)` with its docstring (what `help(robot.run_skill)` prints). `Robot.__repr__` is unchanged, so an agent-alone run on the patched code prints the same `robot` |
+| `hexashell/benches/results.py` | `Skill` result (skill, words, reason, steps, seconds, points, cams, notes, steps_left) and `SKILL_STOPS`; prints like `Waited` / `Move`. It lives in a results module because the worker unpickles only those (`kernel/wire.py`) |
+| `hexashell/benches/robocasa/host.py` | `PUBLIC += ("run_skill",)`; `CasaHost._run_skill`: checks the refs, lifts a pixel `{'name', 'camera', 'uv'}` to a start-frame point with HexaShell's own `spot` (as `robot.to_world` does, on its 512 depth views) or takes `{'name', 'xyz'}`, sends the call to the server, then resets what the host knows of the grasp (gripper goal, holding from the finger gap, slip state, last asked angles) because the policy moved the arm and gripper; attaches the final left and right pictures; logs a `run_skill` event (fields, words, steps, wall and model seconds, the policy's run and step, and `grading_only`, the success flag, for the record only) |
+| `hexashell/benches/robocasa/server.py` | `Server.op_run_skill`: puts `$RUA_HARNESS` on the path, calls `policy.hexashell_tool.casa.run_on_casa(self.sim, ...)` and then `casa.settle_controller(self.robot)` so HexaShell's own arm controller holds where the policy left the arm; refusals become `Refused` (the model sees `ValueError`); the reply carries the gripper level |
+| `prompts/robocasa/03_api.skill.md` (new) | HexaShell's `03_api.md` plus one row in the motion table and one printed example of `Skill`. HexaShell's own prompt-variant mechanism (`runtime/card.py`: `<part>.<variant>.md` replaces `<part>.md`) uses it only in a run with the policy service |
+| `hexashell/benches/robocasa/session.py` | `CasaSession.prompt_variant()` returns `"skill"` when `$RUA_POLICY_SOCKET` is set (in the server's env file or the environment), else `None`. So `03_api.md` is untouched and an agent-alone run gets HexaShell's prompt byte for byte (checked on Bouchet: the default prompt has no "run_skill", the skill variant is 1408 characters longer) |
+
+What runs where. The server-side loop is ours (`policy/hexashell_tool/casa.py`, numpy only): render the
+policy's cameras at 256 with robosuite's own render, flip to dataset orientation, build the 16-number
+state from the env's observations, ask our policy service (`policy/hexashell_tool/service.py`, our `dem`
+env, a Unix socket at `$RUA_POLICY_SOCKET`) for a 16 x 12 chunk, convert the first 8 with
+`policy.sim.lerobot_to_env_action`, and play them through `CasaSim.step`. So HexaShell's step count,
+horizon and success check are its own, and the episode ends at the first success as for any call.
+Messages: `policy/hexashell_tool/wire.py` (JSON plus an npz, no pickle).
+
+**Not changed.** No existing call, controller, success check, split, prompt file or limit. A run without
+`$RUA_POLICY_SOCKET` gets HexaShell's own prompt and `robot`; only an undocumented `robot.run_skill` method
+exists, and calling it is refused with a message.
+
+**Known limits.** The policy has no learned stop: a skill runs to `max_seconds` (cap 30 s) or the episode's
+end. Checkpoints of formats `points_3d`, `points_3d_dist`, `pose_path` and `points_2d` with marks on every
+camera are refused (they need the env's depth or a recorded path inside the policy process). A service error
+of kind RobotError (task not trained, service down) reaches the model as `ValueError`, since the server can
+only refuse.
