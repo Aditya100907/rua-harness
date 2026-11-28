@@ -51,6 +51,7 @@ Stock DEM trained with the MeanFlow recipe does not learn usable actions here: r
 - SAM 3 service: stopped; start on demand with HexaShell runs (`docs/sam3_service.md`).
 
 ## Next: policy track (new priorities from Adi, Nov 27 afternoon)
+- **(Nov 28 16:55)** Split v2 built and in use (docs/heldout_split.md): 12 held-out categories, 13.6% of demos out of training, pick-place val 35 / test 36. gen_v2_* runs (points_2d nd30 x3, nd0, sentence) queued first in Track B.
 - **(Nov 28 16:00, Adi's answers)** Split v2 (one held-out set over all tasks' scenes, near-twins out, familiar-object-in-target-spot test scenes out) is being built; gen_* runs held until it exists; v1 objsplit results are rough. Gate 1 = twin conflicts (tw_* runs, twin-point eval); cross-class conflicts (distractor sweeps) reported separately. Next after that: a pointing model trained on simulator ground truth (training kitchens and objects only, images only at test time) to raise agent pointing accuracy.
 - **(Nov 28 15:40, Adi's standing direction)** Track B top: generalization test on held-out objects by point (gen_* runs queued; scored at 0/1/3/5 cm and name dropped). Frontier gate in docs/findings.md. Larger open VLMs (Qwen3-VL-30B-A3B, 32B) downloading for weak-to-strong agents. Track A: run_skill in HexaShell (helper), Diffusion Policy (helper), composite chaining test, 18-task points_2d and kv_text.
 1. **Gate: PASSED** (abl_mse 22/50 on OpenDrawer).
