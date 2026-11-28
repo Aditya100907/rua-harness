@@ -85,6 +85,21 @@ def labeler_stage(labeler, env, t: int, hist: list) -> str:
         return f"labeler_error:{type(e).__name__}"
 
 
+def coffee_progress(labeler, hist: list) -> str:
+    """PrepareCoffee progress from the labeler's own per-step signals (grading only). The labeler's resolve()
+    marks event times in successful demos and fills the rest with the last segment, so it cannot score a
+    failed rollout; these checks use its thresholds instead: lifted = mug moved > DEPART_TOL from its start,
+    placed = mug xy within RECEPT_TOL of the dispenser, pressed = gripper touched the start button or came
+    within PRESS_NEAR of it."""
+    if not hist:
+        return ""
+    obj = np.asarray([h["obj"] for h in hist])
+    lifted = bool((np.linalg.norm(obj - obj[0], axis=1) > labeler.DEPART_TOL).any())
+    placed = bool(np.linalg.norm(obj[-1][:2] - labeler.receptacle_xy) < labeler.RECEPT_TOL)
+    pressed = any(h["contact"] or h["button_dist"] < labeler.PRESS_NEAR for h in hist)
+    return f"lifted={int(lifted)} placed={int(placed)} pressed={int(pressed)}"
+
+
 def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5) -> dict:
     from policy.run_skill import run_skill
     obs = sim.reset_to_episode(env, ds, ep)
@@ -104,12 +119,14 @@ def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5) -> dict:
         at = atomic_for(sgm["name"], sgm["lang"])
         base = steps
         # the labeler needs every step (before Nov 28 16:50 it saw one step per segment, so stages were not valid)
-        hook = (lambda e, t, b=base: labeler_stage(labeler, e, b + t, hist)) if labeler else None
+        hook = (lambda e, t, b=base: hist.append(labeler.per_step(e, b + t))) if labeler else None
         r = run_skill(env, sgm["lang"], max_seconds=slack * sgm["len"] / 20, checkpoint=ckpt, task=at, obs=obs,
                       on_step=hook)
         obs, steps = r["obs"], steps + r["steps"]
         success = success or r["grading_only"]["success"]
         stage = labeler_stage(labeler, env, steps, hist) if labeler else ""
+        if labeler is not None and type(labeler).__name__ == "PrepareCoffeeLabeler":
+            stage = coffee_progress(labeler, hist)
         rows.append({"k": k, "subtask": sgm["lang"], "name": sgm["name"], "atomic_stats": at, "steps": r["steps"],
                      "stage_after": stage, "composite_success_so_far": success})
         if success:
