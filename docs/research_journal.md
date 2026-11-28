@@ -209,3 +209,11 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 - Point on target: 7/50; went to target 19, twin 1, neither 30. Point on the twin (conflict): 7/50, identical rows. A sentence policy ignores points, so identical is the expected sanity result.
 - **Position prior:** with no way to tell the copies apart from text, the sentence policy still reaches the true target 19 to 1. The twin is placed off the demonstrator's path (>= 10 cm from every gripper position in the demo, 15 to 45 cm from the target), so a policy that goes where demos go reaches the target. The conflict test therefore asks points_2d to overcome a strong habit, and the text-only baseline for "went to twin" is about 1 in 20, not 1 in 2. For the gate (point followed in >= 50% of twin conflicts) this makes the bar harder, not easier. A fairer referent test would also include scenes where the twin sits on the demo path and the target is moved off it (swap roles); noted as a follow-up.
 - Stock-task scores of tw_sentence 15k: drawer 23/50, pick-place 17/50, microwave 9/50. tw_points_2d 5k microwave 16/50.
+
+### Sat Nov 28 17:17 System benchmark, condition (b) policy alone in William's setup (HexaShell 0a2099b, RoboCasa b4684e6, pretrain split, seeds 1000-1009, one scripted run_skill per episode, CPU float64)
+| Checkpoint | OpenDrawer | PickPlace | Microwave | All | William's 7 OpenDrawer seeds |
+|---|---|---|---|---|---|
+| sentence all18 300k | 4/10 | 3/10 | 0/10 | 7/30 | 2/7 |
+| sentence smoke 20k | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 |
+- Agent alone (William, same seeds): 0/7 so far on OpenDrawer. The same all18 checkpoint scores 73%, 41%, 51% on these tasks on the target split: pretrain kitchens (layouts up to 56) are outside training. 10 episodes per task: 4/10 has a 95% interval of about 17 to 69%.
+- (c) agent plus policy: smoke episode (OpenDrawer seed 1000) queued for the first free GPU (34982918), then the 7 seeds, then 30.
