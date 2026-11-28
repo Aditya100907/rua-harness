@@ -114,6 +114,77 @@ def summarize(args) -> None:
         print("wrote", args.out)
 
 
+def trace_ours(args) -> None:
+    """Per-chunk trace (step, state, first action, image sum) of one seed, as casa.py writes with
+    $RUA_SKILL_TRACE. --side eval: policy/eval.py's env and loop. --side casa: HexaShell's CasaSim (target split,
+    imported from --hexashell into this env, so our RoboCasa) stepped by the same loop casa.py uses."""
+    import sys
+    import torch
+    from policy import paths, sim
+    from policy.eval import PolicyRunner
+    runner = PolicyRunner(args.ckpt, device="cpu")
+    cams = runner.cams
+    out = open(args.out, "w")
+    if args.side == "eval":
+        env = sim.make_env(paths.task_dir(args.task), cams=sorted(set(cams) | {"left", "right"}), size=256)
+        env.rng = np.random.default_rng(args.seed)
+        obs = env.reset()
+        step = lambda a: env.step(a)[0]
+        get_obs = None
+        over = lambda: bool(env._check_success())
+    else:
+        sys.path.insert(0, args.hexashell)
+        from hexashell.benches.robocasa import sim as S
+        from policy.hexashell_tool.casa import policy_images
+        cs = S.CasaSim(args.task, size=512, split="target")
+        cs.reset(args.seed)
+        env = cs.env
+        step = lambda a: (cs.step(a), None)[1]
+        get_obs = lambda: env._get_observations(force_update=True)
+        over = lambda: cs.over
+        obs = get_obs()
+    instr = env.get_ep_meta().get("lang", "")
+    runner.set_task(args.task, instr)
+    torch.manual_seed(args.seed)
+    t, done = 0, False
+    while t < args.steps and not done:
+        if get_obs is not None:
+            obs = get_obs()
+            imgs = policy_images(env, cams)
+            o = {f"{sim.CAMERAS[c]}_image": imgs[k][::-1] for k, c in enumerate(cams)}
+            o.update({k: obs[k] for k, _ in sim.STATE_KEYS})
+        else:
+            imgs, o = sim.images(obs, cams), obs
+        chunk = runner.act(o)
+        out.write(json.dumps({"seed": args.seed, "t": t, "state": sim.state16(obs).tolist(), "a0": chunk[0].tolist(),
+                              "img_sum": int(np.asarray(imgs).astype(np.int64).sum())}) + "\n")
+        out.flush()
+        for a in sim.lerobot_to_env_action(chunk[:8]):
+            r = step(a)
+            if r is not None:
+                obs = r
+            t += 1
+            if over():
+                done = True
+                break
+    print(args.side, "steps", t, "done", done)
+
+
+def compare_traces(args) -> None:
+    a = [json.loads(l) for l in open(args.a)]
+    b = [json.loads(l) for l in open(args.b)]
+    first = None
+    for x, y in zip(a, b):
+        ds = float(np.abs(np.array(x["state"]) - np.array(y["state"])).max())
+        da = float(np.abs(np.array(x["a0"]) - np.array(y["a0"])).max())
+        di = x["img_sum"] - y["img_sum"]
+        if first is None and (ds > 0 or da > 0 or di != 0):
+            first = (x["t"], ds, da, di)
+        if x["t"] % 80 == 0 or x is a[-1]:
+            print(f"t {x['t']:4d}  state diff {ds:.2e}  action diff {da:.2e}  image sum diff {di}")
+    print("chunks", len(a), len(b), "first difference (t, state, action, image):", first)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -129,8 +200,20 @@ def main() -> None:
     b.add_argument("--ckpt", default="")
     b.add_argument("--detail", default="")
     b.add_argument("--out", default="")
+    c = sub.add_parser("trace-ours")
+    c.add_argument("--ckpt", required=True)
+    c.add_argument("--task", required=True)
+    c.add_argument("--seed", type=int, required=True)
+    c.add_argument("--side", choices=["eval", "casa"], required=True)
+    c.add_argument("--hexashell", default="")
+    c.add_argument("--steps", type=int, default=750)
+    c.add_argument("--out", required=True)
+    d = sub.add_parser("compare-traces")
+    d.add_argument("a")
+    d.add_argument("b")
     args = ap.parse_args()
-    {"ours-first": ours_first, "summarize": summarize}[args.cmd](args)
+    {"ours-first": ours_first, "summarize": summarize, "trace-ours": trace_ours,
+     "compare-traces": compare_traces}[args.cmd](args)
 
 
 if __name__ == "__main__":
