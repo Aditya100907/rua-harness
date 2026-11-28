@@ -1,99 +1,45 @@
-# For William: what simlib gives the agent side
+# For William: run_skill, hexashell_changes.md and STATUS.md, his branch vs ours
 
-Written Nov 26, 2026 (overnight run). Draft from Adi's side; nothing was sent to you.
+(The earlier note on what simlib gives the agent side moved to `docs/simlib_for_william.md`.)
 
-`simlib/` is a small library in this repo that both of us can use, so the agent and the policy
-read cameras, check success and log results the same way. It does not touch `agent/`. Full
-reference: `docs/simlib.md`. Geometry checks: `docs/geometry_notes.md`.
+Written Sat Nov 28 2026, about 5:05 pm, by the experiment agent on `overnight-nov26`, after reading
+`origin/cursor/hexashell-baseline-6294` (commit 232bef5). Nothing on either branch has been overwritten. Adi decides
+which version of each file to keep; this note gives the differences and a recommendation.
 
-Run everything from the repo root with `PYTHONPATH=.` and the `dem` env.
+## 1. run_skill patch
 
-## 1. Build an env and read the cameras
+| | William: `agent/hexashell/patches/run_skill_stub.patch` + `add_run_skill_prompt.sh` | Ours: `setup/patches/hexashell_run_skill.patch` + `apply_hexashell_run_skill.sh` |
+|---|---|---|
+| What it does | Stub: holds the arm still through `Robot.wait` for `max_steps` | Runs our trained policy: renders the policy's cameras at 256, builds the 16-number state, gets 16 x 12 chunks from a policy service in our `dem` env, plays 8 per chunk through `CasaSim.step`; matched our own eval bit for bit (OpenDrawer seeds 1000-1009, 9/10 both) |
+| Signature the model calls | `robot.run_skill(instruction, max_steps, *, skill, object, target, source, direction, max_seconds)`; the keywords are accepted and ignored | `robot.run_skill(skill, *, object, target, source, direction, instruction, max_seconds)`; `object` and `target` take a name plus a pixel (`{'name','camera','uv'}`, lifted with HexaShell's own `spot`) or `{'name','xyz'}` |
+| Budget | `max_steps` (control steps), plus optional `max_seconds` | `max_seconds` (cap 30 s) |
+| Switch | `HEXASHELL_RUN_SKILL=1`, read at import | `$RUA_POLICY_SOCKET` set (server env file or environment) |
+| Prompt | `03_api.runskill.md`: one row after the `robot.wait` row | `03_api.skill.md`: one row in the motion table and one printed example of `Skill`, through HexaShell's `<part>.<variant>.md` mechanism |
+| What `robot` prints | Adds `, run_skill` to `Robot.__repr__` when the switch is on | `Robot.__repr__` unchanged |
+| Result | `Skill` line with wall seconds and new left, right, wrist pictures; "stopped before its time limit" when the checker ends the episode, no "success" word | `Skill` with skill, words, reason, steps, wall and model seconds, points, cams, steps left; final left and right pictures; success logged to the record only (`grading_only`) |
+| Host bookkeeping after the call | none (the stub does not move) | resets gripper goal, holding state, slip state and last asked angles; `settle_controller` so HexaShell's arm controller holds where the policy left the arm |
+| Base | HexaShell 0a2099b | made on 914d482 plus our target-split patch; being re-checked on 0a2099b now |
 
-```python
-from simlib.tasks import make_env, language, check_success, horizon
-from simlib.camera import views
+**Recommendation: one patch with William's interface and our backend.**
+- Keep William's call surface: `robot.run_skill(instruction, max_steps, ...)`, the `HEXASHELL_RUN_SKILL=1` switch, his prompt row and his `Robot.__repr__` change. A sentence first is what our best policy reads (sentence format, 51.2% over 18 tasks), steps match HexaShell's own budget, and William owns the agent side.
+- Replace the stub's `Server.op_run_skill` body with our loop (`policy.hexashell_tool.casa.run_on_casa` plus `settle_controller`), which his notes already name as the place for it. Keep our host bookkeeping after the call, since the real policy moves the arm and gripper.
+- Keep our optional structured fields and pixel lifting behind his keywords (`object=`, `target=` as name plus pixel), used only by point-format checkpoints.
+- Require `$RUA_POLICY_SOCKET` as well when the switch is on, and refuse with a clear message if the service is down.
+- Today's like-for-like run (Adi, Nov 28) uses **our** patch as it is, on William's commits, split, seeds, model and limits, so its numbers do not wait for this merge. If the merged patch is adopted, the prompt changes, so (c) would be rerun.
 
-env = make_env("PickPlaceCounterToCabinet", seed=0)   # split="target", 3 cameras, 256x256, depth on
-obs = env.reset()                                      # raw robosuite env, not the gym wrapper
-print(language(env))                                   # "Pick the ... and place it in the cabinet."
-v = views(env, obs)["robot0_agentview_left"]           # also robot0_agentview_right, robot0_eye_in_hand
-v.rgb          # [256, 256, 3] uint8, row 0 = top (same as the dataset videos)
-v.depth        # [256, 256] metres along the optical axis
-v.K            # 3x3 intrinsics
-v.T_world_cam  # 4x4 camera pose in the world, OpenCV axes (+z forward, +y down)
-```
+## 2. docs/hexashell_changes.md
 
-These are the pieces `EpisodeAPI` needs for images, depth and calibration. The robosuite obs
-images are upside down (row 0 = bottom); `views()` fixes that, so do not flip again.
-`T_world_cam` moves with the robot (the cameras sit on the mobile base and the wrist), so read it
-at the same step as the image.
+- William's version: section 1, the baseline job and CSV writer (new files, not HexaShell edits); the run_skill stub; "Planned": move HexaShell's vendored RoboCasa from b4684e6 to our pin 425684d (16 commits ahead), and log wall-clock with LLM time; "Not a change": using the upstream adapter, `config/benches.yml` values (reasoning_effort high, skills false), model set by `HEXASHELL_MODEL`.
+- Ours: section 1, the target-split patch (matches our eval scenes 15 of 15); section 2, run_skill with the policy backend (table of files above), what runs where, limits.
+- **Recommendation:** one file with both, by topic: (1) baseline job and CSV (William), (2) target split (ours), (3) run_skill (the merged patch above, replacing both current run_skill sections), (4) Planned (William's RoboCasa move and wall-clock note), (5) Not a change (William's). Nothing in either is wrong; they cover different changes.
 
-## 2. Pixel to 3D and back
+## 3. docs/STATUS.md
 
-```python
-p = v.pixel_to_world([u, v_row])        # u = column, v_row = row, integer pixel indices
-uv, z = v.world_to_pixel(p)             # continuous pixel coordinates, depth in metres
-pts = v.point_map()                     # [H, W, 3] world points for every pixel
-```
+- William's version: updates the Nov 26 file with his running job (34976585), the agent-track next steps, the Yale idle-GPU cancellation and the ticket.
+- Ours: rewritten since Nov 26 (policy results, the format study, the 18-task run, the two tracks, what is running on our side).
+- **Recommendation:** keep ours as the base and add William's lines under "Running" (his job, resubmit note) and a short "Agent track (William)" block pointing to `docs/hexashell_baseline.md`. His Nov 26 "Blocked" edits (Bouchet account, SAM 3 GPU) are already resolved in ours.
 
-Plain-array versions are in `simlib.camera` (`pixel_to_world`, `world_to_pixel`,
-`depth_to_points`). These were checked in the simulator: a pixel on an object lifts to within
-3.2 to 3.5 cm of the object's origin from the agentview cameras. Use this to turn a SAM 3 mask
-into a 3D point.
-
-## 3. Success, horizon, grading
-
-```python
-check_success(env)   # env._check_success(), the task's own test
-horizon("OpenDrawer")   # 750 control steps, from robocasa's dataset registry
-```
-
-For grading only (never feed these to the agent, CLAUDE.md rule):
-
-```python
-from simlib import truth
-truth.object_position(env, "obj")             # true position of the object to move
-part = truth.target_part(env, "OpenDrawer")   # the drawer handle, knob, button... for each task
-part.pos, part.names, part.how
-```
-
-Use these to score your tool tests from the port spec ("a located object should be within
-about 2 cm of the simulator's true position").
-
-## 4. Run episodes in parallel and write results
-
-Write one function per episode:
-
-```python
-# agent/episode.py (yours)
-def run(task: str, seed: int, episode: int, **kwargs) -> dict:
-    env = make_env(task, seed=seed)
-    ...  # your LLM loop, stop at horizon(task) steps
-    return {"success": check_success(env), "llm_calls": n, "input_tokens": i,
-            "output_tokens": o, "cost_usd": c, "seconds": rollout_seconds}
-```
-
-Then:
-
-```bash
-PYTHONPATH=. python -m simlib.runner --fn agent.episode:run \
-    --tasks PickPlaceCounterToCabinet OpenDrawer TurnOnMicrowave --episodes 1 \
-    --workers 3 --timeout 1800 --out results/2026-11-28_agent_only_smoke.csv
-```
-
-You get one process and one log per episode (`results/<csv name>_logs/<task>_epNNN.log`),
-seed = episode index (shift with `--seed0`), and CSV rows with exactly the columns in
-`results/README.md`, including `code_commit` (marked `-dirty` if there are uncommitted
-changes). A crash or timeout gives `success=False`, and the log says why. `--tasks atomic_seen`
-runs all 18. `--kwargs '{"model": "..."}'` passes options to your function.
-
-The runner uses no LLM itself. `simlib.episodes:random_actions` is a no-LLM example to copy.
-
-## What is not there yet
-
-- No motion commands or robot-state helpers (EpisodeAPI's motion side is still yours).
-- No gym wrapper: `make_env` returns the raw robosuite env (`env.step(a)` returns 4 values).
-  `gym.make("robocasa/...")` also works but its images are not run through simlib.
-- `simlib.tasks.reset_to_demo(env, dataset_dir, episode)` restores a demo scene, which may help
-  you debug a tool on a known scene.
+## 4. Things we need from William
+1. **Read access to the episode records.** `/home/wpg7/HexaShell/results/baseline/` is not readable from Adi's account (permission denied), so the failure analysis of the 7 OpenDrawer episodes (where the arm ends, what the model tries, why it runs out) cannot be written yet. Either copy `results/baseline/` to `/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/runs/hexashell_baseline/` or open group read on it.
+2. **The split.** His baseline runs pretrain on RoboCasa b4684e6; our policy is trained and scored on the target split at 425684d. Today we match his pretrain setup exactly. For the paper's main table we suggest also running agent alone on the target split with our `setup/patches/hexashell_target_split.patch` (Adi decides; `docs/decisions_needed.md` item 9).
+3. **Idle-GPU cancellations.** Our agent plus policy job has the same exposure (SAM 3 on the GPU, waiting on the hosted model). If YCRC answers the ticket, we would like the same answer.
