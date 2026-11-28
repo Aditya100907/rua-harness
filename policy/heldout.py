@@ -372,7 +372,10 @@ def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dic
             why = ""
             for n, p in sorted(pos[e].items()):
                 c = _pos_cat(n, names)
-                if n == "obj" or c not in familiar:
+                # the target's own support (obj_container, e.g. the plate it starts on) and the task's destination
+                # (container, e.g. the pan) are in every scene of the task and are part of the task, not stand-ins
+                # for the target: exempt (before Nov 28 16:45 they excluded all 61 PickPlaceCounterToStove scenes)
+                if n == "obj" or c not in familiar or n.startswith(("obj_container", "container")):
                     continue
                 p = np.asarray(p)
                 if np.linalg.norm(p - spot) < radius:
