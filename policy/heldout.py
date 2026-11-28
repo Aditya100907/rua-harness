@@ -1,4 +1,7 @@
-"""Held-out object split for the pick-and-place tasks (F5).
+"""Held-out object split for the pick-and-place tasks (F5). Version 1 below; version 2 at the end.
+
+VERSION 1 IS LEAKY (Adi, Nov 28): its held-out objects still appear in the other tasks' training scenes,
+and near-identical categories stay in training. Results on it are labelled "rough (leaky split v1)".
 
 Held-out categories are drawn with a fixed seed from the task's target-object
 categories (`ep_meta` object `obj`, via the hindsight labels). A demo goes to
@@ -82,5 +85,282 @@ def main() -> None:
     print("wrote", out)
 
 
+# ======================================================================================================
+# Version 2 (Nov 28): one held-out set over every task's scenes, near-twins out, familiar-object test
+# scenes out. Rules and counts: docs/heldout_split.md.
+#   python -m policy.heldout v2-catalog                       every task's scene objects, from ep_meta
+#   python -m policy.heldout v2-positions --task T --chunk C   frame-0 object positions (pick-like tasks)
+#   python -m policy.heldout v2-build                         the split files (objsplit2_*.json)
+# ======================================================================================================
+import difflib
+import gzip
+
+V2_TASKS = list(paths.ATOMIC_SEEN)                    # the 18 tasks; the 3 smoke tasks are among them
+V2_FRAC, V2_SEED, V2_RADIUS_M, V2_MINUS = 0.15, 0, 0.10, 50
+STOPWORDS = {"and", "with", "of", "non", "electric", "wide", "opening"}
+# Hand-made near-twin sets: synonyms and look-alikes that name rules miss.
+SYNONYMS = [
+    {"bottled_water", "water_bottle"}, {"can", "canned_food"}, {"mug", "cup", "coffee_cup"},
+    {"hot_dog", "hotdog_bun"}, {"lemon", "lime"}, {"orange", "tangerine"},
+    {"juice", "boxed_drink", "lemonade"}, {"jam", "jar"}, {"bread", "baguette", "sandwich_bread"},
+    {"pan", "saucepan"}, {"pot", "saucepan"}, {"ketchup", "mustard", "mayonnaise", "condiment_bottle"},
+    {"canola_oil", "olive_oil_bottle", "vinegar", "oil_and_vinegar_bottle"},
+    {"paprika", "turmeric", "cinnamon"}, {"yogurt", "jello_cup"}, {"cookie_dough_ball", "dumpling"},
+]
+NARROW_GROUP = 4          # a RoboCasa object group with at most this many categories makes its members twins
+
+
+def is_pick_like(task: str) -> bool:
+    return paths.source_task(task).startswith("PickPlace") or task == "CoffeeSetupMug"
+
+
+def _stem(t: str) -> str:
+    return t[:-1] if len(t) > 3 and t.endswith("s") and not t.endswith("ss") else t
+
+
+def _tokens(cat: str) -> set[str]:
+    return {_stem(t) for t in cat.lower().replace(" ", "_").split("_") if t and t not in STOPWORDS}
+
+
+def twin_reason(a: str, b: str, groups: dict[str, set[str]] | None = None,
+                models: dict[str, set[str]] | None = None) -> str:
+    """Why categories `a` and `b` count as near-twins ('' if they do not). Order of checks = priority."""
+    if a == b:
+        return ""
+    ta, tb = _tokens(a), _tokens(b)
+    if ta and tb and (ta <= tb or tb <= ta):
+        return "name contains the other"
+    if "_" in a + b and _stem(a.split("_")[-1]) == _stem(b.split("_")[-1]):
+        return "same head noun"
+    if any(a in s and b in s for s in SYNONYMS):
+        return "synonym or look-alike"
+    if difflib.SequenceMatcher(None, a.replace("_", " "), b.replace("_", " ")).ratio() >= 0.8:
+        return "similar name"
+    if models and models.get(a, set()) & models.get(b, set()):
+        return "shares a mesh"
+    if groups:
+        for g, members in groups.items():
+            if a in members and b in members and len(members) <= NARROW_GROUP:
+                return f"narrow RoboCasa group {g}"
+    return ""
+
+
+def near_twins(held: list[str], vocab: set[str], groups=None, models=None) -> dict[str, dict[str, str]]:
+    """{held category: {twin category: reason}} over `vocab`, one hop (no transitive closure)."""
+    return {h: {c: r for c in sorted(vocab) if c not in held and (r := twin_reason(h, c, groups, models))}
+            for h in held}
+
+
+def robocasa_groups() -> dict[str, set[str]]:
+    from robocasa.models.objects.kitchen_objects import OBJ_GROUPS
+    return {g: set(m) for g, m in OBJ_GROUPS.items() if g != "all" and len(m) > 1}
+
+
+def _cat_of(cfg: dict) -> tuple[str, str]:
+    info = cfg.get("info") or {}
+    mj = info.get("mjcf_path") or ""
+    parts = Path(mj).parts
+    cat = info.get("cat") or (parts[-3] if len(parts) >= 3 else "")
+    model = "/".join(parts[-4:-1]) if len(parts) >= 4 else ""       # registry/cat/model
+    return cat, model
+
+
+def scene_objects(ep_meta: dict) -> list[dict]:
+    """Every object in a demo's scene: target, distractors, container contents (ep_meta object_cfgs)."""
+    cfgs = ep_meta.get("object_cfgs") or []
+    if isinstance(cfgs, str):
+        import ast
+        cfgs = ast.literal_eval(cfgs)
+    out = []
+    for c in cfgs:
+        if not isinstance(c, dict):
+            continue
+        cat, model = _cat_of(c)
+        out.append({"name": c.get("name", ""), "cat": cat, "model": model})
+    return out
+
+
+def catalog_task(task: str) -> list[dict]:
+    from policy.extract_frames import episode_lengths
+    ds = paths.task_dir(task)
+    rows = []
+    for ep in range(len(episode_lengths(ds))):
+        with open(ds / "extras" / f"episode_{ep:06d}" / "ep_meta.json") as f:
+            rows.append({"episode": ep, "objects": scene_objects(json.load(f))})
+    return rows
+
+
+def frame0_positions(task: str, eps: list[int]) -> dict[int, dict[str, list[float]]]:
+    """{episode: {object name: frame-0 position in the robot base frame}} (simulator reset per demo)."""
+    from policy import sim
+    from policy.label_commands import world_to_base
+    ds = paths.task_dir(task)
+    env = sim.make_env(ds, cams=None)
+    out = {}
+    for ep in eps:
+        obs = sim.reset_to_episode(env, ds, ep)
+        s0 = sim.state16(obs)
+        out[ep] = {n: [round(float(v), 4) for v in world_to_base(env.sim.data.body_xpos[b], s0)]
+                   for n, b in env.obj_body_id.items()}
+    env.close()
+    return out
+
+
+def choose_heldout(catalogs: dict[str, list[dict]], frac: float = V2_FRAC, seed: int = V2_SEED) -> list[str]:
+    """Draw the held-out categories from the pick-like tasks' target ('obj') categories, fixed seed."""
+    cands = sorted({o["cat"] for t, rows in catalogs.items() if is_pick_like(t)
+                    for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"]})
+    rng = np.random.default_rng(seed)
+    return sorted(rng.choice(cands, size=max(1, int(round(frac * len(cands)))), replace=False).tolist())
+
+
+def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dict[str, list[float]]]],
+             held: list[str], twins: dict[str, dict[str, str]], radius: float = V2_RADIUS_M,
+             seed: int = V2_SEED) -> dict:
+    """The v2 split. Rules (docs/heldout_split.md):
+    train: a demo of any task whose scene has no held-out category and no near-twin of one;
+    pool: pick-like demos whose target ('obj') is held out;
+    pool scene dropped if a familiar object (a category seen in some training scene) lies within `radius`
+    of the task's usual target spot (median frame-0 target position, robot base frame, over training
+    demos) or of the held-out target's own frame-0 position;
+    the rest split in half at random (seed + 1): val and test."""
+    banned = set(held) | {c for tw in twins.values() for c in tw}
+    train, dropped, pool, lost = {}, {}, {}, {}
+    for t, rows in catalogs.items():
+        train[t], dropped[t] = [], []
+        for r in rows:
+            cats = {o["cat"] for o in r["objects"]}
+            tgt = next((o["cat"] for o in r["objects"] if o["name"] == "obj"), "")
+            if is_pick_like(t) and tgt in held:
+                pool.setdefault(t, []).append(r["episode"])
+            elif cats & banned:
+                dropped[t].append(r["episode"])
+            else:
+                train[t].append(r["episode"])
+        lost[t] = len(rows) - len(train[t])
+    familiar = {o["cat"] for t, rows in catalogs.items() for r in rows if r["episode"] in set(train[t])
+                for o in r["objects"]}
+    assert not familiar & banned
+    usual, excluded, val, test = {}, {}, {}, {}
+    for t, eps in sorted(pool.items()):
+        pos = positions.get(t, {})
+        tr = [pos[e]["obj"] for e in train[t] if e in pos and "obj" in pos[e]]
+        if not tr:
+            raise ValueError(f"no training target positions for {t}")
+        spot = np.median(np.asarray(tr), axis=0)
+        usual[t] = [round(float(v), 4) for v in spot]
+        by_ep = {r["episode"]: r for r in catalogs[t]}
+        keep, excl = [], []
+        for e in sorted(eps):
+            if e not in pos or "obj" not in pos[e]:
+                excl.append({"episode": e, "why": "no position"})
+                continue
+            p_t = np.asarray(pos[e]["obj"])
+            why = ""
+            for o in by_ep[e]["objects"]:
+                if o["name"] == "obj" or o["cat"] not in familiar or o["name"] not in pos[e]:
+                    continue
+                p = np.asarray(pos[e][o["name"]])
+                if np.linalg.norm(p - spot) < radius:
+                    why = f"familiar {o['cat']} ({o['name']}) within {radius * 100:.0f} cm of the usual spot"
+                elif np.linalg.norm(p - p_t) < radius:
+                    why = f"familiar {o['cat']} ({o['name']}) within {radius * 100:.0f} cm of the target"
+                if why:
+                    break
+            (excl.append({"episode": e, "why": why}) if why else keep.append(e))
+        excluded[t] = excl
+        perm = np.random.default_rng(seed + 1).permutation(len(keep))
+        val[t] = sorted(keep[i] for i in perm[: len(keep) // 2])
+        test[t] = sorted(keep[i] for i in perm[len(keep) // 2:])
+    # checks: no banned category anywhere in a training scene; train, val, test disjoint
+    for t in catalogs:
+        by_ep = {r["episode"]: r for r in catalogs[t]}
+        assert not any({o["cat"] for o in by_ep[e]["objects"]} & banned for e in train[t]), t
+        assert not set(train[t]) & set(val.get(t, []) + test.get(t, [])), t
+    counts = {t: {"total": len(catalogs[t]), "train": len(train[t]), "lost": lost[t],
+                  "dropped_banned_object": len(dropped[t]), "pool": len(pool.get(t, [])),
+                  "pool_excluded": len(excluded.get(t, [])), "val": len(val.get(t, [])),
+                  "test": len(test.get(t, []))} for t in catalogs}
+    return {"version": 2, "seed": seed, "radius_m": radius, "heldout_categories": held,
+            "near_twins": twins, "banned_from_training": sorted(banned), "usual_spot_base": usual,
+            "train": train, "val": val, "test": test, "pool_excluded": excluded, "counts": counts}
+
+
+def minus_last(train: dict[str, list[int]], n_eps: dict[str, int], k: int = V2_MINUS) -> dict[str, list[int]]:
+    """The smoke convention (runs/smoke_train_minus50.json): the last k demos of each task stay out."""
+    return {t: [e for e in eps if e < n_eps[t] - k] for t, eps in train.items()}
+
+
+def main_v2(argv: list[str]) -> None:
+    ap = argparse.ArgumentParser(prog="policy.heldout")
+    ap.add_argument("cmd", choices=["v2-catalog", "v2-positions", "v2-build"])
+    ap.add_argument("--tasks", nargs="+", default=V2_TASKS)
+    ap.add_argument("--task", default="")
+    ap.add_argument("--chunk", type=int, default=0)
+    ap.add_argument("--chunk-size", type=int, default=100)
+    ap.add_argument("--frac", type=float, default=V2_FRAC)
+    ap.add_argument("--seed", type=int, default=V2_SEED)
+    ap.add_argument("--radius", type=float, default=V2_RADIUS_M)
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args(argv)
+    out = Path(a.out) if a.out else paths.frames_base().parent / "splits"
+    work = out / "v2work"
+    work.mkdir(parents=True, exist_ok=True)
+    if a.cmd == "v2-catalog":
+        cat = {t: catalog_task(t) for t in a.tasks}
+        with gzip.open(work / "catalog.json.gz", "wt") as f:
+            json.dump(cat, f)
+        for t, rows in cat.items():
+            n = [len(r["objects"]) for r in rows]
+            print(t, len(rows), "demos, objects per scene", min(n), "to", max(n), flush=True)
+        return
+    if a.cmd == "v2-positions":
+        with gzip.open(work / "catalog.json.gz", "rt") as f:
+            n = len(json.load(f)[a.task])
+        eps = list(range(n))[a.chunk * a.chunk_size:(a.chunk + 1) * a.chunk_size]
+        pos = frame0_positions(a.task, eps)
+        (work / f"pos_{a.task}.part{a.chunk:03d}.json").write_text(json.dumps(pos))
+        print("POSITIONS", a.task, a.chunk, len(pos), flush=True)
+        return
+    with gzip.open(work / "catalog.json.gz", "rt") as f:
+        cat = {t: v for t, v in json.load(f).items() if t in a.tasks}
+    positions = {}
+    for t in cat:
+        if is_pick_like(t):
+            parts = sorted(work.glob(f"pos_{t}.part*.json"))
+            positions[t] = {int(k): v for p in parts for k, v in json.loads(p.read_text()).items()}
+            assert len(positions[t]) == len(cat[t]), (t, len(positions[t]), len(cat[t]))
+    vocab = {o["cat"] for rows in cat.values() for r in rows for o in r["objects"] if o["cat"]}
+    models: dict[str, set[str]] = {}
+    for rows in cat.values():
+        for r in rows:
+            for o in r["objects"]:
+                if o["model"]:
+                    models.setdefault(o["cat"], set()).add(o["model"].split("/")[-1].lower())
+    held = choose_heldout(cat, a.frac, a.seed)
+    twins = near_twins(held, vocab, robocasa_groups(), models)
+    s = build_v2(cat, positions, held, twins, a.radius, a.seed)
+    s["frac"], s["n_categories_seen"] = a.frac, len(vocab)
+    s["n_target_categories"] = len({o["cat"] for t, rows in cat.items() if is_pick_like(t)
+                                    for r in rows for o in r["objects"] if o["name"] == "obj"})
+    (out / "objsplit2_full.json").write_text(json.dumps(s, indent=1))
+    n_eps = {t: len(rows) for t, rows in cat.items()}
+    (out / "objsplit2_train_all18.json").write_text(json.dumps(s["train"]))
+    smoke = minus_last({t: s["train"][t] for t in paths.SMOKE_TASKS if t in s["train"]}, n_eps)
+    (out / "objsplit2_train_smoke.json").write_text(json.dumps(smoke))
+    (out / "objsplit2_val.json").write_text(json.dumps(s["val"]))
+    (out / "objsplit2_test.json").write_text(json.dumps(s["test"]))
+    print("held out:", ", ".join(held))
+    print("near-twins:", json.dumps(twins))
+    print("usual spots:", json.dumps(s["usual_spot_base"]))
+    for t, c in s["counts"].items():
+        print(t, c, "smoke-train" if t in smoke else "", len(smoke.get(t, [])))
+    print("wrote", out)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1].startswith("v2-"):
+        main_v2(sys.argv[1:])
+    else:
+        main()
