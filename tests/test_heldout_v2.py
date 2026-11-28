@@ -103,3 +103,9 @@ def test_decor_position_counts_as_familiar():
     s = H.build_v2(cat, pos, ["lemon"], H.near_twins(["lemon"], {"lemon", "lemon_wedge"}), radius=0.10)
     ex = {e["episode"]: e["why"] for e in s["pool_excluded"]["PickPlaceCounterToCabinet"]}
     assert 2 in ex and "plant" in ex[2]
+
+
+def test_dominant_target_not_a_candidate():
+    cat = {"PickPlaceToasterToCounter": [_scene(i, ("obj", "sandwich_bread")) for i in range(9)] + [_scene(9, ("obj", "apple"))]}
+    keep, rej = H.candidates(cat)
+    assert keep == ["apple"] and "sandwich_bread" in rej
