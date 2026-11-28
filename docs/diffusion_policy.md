@@ -68,8 +68,12 @@ Notes on the choices:
   through `load_policy`, EMA, argument dispatch. Full suite passes (104 passed, 1 skipped, Mac).
 - Mac, real OpenDrawer frames: 30-step train, resume to 40, one episode scored through `policy.eval`
   (CSV row written, format `diffusion_policy`). Small U-Net for speed.
-- Bouchet: `policy/slurm/dp_devel_test.sbatch` (full model, 3 smoke tasks, batch 64, train 300, resume
-  to 400, one episode per task on GPU and one on CPU). Status in the run table below.
+- Bouchet, CPU day job 34973754 (Sat Nov 28): overlay import, full 274M model on the 3 smoke tasks with the
+  format-study split, 10 steps, resume to 20, then `policy.eval` on CPU: OpenDrawer episode 0 ran its full
+  750-step horizon (0/1, untrained as expected), 316 s per episode of which 97 s model time (about 1 s per
+  chunk at 2 threads), CSV row with format `diffusion_policy`. Not yet run on a GPU:
+  `policy/slurm/dp_devel_test.sbatch` (gpu_devel was taken by the vLLM job); the first queued run is the
+  GPU test, and the watcher marks it CRASHED if it fails.
 - The zero test for DP: the step-0 untrained checkpoint should score about 0%. The 2500-step checkpoint
   of dp_smoke is the first one scored; an untrained DP checkpoint is not scored separately (to do if any
   early number looks off).
