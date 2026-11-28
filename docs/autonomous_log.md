@@ -108,3 +108,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 14:56 New priorities: standing orders updated; William's branch has only a push check; helpers started for run_skill inside HexaShell and the Diffusion Policy baseline; depth-noise training built and two noise-trained point-map runs queued (pool B); Dec 15 checklist in docs/sim_to_real.md.
 - 15:00 vLLM server 34972032 failed: KV cache too small for 32768 context on a smaller gpu_devel GPU. Set max length 12288, util 0.90; cancelled the waiting snap clients and relaunched.
 - 15:06 Diffusion Policy baseline code committed (9f5f7e6): policy/diffusion_policy.py, policy/dp_train.py, hooks in train/model/eval, tests pass (104). Mac test: 40-step train + resume, one eval episode via policy.eval. Overlay install job 34973535 (day) submitted.
+- 15:07 Two tracks adopted. Composite data present (16 tasks). Composite chaining test submitted (PrepareCoffee, 2 eps, all18 300k checkpoint).
