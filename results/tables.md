@@ -96,510 +96,510 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 
 ## Sources
 
-| File | Condition | Rows | Commits | Missing columns |
-|---|---|---|---|---|
-| 2026-11-26_policy_only_wiring_OpenDrawer.csv | policy_only | 10 | b180b55-dirty | - |
-| 2026-11-26_policy_only_wiring_PickPlaceCounterToCabinet.csv | policy_only | 10 | b180b55-dirty | - |
-| 2026-11-26_policy_only_wiring_TurnOnMicrowave.csv | policy_only | 10 | b180b55-dirty | - |
-| 2026-11-26_policy_only_zero_test_OpenDrawer.csv | policy_only | 10 | b180b55-dirty | - |
-| 2026-11-26_policy_only_zero_test_PickPlaceCounterToCabinet.csv | policy_only | 8 | b180b55-dirty | - |
-| 2026-11-26_policy_only_zero_test_TurnOnMicrowave.csv | policy_only | 10 | b180b55-dirty | - |
-| 2026-11-27_agent_plus_policy_runner_smoke_test.csv | agent_plus_policy | 1 | 6d6f184-dirty | - |
-| 2026-11-27_policy_only_abl_fm_5000_nfe10_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_fm_5000_nfe10_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_fm_5000_nfe10_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_mse_5000_detfix_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_mse_5000_nofix_rerun_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_mse_5000_z0zero_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_mse_5000_z0zero_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_abl_mse_5000_z0zero_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20001_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20001_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_20001_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_f4_kv_text_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_fm_sentence_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_fm_sentence_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_fm_sentence_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_pose_path_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_mf_ddp4_bs256_5000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_mf_ddp4_bs256_5000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_mf_ddp4_bs256_5000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_nfe4_OpenDrawer.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_nfe4_PickPlaceCounterToCabinet.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_nfe4_TurnOnMicrowave.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_z0zero_OpenDrawer.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_z0zero_PickPlaceCounterToCabinet.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_20000_z0zero_TurnOnMicrowave.csv | policy_only | 30 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run1_smoke_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run2_all18_70000_OpenDrawer.csv | policy_only | 24 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run2_all18_70000_PickPlaceCounterToCabinet.csv | policy_only | 24 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run2_all18_70000_TurnOnMicrowave.csv | policy_only | 24 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run3_smoke_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run3_smoke_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_policy_only_run3_smoke_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-27_scripted_kitchens_pretrain_n10.csv | scripted | 30 | 6111203, d710c82 | - |
-| 2026-11-27_scripted_kitchens_pretrain_n10_drawer_v1_superseded.csv | scripted | 10 | d710c82 | - |
-| 2026-11-27_scripted_kitchens_recombined_n10.csv | scripted | 30 | 6111203, f0b568e-dirty | - |
-| 2026-11-27_scripted_kitchens_recombined_n10_drawer_v1_superseded.csv | scripted | 10 | f0b568e-dirty | - |
-| 2026-11-27_scripted_lookalike_guess_n20.csv | scripted | 20 | 4c2e347-dirty | - |
-| 2026-11-27_scripted_lookalike_n20.csv | scripted | 20 | f0b568e-dirty | - |
-| 2026-11-27_scripted_smoke50.csv | scripted | 150 | 6111203, f3370c5-dirty | - |
-| 2026-11-27_scripted_smoke50_drawer_v1_superseded.csv | scripted | 50 | f3370c5-dirty | - |
-| 2026-11-27_scripted_unseen_names_n10.csv | scripted | 30 | 6111203, f0b568e-dirty | - |
-| 2026-11-27_scripted_unseen_names_n10_drawer_v1_superseded.csv | scripted | 10 | f0b568e-dirty | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_OpenDrawer.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_PickPlaceCounterToCabinet.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_TurnOnMicrowave.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_OpenDrawer.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_PickPlaceCounterToCabinet.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_TurnOnMicrowave.csv | agent_plus_policy | 10 | e92946c | - |
-| 2026-11-28_agent_plus_policy_vlm_smoke_fs_mse_points_2d_20000_OpenDrawer.csv | agent_plus_policy | 1 | b180b55-dirty | - |
-| 2026-11-28_agent_plus_policy_vlm_smoke_fs_mse_sentence_20000_OpenDrawer.csv | agent_plus_policy | 1 | b180b55-dirty | - |
-| 2026-11-28_policy_only_f5_mse_points_2d_objsplit_5000_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor10pct_OpenDrawer.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor30pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_OpenDrawer.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_OpenDrawer.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_rgb_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_sentence_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseBlenderLid.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseFridge.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseToasterOvenDoor.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CoffeeSetupMug.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_NavigateKitchen.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenStandMixerHead.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceCounterToStove.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceDrawerToCounter.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceSinkToCounter.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceToasterToCounter.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_SlideDishwasherRack.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOffStove.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnElectricKettle.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnSinkFaucet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_OpenDrawer.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - |
-| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_err0cm_OpenDrawer.csv | policy_only | 50 | e92946c | - |
+| File | Condition | Rows | Commits | Missing columns | Object split |
+|---|---|---|---|---|---|
+| 2026-11-26_policy_only_wiring_OpenDrawer.csv | policy_only | 10 | b180b55-dirty | - | - |
+| 2026-11-26_policy_only_wiring_PickPlaceCounterToCabinet.csv | policy_only | 10 | b180b55-dirty | - | - |
+| 2026-11-26_policy_only_wiring_TurnOnMicrowave.csv | policy_only | 10 | b180b55-dirty | - | - |
+| 2026-11-26_policy_only_zero_test_OpenDrawer.csv | policy_only | 10 | b180b55-dirty | - | - |
+| 2026-11-26_policy_only_zero_test_PickPlaceCounterToCabinet.csv | policy_only | 8 | b180b55-dirty | - | - |
+| 2026-11-26_policy_only_zero_test_TurnOnMicrowave.csv | policy_only | 10 | b180b55-dirty | - | - |
+| 2026-11-27_agent_plus_policy_runner_smoke_test.csv | agent_plus_policy | 1 | 6d6f184-dirty | - | - |
+| 2026-11-27_policy_only_abl_fm_5000_nfe10_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_fm_5000_nfe10_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_fm_5000_nfe10_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_mse_5000_detfix_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_mse_5000_nofix_rerun_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_mse_5000_z0zero_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_mse_5000_z0zero_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_abl_mse_5000_z0zero_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20001_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20001_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_20001_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_f4_kv_text_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_fm_sentence_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_fm_sentence_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_fm_sentence_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_kv_text_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_2d_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_points_3d_rgb_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_pose_path_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_100000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_all18_50000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_fs_mse_sentence_seed2_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_mf_ddp4_bs256_5000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_mf_ddp4_bs256_5000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_mf_ddp4_bs256_5000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_10000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_10000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_nfe4_OpenDrawer.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_nfe4_PickPlaceCounterToCabinet.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_nfe4_TurnOnMicrowave.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_z0zero_OpenDrawer.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_z0zero_PickPlaceCounterToCabinet.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_20000_z0zero_TurnOnMicrowave.csv | policy_only | 30 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run1_smoke_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run2_all18_70000_OpenDrawer.csv | policy_only | 24 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run2_all18_70000_PickPlaceCounterToCabinet.csv | policy_only | 24 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run2_all18_70000_TurnOnMicrowave.csv | policy_only | 24 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run3_smoke_seed1_5000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run3_smoke_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_policy_only_run3_smoke_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-27_scripted_kitchens_pretrain_n10.csv | scripted | 30 | 6111203, d710c82 | - | - |
+| 2026-11-27_scripted_kitchens_pretrain_n10_drawer_v1_superseded.csv | scripted | 10 | d710c82 | - | - |
+| 2026-11-27_scripted_kitchens_recombined_n10.csv | scripted | 30 | 6111203, f0b568e-dirty | - | - |
+| 2026-11-27_scripted_kitchens_recombined_n10_drawer_v1_superseded.csv | scripted | 10 | f0b568e-dirty | - | - |
+| 2026-11-27_scripted_lookalike_guess_n20.csv | scripted | 20 | 4c2e347-dirty | - | - |
+| 2026-11-27_scripted_lookalike_n20.csv | scripted | 20 | f0b568e-dirty | - | - |
+| 2026-11-27_scripted_smoke50.csv | scripted | 150 | 6111203, f3370c5-dirty | - | - |
+| 2026-11-27_scripted_smoke50_drawer_v1_superseded.csv | scripted | 50 | f3370c5-dirty | - | - |
+| 2026-11-27_scripted_unseen_names_n10.csv | scripted | 30 | 6111203, f0b568e-dirty | - | - |
+| 2026-11-27_scripted_unseen_names_n10_drawer_v1_superseded.csv | scripted | 10 | f0b568e-dirty | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_OpenDrawer.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_PickPlaceCounterToCabinet.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_points_2d_20000_TurnOnMicrowave.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_OpenDrawer.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_PickPlaceCounterToCabinet.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_qwen3vl8b_fs_mse_sentence_20000_TurnOnMicrowave.csv | agent_plus_policy | 10 | e92946c | - | - |
+| 2026-11-28_agent_plus_policy_vlm_smoke_fs_mse_points_2d_20000_OpenDrawer.csv | agent_plus_policy | 1 | b180b55-dirty | - | - |
+| 2026-11-28_agent_plus_policy_vlm_smoke_fs_mse_sentence_20000_OpenDrawer.csv | agent_plus_policy | 1 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_f5_mse_points_2d_objsplit_5000_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | rough (leaky split v1) |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor10pct_OpenDrawer.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_distractor30pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_OpenDrawer.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed1_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err10cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_OpenDrawer.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err40cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_2d_seed2_20000_rename_thing_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_name_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_source_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_rename_thing_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_rgb_20000_drop_source_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_points_3d_rgb_20000_rename_thing_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_150000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_200000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseBlenderLid.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseFridge.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CloseToasterOvenDoor.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_CoffeeSetupMug.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_NavigateKitchen.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenDrawer.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_OpenStandMixerHead.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceCounterToCabinet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceCounterToStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceDrawerToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceSinkToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_PickPlaceToasterToCounter.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_SlideDishwasherRack.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOffStove.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnElectricKettle.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnMicrowave.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_250000_TurnOnSinkFaucet.csv | policy_only | 50 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseBlenderLid.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseFridge.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CloseToasterOvenDoor.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_CoffeeSetupMug.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_NavigateKitchen.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_OpenStandMixerHead.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceCounterToStove.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceDrawerToCounter.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceSinkToCounter.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_PickPlaceToasterToCounter.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_SlideDishwasherRack.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOffStove.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnElectricKettle.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_all18_300000_TurnOnSinkFaucet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_OpenDrawer.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed1_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | e92946c | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_OpenDrawer.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_PickPlaceCounterToCabinet.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_TurnOnMicrowave.csv | policy_only | 100 | b180b55-dirty | - | - |
+| 2026-11-28_policy_only_fs_mse_sentence_seed2_20000_err0cm_OpenDrawer.csv | policy_only | 50 | e92946c | - | - |

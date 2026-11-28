@@ -6,6 +6,9 @@ Selection:
                 commands, no sweep mode); seeds pooled per format; Wilson 95% interval on the pooled count.
   18 tasks      results/*policy_only_fs_mse_sentence_all18_<step>_<Task>.csv, mean over tasks per step.
   sweeps        results/*policy_only_fs_mse_<run>_20000_<mode>_<Task>.csv, pooled over seeds per format and mode.
+  held-out      results/*policy_only_<run>_<step>[_heldoutval[_<tag>]]_<Task>.csv for object-split runs
+                (f5_*_objsplit*, gen_*). Runs on split v1 are labelled "rough (leaky split v1)"
+                (docs/heldout_split.md); only split v2 (objsplit2_*, gen_v2_*) counts for the paper.
     python scripts/make_paper_tables.py
 """
 from __future__ import annotations
@@ -54,8 +57,18 @@ def main():
     pat_main = re.compile(r"policy_only_fs_mse_(\w+?)(_seed\d)?_20000_(" + "|".join(TASKS) + r")\.csv$")
     pat_sweep = re.compile(r"policy_only_fs_mse_(\w+?)(_seed\d)?_20000_(" + "|".join(MODES) + r")_(" + "|".join(TASKS) + r")\.csv$")
     pat_18 = re.compile(r"policy_only_fs_mse_sentence_all18_(\d+)_(\w+)\.csv$")
+    held = collections.defaultdict(lambda: [0, 0])
+    pat_ho = re.compile(r"policy_only_((?:f5_\w+?_objsplit2?|gen_\w+?))_(\d+)(?:_heldoutval(?:_(\w+?))?)?_(\w+)\.csv$")
     for f in sorted(glob.glob(str(res / "*.csv"))):
         name = Path(f).name
+        m = pat_ho.search(name)
+        if m:
+            run, step, tag, task = m.groups()
+            scene = "held-out val" + (f" {tag}" if tag else "") if "_heldoutval" in name else "seen (seeds)"
+            k, n = count(f)
+            held[(run, int(step), scene, task)][0] += k
+            held[(run, int(step), scene, task)][1] += n
+            continue
         m = pat_sweep.search(name)
         if m:
             run, seed, mode, task = m.groups()
@@ -121,6 +134,13 @@ def main():
                 f"{100 * d[t][0] / max(1, d[t][1]):.0f}" if t in d else "-" for t in TASKS) + r" \\")
     tex["sweeps"] = ("\\begin{tabular}{llccc}\n\\toprule\nFormat & Command & Drawer & Pick-place & Microwave \\\\\n"
                      "\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
+    # held-out objects (generalization); split v1 rows are rough
+    md += ["", "## Held-out objects (object-split runs)", "",
+           "Split v1 leaks (held-out objects in other tasks' training scenes and as kitchen decor): rough only.", "",
+           "| Run | Step | Scenes | Task | Success | Split |", "|---|---|---|---|---|---|"]
+    for (run, st, scene, task), (k, n) in sorted(held.items()):
+        lab = "v2" if ("objsplit2" in run or run.startswith("gen_v2_")) else "rough (leaky split v1)"
+        md.append(f"| {run} | {st} | {scene} | {task} | {cell(k, n)} | {lab} |")
     (ROOT / "results" / "paper_tables.md").write_text("\n".join(md) + "\n")
     for k, v in tex.items():
         (ROOT / "paper" / "tables" / f"{k}.tex").write_text(v)
