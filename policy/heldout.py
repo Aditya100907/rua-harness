@@ -97,7 +97,7 @@ import gzip
 import re
 
 V2_TASKS = list(paths.ATOMIC_SEEN)                    # the 18 tasks; the 3 smoke tasks are among them
-V2_FRAC, V2_SEED, V2_RADIUS_M, V2_MINUS = 0.15, 0, 0.10, 50
+V2_FRAC, V2_SEED, V2_RADIUS_M, V2_MINUS = 0.20, 0, 0.10, 50
 STOPWORDS = {"and", "with", "of", "non", "electric", "wide", "opening"}
 # Hand-made near-twin sets: synonyms and look-alikes that name rules miss.
 SYNONYMS = [
@@ -108,7 +108,8 @@ SYNONYMS = [
     {"canola_oil", "olive_oil_bottle", "vinegar", "oil_and_vinegar_bottle"},
     {"paprika", "turmeric", "cinnamon"}, {"yogurt", "jello_cup"}, {"cookie_dough_ball", "dumpling"},
 ]
-MAX_TARGET_SHARE = 0.5    # a category that is the target in more than this share of one task's demos stays in
+MAX_TARGET_SHARE = 0.5    # a category (or near-twin) in more than this share of one task's scenes stays in
+BUNDLE_MAX_SHARE = 0.4    # bundle decor in more than this share of a smoke task's demos: its contents stay in
 NARROW_GROUP = 4          # a RoboCasa object group with at most this many categories makes its members twins
 
 
@@ -237,27 +238,68 @@ def _pos_cat(name: str, by_name: dict[str, str]) -> str:
     return name.split("|", 1)[1] if name.startswith("fx:") else by_name.get(name, "")
 
 
-def candidates(catalogs: dict[str, list[dict]], groups=None, models=None) -> tuple[list[str], dict[str, str]]:
+def bundle_contents(groups: dict[str, set[str]] | None = None) -> dict[str, set[str]]:
+    """Decor meshes that bundle items (their model has 'Prop' parts): what they may show, conservatively."""
+    g = groups if groups is not None else robocasa_groups()
+    fruit, utensil, tool = g.get("fruit", set()), g.get("utensil", set()), g.get("tool", set())
+    return {"fruit_bowl": set(fruit) | {"lemon", "lime", "lemon_wedge", "avocado"},
+            "utensil_set": set(utensil), "utensil_rack": set(utensil) | set(tool),
+            "knife_block": {"knife", "scissors"}}
+
+
+def bundle_rules(catalogs: dict[str, list[dict]], contents: dict[str, set[str]],
+                 tasks: list[str] | None = None, max_share: float = BUNDLE_MAX_SHARE):
+    """Per bundle: if it is in more than `max_share` of some smoke task's demos, its contents are not
+    held-out candidates (dropping every scene with it would cost too much data); otherwise its contents count
+    as objects of every scene that has it. Returns (implied {bundle: contents}, excluded {cat: reason}, shares)."""
+    tasks = [t for t in (tasks or paths.SMOKE_TASKS) if t in catalogs] or list(catalogs)
+    implied, excluded, shares = {}, {}, {}
+    for b, cont in contents.items():
+        sh = max(sum(1 for r in catalogs[t] if any(o["cat"] == b for o in r["objects"])) / max(1, len(catalogs[t]))
+                 for t in tasks)
+        shares[b] = round(sh, 3)
+        if sh > max_share:
+            for c in sorted(cont):
+                excluded.setdefault(c, f"may show inside decor {b} (in {100 * sh:.0f}% of a smoke task's scenes)")
+        elif sh > 0:
+            implied[b] = set(cont)
+    return implied, excluded, shares
+
+
+def candidates(catalogs: dict[str, list[dict]], groups=None, models=None,
+               excluded: dict[str, str] | None = None) -> tuple[list[str], dict[str, str]]:
     """Held-out candidates: pick-like targets ('obj') that never appear as kitchen decor and have no
     near-twin that does (decor is in nearly every scene, so such a category can never be unseen), and that
-    are not the target of more than MAX_TARGET_SHARE of one task's demos.
+    are not (nor have a near-twin) in more than MAX_TARGET_SHARE of one task's scenes.
     Returns (candidates, {rejected category: reason})."""
     tg = sorted({o["cat"] for t, rows in catalogs.items() if is_pick_like(t)
                  for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"]})
     decor = {o["cat"] for rows in catalogs.values() for r in rows for o in r["objects"] if o.get("decor")}
-    share = {}                       # largest share of one task's demos that has c as its target
+    share = {}                       # largest share of one task's demos whose scene has c (decor aside)
     for t, rows in catalogs.items():
-        if is_pick_like(t) and rows:
-            for c in tg:
-                n = sum(1 for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"] == c)
-                share[c] = max(share.get(c, 0.0), n / len(rows))
+        for r in rows:
+            for c in {o["cat"] for o in r["objects"] if not o.get("decor") and o["cat"]}:
+                share.setdefault(c, {}).setdefault(t, 0)
+                share[c][t] += 1
+    share = {c: max(n / len(catalogs[t]) for t, n in d.items()) for c, d in share.items()}
     keep, rej = [], {}
     for c in tg:
         if share.get(c, 0.0) > MAX_TARGET_SHARE:
-            rej[c] = f"target of {100 * share[c]:.0f}% of one task's demos (holding it out empties the task)"
+            rej[c] = f"in {100 * share[c]:.0f}% of one task's scenes (holding it out empties the task)"
+            continue
+        dom = [d for d, v in sorted(share.items()) if v > MAX_TARGET_SHARE and twin_reason(c, d, groups, models)]
+        if dom:
+            rej[c] = f"near-twin of {dom[0]}, in {100 * share[dom[0]]:.0f}% of one task's scenes"
             continue
         if c in decor:
             rej[c] = "appears as kitchen decor"
+            continue
+        if excluded and c in excluded:
+            rej[c] = excluded[c]
+            continue
+        tx = [d for d in sorted(excluded or {}) if twin_reason(c, d, groups, models)]
+        if tx:
+            rej[c] = f"near-twin of {tx[0]}, which " + excluded[tx[0]]
             continue
         tw = [d for d in sorted(decor) if twin_reason(c, d, groups, models)]
         if tw:
@@ -268,16 +310,25 @@ def candidates(catalogs: dict[str, list[dict]], groups=None, models=None) -> tup
 
 
 def choose_heldout(catalogs: dict[str, list[dict]], frac: float = V2_FRAC, seed: int = V2_SEED,
-                   groups=None, models=None) -> list[str]:
+                   groups=None, models=None, excluded: dict[str, str] | None = None) -> list[str]:
     """Draw the held-out categories from the candidates (fraction `frac` of them), fixed seed."""
-    cands, _ = candidates(catalogs, groups, models)
+    cands, _ = candidates(catalogs, groups, models, excluded)
     rng = np.random.default_rng(seed)
     return sorted(rng.choice(cands, size=max(1, int(round(frac * len(cands)))), replace=False).tolist())
 
 
+def scene_cats(row: dict, implied: dict[str, set[str]] | None = None) -> set[str]:
+    """A scene's categories, plus what its bundle decor may show (`implied`)."""
+    cats = {o["cat"] for o in row["objects"]}
+    for b, cont in (implied or {}).items():
+        if b in cats:
+            cats |= cont
+    return cats
+
+
 def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dict[str, list[float]]]],
              held: list[str], twins: dict[str, dict[str, str]], radius: float = V2_RADIUS_M,
-             seed: int = V2_SEED) -> dict:
+             seed: int = V2_SEED, implied: dict[str, set[str]] | None = None) -> dict:
     """The v2 split. Rules (docs/heldout_split.md):
     train: a demo of any task whose scene has no held-out category and no near-twin of one;
     pool: pick-like demos whose target ('obj') is held out;
@@ -290,7 +341,7 @@ def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dic
     for t, rows in catalogs.items():
         train[t], dropped[t] = [], []
         for r in rows:
-            cats = {o["cat"] for o in r["objects"]}
+            cats = scene_cats(r, implied)
             tgt = next((o["cat"] for o in r["objects"] if o["name"] == "obj"), "")
             if is_pick_like(t) and tgt in held:
                 pool.setdefault(t, []).append(r["episode"])
@@ -338,7 +389,7 @@ def build_v2(catalogs: dict[str, list[dict]], positions: dict[str, dict[int, dic
     # checks: no banned category anywhere in a training scene; train, val, test disjoint
     for t in catalogs:
         by_ep = {r["episode"]: r for r in catalogs[t]}
-        assert not any({o["cat"] for o in by_ep[e]["objects"]} & banned for e in train[t]), t
+        assert not any(scene_cats(by_ep[e], implied) & banned for e in train[t]), t
         assert not set(train[t]) & set(val.get(t, []) + test.get(t, [])), t
     counts = {t: {"total": len(catalogs[t]), "train": len(train[t]), "lost": lost[t],
                   "dropped_banned_object": len(dropped[t]), "pool": len(pool.get(t, [])),
@@ -404,10 +455,13 @@ def main_v2(argv: list[str]) -> None:
                 if o["model"]:
                     models.setdefault(o["cat"], set()).add(o["model"].split("/")[-1].lower())
     groups = robocasa_groups()
-    cands, rejected = candidates(cat, groups, models)
-    held = choose_heldout(cat, a.frac, a.seed, groups, models)
+    implied, excluded, bshare = bundle_rules(cat, bundle_contents(groups))
+    cands, rejected = candidates(cat, groups, models, excluded)
+    held = choose_heldout(cat, a.frac, a.seed, groups, models, excluded)
     twins = near_twins(held, vocab, groups, models)
-    s = build_v2(cat, positions, held, twins, a.radius, a.seed)
+    s = build_v2(cat, positions, held, twins, a.radius, a.seed, implied)
+    s["bundle_decor"] = {"share_in_smoke_task": bshare, "implied": {b: sorted(c) for b, c in implied.items()},
+                         "contents_not_candidates": sorted(excluded)}
     s["frac"], s["n_categories_seen"] = a.frac, len(vocab)
     s["candidates"], s["rejected_candidates"] = cands, rejected
     s["n_target_categories"] = len({o["cat"] for t, rows in cat.items() if is_pick_like(t)
