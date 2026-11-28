@@ -147,3 +147,39 @@ Only `william/push-check` exists on GitHub now (checked Sat Nov 28, 15:10).
    the runs, not tuned on the test seeds.
 7. **The run_skill cap.** 30 s per call; OpenDrawer's whole budget is 37.5 s. Keep the cap, or let one call
    use the episode's remaining steps.
+
+## Matching William's baseline (Sat Nov 28, evening)
+
+William's agent-alone baseline (a) is on `origin/cursor/hexashell-baseline-6294` (`docs/hexashell_baseline.md`
+there). Adi's call: (b) and (c) run in his setup, and (c) uses our run_skill bridge (not his stub).
+
+| item | William's (a) | our (b) and (c) | matches |
+|---|---|---|---|
+| HexaShell | 0a2099b, `/home/wpg7/HexaShell` | 0a2099b, `$PROJ/apollo-lab/HexaShell_bench` | yes |
+| RoboCasa | vendored b4684e6 + HexaShell's `patch_third_party.py` | same; patched tree identical to the old clone's | yes |
+| simulator env | his `.venvs` (not readable) | `envs/hexashell-bench` from the clone's own `setup_robocasa.sh` (pinned requirements; freeze identical to `envs/hexashell-robocasa`) | same pins |
+| kitchen assets | not readable | our RoboCasa asset folder (download script identical at b4684e6 and 425684d) | not verified |
+| split, seeds, tasks | pretrain, 1000-1009, OpenDrawer / PickPlaceCounterToCabinet / TurnOnMicrowave | same | yes |
+| horizon | HexaShell `protocol.HORIZON` (OpenDrawer 750, PickPlace 750, Microwave 450) | same code | yes |
+| model, endpoint | Qwen3.8-Flash-Next, `module load ycrc-llm` | same (c) | yes |
+| agent settings | `config/benches.yml` (reasoning high, skills false, 40 replies, 2 h), SAM 3 on the episode GPU at 18300, A40 | same (c); SAM 3 weights `$SCR/models/sam3/sam3.pt` | yes |
+| run_skill | stub patch, not applied | ours: `setup/patches/hexashell_run_skill.patch` (applies unchanged on bare 0a2099b; no target-split patch), prompt `03_api.skill.md`, 30 s per call | (c) only |
+| CSV | `records_to_csv.py` | byte copy `scripts/william/records_to_csv.py` | yes |
+
+Scene check against his records (task 2): skipped. `/home/wpg7` is `drwx------`, so his `result.json`
+files (which store `layout_id`, `style_id`) are not readable from our account. Our records for seed 1000:
+OpenDrawer layout 21 style 20, PickPlaceCounterToCabinet 27 / 18, TurnOnMicrowave 49 / 38. Ask William to
+compare.
+
+Known differences: (b) runs on CPU nodes (MuJoCo EGL without a GPU), (c) renders on the A40 (`--egl`), so
+first frames may differ in the last bit; both dump the policy's first images (`RUA_SKILL_DUMP`) for a check.
+The policy runs on CPU, float64 chunks, in both. The pretrain split's kitchens (layouts and styles up to 60)
+are not the target split our checkpoints were trained on (layouts and styles 1 to 10), so lower scores than
+our target-split evaluation are expected.
+
+Scripts: `setup/patches/apply_hexashell_bench.sh`, `setup/hexashell_bench_env.sh` (HexaShell's env.sh
+for this clone), `policy/slurm/hexashell_bench_policy_only.sh` (b), `policy/slurm/hexashell_bench_agent_plus_policy.sh` (c).
+
+(b) is a scripted cell (no LLM): `robot.run_skill(..., instruction=robot.task.instruction, max_seconds=30)`
+repeated until the episode ends. William's CSV writer counts that cell as `llm_calls` 1; in the (b) CSVs
+`llm_calls` is set to 0 (no model call), tokens are 0.
