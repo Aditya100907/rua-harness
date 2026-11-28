@@ -28,6 +28,8 @@ Three conditions on RoboCasa's 18 atomic-seen tasks: policy alone, agent alone, 
 
 - Nov 27 (Part S): LIBERO set up on Bouchet as a second benchmark, in its own env `envs/libero` (robosuite 1.4.1, MuJoCo 2.3.7, plus DEM). Demos for libero_spatial and libero_object on scratch. Random episode, replay test, eval wiring and a CPU training smoke test pass. No LIBERO training launched. Details, numbers and the launch command: `docs/libero.md`.
 
+- Nov 28: `robot.run_skill` built inside HexaShell's RoboCasa port (`setup/patches/hexashell_run_skill.patch`, on top of the target split; policy service `policy/hexashell_tool/service.py` in our env; loop through `CasaSim.step` in `casa.py`). Scripted test on Bouchet (job 34973677, no LLM): OpenDrawer seed 1000, one 30 s call, 600 steps, ran clean, no success (policy alone also fails seed 1000). How to run conditions (b) and (c), and open questions for William: `docs/system_benchmark.md`.
+
 ## Key finding (Nov 27)
 Stock DEM trained with the MeanFlow recipe does not learn usable actions here: run1 (3 tasks, 20k) 0% on drawer and pick-place; run2 (18 tasks) 0% at 70k; on training frames its actions are worse than the mean action and dominated by sampling noise. Plain regression through the same pipeline memorizes one demo (normalized MSE 0.0019) and learns on 3 tasks, so the data, vision and head pipeline is sound; MeanFlow's optimization is the suspect. Shipped and recomputed quantiles are identical (`docs/quantile_comparison.txt`). Details: `docs/research_journal.md`, `docs/autonomous_log.md`.
 
