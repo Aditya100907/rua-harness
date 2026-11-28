@@ -90,3 +90,6 @@ end. Checkpoints of formats `points_3d`, `points_3d_dist`, `pose_path` and `poin
 camera are refused (they need the env's depth or a recorded path inside the policy process). A service error
 of kind RobotError (task not trained, service down) reaches the model as `ValueError`, since the server can
 only refuse.
+
+### 2a. Prompt wording for `instruction` (Nov 28 2026, 17:50)
+The first agent-plus-policy episode (OpenDrawer seed 1000, pretrain) called `run_skill('open', object=drawer + pixel)` with no `instruction`, so the bridge sent the generic "Open the drawer." while the task said "the left drawer"; the policy (which reads words only) did not open it. Our measured wording sensitivity (docs/research_journal.md, Nov 28 16:25) predicts this. The `run_skill` row in `03_api.skill.md` now says the policy reads only `instruction` and to pass `robot.task.instruction` when the skill is the whole task. Episodes before this change are tagged `prompt_v1`.
