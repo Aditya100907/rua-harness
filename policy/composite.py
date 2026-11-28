@@ -131,8 +131,9 @@ def main():
     import time
     for task in args.tasks:
         ds = composite_dir(task)
-        import torch
-        ck_cams = torch.load(args.ckpt, map_location="cpu", weights_only=False).get("config", {}).get("cams", ["left", "right"])
+        import json
+        cfg_p = Path(args.ckpt).parent / "config.json"     # the run's config holds its cameras (as PolicyRunner reads it)
+        ck_cams = json.loads(cfg_p.read_text()).get("cams", ["left", "right"]) if cfg_p.exists() else ["left", "right"]
         env = sim.make_env(ds, cams=list(dict.fromkeys(list(ck_cams) + ["left", "right"])))  # the checkpoint's cameras
         for ep in range(args.start, args.start + args.episodes):
             t0 = time.time()
