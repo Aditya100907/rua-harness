@@ -131,7 +131,7 @@ class Service:
         t0 = time.time()
         chunk = self.runner.act(obs_from(imgs, state, self.runner.cams))
         self.calls += 1
-        return {"chunk": np.asarray(chunk, np.float32), "model_s": round(time.time() - t0, 4)}
+        return {"chunk": np.asarray(chunk, np.float64), "model_s": round(time.time() - t0, 4)}
 
     def handle(self, msg: dict) -> dict:
         op = msg.pop("op", None)
