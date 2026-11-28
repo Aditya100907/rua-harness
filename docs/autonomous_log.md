@@ -137,3 +137,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 16:12 Flash-Next first start (34975270) loaded (64.4 GiB per GPU, n-gram table offloaded to CPU) but failed in warm-up: FlashInfer all-reduce JIT needs nvcc. Set CUDA_HOME to the env's CUDA 13 toolkit; resubmitted 34977520. Held tw_sentence_seed1 and fsc_points_3d_dn_d435 (released by 34977521 when the server ends) to keep 8 GPUs.
 - 16:21 Collected rename sweep (name alone cuts drawer 37 to 0-21 of 50), composite works mechanically (0/2), early twin/namedrop/objsplit scores. Missed them last cycle: grepped for 'EVAL ' instead of 'EVAL_DONE'.
 - 16:25 float64 rerun (34975907): HexaShell + run_skill 9/10 = policy/eval.py 9/10, same outcome and same steps on 10/10 seeds. Single call s1000: success, 292 steps, skill 29.0 s wall, episode 54.7 s. docs/system_benchmark.md results written.
+- 16:26 run_skill helper done: bit-identical to eval on CPU; float64 chunks; decision recorded.

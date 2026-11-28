@@ -32,6 +32,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 28 16:25) Perfect point, agent's name: drawer success falls from 37/50 to 17 ("drawer handle"), 21 ("right drawer") and 0 ("left drawer handle"). In the system, run_skill must map the agent's words onto the policy's training vocabulary (or the policy must be trained on paraphrases) before any pointing gain shows.
 
+- (Track A, Nov 28 16:30) run_skill inside HexaShell's port reproduces our eval bit for bit (OpenDrawer seeds 1000-1009, 9/10 both, same steps), 52.8 s wall per episode vs 113.7 s in our eval. Rollouts are chaotic (tiny numeric differences flip outcomes), so all three conditions must share device and precision, and episode counts must be large enough that per-seed flips average out (50 per task, not 10).
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
