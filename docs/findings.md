@@ -30,6 +30,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 28 15:45, P-1) Drawer failures are reach-and-pull failures, not wrong-drawer choices (0 to 3 wrong in 100, both formats): in the system, a drawn point helps the policy execute (where to grasp) more than it helps pick the object, so the agent's point quality matters even when its words already identify the target.
 
+- (Track B, Nov 28 16:25) Perfect point, agent's name: drawer success falls from 37/50 to 17 ("drawer handle"), 21 ("right drawer") and 0 ("left drawer handle"). In the system, run_skill must map the agent's words onto the policy's training vocabulary (or the policy must be trained on paraphrases) before any pointing gain shows.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|

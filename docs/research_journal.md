@@ -188,3 +188,15 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 - **Leak 2, kitchen decor (found while building v2):** every kitchen holds object-zoo meshes placed as fixtures (spice jars of cinnamon, paprika and turmeric, salt and pepper shakers, glass cups, oil and vinegar bottles, jars, soap dispensers, digital scales, fruit bowls). They are in the model XML, not in ep_meta object_cfgs, so v1 never saw them. v1 held out cinnamon and salt_and_pepper_shaker, which nearly every training scene shows.
 - **So every v1 result (f5_mse_points_2d_objsplit, f5_mse_sentence_objsplit) is rough (leaky split v1).** The tables say so. It does not count toward the generalization claim or frontier gate 2.
 - **v2:** one held-out set over all 18 tasks' scenes (decor included), near-twins out of training, test scenes with a familiar object on the target's usual spot or next to the target out. Rules and counts: docs/heldout_split.md. The gen_* runs are re-queued on it as gen_v2_*.
+
+### Sat Nov 28 16:21 Agent wording with perfect points (OpenDrawer, 20k checkpoints, old labels, 50 episodes, seeds 1000-1049)
+| Object name in the structured command | points_2d seed 0 | sentence seed 0 (control: rename does not touch its text) |
+|---|---|---|
+| "drawer" (training wording; err0 sweep, same seeds) | 37/50 | 24/50 (format study 46/100) |
+| "drawer handle" | 17/50 | 24/50 |
+| "right drawer" | 21/50 | 24/50 |
+| "left drawer handle" | **0/50** | 24/50 |
+- With the point exact, changing only the name the agent used cuts drawer success from 37/50 to 0 to 21/50. The sentence control is unchanged, as it should be, so the drop is the name. Same finding as the snap control (agent: "drawer handle", "left drawer handle"), now without any LLM.
+- "left drawer handle" at 0/50 suggests a side word the policy reads as a direction or a different drawer; to check against which side the target drawer is on.
+### Composite chaining works mechanically (PrepareCoffee, 18-task sentence policy at 300k, policy alone with scripted subtask sentences, 2 episodes): 4 of 4 segments ran each time, 0/2 composite success. First real composite number needs more episodes; queue a 20-episode CPU batch over a few composite tasks.
+### Early scores: tw_sentence 5k (drawer 5/50, pick-place 3/50, microwave 0/50; twin scenes 2/50, went to target 14, neither 36). namedrop points_2d 15k: drawer 37, pick-place 15, microwave 29 of 50. objsplit v1 points_2d 15k (rough, leaky split): drawer 36, pick-place 13, microwave 14 of 50.
