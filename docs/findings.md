@@ -37,6 +37,6 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
-| 1. Point followed in name-point conflicts (**twin case is the gate**; cross-class reported separately) | >= 50% | 2 to 10% (distractor test, old labels) | sweeps distractor; twin conflict test pending |
+| 1. Point followed in name-point conflicts (**twin case is the gate**; cross-class reported separately) | >= 50% | twin: pending (tw_points_2d); text-only baseline goes to the twin 1 of 20 (position prior). Cross-class: 2 to 10% (distractor test, old labels) | sweeps distractor; twin conflict test pending |
 | 2. Unseen-object success with perfect points, relative to seen | >= 0.5 | blocked on the split fix (old objsplit results are rough: the held-out objects appear in other tasks' training scenes) | evalheldout CSVs |
 | 3. Composite tasks: agent plus policy beats policy alone | yes | pending (composite chaining test running) | composite CSVs |
