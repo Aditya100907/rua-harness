@@ -9,7 +9,9 @@
 # "host:port", then url, job, model and end time to runs/vlm_server.txt; the file is removed when the job stops.
 # Idle guard (YCRC cancels GPU jobs idle for 1 hour): the job exits if no request arrives within
 # START_GRACE_MIN of start-up, or none for IDLE_MIN after the last one. Env: $PROJ/envs/vllm
-# (setup/setup_vllm_bouchet.sh). Weights from the HF cache on scratch, offline.
+# (setup/setup_vllm_bouchet.sh), or ENV=<path>. Weights from the HF cache on scratch, offline.
+# Other knobs: MAXLEN, MM_LIMIT (images per prompt), GPU_UTIL, LOAD_WAIT_S (seconds to wait for /health),
+# EXTRA (more vllm serve flags). Qwen3.8-Flash-Next on 2 x H200: policy/slurm/vlm_server_flash.sbatch.
 #SBATCH --partition=gpu_devel
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=8
@@ -20,13 +22,17 @@
 set -uo pipefail
 PROJ=/nfs/roberts/project/pi_dr877/ak3288
 SCR=/nfs/roberts/scratch/pi_dr877/ak3288
-E=$PROJ/envs/vllm
+E=${ENV:-$PROJ/envs/vllm}
 MODEL=${MODEL:-Qwen/Qwen3-VL-8B-Instruct}
 PORT=${PORT:-18400}
 TP=${TP:-1}               # tensor parallel size (number of GPUs)
 MAXLEN=${MAXLEN:-12288}   # episodes use at most about 3.5k tokens; 32768 did not fit the KV cache on a 32 GB GPU (Nov 28)
 START_GRACE_MIN=${START_GRACE_MIN:-40}
 IDLE_MIN=${IDLE_MIN:-20}
+MM_LIMIT=${MM_LIMIT:-'{"image": 12}'}
+GPU_UTIL=${GPU_UTIL:-0.90}
+LOAD_WAIT_S=${LOAD_WAIT_S:-1200}
+EXTRA=${EXTRA:-}
 TAG=${TAG:-}            # several servers at once: each writes runs/vlm_server${TAG:+_$TAG}.txt (e.g. TAG=32b)
 ADDR=$PROJ/apollo-lab/runs/vlm_server${TAG:+_$TAG}.txt
 export HF_HUB_CACHE=$SCR/cache/hf HF_HUB_OFFLINE=1 VLLM_CACHE_ROOT=$SCR/cache/vllm TRITON_CACHE_DIR=$SCR/cache/triton
@@ -34,24 +40,27 @@ export XDG_CACHE_HOME=$SCR/cache TMPDIR=$SCR/cache/tmp PATH=$E/bin:$PATH
 mkdir -p "$TMPDIR"
 HOST=$(hostname -s)
 LOG=$PROJ/apollo-lab/logs/vlm_server_${SLURM_JOB_ID:-local}.log
-echo "== $(date '+%F %T') $HOST model $MODEL port $PORT job ${SLURM_JOB_ID:-}"
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+echo "== $(date '+%F %T') $HOST model $MODEL port $PORT job ${SLURM_JOB_ID:-} env $E"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader || true
+echo "== flags: TP $TP MAXLEN $MAXLEN MM_LIMIT $MM_LIMIT GPU_UTIL $GPU_UTIL EXTRA $EXTRA"
 
 "$E/bin/vllm" serve "$MODEL" --host 0.0.0.0 --port "$PORT" --served-model-name vlm \
-    --max-model-len "$MAXLEN" --limit-mm-per-prompt '{"image": 12}' --gpu-memory-utilization 0.90 --tensor-parallel-size $TP \
-    --seed 0 > "$LOG" 2>&1 &
+    --max-model-len "$MAXLEN" --limit-mm-per-prompt "$MM_LIMIT" --gpu-memory-utilization "$GPU_UTIL" --tensor-parallel-size $TP \
+    --seed 0 $EXTRA > "$LOG" 2>&1 &
 SERVER=$!
 cleanup() {
     kill $SERVER 2>/dev/null || true
     if [ -f "$ADDR" ] && grep -q "job ${SLURM_JOB_ID:-local}" "$ADDR"; then rm -f "$ADDR"; fi
 }
 trap cleanup EXIT
-for i in $(seq 1 1200); do
+T0=$(date +%s)
+for i in $(seq 1 "$LOAD_WAIT_S"); do
     curl -sf --max-time 5 "http://127.0.0.1:$PORT/health" > /dev/null && break
     kill -0 $SERVER 2>/dev/null || { echo "server exited"; tail -40 "$LOG"; exit 1; }
     sleep 1
 done
-echo "== server up after ${i} s"
+echo "== server up after $(( $(date +%s) - T0 )) s"
+nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader || true
 URL="http://$HOST:$PORT"
 curl -sf --max-time 5 "$URL/v1/models" && echo " <- models at $URL"
 END=$(squeue -h -j "${SLURM_JOB_ID:-0}" -o %e 2>/dev/null || echo unknown)
