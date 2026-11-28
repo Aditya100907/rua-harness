@@ -121,3 +121,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 15:34 Single scripted run_skill call ran clean in HexaShell (OpenDrawer s1000: 600 steps, skill 52 s wall, episode 76 s, no success). Policy alone on CPU succeeds on s1000 (292 steps) though the first obs (images and state) are bit-identical on both sides; GPU policy-alone failed s1000. Submitted trace job 34975280 to find where the trajectories split.
 - 15:38 Two OOM kills: the FP8 download (8 HF workers, 16 GB; it still printed DONE, now fixed) and pip on the login node. Retried both in one devel job, 34975429 (4 CPUs, 56 GB: env build, then download with 4 workers, resumes the 32 GB already there). Release loop now watches that job's log.
 - 15:41 P-1 rescore done (wrong drawer 0 to 3 of 100); journal and findings updated.
+- 15:47 Adi's answers recorded; split v2 helper started; gen_* held.
