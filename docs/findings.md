@@ -26,6 +26,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - Open-model commander pilot (Qwen3-VL-8B, 10 cm to 16 cm pointing error): with an open agent writing commands, points lose their lead (6/30 vs 5/30), so the system's default command should stay sentence-first until pointing is fixed (snap control running).
 - Label/test mismatch (microwave points 20 cm off): the system must define the command point the same way in training and at run time; run_skill and the commander use the test-time definition.
 
+- (Track B, Nov 28 15:40) With an exact snapped point the drawer still fails 10/10 because the agent says "drawer handle" where training said "drawer": the system needs a fixed vocabulary between agent and policy (an enum of names in the tool schema, or text augmentation in training), or the point must be followed over the name.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|

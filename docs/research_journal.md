@@ -164,3 +164,13 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 ### Sat Nov 28 15:11 Snap control, first batch (Qwen3-VL-8B commander, points_2d 20k checkpoint, old labels, 10 episodes, seeds 1000-1009)
 - TurnOnMicrowave: snap 9/10, no snap 6/10, sentence checkpoint 1/10. **Not a valid snap result:** for fixture tasks the snap had only one candidate (the true button), so it gave the policy the perfect point. Every snap was marked on-target. Read it as "agent text plus perfect point" on microwave.
 - Fixed (commit 69e0c3d): fixture tasks now snap among every handle, button, knob and lever in the kitchen (92 candidates in a microwave kitchen, 5 drawer handles in a drawer kitchen). Microwave rerun submitted (34973921). Drawer and pick-place snap results are still running; those tasks already had real candidate sets (other drawers, other objects).
+
+### Sat Nov 28 15:32 Snap control complete (Qwen3-VL-8B, points_2d 20k, old labels, 10 episodes per task, seeds 1000-1009)
+| Task | No snap | Snap | Snap on true target | Perfect commands (same checkpoint, 100 eps) |
+|---|---|---|---|---|
+| PickPlaceCounterToCabinet | 0/10 | 0/10 | 13/22 calls | 23% |
+| OpenDrawer | 0/10 | 0/10 | 10/10 (0.0 cm error) | 65% |
+| TurnOnMicrowave (all fixture parts as candidates) | 6/10 | 8/10 | 15/20 | 56% |
+- **Drawer: the point was exact and the policy still failed 10/10.** The agent wrote "skill open object drawer handle" (3), "left drawer handle" (4), "right drawer handle" (2) and "right drawer" (1); training only saw "skill open object drawer". So the agent's wording, not its pointing, sinks the drawer. Test running: perfect commands with the agent's names swapped in (--rename drawer_handle / left_drawer_handle / right_drawer, 50 eps, points_2d and sentence 20k checkpoints; the sentence rows should not change because rename applies to the structured text only).
+- Microwave: the agent wrote "start button" (training: "microwave start button"), close enough; snapping raised 6/10 to 8/10 (n=10, not significant).
+- Pick-place: 0/10 either way; the snap reached the true object in only 13 of 22 calls, so the agent named or pointed at the wrong thing.
