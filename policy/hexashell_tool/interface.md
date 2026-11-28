@@ -77,7 +77,16 @@ does for every call (docs/decisions_needed.md item 2).
 `{"text", "images", "error"}`, for a harness that exposes `run_skill` as its own LLM tool instead of a
 `robot.*` method.
 
-## Dropping it into HexaShell (not done; HexaShell was read, not run)
+## Inside HexaShell (done Nov 28)
+
+The call now lives inside HexaShell's RoboCasa port: `setup/patches/hexashell_run_skill.patch`, our
+server-side loop `casa.py`, our policy service `service.py`, messages `wire.py`. How to run it:
+`docs/system_benchmark.md`; what changed in HexaShell: `docs/hexashell_changes.md` section 2. The plan
+below was the first sketch; the built version differs in three ways: pixels are lifted on the host with
+HexaShell's own `spot` (not `lift_pixel`), the policy runs in a separate process (HexaShell's server has no
+torch), and the API row is in a prompt variant used only with the policy service.
+
+## First sketch (Nov 27, before HexaShell was run)
 
 1. `hexashell/benches/robocasa/proxy.py`: add the `run_skill` method (copy `RunSkillProxy.run_skill`, its
    docstring is what `help(robot.run_skill)` prints) and add it to `__repr__`.

@@ -156,8 +156,16 @@ def snap_candidates(env, task: str) -> list:
             if kind is None:
                 continue
             out.append(("TARGET" if fx.name == tgt else fx.name, np.mean(pos, 0)))
-    else:   # other tasks: only the task's own part, so snapping equals the perfect command
-        out.append(("TARGET", part.pos))
+    else:
+        # fixture tasks: the task's part plus every handle, button, knob or lever on every fixture in the
+        # kitchen (before Nov 28 15:20 only the task's part was listed, so snapping equalled the perfect command)
+        tpos = np.asarray(part.pos)
+        out.append(("TARGET", tpos))
+        for name, fx in env.fixtures.items():
+            kind, names, pos = find_elements(env, fx.name, [r"handle", r"button", r"knob", r"lever", r"switch"])
+            for nm, p_ in zip(names, pos):
+                if np.linalg.norm(np.asarray(p_) - tpos) > 0.03:     # not the target part itself
+                    out.append((nm, np.asarray(p_)))
     return out
 
 
