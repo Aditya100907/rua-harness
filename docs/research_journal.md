@@ -174,3 +174,11 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 - **Drawer: the point was exact and the policy still failed 10/10.** The agent wrote "skill open object drawer handle" (3), "left drawer handle" (4), "right drawer handle" (2) and "right drawer" (1); training only saw "skill open object drawer". So the agent's wording, not its pointing, sinks the drawer. Test running: perfect commands with the agent's names swapped in (--rename drawer_handle / left_drawer_handle / right_drawer, 50 eps, points_2d and sentence 20k checkpoints; the sentence rows should not change because rename applies to the structured text only).
 - Microwave: the agent wrote "start button" (training: "microwave start button"), close enough; snapping raised 6/10 to 8/10 (n=10, not significant).
 - Pick-place: 0/10 either way; the snap reached the true object in only 13 of 22 calls, so the agent named or pointed at the wrong thing.
+
+### Sat Nov 28 15:41 P-1 result: which drawer was opened (OpenDrawer, 20k checkpoints, old labels, 100 episodes each, 5 to 31 drawers per kitchen, median 15)
+| Run | target | none | wrong | partial |
+|---|---|---|---|---|
+| points_2d s0 / s1 / s2 | 69 / 62 / 64 | 31 / 32 / 35 | 0 / 3 / 0 | 0 / 3 / 1 |
+| sentence s0 / s1 / s2 | 46 / 47 / 67 | 52 / 50 / 32 | 0 / 0 / 0 | 2 / 3 / 1 |
+- Wrong-drawer openings are 0 to 3 in 100 for both formats. Failures are "nothing opened" (reach and pull), not choosing the wrong drawer. Classes: target >= 0.95 open; wrong = another drawer more open than the target and >= 0.1; partial = target 0.1 to 0.95.
+- So the drawn point's gain on the drawer (mean 65 vs 53 over seeds) is an execution gain (where to put the gripper), not a referent gain. Caveat: the sentence says "the left/right drawer"; a scene where the text cannot pick out the drawer would be needed to test the referent role (twin scenes do this for pick-place).
