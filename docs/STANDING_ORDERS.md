@@ -74,6 +74,15 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Commander model (Adi, Sat Nov 28, about 15:50)
+William's HexaShell runs use **Qwen3.8-Flash-Next**. It is the main commander model for every agent experiment,
+so the three-way comparison uses one model. Serve it ourselves on Bouchet with vLLM. Keep Qwen3-VL-8B as the
+weaker-agent data point. If it cannot be self-hosted for free, or does not fit our GPUs, stop and write that in
+decisions_needed.md. No paid API. Do not rerun agent experiments until William's launch command and branch
+arrive; then match his model, seeds and split exactly.
+Serving plan: official FP8 checkpoint (Qwen/Qwen3.8-Flash-Next-FP8, 172.78 GiB), vLLM >= 0.30.0 in its own env,
+2 x H200 with tensor + expert parallel (2 of the 8 GPUs, from Track A's share).
+
 ## Standing direction (Adi, Sat Nov 28, about 15:30). This section wins over older ones where they differ.
 **GOAL:** a robot-use agent that is cheap, general and fast on multi-step tasks, and the design that makes it so.
 Runs on local hardware with small models.
