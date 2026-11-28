@@ -74,6 +74,28 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Standing direction (Adi, Sat Nov 28, about 15:30). This section wins over older ones where they differ.
+**GOAL:** a robot-use agent that is cheap, general and fast on multi-step tasks, and the design that makes it so.
+Runs on local hardware with small models.
+**TRACK A, the system:** agent alone, policy alone, agent plus policy, on the 18 single-step tasks and on RoboCasa
+composite tasks. Success, seconds, LLM calls, tokens. Plus Diffusion Policy, LIBERO, and the real xArm 7 with a
+3D input. William owns HexaShell alone; line up with his branch.
+**TRACK B, the interaction layer:** what the agent sends and how to train the policy to obey it. B serves A: for
+every B result, write one line in findings.md on what it changes in the system.
+**NEW, the generalization test (top priority in B):** objects the policy never trained on, commanded by point.
+Use perfect points from the simulator as a stand-in for a strong agent, then points with 1, 3 and 5 cm of error.
+The question: does pointing let a small policy handle objects it has no name for? This needs a policy that follows
+the point, so point-following work (zero-noise points, visible mark, twins, name dropout) feeds it directly.
+**AGENT STRENGTH, free:** serve one or two larger open vision-language models on the big GPUs alongside the 8B one,
+so results span weak to strong agents.
+**NO SPENDING.** No paid API calls. Frontier models wait until all three hold, then put a request in
+decisions_needed.md: (1) point followed in at least half of name-point conflicts, (2) with perfect points,
+success on unseen objects is at least half of success on seen ones, (3) on composite tasks, agent plus policy
+beats policy alone. (Tracked in docs/findings.md, "Frontier gate".)
+**Related work:** the other agent-plus-policy papers are concurrent preprints. Cite them and differ from them.
+Do not drop a direction because a preprint exists.
+Split GPUs evenly between the tracks. Report each track in DAILY.md.
+
 ## Two tracks (Adi, Sat Nov 28, about 15:10). Read with the priorities below.
 **Track A, the system** (Xiatao's original question): a general agent with a small fast policy inside it that
 is cheap, general and fast. Evidence: agent alone, policy alone, agent plus policy, on the 18 single-step tasks

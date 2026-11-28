@@ -25,3 +25,10 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - Tolerance is flat to about 10 cm and falls by 20 to 40 cm on some checkpoints: the agent's pointing must stay within roughly 10 cm; beyond that the system should snap the point to an object or fall back to text.
 - Open-model commander pilot (Qwen3-VL-8B, 10 cm to 16 cm pointing error): with an open agent writing commands, points lose their lead (6/30 vs 5/30), so the system's default command should stay sentence-first until pointing is fixed (snap control running).
 - Label/test mismatch (microwave points 20 cm off): the system must define the command point the same way in training and at run time; run_skill and the commander use the test-time definition.
+
+## Frontier gate (all three must hold before asking Adi for frontier-model API use)
+| Condition | Threshold | Current | Evidence |
+|---|---|---|---|
+| 1. Point followed in name-point conflicts | >= 50% | 2 to 10% (distractor test, old labels) | sweeps distractor; twin conflict test pending |
+| 2. Unseen-object success with perfect points, relative to seen | >= 0.5 | pending (objsplit points_2d and sentence runs, held-out 35 val objects) | evalheldout CSVs |
+| 3. Composite tasks: agent plus policy beats policy alone | yes | pending (composite chaining test running) | composite CSVs |
