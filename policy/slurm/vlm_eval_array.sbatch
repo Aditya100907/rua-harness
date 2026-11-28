@@ -20,7 +20,7 @@ WAIT_MIN=${WAIT_MIN:-60}
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
 RUNID=$(basename $(dirname $CKPT)); STEP=$(basename $CKPT .pt | sed 's/ckpt_0*//'); STEP=${STEP:-0}
 NOTE=${NOTE:-qwen3vl8b_${RUNID}_${STEP}}
-ADDR=$ROOT/runs/vlm_server.txt
+ADDR=$ROOT/runs/vlm_server${TAG:+_$TAG}.txt      # TAG picks the server (blank: the 8B one)
 for i in $(seq 1 $((WAIT_MIN * 6))); do [ -f $ADDR ] && break; sleep 10; done
 [ -f $ADDR ] || { echo "no server address after $WAIT_MIN min"; exit 1; }
 URL=$(sed -n 2p $ADDR | cut -d' ' -f2); MODEL_ID=$(sed -n 4p $ADDR | cut -d' ' -f2)

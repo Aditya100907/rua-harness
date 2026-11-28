@@ -23,10 +23,12 @@ SCR=/nfs/roberts/scratch/pi_dr877/ak3288
 E=$PROJ/envs/vllm
 MODEL=${MODEL:-Qwen/Qwen3-VL-8B-Instruct}
 PORT=${PORT:-18400}
+TP=${TP:-1}               # tensor parallel size (number of GPUs)
 MAXLEN=${MAXLEN:-12288}   # episodes use at most about 3.5k tokens; 32768 did not fit the KV cache on a 32 GB GPU (Nov 28)
 START_GRACE_MIN=${START_GRACE_MIN:-40}
 IDLE_MIN=${IDLE_MIN:-20}
-ADDR=$PROJ/apollo-lab/runs/vlm_server.txt
+TAG=${TAG:-}            # several servers at once: each writes runs/vlm_server${TAG:+_$TAG}.txt (e.g. TAG=32b)
+ADDR=$PROJ/apollo-lab/runs/vlm_server${TAG:+_$TAG}.txt
 export HF_HUB_CACHE=$SCR/cache/hf HF_HUB_OFFLINE=1 VLLM_CACHE_ROOT=$SCR/cache/vllm TRITON_CACHE_DIR=$SCR/cache/triton
 export XDG_CACHE_HOME=$SCR/cache TMPDIR=$SCR/cache/tmp PATH=$E/bin:$PATH
 mkdir -p "$TMPDIR"
@@ -36,7 +38,7 @@ echo "== $(date '+%F %T') $HOST model $MODEL port $PORT job ${SLURM_JOB_ID:-}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
 "$E/bin/vllm" serve "$MODEL" --host 0.0.0.0 --port "$PORT" --served-model-name vlm \
-    --max-model-len "$MAXLEN" --limit-mm-per-prompt '{"image": 12}' --gpu-memory-utilization 0.90 \
+    --max-model-len "$MAXLEN" --limit-mm-per-prompt '{"image": 12}' --gpu-memory-utilization 0.90 --tensor-parallel-size $TP \
     --seed 0 > "$LOG" 2>&1 &
 SERVER=$!
 cleanup() {
