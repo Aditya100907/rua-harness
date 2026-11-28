@@ -392,6 +392,9 @@ def main_v2(argv: list[str]) -> None:
         if is_pick_like(t):
             parts = sorted(work.glob(f"pos_{t}.part*.json"))
             positions[t] = {int(k): v for p in parts for k, v in json.loads(p.read_text()).items()}
+            if not parts:
+                del positions[t]          # fine for a task with no held-out targets; build_v2 fails otherwise
+                continue
             assert len(positions[t]) == len(cat[t]), (t, len(positions[t]), len(cat[t]))
     vocab = {o["cat"] for rows in cat.values() for r in rows for o in r["objects"] if o["cat"]}
     models: dict[str, set[str]] = {}
