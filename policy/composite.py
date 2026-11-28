@@ -131,7 +131,9 @@ def main():
     import time
     for task in args.tasks:
         ds = composite_dir(task)
-        env = sim.make_env(ds, cams=["left", "right"])
+        import torch
+        ck_cams = torch.load(args.ckpt, map_location="cpu", weights_only=False).get("config", {}).get("cams", ["left", "right"])
+        env = sim.make_env(ds, cams=list(dict.fromkeys(list(ck_cams) + ["left", "right"])))  # the checkpoint's cameras
         for ep in range(args.start, args.start + args.episodes):
             t0 = time.time()
             r = run_chain(env, ds, ep, args.ckpt)
