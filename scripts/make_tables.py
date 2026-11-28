@@ -87,6 +87,17 @@ def load_rows(results_dir: Path) -> tuple[list[dict], list[dict]]:
     return rows, files
 
 
+def split_label(note: str | None) -> str:
+    """Held-out object split of a run (docs/heldout_split.md). v1 (objsplit) leaks: its held-out objects
+    appear in other tasks' training scenes and as kitchen decor, so its results are rough."""
+    n = note or ""
+    if "objsplit2" in n or n.startswith("gen_v2_"):
+        return "v2"
+    if "objsplit" in n or n.startswith("gen_"):
+        return "rough (leaky split v1)"
+    return "-"
+
+
 # ---------------------------------------------------------------- stats
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -250,10 +261,11 @@ def to_markdown(t: dict) -> str:
 def sources_markdown(files: list[dict]) -> str:
     if not files:
         return "## Sources\n\nNo CSVs found.\n"
-    out = ["## Sources", "", "| File | Condition | Rows | Commits | Missing columns |", "|---|---|---|---|---|"]
+    out = ["## Sources", "", "| File | Condition | Rows | Commits | Missing columns | Object split |",
+           "|---|---|---|---|---|---|"]
     for f in files:
         out.append(f"| {f['file']} | {f['condition'] or '-'} | {f['rows']} | "
-                   f"{', '.join(f['commits']) or '-'} | {', '.join(f['missing']) or '-'} |")
+                   f"{', '.join(f['commits']) or '-'} | {', '.join(f['missing']) or '-'} | {split_label(f['note'])} |")
     return "\n".join(out) + "\n"
 
 

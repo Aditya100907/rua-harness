@@ -51,12 +51,18 @@ Per task at 300000:
 
 | Format | Mode | Drawer | Pick-place | Microwave |
 |---|---|---|---|---|
+| sentence | err0cm | 58 [50, 66] (n=150) | 18 [12, 27] (n=100) | 46 [37, 56] (n=100) |
+| sentence | err1cm | - | - | 52 [39, 65] (n=50) |
 | points_2d | err0cm | 67 [59, 74] (n=150) | 22 [16, 29] (n=150) | 58 [50, 66] (n=150) |
 | points_2d | err1cm | 66 [58, 73] (n=150) | 23 [17, 30] (n=150) | 58 [50, 66] (n=150) |
 | points_2d | err2cm | 67 [59, 74] (n=150) | 25 [19, 33] (n=150) | 57 [49, 64] (n=150) |
 | points_2d | err5cm | 65 [57, 72] (n=150) | 19 [14, 26] (n=150) | 60 [52, 67] (n=150) |
 | points_2d | err10cm | 63 [55, 71] (n=150) | 23 [17, 30] (n=150) | 53 [45, 60] (n=150) |
+| points_2d | err20cm | 52 [44, 60] (n=150) | 17 [12, 23] (n=150) | 55 [47, 62] (n=150) |
+| points_2d | err40cm | 33 [26, 41] (n=150) | 11 [7, 17] (n=150) | 52 [44, 60] (n=150) |
 | points_2d | distractor | 67 [59, 74] (n=150) | 13 [9, 20] (n=150) | 58 [50, 66] (n=150) |
+| points_2d | distractor10pct | 74 [60, 84] (n=50) | - | 59 [51, 66] (n=150) |
+| points_2d | distractor30pct | - | - | 62 [48, 74] (n=50) |
 | points_2d | drop_point | 34 [27, 42] (n=150) | 15 [10, 22] (n=150) | 55 [47, 62] (n=150) |
 | points_2d | drop_name | 17 [12, 24] (n=150) | 21 [16, 29] (n=150) | 29 [23, 37] (n=150) |
 | points_2d | drop_source | 67 [59, 74] (n=150) | 5 [3, 10] (n=150) | 58 [50, 66] (n=150) |
@@ -81,3 +87,11 @@ Per task at 300000:
 | points_3d | drop_name | 0 [0, 7] (n=50) | 8 [3, 19] (n=50) | 8 [3, 19] (n=50) |
 | points_3d | drop_source | 46 [33, 60] (n=50) | 6 [2, 16] (n=50) | 22 [13, 35] (n=50) |
 | points_3d | rename_thing | 0 [0, 7] (n=50) | 8 [3, 19] (n=50) | 14 [7, 26] (n=50) |
+
+## Held-out objects (object-split runs)
+
+Split v1 leaks (held-out objects in other tasks' training scenes and as kitchen decor): rough only.
+
+| Run | Step | Scenes | Task | Success | Split |
+|---|---|---|---|---|---|
+| f5_mse_points_2d_objsplit | 5000 | seen (seeds) | TurnOnMicrowave | 14 [7, 26] (n=50) | rough (leaky split v1) |
