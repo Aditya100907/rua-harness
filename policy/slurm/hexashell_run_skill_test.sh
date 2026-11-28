@@ -55,7 +55,7 @@ hexa "$OUT/once.py" "$SEED1" "$OUT/once" | tee "$OUT/once_run.jsonl"
 
 echo "=== policy alone (policy/eval.py), seeds $(echo $SEEDS | head -c 40)..."
 N=$(echo $SEEDS | wc -w); S0=$(echo $SEEDS | awk '{print $1}')
-OURS=$REPO/results/$(date +%F)_policy_only_cpu_$(basename "$(dirname "$CKPT")")_${TASK}_s${S0}x${N}.csv
+OURS=$REPO/results/$(date +%F)_policy_only_cpu_$(basename "$(dirname "$CKPT")")_${TASK}_s${S0}x${N}${NOTE:-}.csv
 python -m policy.eval --ckpt "$CKPT" --tasks "$TASK" --episodes "$N" --seed0 "$S0" --device cpu --video 0 \
     --out "$OURS" > "$OUT/policy_only.log" 2>&1
 tail -2 "$OUT/policy_only.log"
@@ -69,4 +69,4 @@ python -m policy.hexashell_run_skill_check summarize --runs "$OUT/once_run.jsonl
     --detail "$OUT/once_detail.csv"
 python -m policy.hexashell_run_skill_check summarize --runs "$OUT/full_runs.jsonl" --ours "$OURS" \
     --dumps "$OUT/dumps" --ckpt "$CKPT" --detail "$OUT/full_detail.csv" \
-    --out "$REPO/results/$(date +%F)_hexashell_scripted_run_skill_${TASK}.csv"
+    --out "$REPO/results/$(date +%F)_hexashell_scripted_run_skill_${TASK}${NOTE:-}.csv"
