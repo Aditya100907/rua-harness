@@ -128,3 +128,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 15:51 Cap: Flash-Next test server (2 GPUs) pending on top of 7; stopped the v1 objsplit points run.
 - 15:51 Split v2: catalog job 34975991 (day) and positions array 34975992 (36 tasks, after the catalog) submitted.
 - 15:51 Weights complete (131 shards, 173 GiB; HF_DL_DONE 15:50). Server job 34975270 released with a Slurm dependency: starts after the first of the 5 gpu-partition training runs ends (earliest about 21:37), so the cap stays at 8 with no run cancelled and no Mac loop needed. Docs section written (docs/vlm_commander.md); measured numbers pending the smoke test.
+- 15:52 Flash-Next ready (FP8 weights, vLLM 0.33 env, 2xH200 server job). Released its dependency: 6 GPUs training + 2 = 8.

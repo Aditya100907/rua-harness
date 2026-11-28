@@ -71,7 +71,7 @@ cycle() {
     d=$(dirname $ck); run=$(basename $d)
     step=$(basename $ck .pt | sed 's/ckpt_0*//'); step=${step:-0}
     mkdir -p $d/scored
-    [ -f $d/scored/$step ] && { { grep -q "objsplit_train" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_ho ]; } || { grep -q "Twin" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_twin ]; } || { [[ $run == gen_* ]] && grep -qE "\"steps\": $step[,}]" $d/config.json && [ ! -f $d/scored/${step}_gen ]; } || continue; }
+    [ -f $d/scored/$step ] && { { grep -qE "objsplit2?_train" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_ho ]; } || { grep -q "Twin" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_twin ]; } || { [[ $run == gen_* ]] && grep -qE "\"steps\": $step[,}]" $d/config.json && [ ! -f $d/scored/${step}_gen ]; } || continue; }
     grep -q '"untrained": true' $d/config.json 2>/dev/null && { touch $d/scored/$step; continue; }
     read ntasks want tasks <<< $(python -c "
 import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks'] if 'Twin' not in t]), c['steps'], ' '.join(c['tasks']))")
@@ -100,21 +100,23 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
           && n_eval=$((n_eval+1)) && msg="$msg eval:${run}@$step:$j"
     fi
     # object-split runs: also score the held-out objects (validation half; the test half stays locked)
-    if grep -q "objsplit_train" $d/config.json && [ ! -f $d/scored/${step}_ho ]; then
-      vj=$SCR/splits/objsplit_val.json
-      vt=$(python -c "import json;print(' '.join(json.load(open('$vj'))))")
+    # split v2 (Nov 28, leak-free; docs/heldout_split.md) for runs trained on objsplit2_*, else the leaky v1;
+    # only the val tasks the run trained on are scored
+    vj=$SCR/splits/objsplit_val.json; grep -q "objsplit2_train" $d/config.json 2>/dev/null && vj=$SCR/splits/objsplit2_val.json
+    if grep -qE "objsplit2?_train" $d/config.json && [ ! -f $d/scored/${step}_ho ]; then
+      vt=$(python -c "import json;c=json.load(open('$d/config.json'));print(' '.join(t for t in json.load(open('$vj')) if t in c['tasks']))")
       nv=$(echo $vt | wc -w)
-      j2=$(CKPT=$ck TASKS="$vt" EPISODES=$eps NOTE=${run}_${step}_heldoutval EVAL_ARGS="--demo-scenes $vj" \
+      [ "$nv" -gt 0 ] && j2=$(CKPT=$ck TASKS="$vt" EPISODES=$eps NOTE=${run}_${step}_heldoutval EVAL_ARGS="--demo-scenes $vj" \
           sbatch --parsable --job-name=evalho_${run}_$step --array=0-$((nv-1))%1 $REPO/policy/slurm/eval_array.sbatch) \
           && touch $d/scored/${step}_ho && msg="$msg evalheldout:${run}@$step:$j2"
+      [ "$nv" -eq 0 ] && touch $d/scored/${step}_ho
     fi
     # generalization test (Adi, Nov 28, top of Track B): final checkpoint of gen_* runs on held-out objects,
     # perfect points with 1, 3, 5 cm of error, and with the object name dropped (the policy has no name for it)
     if [ $final -eq 1 ] && [[ $run == gen_* ]] && [ ! -f $d/scored/${step}_gen ]; then
-      vj=$SCR/splits/objsplit_val.json
-      vt=$(python -c "import json;print(' '.join(json.load(open('$vj'))))"); nv=$(echo $vt | wc -w)
+      vt=$(python -c "import json;c=json.load(open('$d/config.json'));print(' '.join(t for t in json.load(open('$vj')) if t in c['tasks']))"); nv=$(echo $vt | wc -w)
       gj=""
-      for mode in err1:--point-error-cm=1 err3:--point-error-cm=3 err5:--point-error-cm=5 noname:--drop=name noname_err3:"--drop=name --point-error-cm=3"; do
+      [ "$nv" -gt 0 ] && for mode in err1:--point-error-cm=1 err3:--point-error-cm=3 err5:--point-error-cm=5 noname:--drop=name noname_err3:"--drop=name --point-error-cm=3"; do
         tag=${mode%%:*}; ea=${mode#*:}
         jx=$(CKPT=$ck TASKS="$vt" EPISODES=$eps NOTE=${run}_${step}_heldoutval_$tag EVAL_ARGS="--demo-scenes $vj $ea" \
              sbatch --parsable --job-name=evalgen_${run}_$tag --array=0-$((nv-1))%1 $REPO/policy/slurm/eval_array.sbatch) && gj="$gj,$jx"
