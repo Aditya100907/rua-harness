@@ -19,6 +19,11 @@
 #SBATCH --job-name=vlm_flash
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/vlm_flash_%j.out
 export ENV=${ENV:-/nfs/roberts/project/pi_dr877/ak3288/envs/vllm030}
+# FlashInfer JIT-compiles its all-reduce fusion kernel at start-up and needs nvcc: use the CUDA 13 toolkit that
+# ships in the env's pip packages (matches torch cu130). Without it: "Could not find nvcc" (job 34975270, Nov 28).
+export CUDA_HOME=$ENV/lib/python3.12/site-packages/nvidia/cu13
+export PATH=$CUDA_HOME/bin:$PATH
+export FLASHINFER_WORKSPACE_BASE=/nfs/roberts/scratch/pi_dr877/ak3288/cache/flashinfer
 export MODEL=${MODEL:-Qwen/Qwen3.8-Flash-Next-FP8}
 export TP=${TP:-2}
 export TAG=${TAG:-flash}
