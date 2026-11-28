@@ -80,3 +80,26 @@ def test_choose_heldout_from_pick_targets_only():
            "OpenDrawer": [_scene(0, ("obj", "zzz"))]}
     h = H.choose_heldout(cat, frac=0.2, seed=0)
     assert len(h) == 2 and "zzz" not in h and h == H.choose_heldout(cat, frac=0.2, seed=0)
+
+
+def test_decor_from_xml_and_candidates():
+    xml = ('<mesh file="/x/objects/lightwheel/cinnamon/Cinnamon001/visual/a.obj"/>'
+           '<mesh file="/x/objects/lightwheel/honey_bottle/HoneyBottle008/visual/a.obj"/>')
+    objs = [{"name": "obj", "cat": "honey_bottle", "model": "lightwheel/honey_bottle/HoneyBottle008"}]
+    dec = H.decor_objects(xml, objs)
+    assert [d["cat"] for d in dec] == ["cinnamon"] and dec[0]["decor"]
+    cat = {"PickPlaceCounterToCabinet": [
+        {"episode": 0, "objects": objs + dec},
+        _scene(1, ("obj", "cinnamon")), _scene(2, ("obj", "paprika")), _scene(3, ("obj", "apple"))]}
+    keep, rej = H.candidates(cat)
+    assert keep == ["apple", "honey_bottle"]
+    assert rej["cinnamon"] == "appears as kitchen decor" and rej["paprika"].startswith("near-twin of decor")
+
+
+def test_decor_position_counts_as_familiar():
+    cat, pos = _toy()
+    cat["PickPlaceCounterToCabinet"][0]["objects"].append({"name": "decor", "cat": "plant", "model": "", "decor": True})
+    pos["PickPlaceCounterToCabinet"][2]["fx:plant_1|plant"] = [0.5, -0.32, 0.4]   # decor next to the target
+    s = H.build_v2(cat, pos, ["lemon"], H.near_twins(["lemon"], {"lemon", "lemon_wedge"}), radius=0.10)
+    ex = {e["episode"]: e["why"] for e in s["pool_excluded"]["PickPlaceCounterToCabinet"]}
+    assert 2 in ex and "plant" in ex[2]
