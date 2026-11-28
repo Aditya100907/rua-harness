@@ -1,0 +1,226 @@
+diff --git a/hexashell/benches/results.py b/hexashell/benches/results.py
+index db2f1ec..07b4454 100644
+--- a/hexashell/benches/results.py
++++ b/hexashell/benches/results.py
+@@ -254,6 +254,35 @@ class Waited:
+     __str__ = __repr__
+ 
+ 
++@dataclass
++class Skill:
++    """What ``robot.run_skill`` prints. ``seconds`` is wall-clock time of the call, including the policy.
++
++    ``reason`` ``success_check`` is printed without the word success: the episode's own ending tells
++    the model. ``grading_only`` is never a field here.
++    """
++
++    skill: str
++    words: str = ""
++    reason: str = "timeout"
++    steps: int = 0
++    seconds: float = 0.0
++    steps_left: int | None = None
++    notes: list[str] = field(default_factory=list)
++
++    def __repr__(self) -> str:
++        why = {"timeout": "stopped at its time limit",
++               "success_check": "stopped before its time limit"}.get(self.reason, self.reason)
++        head = f"Skill: {self.skill} ran {self.steps} steps ({self.seconds:.1f} s), {why}{_left(self.steps_left)}"
++        lines = [head]
++        if self.words:
++            lines.append(f"  sent: {self.words!r}")
++        lines += [f"  note: {n}" for n in self.notes]
++        return "\n".join(lines)
++
++    __str__ = __repr__
++
++
+ @dataclass
+ class Status:
+     step: int | None
+diff --git a/hexashell/benches/robocasa/host.py b/hexashell/benches/robocasa/host.py
+index 78925a0..a963307 100644
+--- a/hexashell/benches/robocasa/host.py
++++ b/hexashell/benches/robocasa/host.py
+@@ -8,6 +8,8 @@ returns to the start pose relative to the base, where the base is now.
+ from __future__ import annotations
+ 
+ import math
++import os
++import time
+ 
+ import numpy as np
+ 
+@@ -21,7 +23,16 @@ from ..arm import planar_pose
+ from ..armhost import ARM_CALLS, GIVE_WAY_CM, ArmHost, brief, camera_checker, describe, gave_way_how, number, point_of  # noqa: F401  (describe: for the session)
+ from . import protocol as P
+ 
+-PUBLIC = ARM_CALLS + ("drive", "push_arc", "rim_pick")
++def run_skill_on() -> bool:
++    """True only when this process was started with HEXASHELL_RUN_SKILL=1.
++
++    Read once, at import. The baseline leaves it unset, so ``run_skill`` is not a public call
++    and the system prompt stays the original files.
++    """
++    return os.environ.get("HEXASHELL_RUN_SKILL", "").strip().lower() in {"1", "true", "yes", "on"}
++
++
++PUBLIC = ARM_CALLS + ("drive", "push_arc", "rim_pick") + (("run_skill",) if run_skill_on() else ())
+ CAMS = tuple(P.CAMERAS)
+ ALIASES = {"agentview_left": "left", "robot0_agentview_left": "left", "agentview_right": "right",
+            "robot0_agentview_right": "right", "eye_in_hand": "wrist", "robot0_eye_in_hand": "wrist", "hand": "wrist"}
+@@ -182,6 +193,30 @@ class CasaHost(ArmHost):
+                        err_mm=round(1000.0 * float(res["err_m"]), 1), err_deg=round(float(res["err_deg"]), 1),
+                        steps=int(res["steps"]), steps_left=self._left(), notes=notes)
+ 
++    def _run_skill(self, instruction, max_steps, *, skill=None, object=None, target=None, source=None,
++                   direction=None, max_seconds=None):
++        """Stub policy until DEM weights exist. The server holds still; pictures follow the text.
++
++        ``object`` is the command's object field, not the Python builtin.
++        """
++        t0 = time.monotonic()
++        res = self._call("run_skill", instruction=instruction, max_steps=max_steps, skill=skill,
++                         object=object, target=target, source=source, direction=direction,
++                         max_seconds=max_seconds)["result"]
++        wall = round(time.monotonic() - t0, 2)
++        views = self.views()
++        for cam in ("left", "right", "wrist"):
++            view = views.get(cam)
++            if view is not None:
++                self.attach("run_skill", view.image, f"run_skill: {cam} at the end")
++        notes = list(res.get("notes") or [])
++        notes.append(f"wall clock {wall:.2f} s")
++        self.log({"kind": "run_skill", "skill": res.get("skill"), "words": res.get("words"),
++                  "reason": res.get("reason"), "steps": res.get("steps"), "wall_s": wall, "stub": True})
++        return R.Skill(skill=str(res.get("skill") or ""), words=str(res.get("words") or ""),
++                       reason=str(res.get("reason") or "timeout"), steps=int(res.get("steps") or 0),
++                       seconds=wall, steps_left=self._left(), notes=notes)
++
+     def _hand_way(self, about, turn: float) -> tuple[str, bool]:
+         """Which way the grasp point first goes as the base turns ``turn`` degrees about the floor point
+         ``about``, and whether that is mostly forward, away from the base, with something held (on a
+diff --git a/hexashell/benches/robocasa/proxy.py b/hexashell/benches/robocasa/proxy.py
+index e8b8efe..f017bef 100644
+--- a/hexashell/benches/robocasa/proxy.py
++++ b/hexashell/benches/robocasa/proxy.py
+@@ -9,6 +9,7 @@ floor under it, x forward, y to its left, z up; it stays fixed when the base dri
+ 
+ from __future__ import annotations
+ 
++import os
+ from typing import Any, Callable
+ 
+ from ...robot import results as _perception  # noqa: F401  (loaded before the sandbox closes)
+@@ -101,6 +102,22 @@ class Robot:
+         """Hold everything still for n steps (one step = 0.05 s of simulated time), n <= 400."""
+         return self._call("wait", (n,), {})
+ 
++    def run_skill(self, instruction, max_steps, *, skill=None, object=None, target=None, source=None,
++                  direction=None, max_seconds=None):
++        """Hand this motion to the learned policy (a stub until its weights are available).
++
++        instruction: a sentence, such as 'open the drawer'.  max_steps: control steps (20 Hz) before
++        it stops.  Capped at the steps still left in the episode.  Returns a Skill (.skill, .steps,
++        .seconds, .reason).  .seconds is wall-clock time.  The stub holds still and stops at its
++        step cap.  Pictures of the cameras follow.
++
++        Later command formats may also pass skill, object, target, source, direction, or max_seconds.
++        The stub does not use them to move.
++        """
++        return self._call("run_skill", (instruction, max_steps), dict(
++            skill=skill, object=object, target=target, source=source, direction=direction,
++            max_seconds=max_seconds))
++
+     def drive(self, forward=0.0, left=0.0, turn=0.0, *, to=None, heading=None, about=None, dry_run=False):
+         """Drive the base: ``forward`` / ``left`` (m) and ``turn`` (degrees, + to the left) from
+         where it is, or ``to=(x, y)`` and/or ``heading=`` (degrees) in the start frame.  The arm
+@@ -188,5 +205,7 @@ class Robot:
+         return self._call("things", (), {})
+ 
+     def __repr__(self) -> str:
+-        return ("robot: goto, arc, push_arc, gripper, home, wait, drive | find, measure, to_world, to_pixel | "
+-                "task, state, image, depth, look, camera, things")
++        extra = ", run_skill" if os.environ.get("HEXASHELL_RUN_SKILL", "").strip().lower() in {
++            "1", "true", "yes", "on"} else ""
++        return ("robot: goto, arc, push_arc, gripper, home, wait, drive" + extra +
++                " | find, measure, to_world, to_pixel | task, state, image, depth, look, camera, things")
+diff --git a/hexashell/benches/robocasa/server.py b/hexashell/benches/robocasa/server.py
+index b739287..c8b1798 100644
+--- a/hexashell/benches/robocasa/server.py
++++ b/hexashell/benches/robocasa/server.py
+@@ -58,6 +58,50 @@ class Server(ArmServer):
+                 raise Refused("drive: about is a floor point (x, y)")
+         return self._reply(self.robot.drive(target, about))
+ 
++    def op_run_skill(self, instruction, max_steps, skill=None, object=None, target=None, source=None,
++                     direction=None, max_seconds=None) -> dict:
++        """Stub policy: hold still for max_steps. Real DEM replaces this body later.
++
++        Steps go through ``Robot.wait``, which steps ``CasaSim``, so the horizon and the success
++        check still belong to HexaShell. The printed text never contains the success flag.
++        """
++        if not isinstance(instruction, str) or not instruction.strip():
++            raise Refused("run_skill: instruction is a sentence, such as 'open the drawer'")
++        try:
++            n = int(max_steps)
++        except (TypeError, ValueError):
++            raise Refused("run_skill: max_steps is a whole number of control steps") from None
++        if n < 1:
++            raise Refused("run_skill: max_steps must be at least 1")
++        if max_seconds is not None:
++            try:
++                sec = float(max_seconds)
++            except (TypeError, ValueError):
++                raise Refused("run_skill: max_seconds is a number of seconds") from None
++            if sec <= 0:
++                raise Refused("run_skill: max_seconds must be above 0")
++            n = min(n, int(min(sec, 30.0) / 0.05))
++        label = instruction.strip()
++        status = self.sim.status()
++        left = max(0, int(status["horizon"]) - int(status["step"]))
++        n = min(n, left)
++        if n < 1:
++            raise Refused("run_skill: no steps left in the episode")
++        held = self.robot.wait(n)
++        after = self.sim.status()
++        reason = "success_check" if after.get("success") else "timeout"
++        bits = [label]
++        if isinstance(skill, str) and skill.strip() and skill.strip() != label:
++            bits.append(f"skill {skill.strip()}")
++        for field, value in (("object", object), ("target", target), ("source", source), ("direction", direction)):
++            if value:
++                bits.append(f"{field} {value}")
++        return self._reply({"skill": label, "words": " ".join(bits), "reason": reason,
++                            "steps": int(held["steps"]), "notes": [
++                                "stub policy (no trained weights): held still. "
++                                "DEM has no done signal; this call stops at its time limit, "
++                                "or earlier when the episode ends"]})
++
+ 
+ if __name__ == "__main__":
+     serve_main(sys.argv[1:], Server())
+diff --git a/hexashell/benches/robocasa/session.py b/hexashell/benches/robocasa/session.py
+index b4e26ec..285ebbe 100644
+--- a/hexashell/benches/robocasa/session.py
++++ b/hexashell/benches/robocasa/session.py
+@@ -17,7 +17,7 @@ import numpy as np
+ from ..pose import shown_angles
+ from ..session import ArmSession
+ from . import protocol as P
+-from .host import FINGER_STROKE_M, CasaHost
++from .host import FINGER_STROKE_M, CasaHost, run_skill_on
+ 
+ ROOT = Path(__file__).resolve().parents[3]
+ SKILLS = ROOT / "skills" / "robocasa"
+@@ -49,6 +49,10 @@ class CasaSession(ArmSession):
+         return {"task": self.task, "seed": self.seed, "split": self.split}
+ 
+     # -- names -----------------------------------------------------------------------------------
++    def prompt_variant(self) -> str | None:
++        # prompts/robocasa/03_api.runskill.md replaces 03_api.md. Unset, the original prompt is used.
++        return "runskill" if run_skill_on() else None
++
+     def record_name(self) -> str | None:
+         return f"{self.task}_s{self.seed}"
+ 

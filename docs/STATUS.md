@@ -1,7 +1,7 @@
 # Status
 
 Keep this current. A new session reads it first and continues from "Next".
-Last updated: Thu Nov 26, 2026, about 7:45 pm ET.
+Last updated: Sat Nov 28, 2026, 4:45 PM ET. Agent baseline detail is in `docs/hexashell_baseline.md`.
 
 ## Goal for Sun Nov 29, night
 Three conditions on RoboCasa's 18 atomic-seen tasks: policy alone, agent alone, agent plus policy. Success, seconds, LLM calls and tokens per episode.
@@ -23,7 +23,7 @@ Three conditions on RoboCasa's 18 atomic-seen tasks: policy alone, agent alone, 
 - Any training on real data. Any evaluation of a trained policy.
 
 ## Running
-- Nothing.
+- William's agent-alone baseline on Bouchet, job 34976585 as of 4:19 PM ET Sat Nov 28. It skips finished seeds. Yale may cancel it for 0% GPU use about an hour after 4:02 PM ET. Resubmit `slurm/baseline.sh` from `/home/wpg7/HexaShell`. Do not edit that checkout while the job is running.
 
 ## Next: policy track (Adi)
 Each item is done only when its test passes.
@@ -39,11 +39,14 @@ Each item is done only when its test passes.
 10. **Combined run** with William: all 18 tasks, same seeds as his agent-alone run.
 
 ## Next: agent track (William)
-See `docs/agent_port_spec.md`.
+See `docs/hexashell_baseline.md` and `docs/agent_port_spec.md`.
+1. Finish the 30 episodes (3 tasks, seeds 1000–1009) by resubmitting when Yale cancels the GPU job. Seven OpenDrawer episodes are already saved, all `success: false` with no errors.
+2. Leave `run_skill` off until that CSV exists. The stub patch is in `agent/hexashell/patches/` and is not applied on Bouchet.
 
 ## Blocked
 - (Resolved Nov 26) No lab API key or budget. No private DEM data loader or evaluation script. See Decisions.
-- Bouchet account or partition for our jobs, and GPU access for SAM 3: not asked yet.
+- Bouchet account or partition for our jobs, and GPU access for SAM 3: William's account works. SAM 3 ran on the same A40 as the episodes.
+- Yale cancels a GPU job that shows 0% compute for one hour. This baseline waits on the hosted model, so each submission lasts about an hour. Ticket sent to research.computing@yale.edu on Sat Nov 28.
 
 ## Decisions
 - Nov 26: all 18 tasks, not 3. The 3 are the smoke test.
