@@ -1,0 +1,100 @@
+#!/bin/bash
+# Condition (c), agent plus policy: William's agent-alone baseline job (agent/hexashell/slurm/baseline.sh on
+# origin/cursor/hexashell-baseline-6294) with our run_skill bridge on. Same module, model, endpoint, split,
+# config/benches.yml defaults (reasoning_effort high, skills false, 40 replies, 2 h), SAM 3 on the episode's
+# GPU at port 18300, one episode at a time. Added: our policy service on CPU in the same job (float64 chunks,
+# as in (b)), and RUA_POLICY_SOCKET / RUA_HARNESS for HexaShell's simulator server, which switch the prompt
+# to 03_api.skill.md and make robot.run_skill public.
+#   sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh
+# Records: $HX/results/agent_plus_policy_pretrain/<TAG>/; skips a seed that has a result.json, like his.
+#SBATCH --partition=gpu
+#SBATCH --gpus=a40:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=48G
+#SBATCH --time=12:00:00
+#SBATCH --job-name=hx_agent_policy
+#SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/hx_agent_policy_%j.log
+set -uo pipefail
+PROJ=/nfs/roberts/project/pi_dr877/ak3288
+REPO=$PROJ/apollo-lab/rua-harness
+HX=$PROJ/apollo-lab/HexaShell_bench
+CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
+TAG=${TAG:-sentence_all18_300k}
+TASKS=${TASKS:-OpenDrawer PickPlaceCounterToCabinet TurnOnMicrowave}
+SEEDS=${SEEDS:-$(seq 1000 1009)}
+cd "$HX"
+module reset
+module load ycrc-llm
+export HEXASHELL_ENV=$REPO/setup/hexashell_bench_env.sh
+# shellcheck disable=SC1091
+source "$HEXASHELL_ENV"
+export HEXASHELL_API_BASE="${OPENAI_BASE_URL:?module load ycrc-llm did not set OPENAI_BASE_URL}"
+export HEXASHELL_MODEL="Qwen3.8-Flash-Next"
+export HEXASHELL_ROBOCASA_SPLIT=pretrain
+unset HEXASHELL_RUN_SKILL   # William's stub switch: not used, his stub patch is not applied here
+
+key="$HOME/.config/hexashell/api-key"
+if [ -e "$key" ]; then
+    mv "$key" "$key.bak.$(date +%s)"
+    echo "moved $key aside so the key from ycrc-llm is the one HexaShell reads"
+fi
+
+bash "$REPO/setup/patches/apply_hexashell_bench.sh" "$HX" || exit 1
+OUT=results/agent_plus_policy_pretrain/$TAG
+mkdir -p "$OUT/dumps" logs
+sha="$(git rev-parse --short HEAD)"
+git diff --quiet || sha="${sha}-dirty"
+printf '%s rua-harness %s\n' "$sha" "$(cat "$REPO/COMMIT" 2>/dev/null || echo unknown)" > "$OUT/code_commit.txt"
+
+echo "=== $(date '+%F %T') host=$(hostname) job=${SLURM_JOB_ID:-local}"
+echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT tasks=$TASKS seeds=$(echo $SEEDS)"
+nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+GPU="$(nvidia-smi --query-gpu=index --format=csv,noheader | head -n 1 | tr -d ' ')"
+echo "gpu_index=$GPU"
+
+# our policy, CPU, in the dem env
+SOCK=/tmp/rua_policy_${SLURM_JOB_ID:-$$}.sock
+( module load miniconda >/dev/null 2>&1; export PYTHONPATH=$REPO CUDA_VISIBLE_DEVICES=
+  exec $PROJ/envs/dem/bin/python -m policy.hexashell_tool.service --ckpt "$CKPT" --socket "$SOCK" --device cpu ) \
+    > "$OUT/service_${SLURM_JOB_ID:-local}.log" 2>&1 &
+SVC=$!
+cleanup() { bash scripts/sam3_service.sh stop 18300 || true; kill $SVC 2>/dev/null; rm -f "$SOCK"; }
+trap cleanup EXIT
+for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
+[ -S "$SOCK" ] || { echo "policy service did not start"; cat "$OUT"/service_*.log; exit 1; }
+export RUA_HARNESS=$REPO RUA_POLICY_SOCKET=$SOCK
+ENVF=$OUT/bench-env_${SLURM_JOB_ID:-local}.sh
+cp "$HEXASHELL_ROBOCASA_ENV" "$ENVF"
+{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; } >> "$ENVF"
+export HEXASHELL_ROBOCASA_ENV=$(cd "$(dirname "$ENVF")" && pwd)/$(basename "$ENVF")
+
+bash scripts/sam3_service.sh start "$GPU" 18300
+bash scripts/sam3_service.sh status 18300
+
+run_one() {
+    local task=$1 seed=$2
+    if compgen -G "$OUT/${task}_s${seed}-*/result.json" > /dev/null; then
+        echo "=== $(date '+%F %T') skip $task seed $seed"
+        return 0
+    fi
+    echo "=== $(date '+%F %T') start $task seed $seed"
+    if "$HEXASHELL_PYTHON" -m hexashell.benches.run \
+        --bench robocasa --task "$task" --seed "$seed" --split pretrain --egl "$GPU" \
+        --python "$HEXASHELL_ROBOCASA_PYTHON" --env-file "$HEXASHELL_ROBOCASA_ENV" --out "$OUT"
+    then
+        echo "=== $(date '+%F %T') done $task seed $seed"
+    else
+        echo "=== $(date '+%F %T') FAILED $task seed $seed (continuing)"
+    fi
+}
+
+for task in $TASKS; do
+    for seed in $SEEDS; do
+        run_one "$task" "$seed"
+    done
+done
+
+"$HEXASHELL_PYTHON" "$REPO/scripts/william/records_to_csv.py" \
+    --records "$OUT" --commit-file "$OUT/code_commit.txt" \
+    --out "$REPO/results/$(date +%F)_agent_plus_policy_hexashell_pretrain_${TAG}.csv"
+echo "=== $(date '+%F %T') finished"
