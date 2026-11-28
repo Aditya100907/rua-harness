@@ -1,0 +1,22 @@
+#!/bin/bash
+# The benchmark HexaShell clone (William's setup: HexaShell 0a2099b, its vendored RoboCasa b4684e6 patched by
+# its own scripts/patch_third_party.py, split pretrain) plus our run_skill bridge only
+# (setup/patches/hexashell_run_skill.patch; no target-split patch). docs/system_benchmark.md.
+#
+#   bash setup/patches/apply_hexashell_bench.sh [HEXASHELL_DIR]   (default $PROJ/apollo-lab/HexaShell_bench)
+#
+# The patch was written on 914d482 + target split; it applies unchanged on bare 0a2099b (checked Nov 28).
+# Idempotent. Refuses a clone not at 0a2099b.
+set -euo pipefail
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PATCH=$HERE/hexashell_run_skill.patch
+HX=${1:-/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/HexaShell_bench}
+cd "$HX"
+head=$(git rev-parse --short=7 HEAD)
+[ "$head" = 0a2099b ] || { echo "HexaShell at $head, expected 0a2099b"; exit 1; }
+if git apply --reverse --check "$PATCH" 2>/dev/null; then
+    echo "run_skill already applied in $HX"; exit 0
+fi
+git apply --check "$PATCH"
+git apply "$PATCH"
+echo "run_skill applied to $HX: $(git diff --stat | tail -1)"
