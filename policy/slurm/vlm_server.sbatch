@@ -11,7 +11,7 @@
 # START_GRACE_MIN of start-up, or none for IDLE_MIN after the last one. Env: $PROJ/envs/vllm
 # (setup/setup_vllm_bouchet.sh), or ENV=<path>. Weights from the HF cache on scratch, offline.
 # Other knobs: MAXLEN, MM_LIMIT (images per prompt), GPU_UTIL, LOAD_WAIT_S (seconds to wait for /health),
-# EXTRA (more vllm serve flags). Qwen3.8-Flash-Next on 2 x H200: policy/slurm/vlm_server_flash.sbatch.
+# EXTRA (more vllm serve flags), CLIENT_CMD (run a client in this job, then stop). Qwen3.8-Flash-Next on 2 x H200: policy/slurm/vlm_server_flash.sbatch.
 #SBATCH --partition=gpu_devel
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=8
@@ -66,6 +66,16 @@ curl -sf --max-time 5 "$URL/v1/models" && echo " <- models at $URL"
 END=$(squeue -h -j "${SLURM_JOB_ID:-0}" -o %e 2>/dev/null || echo unknown)
 printf '%s:%s\nurl %s\njob %s\nmodel %s\nends %s\n' "$HOST" "$PORT" "$URL" "${SLURM_JOB_ID:-local}" "$MODEL" "$END" > "$ADDR"
 echo "== serving at $URL until $END (address in $ADDR)"
+
+# Optional client run inside this job (smoke tests): CLIENT_CMD sees $URL; the server stops when it ends.
+if [ -n "${CLIENT_CMD:-}" ]; then
+    export URL
+    echo "== $(date '+%T') client: $CLIENT_CMD"
+    ( eval "$CLIENT_CMD" ); echo "== $(date '+%T') client exit $?"
+    nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader || true
+    echo "== requests served: $(grep -c 'POST /v1/chat/completions' "$LOG")"
+    exit 0
+fi
 
 # idle guard: count chat requests in the server's access log
 start=$(date +%s); last=$start; seen=0; n_prev=0
