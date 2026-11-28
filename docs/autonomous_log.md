@@ -140,3 +140,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 16:26 run_skill helper done: bit-identical to eval on CPU; float64 chunks; decision recorded.
 - 16:32 Flash-Next second start failed: FlashInfer JIT compiled but its CCCL headers do not match the CUDA 13 nvcc. Disabling the all-reduce fusion pass (fuse_allreduce_rms false) instead of compiling; resubmitted to start after two 20k runs end, so the cap stays at 8.
 - 16:39 Split v2 built, support exemption added (rule had excluded all Stove scenes for their plate), rebuilt; doc written; gen_v2_* queued; watcher restarted.
+- 16:42 Composite policy alone 0/20; stage labels invalid (labeler saw one step per segment) and a 'task complete' segment ran as a command; fixed, rerunning 20 episodes.

@@ -200,3 +200,7 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 - "left drawer handle" at 0/50 suggests a side word the policy reads as a direction or a different drawer; to check against which side the target drawer is on.
 ### Composite chaining works mechanically (PrepareCoffee, 18-task sentence policy at 300k, policy alone with scripted subtask sentences, 2 episodes): 4 of 4 segments ran each time, 0/2 composite success. First real composite number needs more episodes; queue a 20-episode CPU batch over a few composite tasks.
 ### Early scores: tw_sentence 5k (drawer 5/50, pick-place 3/50, microwave 0/50; twin scenes 2/50, went to target 14, neither 36). namedrop points_2d 15k: drawer 37, pick-place 15, microwave 29 of 50. objsplit v1 points_2d 15k (rough, leaky split): drawer 36, pick-place 13, microwave 14 of 50.
+
+### Sat Nov 28 16:42 Composite, policy alone (PrepareCoffee, 18-task sentence policy at 300k, scripted subtask sentences from the demo labels, 20 demo scenes): 0/20
+- Plausible: atomic CoffeeSetupMug is 14/50 for this policy, and the composite adds a pick from a cabinet (not in training) and a button press.
+- The per-segment stage column was not valid (the RoboCasa labeler was called once per segment, not every step; all 20 episodes showed the same stages). The chain also ran the demos' closing "task complete" label as a command. Both fixed (commit above); rerun of the 20 episodes submitted to get where chains break.
