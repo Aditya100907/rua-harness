@@ -183,3 +183,28 @@ for this clone), `policy/slurm/hexashell_bench_policy_only.sh` (b), `policy/slur
 (b) is a scripted cell (no LLM): `robot.run_skill(..., instruction=robot.task.instruction, max_seconds=30)`
 repeated until the episode ends. William's CSV writer counts that cell as `llm_calls` 1; in the (b) CSVs
 `llm_calls` is set to 0 (no model call), tokens are 0.
+
+### Results so far (pretrain split, seeds 1000-1009; CPU policy, float64)
+
+| condition | checkpoint | OpenDrawer | PickPlaceCounterToCabinet | TurnOnMicrowave | all | OpenDrawer s1000-1006 (William's 7) | mean wall s / episode | LLM calls, tokens |
+|---|---|---|---|---|---|---|---|---|
+| (a) agent alone (William) | none | 0/7 so far | not run yet | not run yet | | 0/7 | his records | his records |
+| (b) policy alone | `fs_mse_sentence_all18/ckpt_0300000.pt` | 4/10 | 3/10 | 0/10 | 7/30 | 2/7 | 75.8 / 52.4 / 42.4 | 0, 0 |
+| (b) policy alone | `fs_mse_sentence/ckpt_0020000.pt` (3-task smoke) | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 | 54.9 / 62.0 / 42.0 | 0, 0 |
+| (c) agent plus policy | all18 300k | not run: GPU cap full | | | | | | |
+
+CSVs: `results/2026-11-28_policy_only_hexashell_pretrain_sentence_all18_300k.csv`,
+`results/2026-11-28_policy_only_hexashell_pretrain_sentence_smoke_20k.csv` (code_commit `0a2099b-dirty rua-harness 92022e3`;
+records in `$ROOT/runs/hexashell_bench/policy_only_*`). 10 episodes per task, so each rate has a wide interval
+(4/10: 95% Wilson 17% to 69%). On the target split the same all18 checkpoint scores OpenDrawer 73/100,
+PickPlace 41/100, Microwave 51/100; the drop here (Microwave 0/10 for both checkpoints) fits the new kitchens.
+Microwave zero checked on seed 1001: the policy ran (57 chunks, 450 steps, render sane), the arm moved and
+did not press the button.
+
+(c) command, ready (submit when a GPU frees under the 8-GPU cap; William's 7 OpenDrawer seeds first, then all 30):
+
+```bash
+sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh   # smoke, 1 episode
+sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000 1001 1002 1003 1004 1005 1006" policy/slurm/hexashell_bench_agent_plus_policy.sh
+sbatch policy/slurm/hexashell_bench_agent_plus_policy.sh   # all 3 tasks, 1000-1009; skips finished seeds
+```
