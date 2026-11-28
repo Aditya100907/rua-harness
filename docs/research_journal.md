@@ -182,3 +182,9 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 | sentence s0 / s1 / s2 | 46 / 47 / 67 | 52 / 50 / 32 | 0 / 0 / 0 | 2 / 3 / 1 |
 - Wrong-drawer openings are 0 to 3 in 100 for both formats. Failures are "nothing opened" (reach and pull), not choosing the wrong drawer. Classes: target >= 0.95 open; wrong = another drawer more open than the target and >= 0.1; partial = target 0.1 to 0.95.
 - So the drawn point's gain on the drawer (mean 65 vs 53 over seeds) is an execution gain (where to put the gripper), not a referent gain. Caveat: the sentence says "the left/right drawer"; a scene where the text cannot pick out the drawer would be needed to test the referent role (twin scenes do this for pick-place).
+
+### Sat Nov 28 16:30 Held-out object split v1 is leaky; v2 built (Adi's item 4)
+- **Leak 1, other tasks:** v1 drew held-out categories from PickPlaceCounterToCabinet and filtered only that task's demos. The same objects stand in OpenDrawer, TurnOnMicrowave and the other tasks' training scenes as distractors.
+- **Leak 2, kitchen decor (found while building v2):** every kitchen holds object-zoo meshes placed as fixtures (spice jars of cinnamon, paprika and turmeric, salt and pepper shakers, glass cups, oil and vinegar bottles, jars, soap dispensers, digital scales, fruit bowls). They are in the model XML, not in ep_meta object_cfgs, so v1 never saw them. v1 held out cinnamon and salt_and_pepper_shaker, which nearly every training scene shows.
+- **So every v1 result (f5_mse_points_2d_objsplit, f5_mse_sentence_objsplit) is rough (leaky split v1).** The tables say so. It does not count toward the generalization claim or frontier gate 2.
+- **v2:** one held-out set over all 18 tasks' scenes (decor included), near-twins out of training, test scenes with a familiar object on the target's usual spot or next to the target out. Rules and counts: docs/heldout_split.md. The gen_* runs are re-queued on it as gen_v2_*.
