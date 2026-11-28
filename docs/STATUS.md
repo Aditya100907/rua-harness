@@ -46,6 +46,7 @@ Stock DEM trained with the MeanFlow recipe does not learn usable actions here: r
 - Held-out objects: sentence and points_2d on the object split, scored on held-out val scenes.
 - points_2d and kv_text on all 18 tasks (300k).
 - Second seeds for points_3d and points_3d_rgb.
+- Diffusion Policy baseline (docs/diffusion_policy.md): dp_smoke x 3 seeds (20k) and dp_all18 (300k) queued in pool B, Sat Nov 28 15:40.
 - SAM 3 service: stopped; start on demand with HexaShell runs (`docs/sam3_service.md`).
 
 ## Next: policy track (new priorities from Adi, Nov 27 afternoon)
