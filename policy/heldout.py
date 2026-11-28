@@ -108,6 +108,7 @@ SYNONYMS = [
     {"canola_oil", "olive_oil_bottle", "vinegar", "oil_and_vinegar_bottle"},
     {"paprika", "turmeric", "cinnamon"}, {"yogurt", "jello_cup"}, {"cookie_dough_ball", "dumpling"},
 ]
+MAX_TARGET_SHARE = 0.5    # a category that is the target in more than this share of one task's demos stays in
 NARROW_GROUP = 4          # a RoboCasa object group with at most this many categories makes its members twins
 
 
@@ -238,13 +239,23 @@ def _pos_cat(name: str, by_name: dict[str, str]) -> str:
 
 def candidates(catalogs: dict[str, list[dict]], groups=None, models=None) -> tuple[list[str], dict[str, str]]:
     """Held-out candidates: pick-like targets ('obj') that never appear as kitchen decor and have no
-    near-twin that does (decor is in nearly every scene, so such a category can never be unseen).
+    near-twin that does (decor is in nearly every scene, so such a category can never be unseen), and that
+    are not the target of more than MAX_TARGET_SHARE of one task's demos.
     Returns (candidates, {rejected category: reason})."""
     tg = sorted({o["cat"] for t, rows in catalogs.items() if is_pick_like(t)
                  for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"]})
     decor = {o["cat"] for rows in catalogs.values() for r in rows for o in r["objects"] if o.get("decor")}
+    share = {}                       # largest share of one task's demos that has c as its target
+    for t, rows in catalogs.items():
+        if is_pick_like(t) and rows:
+            for c in tg:
+                n = sum(1 for r in rows for o in r["objects"] if o["name"] == "obj" and o["cat"] == c)
+                share[c] = max(share.get(c, 0.0), n / len(rows))
     keep, rej = [], {}
     for c in tg:
+        if share.get(c, 0.0) > MAX_TARGET_SHARE:
+            rej[c] = f"target of {100 * share[c]:.0f}% of one task's demos (holding it out empties the task)"
+            continue
         if c in decor:
             rej[c] = "appears as kitchen decor"
             continue
