@@ -74,6 +74,17 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Answers to open questions (Adi, Sat Nov 28, about 16:00)
+1. Frontier gate (1): measure both twin conflicts and cross-class conflicts. **The gate is the twin case.**
+   Report cross-class separately.
+2. Training the pointing model on simulator ground truth is allowed: training kitchens and objects only.
+   Images only at test time.
+3. Paid labeling of real images ($3 to $12) is approved in principle, for when the real arm is running and the
+   spending gates have passed. (Still ask before spending.)
+4. **The held-out split leak blocks the headline.** Fix it before any generalization result counts: one held-out
+   set applied to all tasks' scenes, near-twins excluded, and scenes where a familiar object sits in the target's
+   usual spot excluded. Label results on the old split as rough.
+
 ## Commander model (Adi, Sat Nov 28, about 15:50)
 William's HexaShell runs use **Qwen3.8-Flash-Next**. It is the main commander model for every agent experiment,
 so the three-way comparison uses one model. Serve it ourselves on Bouchet with vLLM. Keep Qwen3-VL-8B as the
