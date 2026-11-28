@@ -42,7 +42,8 @@ def default_device() -> str:
 
 def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str = "", task: str | None = None,
               command: dict | None = None, max_steps: int | None = None, execute: int = 8,
-              stop_on_success: bool = True, device: str | None = None, obs: dict | None = None) -> dict:
+              stop_on_success: bool = True, device: str | None = None, obs: dict | None = None,
+              on_step=None) -> dict:
     """Run one skill. `task` picks the normalization stats (defaults to the env's class name).
 
     `command`: for formats other than `sentence`, a dict with `kv_text`, `grasp_world`,
@@ -75,6 +76,8 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
         for a in sim.lerobot_to_env_action(chunk[:execute]):
             obs, _, _, _ = env.step(a)
             steps += 1
+            if on_step is not None:
+                on_step(env, steps)          # grading hooks only (e.g. composite subtask labeler)
             if env._check_success():
                 success = True
                 if stop_on_success:
