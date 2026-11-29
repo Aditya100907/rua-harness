@@ -263,12 +263,14 @@ class CompositeEpisode:
         base = self.steps
         hook = ((lambda e, t: self.hist.append(self.labeler.per_step(e, base + t))) if self.labeler else None)
         r = run_skill(self.env, sentence, max_seconds=min(max_seconds, left / 20), checkpoint=self.ckpt,
-                      task=skill, obs=self.obs, on_step=hook, device=self.device, command=command)
+                      task=skill, obs=self.obs, on_step=hook, device=self.device, command=command,
+                      stats_skill=skill)
         self.obs, self.steps = r["obs"], self.steps + r["steps"]
         self.success = self.success or r["grading_only"]["success"]
         st = progress(self.labeler, self.hist, self.env)              # grading only, never shown to the agent
         self.log.append({"skill": skill, "sentence": sentence, "max_seconds": max_seconds, "steps": r["steps"],
-                         "reason": r["reason"], "progress": st, "success_so_far": self.success, **(extra or {})})
+                         "reason": r["reason"], "progress": st, "success_so_far": self.success, "stats": r.get("stats", ""),
+                         **(extra or {})})
         return {"robot_seconds": r["steps"] / 20, "robot_seconds_left": (self.horizon - self.steps) / 20}
 
 
