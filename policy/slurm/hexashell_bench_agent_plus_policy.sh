@@ -11,6 +11,9 @@
 # give each variant its own TAG:
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 ...
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_v4,TAG=sentence_all18_300k_prompt_v4,CONDITION=agent_plus_policy_pretrain_prompt_v4 ...
+# SKILL_HOME=1: run_skill homes the arm to the task's demo frame-0 pose before the policy's first chunk
+# (policy/homing.py via $RUA_SKILL_HOME, docs/hexashell_changes.md 2e); default 0, behaviour unchanged. Own TAG:
+#   sbatch --export=ALL,PROMPT_VARIANT=skill_first,SKILL_HOME=1,TAG=sentence_all18_300k_prompt_v3_home,CONDITION=agent_plus_policy_pretrain_prompt_v3_home ...
 # CPU mode (HX_DEVICE=cpu, set by hexashell_bench_agent_plus_policy_cpu.sh, which carries CPU #SBATCH lines): no GPU,
 # SAM 3 on the CPU (setup/patches/hexashell_sam3_cpu.patch, SAM3_DEVICE=cpu), MuJoCo on Mesa's software EGL, a
 # SAM 3 port of its own per job (HEXASHELL_SAM3_URL), so several CPU jobs can share a node. YCRC cancelled the GPU
@@ -30,6 +33,7 @@ HX=$PROJ/apollo-lab/HexaShell_bench
 CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
 TAG=${TAG:-sentence_all18_300k}
 PROMPT_VARIANT=${PROMPT_VARIANT:-skill}
+SKILL_HOME=${SKILL_HOME:-0}
 CONDITION=${CONDITION:-agent_plus_policy_hexashell_pretrain_${TAG}}
 TASKS=${TASKS:-OpenDrawer PickPlaceCounterToCabinet TurnOnMicrowave}
 SEEDS=${SEEDS:-$(seq 1000 1009)}
@@ -67,7 +71,7 @@ printf '%s rua-harness %s\n' "$sha" "$(cat "$REPO/COMMIT" 2>/dev/null || echo un
 
 echo "=== $(date '+%F %T') host=$(hostname) job=${SLURM_JOB_ID:-local}"
 echo "device=$HX_DEVICE sam3_port=$SAM3_PORT cpu=$(lscpu | sed -n 's/^Model name: *//p' | head -1) nproc=$(nproc)"
-echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT tasks=$TASKS seeds=$(echo $SEEDS)"
+echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT skill_home=$SKILL_HOME tasks=$TASKS seeds=$(echo $SEEDS)"
 if [ "$HX_DEVICE" = cpu ]; then
     GPU=""
     export HEXASHELL_SAM3_URL=http://127.0.0.1:$SAM3_PORT
@@ -109,7 +113,7 @@ requeue_self() {
     local n=$(( ${REQUEUES:-0} + 1 ))
     if [ "$n" -gt "${REQUEUE_MAX:-48}" ]; then echo "=== $(date '+%F %T') endpoint still down after $n tries, giving up"; return; fi
     sbatch --begin=now+30minutes --time=24:00:00 --job-name="${SLURM_JOB_NAME:-hx_agent_policy}" \
-        --export=ALL,REQUEUES=$n,CKPT="$CKPT",TAG="$TAG",PROMPT_VARIANT="$PROMPT_VARIANT",CONDITION="$CONDITION",TASKS="$TASKS",SEEDS="$(echo $SEEDS)" \
+        --export=ALL,REQUEUES=$n,CKPT="$CKPT",TAG="$TAG",PROMPT_VARIANT="$PROMPT_VARIANT",CONDITION="$CONDITION",SKILL_HOME="$SKILL_HOME",TASKS="$TASKS",SEEDS="$(echo $SEEDS)" \
         "$SELF"
     echo "=== $(date '+%F %T') endpoint down: submitted a copy for 30 min from now (try $n)"
 }
@@ -125,10 +129,10 @@ cleanup() { bash scripts/sam3_service.sh stop "$SAM3_PORT" || true; kill $SVC 2>
 trap cleanup EXIT
 for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "policy service did not start"; cat "$OUT"/service_*.log; exit 1; }
-export RUA_HARNESS=$REPO RUA_POLICY_SOCKET=$SOCK RUA_PROMPT_VARIANT=$PROMPT_VARIANT
+export RUA_HARNESS=$REPO RUA_POLICY_SOCKET=$SOCK RUA_PROMPT_VARIANT=$PROMPT_VARIANT RUA_SKILL_HOME=$SKILL_HOME
 ENVF=$OUT/bench-env_${SLURM_JOB_ID:-local}.sh
 cp "$HEXASHELL_ROBOCASA_ENV" "$ENVF"
-{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; echo "export RUA_PROMPT_VARIANT=$PROMPT_VARIANT"; } >> "$ENVF"
+{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; echo "export RUA_PROMPT_VARIANT=$PROMPT_VARIANT"; echo "export RUA_SKILL_HOME=$SKILL_HOME"; } >> "$ENVF"
 export HEXASHELL_ROBOCASA_ENV=$(cd "$(dirname "$ENVF")" && pwd)/$(basename "$ENVF")
 
 if [ "$HX_DEVICE" = cpu ]; then
