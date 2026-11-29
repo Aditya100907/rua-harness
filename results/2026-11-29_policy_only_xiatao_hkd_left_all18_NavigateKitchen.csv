@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+NavigateKitchen,0,1000,0,110.36,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster oven.,33.59,,,sentence,0.0,,,,5.9,meanflow,1,random,1,clean
+NavigateKitchen,1,1001,0,119.96,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the fridge.,33.78,,,sentence,0.0,,,,6.7,meanflow,1,random,1,clean
+NavigateKitchen,2,1002,0,132.63,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the coffee machine.,33.58,,,sentence,0.0,,,,3.9,meanflow,1,random,1,clean
+NavigateKitchen,3,1003,0,106.14,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,33.34,,,sentence,0.0,,,,4.8,meanflow,1,random,1,clean
+NavigateKitchen,4,1004,0,130.63,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,33.4,,,sentence,0.0,,,,5.7,meanflow,1,random,1,clean
+NavigateKitchen,5,1005,0,118.69,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster oven.,33.97,,,sentence,0.0,,,,5.1,meanflow,1,random,1,clean
+NavigateKitchen,6,1006,0,125.42,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the dishwasher.,33.38,,,sentence,0.0,,,,3.9,meanflow,1,random,1,clean
+NavigateKitchen,7,1007,0,116.61,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the dishwasher.,33.33,,,sentence,0.0,,,,6.5,meanflow,1,random,1,clean
+NavigateKitchen,8,1008,0,115.03,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the sink.,34.15,,,sentence,0.0,,,,6.8,meanflow,1,random,1,clean
+NavigateKitchen,9,1009,0,122.06,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster.,33.8,,,sentence,0.0,,,,7.9,meanflow,1,random,1,clean
+NavigateKitchen,10,1010,0,131.68,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the range hood.,33.45,,,sentence,0.0,,,,5.3,meanflow,1,random,1,clean
+NavigateKitchen,11,1011,0,113.51,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the dishwasher.,33.48,,,sentence,0.0,,,,6.8,meanflow,1,random,1,clean
+NavigateKitchen,12,1012,0,118.32,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,33.46,,,sentence,0.0,,,,7.9,meanflow,1,random,1,clean
+NavigateKitchen,13,1013,0,120.45,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the oven.,33.74,,,sentence,0.0,,,,3.6,meanflow,1,random,1,clean
+NavigateKitchen,14,1014,0,125.64,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the shelves.,33.14,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+NavigateKitchen,15,1015,0,117.61,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster oven.,33.89,,,sentence,0.0,,,,7.4,meanflow,1,random,1,clean
+NavigateKitchen,16,1016,0,132.69,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,33.37,,,sentence,0.0,,,,4.7,meanflow,1,random,1,clean
+NavigateKitchen,17,1017,0,114.81,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stove.,33.37,,,sentence,0.0,,,,3.6,meanflow,1,random,1,clean
+NavigateKitchen,18,1018,0,128.94,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the oven.,33.77,,,sentence,0.0,,,,5.9,meanflow,1,random,1,clean
+NavigateKitchen,19,1019,0,110.08,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster.,33.0,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+NavigateKitchen,20,1020,0,133.88,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the dishwasher.,33.3,,,sentence,0.0,,,,2.7,meanflow,1,random,1,clean
+NavigateKitchen,21,1021,0,121.06,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,33.18,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+NavigateKitchen,22,1022,0,129.67,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,33.23,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+NavigateKitchen,23,1023,0,117.96,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the sink.,32.76,,,sentence,0.0,,,,4.5,meanflow,1,random,1,clean
+NavigateKitchen,24,1024,0,119.39,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the sink.,33.69,,,sentence,0.0,,,,6.4,meanflow,1,random,1,clean
+NavigateKitchen,25,1025,0,124.49,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the shelves.,34.05,,,sentence,0.0,,,,4.8,meanflow,1,random,1,clean
+NavigateKitchen,26,1026,0,141.29,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,33.82,,,sentence,0.0,,,,5.9,meanflow,1,random,1,clean
+NavigateKitchen,27,1027,0,134.04,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,33.72,,,sentence,0.0,,,,6.3,meanflow,1,random,1,clean
+NavigateKitchen,28,1028,0,122.77,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster.,34.24,,,sentence,0.0,,,,6.5,meanflow,1,random,1,clean
+NavigateKitchen,29,1029,0,122.97,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the fridge.,33.9,,,sentence,0.0,,,,7.0,meanflow,1,random,1,clean
+NavigateKitchen,30,1030,0,113.14,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,34.03,,,sentence,0.0,,,,5.4,meanflow,1,random,1,clean
+NavigateKitchen,31,1031,0,137.06,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster.,34.32,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+NavigateKitchen,32,1032,0,117.88,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the electric kettle.,33.81,,,sentence,0.0,,,,5.0,meanflow,1,random,1,clean
+NavigateKitchen,33,1033,0,124.43,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the electric kettle.,33.99,,,sentence,0.0,,,,7.1,meanflow,1,random,1,clean
+NavigateKitchen,34,1034,0,152.52,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the sink.,34.41,,,sentence,0.0,,,,5.5,meanflow,1,random,1,clean
+NavigateKitchen,35,1035,0,112.02,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the electric kettle.,33.66,,,sentence,0.0,,,,2.8,meanflow,1,random,1,clean
+NavigateKitchen,36,1036,0,121.41,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the oven.,33.83,,,sentence,0.0,,,,4.9,meanflow,1,random,1,clean
+NavigateKitchen,37,1037,0,118.23,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the sink.,34.15,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+NavigateKitchen,38,1038,0,121.21,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the shelves.,33.72,,,sentence,0.0,,,,5.5,meanflow,1,random,1,clean
+NavigateKitchen,39,1039,0,122.69,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the fridge.,33.7,,,sentence,0.0,,,,8.8,meanflow,1,random,1,clean
+NavigateKitchen,40,1040,0,116.5,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the fridge.,33.82,,,sentence,0.0,,,,7.1,meanflow,1,random,1,clean
+NavigateKitchen,41,1041,0,138.16,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster.,33.7,,,sentence,0.0,,,,3.3,meanflow,1,random,1,clean
+NavigateKitchen,42,1042,0,116.01,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,34.22,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+NavigateKitchen,43,1043,0,129.84,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stove.,33.64,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+NavigateKitchen,44,1044,0,111.82,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the coffee machine.,34.08,,,sentence,0.0,,,,4.5,meanflow,1,random,1,clean
+NavigateKitchen,45,1045,0,118.66,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the toaster oven.,33.66,,,sentence,0.0,,,,4.1,meanflow,1,random,1,clean
+NavigateKitchen,46,1046,0,116.49,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the coffee machine.,32.5,,,sentence,0.0,,,,8.8,meanflow,1,random,1,clean
+NavigateKitchen,47,1047,0,124.88,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the dishwasher.,34.08,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+NavigateKitchen,48,1048,0,113.52,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the microwave.,30.55,,,sentence,0.0,,,,7.7,meanflow,1,random,1,clean
+NavigateKitchen,49,1049,0,105.0,0,0,0,0,26c4445,0,sentence,hkd_left,450,Navigate to the stand mixer.,30.2,,,sentence,0.0,,,,6.8,meanflow,1,random,1,clean

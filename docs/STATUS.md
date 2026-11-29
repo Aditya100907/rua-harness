@@ -33,6 +33,8 @@ Three conditions on RoboCasa's 18 atomic-seen tasks: policy alone, agent alone, 
 - Nov 29: LIBERO points_2d built (labels for all 1,000 spatial and object demos from the BDDL goal, marks checked by eye), zero tests 0/15 (sentence) and 0/6 (points_2d, eval marks checked by eye); libero_sentence and libero_points_2d (both suites, 60k, mse) queued in pool B; the watcher scores libero_* runs on CPU (docs/libero.md).
 - Nov 29: point-map depth-noise sweep done (docs/sim_to_real.md section 3). The d435-trained point-map runs' 0% was clean-depth scoring, not an eval bug (research_journal Nov 29 05:00); eval now uses a checkpoint's training noise by default. Mixed-noise run fsc_points_3d_dist_dn_mix queued (pool B).
 
+- Nov 29: Xiatao's Drive weights downloaded ($SCR/xiatao_weights), converted and scored (docs/xiatao_weights.md). They are 8-task MeanFlow heads (mmBERT-small, pi0.5-distilled vision), not the 18-task paper policy; no norm files (rebuilt). His protocol reproduces his 62.5% (ours 62.8% on his 8 tasks); 25.7% over all 18 (0 on the 10 untrained tasks); our 18-task regression model 65.4% on the same 8.
+
 ## Key finding (Nov 27)
 Stock DEM trained with the MeanFlow recipe does not learn usable actions here: run1 (3 tasks, 20k) 0% on drawer and pick-place; run2 (18 tasks) 0% at 70k; on training frames its actions are worse than the mean action and dominated by sampling noise. Plain regression through the same pipeline memorizes one demo (normalized MSE 0.0019) and learns on 3 tasks, so the data, vision and head pipeline is sound; MeanFlow's optimization is the suspect. Shipped and recomputed quantiles are identical (`docs/quantile_comparison.txt`). Details: `docs/research_journal.md`, `docs/autonomous_log.md`.
 
