@@ -78,3 +78,13 @@ def test_segment_stats_lookup_and_fallback():
     tb = _fake_composite(); tb["seg_name"] = ["DrawerThing", "DrawerThing"]
     seg2 = subtask_stats_from_tables([tb])
     assert find_subtask_stats({"segment_stats": seg2}, skill="OpenDrawer")[0] == "per_skill:OpenDrawer"
+
+
+def test_segment_stats_sparse_dim_no_outliers():
+    """A dim that is near-constant in 98% of frames and moves fully in a few: the stage-1 values stay bounded."""
+    from policy.data import Quantile, segment_quantiles
+    rng = np.random.default_rng(1)
+    a = np.zeros((1000, 12)); a[:, 0] = rng.normal(0, 0.003, 1000); a[:8, 0] = 0.8
+    q = segment_quantiles(rng.normal(size=(1000, 16)), a)["action"]
+    qa = Quantile(q["q01"], q["q99"])
+    assert np.abs(qa.normalize(a)[:, 0]).max() <= 1.0 + 1e-9
