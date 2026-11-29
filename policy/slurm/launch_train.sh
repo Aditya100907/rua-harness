@@ -13,6 +13,8 @@ echo "$ARGS" > /nfs/roberts/project/pi_dr877/ak3288/checkpoints/$RUN/args.txt
 # LIBERO runs (name libero_*): policy.libero.train through libero_train.sbatch, same partitions and resubmission
 SB=$REPO/policy/slurm/train.sbatch
 [[ $RUN == libero_* ]] && SB=$REPO/policy/slurm/libero_train.sbatch
+# pointing model runs (name pointer_*): policy.pointer through pointer_train.sbatch (docs/pointing_model.md)
+[[ $RUN == pointer_* ]] && SB=$REPO/policy/slurm/pointer_train.sbatch
 if [ "$STEPS" -le 30000 ]; then
   RUN=$RUN ARGS="$ARGS" PARTS=gpu CONSTRAINT="gpu:l40s|gpu:a40" sbatch --parsable --job-name=$RUN \
     --partition=gpu --constraint="gpu:l40s|gpu:a40" --time=08:00:00 $SB
