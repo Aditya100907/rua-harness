@@ -63,6 +63,6 @@ Every decision made without asking Adi (per docs/STANDING_ORDERS.md), with its r
 - Sun Nov 29, 12:12. Scavenge pool S: SCAVENGE_CAP 8 (partition has no per-user cap; raise if S jobs start quickly). Only policy.train runs, GPUs with >= 40 GB, --requeue, SIGTERM saves.
 
 ## Sun Nov 29 12:47. P-4 / P-5 / A1d design choices (helper)
-- P-4 uses the existing  (0 and 0.5); everything else as fsc_points_2d_p2 (seed 0 there; seeds 0 and 1 here).
+- P-4 uses the existing --point-noise-cm flag (0 and 0.5); everything else as fsc_points_2d_p2 (seed 0 there; seeds 0 and 1 here).
 - P-5 name noise is per episode (the whole episode has the wrong name), not per frame, so a noisy episode looks like a mislabeled demo. Only pick-like tasks have a varying object name, so only they get noise; the wrong name comes from the same object pool as the distractor test (not the target, not containers or plates, different category).
-- A1d uses our eval with  (RoboCasa's own pretrain split arguments) rather than the HexaShell clone, which covers only the 3 smoke tasks. Scenes for seed 1000 match the HexaShell bench.
+- A1d uses our eval with RUA_SPLIT=pretrain (RoboCasa's own pretrain split arguments) rather than the HexaShell clone, which covers only the 3 smoke tasks. Scenes for seed 1000 match the HexaShell bench.
