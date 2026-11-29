@@ -267,6 +267,7 @@ def main():
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--horizon", type=int, default=0, help="override the task horizon (tests only)")
+    ap.add_argument("--done-glob", default="", help="also skip (task, seed) pairs found in these CSVs (re-sharding)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     import torch
@@ -281,6 +282,11 @@ def main():
     if out.exists():
         for r in csv.DictReader(open(out)):
             done.add((r["task"], int(r["seed"])))
+    if args.done_glob:
+        import glob
+        for p in glob.glob(args.done_glob):
+            if Path(p).resolve() != out.resolve():
+                done |= {(r["task"], int(r["seed"])) for r in csv.DictReader(open(p))}
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
