@@ -34,19 +34,25 @@ if [ "${ENDPOINT:-self}" = ycrc ]; then
   echo "$r" | grep -q '"choices"' || { echo "ycrc endpoint not up after ${WAIT_UP_MIN:-240} min"; exit 1; }
 fi
 echo "== $(date '+%F %T') agent $AGENT url $URL P $P on $(hostname)"
-units=()
+units=(); later=()   # checkpoints still training go last; their units wait for the file (WAIT_CKPT_MIN)
 for cfg in $CONFIGS; do
   ck=${cfg%%:snap}; snap=""; [ "$cfg" != "$ck" ] && snap=1
-  [ -f "$ck" ] || { echo "missing checkpoint $ck, skipped"; continue; }
   run=$(basename $(dirname $ck)); step=$(basename $ck .pt | sed 's/ckpt_0*//')
   note=${AGENT}_${run}_${step}${snap:+_snap}
   for t in $TASKS; do
-    for s in $(seq 0 $((SHARDS-1))); do units+=("$ck|$snap|$t|$s|$note"); done
+    for s in $(seq 0 $((SHARDS-1))); do
+      if [ -f "$ck" ]; then units+=("$ck|$snap|$t|$s|$note"); else later+=("$ck|$snap|$t|$s|$note"); fi
+    done
   done
 done
+[ ${#later[@]} -gt 0 ] && echo "== ${#later[@]} units wait for a checkpoint still training"
+units+=("${later[@]}")
 echo "== ${#units[@]} units"
 run_unit() {
   IFS='|' read -r ck snap t s note <<< "$1"
+  for i in $(seq 1 ${WAIT_CKPT_MIN:-150}); do [ -f "$ck" ] && break; sleep 60; done
+  [ -f "$ck" ] || { echo "missing checkpoint $ck, unit skipped"; return; }
+  sleep 20   # the trainer may still be writing the file
   d=$REPO/results/parts/vlm_${note}_${t}; mkdir -p $d
   want=$(python -c "print(len(range($s, $EPISODES, $SHARDS)))")
   have=$( [ -f $d/shard$s.csv ] && echo $(( $(wc -l < $d/shard$s.csv) - 1 )) || echo 0 )
