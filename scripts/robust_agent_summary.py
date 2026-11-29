@@ -5,6 +5,9 @@
 Per condition and task: success with 95% Wilson interval, mean stages done (of n), episodes with at least one stage,
 LLM calls, input and output tokens, wall seconds per episode, statuses; plus the judge's agreement with grading
 (atomic: "yes" vs success after that skill; composite: "yes" vs a new stage reached by that skill).
+Episodes the endpoint cut short (agent_status invalid_llm, or the older llm_error) are not results: they are left
+out and counted per condition. Repeated (condition, task, episode) rows keep the last valid one. Wall seconds
+leave out llm_wait_seconds (slot waits and 429 backoff) when the column is there.
 """
 from __future__ import annotations
 
@@ -57,10 +60,24 @@ def mean(rows, k):
     return sum(v) / len(v) if v else 0.0
 
 
+def invalid(r) -> bool:
+    return (r.get("agent_status") or "").startswith(("invalid_llm", "llm_error"))
+
+
 def main(files):
-    rows = []
+    last = {}
     for f in files:
-        rows += list(csv.DictReader(open(f)))
+        for r in csv.DictReader(open(f)):
+            k = (r["condition"], r["task"], int(r["episode"]))
+            if not invalid(r) or k not in last:
+                last[k] = r
+    for r in last.values():
+        if r.get("llm_wait_seconds") not in (None, ""):
+            r["seconds"] = str(float(r["seconds"]) - float(r["llm_wait_seconds"]))
+    dropped = collections.Counter(k[0] for k, r in last.items() if invalid(r))
+    rows = [r for r in last.values() if not invalid(r)]
+    print("Excluded (invalid_llm / llm_error): " + (", ".join(f"{c} {n}" for c, n in sorted(dropped.items())) or "none"))
+    print()
     by = collections.defaultdict(list)
     for r in rows:
         by[(r["condition"], r["task"])].append(r)
