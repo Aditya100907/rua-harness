@@ -11,6 +11,11 @@
 # give each variant its own TAG:
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 ...
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_v4,TAG=sentence_all18_300k_prompt_v4,CONDITION=agent_plus_policy_pretrain_prompt_v4 ...
+# CPU mode (HX_DEVICE=cpu, set by hexashell_bench_agent_plus_policy_cpu.sh, which carries CPU #SBATCH lines): no GPU,
+# SAM 3 on the CPU (setup/patches/hexashell_sam3_cpu.patch, SAM3_DEVICE=cpu), MuJoCo on Mesa's software EGL, a
+# SAM 3 port of its own per job (HEXASHELL_SAM3_URL), so several CPU jobs can share a node. YCRC cancelled the GPU
+# job 35061326 at 0% GPU use (the GPU only hosted SAM 3, idle while the agent waits on the hosted model).
+#   sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000 1001" policy/slurm/hexashell_bench_agent_plus_policy_cpu.sh
 #SBATCH --partition=gpu
 #SBATCH --gpus=a40:1
 #SBATCH --cpus-per-task=8
@@ -28,6 +33,14 @@ PROMPT_VARIANT=${PROMPT_VARIANT:-skill}
 CONDITION=${CONDITION:-agent_plus_policy_hexashell_pretrain_${TAG}}
 TASKS=${TASKS:-OpenDrawer PickPlaceCounterToCabinet TurnOnMicrowave}
 SEEDS=${SEEDS:-$(seq 1000 1009)}
+HX_DEVICE=${HX_DEVICE:-gpu}
+if [ "$HX_DEVICE" = cpu ]; then
+    SELF=$REPO/policy/slurm/hexashell_bench_agent_plus_policy_cpu.sh
+    SAM3_PORT=$(( 18400 + ${SLURM_JOB_ID:-$$} % 1000 ))
+else
+    SELF=$REPO/policy/slurm/hexashell_bench_agent_plus_policy.sh
+    SAM3_PORT=18300
+fi
 cd "$HX"
 module reset
 module load ycrc-llm
@@ -53,9 +66,23 @@ git diff --quiet || sha="${sha}-dirty"
 printf '%s rua-harness %s\n' "$sha" "$(cat "$REPO/COMMIT" 2>/dev/null || echo unknown)" > "$OUT/code_commit.txt"
 
 echo "=== $(date '+%F %T') host=$(hostname) job=${SLURM_JOB_ID:-local}"
+echo "device=$HX_DEVICE sam3_port=$SAM3_PORT cpu=$(lscpu | sed -n 's/^Model name: *//p' | head -1) nproc=$(nproc)"
 echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT tasks=$TASKS seeds=$(echo $SEEDS)"
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
-GPU="$(nvidia-smi --query-gpu=index --format=csv,noheader | head -n 1 | tr -d ' ')"
+if [ "$HX_DEVICE" = cpu ]; then
+    GPU=""
+    export HEXASHELL_SAM3_URL=http://127.0.0.1:$SAM3_PORT
+    # day nodes have no GPU: MUJOCO_GL=egl (bench-env.sh) renders through Mesa's llvmpipe. scavenge can place a CPU
+    # job on a GPU node, where NVIDIA's EGL fails with no GPU allocated: force Mesa's EGL there, as
+    # pointer_eval_array.sbatch does.
+    if [ -e /dev/nvidia0 ] && [ -e /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+        export MUJOCO_EGL_DEVICE_ID=$(MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "$HEXASHELL_ROBOCASA_PYTHON" -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+        echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+    fi
+else
+    nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
+    GPU="$(nvidia-smi --query-gpu=index --format=csv,noheader | head -n 1 | tr -d ' ')"
+fi
 echo "gpu_index=$GPU"
 
 # The endpoint went down on Nov 29 (502 "upstream unavailable") and each episode then ended at step 0 with
@@ -83,7 +110,7 @@ requeue_self() {
     if [ "$n" -gt "${REQUEUE_MAX:-48}" ]; then echo "=== $(date '+%F %T') endpoint still down after $n tries, giving up"; return; fi
     sbatch --begin=now+30minutes --time=24:00:00 --job-name="${SLURM_JOB_NAME:-hx_agent_policy}" \
         --export=ALL,REQUEUES=$n,CKPT="$CKPT",TAG="$TAG",PROMPT_VARIANT="$PROMPT_VARIANT",CONDITION="$CONDITION",TASKS="$TASKS",SEEDS="$(echo $SEEDS)" \
-        "$REPO/policy/slurm/hexashell_bench_agent_plus_policy.sh"
+        "$SELF"
     echo "=== $(date '+%F %T') endpoint down: submitted a copy for 30 min from now (try $n)"
 }
 if ! endpoint_up; then requeue_self; exit 0; fi
@@ -94,7 +121,7 @@ SOCK=/tmp/rua_policy_${SLURM_JOB_ID:-$$}.sock
   exec $PROJ/envs/dem/bin/python -m policy.hexashell_tool.service --ckpt "$CKPT" --socket "$SOCK" --device cpu ) \
     > "$OUT/service_${SLURM_JOB_ID:-local}.log" 2>&1 &
 SVC=$!
-cleanup() { bash scripts/sam3_service.sh stop 18300 || true; kill $SVC 2>/dev/null; rm -f "$SOCK"; }
+cleanup() { bash scripts/sam3_service.sh stop "$SAM3_PORT" || true; kill $SVC 2>/dev/null; rm -f "$SOCK"; }
 trap cleanup EXIT
 for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "policy service did not start"; cat "$OUT"/service_*.log; exit 1; }
@@ -104,8 +131,19 @@ cp "$HEXASHELL_ROBOCASA_ENV" "$ENVF"
 { echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; echo "export RUA_PROMPT_VARIANT=$PROMPT_VARIANT"; } >> "$ENVF"
 export HEXASHELL_ROBOCASA_ENV=$(cd "$(dirname "$ENVF")" && pwd)/$(basename "$ENVF")
 
-bash scripts/sam3_service.sh start "$GPU" 18300
-bash scripts/sam3_service.sh status 18300
+if [ "$HX_DEVICE" = cpu ]; then
+    # sam3_service.sh needs a number for CUDA_VISIBLE_DEVICES; SAM3_DEVICE=cpu keeps the server off CUDA anyway
+    SAM3_THREADS=${SAM3_THREADS:-$(( $(nproc) / 2 ))}
+    echo "SAM 3 on CPU, $SAM3_THREADS threads (the GPU index 0 in sam3_service.sh's log is unused)"
+    SAM3_DEVICE=cpu SAM3_THREADS=$SAM3_THREADS bash scripts/sam3_service.sh start 0 "$SAM3_PORT" || exit 1
+else
+    bash scripts/sam3_service.sh start "$GPU" "$SAM3_PORT"
+fi
+bash scripts/sam3_service.sh status "$SAM3_PORT"
+if [ -n "${SAM3_LATENCY:-}" ]; then
+    "$HEXASHELL_PYTHON" "$REPO/scripts/sam3_latency.py" --url "http://127.0.0.1:$SAM3_PORT" --hx "$HX" \
+        --frames "$SAM3_LATENCY" | tee "$OUT/sam3_latency_${HX_DEVICE}_${SLURM_JOB_ID:-local}.txt"
+fi
 
 run_one() {
     local task=$1 seed=$2
@@ -116,7 +154,7 @@ run_one() {
     wait_endpoint || { echo "=== $(date '+%F %T') endpoint down for 30 min, stopping"; return 2; }
     echo "=== $(date '+%F %T') start $task seed $seed"
     if "$HEXASHELL_PYTHON" -m hexashell.benches.run \
-        --bench robocasa --task "$task" --seed "$seed" --split pretrain --egl "$GPU" \
+        --bench robocasa --task "$task" --seed "$seed" --split pretrain ${GPU:+--egl "$GPU"} \
         --python "$HEXASHELL_ROBOCASA_PYTHON" --env-file "$HEXASHELL_ROBOCASA_ENV" --out "$OUT"
     then
         echo "=== $(date '+%F %T') done $task seed $seed"
