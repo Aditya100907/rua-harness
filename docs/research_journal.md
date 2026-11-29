@@ -982,3 +982,11 @@ Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vi
 - Likely why: final training loss is lower with own data mixed in (0.104 vs 0.173 at step 5000), so the own rollouts are easy targets that repeat what the policy already does and dilute the human demos. Own successes add no scenes the policy cannot already solve.
 - One seed. Seed 1 of both runs queued (pool S: si_r1_self_s1, si_r1_democtrl_s1); the watcher scores them.
 - **Not run:** round 2, composite first stages, unseen kitchens (no signal to iterate on); hard-scene filtering (keep only successes on scenes where a second rollout fails); per-task mixing ratios; the 18-task checkpoint.
+
+## Nov 29, 16:24. Ladder at 10k: MeanFlow starts to work with warmup + constant lr, more with the shift4 sampler
+| 10k, 50 episodes per task | PickPlace | OpenDrawer | Microwave | pooled (Wilson 95%) |
+|---|---|---|---|---|
+| R2 mfx_r2_const | 0/50 | 8/50 | 6/50 | 14/150 = 9.3% (5.6 to 15.1) |
+| R2f mfx_r2f_frozen | 0/50 | 2/50 | 0/50 | 2/150 = 1.3% (0.4 to 4.7) |
+| R3 mfx_r3_shift4 | 0/50 | **16/50** | 7/50 | **23/150 = 15.3%** (10.4 to 22.0) |
+- For scale: R0 (5k, cosine to 0) 4/300; run1 (batch 64, cosine) 0/50 drawer at 10k; regression abl_mse 22/50 drawer at 5k. R2 at 10k probe: one-step error 0.759, open-loop 0.150 (just under the mean action). R3 raw_mse spiked to 40 around step 12.3k (logged, training continued). 15k and 20k pending; R1, overfit runs (mfx_of_r2, mfx_of_r3) and R2w now running or queued.
