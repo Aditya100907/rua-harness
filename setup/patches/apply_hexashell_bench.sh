@@ -17,8 +17,15 @@ head=$(git rev-parse --short=7 HEAD)
 # Second patch, on top: the prompt v3 variant (03_api.skill_first.md, chosen by $RUA_PROMPT_VARIANT=skill_first;
 # docs/hexashell_changes.md 2b). Without that variable the prompt is v2 as before.
 FIRST=$HERE/hexashell_skill_first.patch
+# Third patch, on top of that: prompt v4 (03_api.skill_v4.md, $RUA_PROMPT_VARIANT=skill_v4; docs/hexashell_changes.md 2c).
+V4=$HERE/hexashell_skill_v4.patch
+if git apply --reverse --check "$V4" 2>/dev/null; then
+    echo "run_skill, skill_first and skill_v4 already applied in $HX"; exit 0
+fi
 if git apply --reverse --check "$FIRST" 2>/dev/null; then
-    echo "run_skill and skill_first already applied in $HX"; exit 0
+    git apply --check "$V4"
+    git apply "$V4"
+    echo "skill_v4 applied to $HX (run_skill and skill_first were already in)"; exit 0
 fi
 if git apply --reverse --check "$PATCH" 2>/dev/null; then
     echo "run_skill already applied in $HX"
@@ -29,4 +36,6 @@ else
 fi
 git apply --check "$FIRST"
 git apply "$FIRST"
-echo "skill_first applied to $HX: $(git diff --stat | tail -1)"
+git apply --check "$V4"
+git apply "$V4"
+echo "skill_first and skill_v4 applied to $HX: $(git diff --stat | tail -1)"
