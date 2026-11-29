@@ -102,11 +102,12 @@ def parse_json(text: str):
 
 
 class CompositeEpisode:
-    def __init__(self, task: str, ep: int, ckpt: str, epdir: Path):
+    def __init__(self, task: str, ep: int, ckpt: str, epdir: Path, device: str = ""):
         from policy.composite import composite_dir, composite_horizon, get_labeler_for, reset_composite
         from policy.run_skill import _runner, default_device
         self.task, self.ep, self.ckpt, self.dir = task, ep, ckpt, epdir
-        _runner(ckpt, default_device())          # load the policy before the env (render corruption on the Mac)
+        self.device = device or default_device()
+        _runner(ckpt, self.device)          # load the policy before the env (render corruption on the Mac)
         cfg = Path(ckpt).parent / "config.json"
         ck_cams = json.loads(cfg.read_text()).get("cams", ["left", "right"]) if cfg.exists() else ["left", "right"]
         ds = composite_dir(task)
@@ -128,7 +129,7 @@ class CompositeEpisode:
         base = self.steps
         hook = ((lambda e, t: self.hist.append(self.labeler.per_step(e, base + t))) if self.labeler else None)
         r = run_skill(self.env, sentence, max_seconds=min(max_seconds, left / 20), checkpoint=self.ckpt,
-                      task=skill, obs=self.obs, on_step=hook)
+                      task=skill, obs=self.obs, on_step=hook, device=self.device)
         self.obs, self.steps = r["obs"], self.steps + r["steps"]
         self.success = self.success or r["grading_only"]["success"]
         st = progress(self.labeler, self.hist, self.env)              # grading only, never shown to the agent
@@ -146,12 +147,12 @@ def image_content(imgs: dict, size: int) -> list:
 
 
 def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, max_calls: int, max_skill_s: float,
-                wall_limit: float, keep_images: int) -> dict:
+                wall_limit: float, keep_images: int, device: str = "") -> dict:
     from policy.composite import stages_done
     epdir.mkdir(parents=True, exist_ok=True)
     (epdir / "calls.jsonl").unlink(missing_ok=True)
     chat = Chat(log_path=epdir / "calls.jsonl", **chat_args)
-    ep = CompositeEpisode(task, ep_i, ckpt, epdir)
+    ep = CompositeEpisode(task, ep_i, ckpt, epdir, device=device)
     t0 = time.time()
     sysmsg = SYSTEM.format(skills="\n".join(f"  {k}: {v}" for k, v in SKILLS.items()), max_s=int(max_skill_s),
                            turns=max_calls, robot_s=ep.horizon / 20)
@@ -239,6 +240,7 @@ def main():
     ap.add_argument("--keep-images", type=int, default=2)
     ap.add_argument("--wall-limit", type=float, default=3600)
     ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--device", default="cpu", help="policy device (cpu: the GPU, if any, belongs to the LLM server)")
     args = ap.parse_args()
     ck = Path(args.ckpt)
     fmt = json.loads((ck.parent / "config.json").read_text()).get("format", "sentence")
@@ -261,7 +263,7 @@ def main():
     for task in args.tasks:
         for i in range(args.start, args.start + args.episodes):
             r = run_episode(task, i, str(ck), root / f"{task}_{i}", chat_args, args.img_size, args.max_calls,
-                            args.max_skill_seconds, args.wall_limit, args.keep_images)
+                            args.max_skill_seconds, args.wall_limit, args.keep_images, device=args.device)
             row = dict(task=task, episode=i, seed=-1, code_commit=commit, format=fmt,
                        checkpoint_step=ck.stem.split("_")[-1], run_id=ck.parent.name, model=args.model,
                        img_size=args.img_size, max_calls=args.max_calls, horizon=composite_horizon(task), **r)
