@@ -18,6 +18,14 @@ EPISODES=${EPISODES:-20}; SHARDS=${SHARDS:-4}; P=${P:-12}; AGENT=${AGENT:-qwen3v
 # policy on CPU (the GPU belongs to vLLM). An empty CUDA_VISIBLE_DEVICES alone breaks robosuite's EGL device
 # choice (int("")), so name the EGL device explicitly: device 0, the same one robosuite picks when nothing is set.
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-2} MKL_NUM_THREADS=2 CUDA_VISIBLE_DEVICES= MUJOCO_EGL_DEVICE_ID=0
+# On a GPU node, EGL device 0 is an NVIDIA card (maybe not even ours): 12 renderers took about 11 GB there and
+# vLLM ran out of memory (job 35035877, Nov 29). Hide NVIDIA's EGL vendor and use mesa's software device, the
+# last one in its list (the same software rendering the day CPU nodes use).
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "== GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 EP_ARGS=(--url "$URL" --model-id "${MODEL_ID:-}")
 if [ "${ENDPOINT:-self}" = ycrc ]; then
   module load ycrc-llm >/dev/null 2>&1
