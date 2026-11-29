@@ -17,7 +17,7 @@ T=($TASKS)
 TASK=${T[$SLURM_ARRAY_TASK_ID]}
 EPISODES=${EPISODES:-20}; START=${START:-0}; NPROC=${NPROC:-5}; WAIT_MIN=${WAIT_MIN:-60}
 CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
-export OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 CUDA_VISIBLE_DEVICES=
+export OMP_NUM_THREADS=3 MKL_NUM_THREADS=3   # no CUDA_VISIBLE_DEVICES= here: an empty value breaks robosuite EGL device choice
 if [ "${ENDPOINT:-ycrc}" = ycrc ]; then
   module load ycrc-llm >/dev/null 2>&1
   URL=$OPENAI_BASE_URL; MODEL=${MODEL:-Qwen3.8-Flash-Next}; KEY=(--api-key-env OPENAI_API_KEY)
