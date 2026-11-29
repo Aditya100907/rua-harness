@@ -270,3 +270,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 
 ## Sun Nov 29: prompt v4 agent-plus-policy run
 - 10:13 Wrote prompt v4 (setup/patches/hexashell_skill_v4.patch, docs/hexashell_changes.md 2c), apply script and job script updated. Cluster: 6 GPUs running, no GPU job pending.
+- 10:13 Submitted v4 job 35061326 (A40, 24 h, TAG sentence_all18_300k_prompt_v4) at 6 GPUs running, no GPU job pending. Pending: ReqNodeNotAvail (A40 nodes planned for other jobs).
