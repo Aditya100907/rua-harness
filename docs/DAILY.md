@@ -1,3 +1,33 @@
+# Daily report: Sun Nov 29, 2026, 9 am (supersedes the 04:05 version below)
+
+## Track B: the interaction layer
+**Learned since 04:00**
+- **Pointing model** (small head on frozen DEM features, trained on simulator labels from training kitchens only, images at test): 3D error on unseen objects (split v2) 2.8 cm median, 98% within 10 cm (seen objects 1.4 cm, 95%); image-blind guess 15.4 cm. Qwen3-VL-8B points 10 to 16 cm off.
+- **Points from the pointing model drive the policy almost as well as perfect points**: fs_mse_points_2d 80/150 vs 84/150 perfect, 60/150 rules + SAM 3, 6/30 Qwen3-VL-8B pilot (one seed, 50 eps per smoke task).
+- **Swapped twins** (twin on the demo path, true target moved off): points_2d goes to the commanded copy in 91% of committed episodes (51/56); sentence formats go to the on-path twin (112/300 vs 10/300 to the target). Text alone selects by habit; the point selects the referent. About half of episodes reach neither copy, so reaching is the bottleneck (tw_points_2d_40k training to test this).
+- **P-3 probe**: the dot is readable from vision tokens in every checkpoint and moves the action toward it (86 to 92% of frames); it loses only when the name disagrees. The lever is training signal, not visibility.
+- **Rule-based commander (no LLM)**: text formats equal perfect commands (sentence 63 vs 62, kv_text 64 vs 67 of 150); points_2d 60 vs 84, lost to pointing error (within 10 cm 23/27 succeed on drawer, beyond 2/23).
+- **Wording**: a word-only canonicalizer restores points_2d drawer success to 37/50 for every agent wording (from 17, 21, 0). Paraphrase-training runs queued.
+- **fsc_points_2d drop explained**: no bug; seeds 0 and 1 trained to ignore the images and the dot (seed 2 normal). Seeds 3, 4 and a drift check at the current code are training.
+- **Code review**: two data bugs fixed (sentence_spatial stock scenes, stale Mac code_commit); affected rows rescored or flagged.
+
+## Track A: the system
+**Learned since 04:00**
+- **Three-way on William's 7 OpenDrawer seeds** (pretrain split, Qwen3.8-Flash-Next): agent alone 0/7, policy alone 2/7, agent plus policy 0/7. The agent calls run_skill in 3 of 7 episodes, late (steps 227 to 600 of 750). Full 30 episodes and a "skill first" prompt variant are running again now that Yale's endpoint is back (it was down about 03:45 to 08:15).
+- **Composite tasks (gate 3)**: 0/20 in every condition on 4 tasks (policy alone at two budgets; agent Qwen3-VL-8B plus policy). The agent gets further on non-grasp steps (water on 13/20 vs 1/20), but every chain dies at the first pick-and-carry. Flash-Next composite run waits on the endpoint probe.
+- **Xiatao's weights**: two MeanFlow heads for 8 tasks; 62.8% on his tasks through our eval (his own 62.5%), 25.7% over 18 (0 on the 10 unseen tasks); our regression DEM is 65.4% on his 8 tasks. Our inference is correct; our MeanFlow failures are training. MeanFlow ladder with his recipe running.
+- **Depth noise** (real-robot track): the zero scores were an eval gap (noise-trained runs scored on clean depth). Each point-map policy works only at its training depth quality (D435-trained: 36/50 drawer at D435 noise; clean-trained: 0 at any noise). Mixed-noise training queued.
+- **Diffusion Policy** 18 tasks finished (scores in tables); 3-task 8.2% vs 39.8% DEM sentence.
+- **LIBERO**: sentence training running (first scores at 20k submitted), points_2d queued.
+- **Self-hosted Flash-Next**: loads on 2 x H200 (64 GiB per GPU), but startup fails in a FlashInfer kernel compile; fix (VLLM_ALLREDUCE_USE_FLASHINFER=0) ready, to submit when 2 GPUs are free.
+
+## Needs Adi
+- decisions_needed 11: gate 1 definition (committed episodes 87 to 91%, pass; all episodes 30 to 34%, fail).
+- decisions_needed 8, 9, 10: lab facts for the xArm; split for the system table (pretrain vs target); endpoint for agent plus policy.
+- William: read access to his episode records and CSV (docs/for_william.md).
+
+---
+
 # Daily report: Sun Nov 29, 2026 (written 04:05)
 
 The 9 pm Sat Nov 28 report was missed: the session sat idle from 18:33 to 03:42 (about 9 h; caffeinate was running, so this was the session, not the Mac; docs/autonomous_log.md, Sun Nov 29 03:42). This report covers everything from Nov 28 18:00 to Nov 29 04:00. All counts are episodes. Intervals are 95% Wilson. "3 seeds" means 3 training seeds. Full numbers: docs/research_journal.md (Nov 29 04:00 entry), results/paper_tables.md.
