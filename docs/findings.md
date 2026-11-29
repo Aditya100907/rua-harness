@@ -46,6 +46,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - (Track B, Nov 29 04:00, composite) Policy alone on PrepareCoffee: 0/20, every chain stopped at the cabinet mug pick (progress checks pass the replay test 3/3). Track A: the composite gate needs an agent that can do the cabinet pick itself or re-plan around it. The policy cannot chain this task alone.
 - (Track A, Nov 29 04:00, three-way, William's 7 OpenDrawer seeds) Agent alone 0/7, policy alone 2/7, agent plus policy 0/7 (935 s and 711k input tokens per episode). run_skill was called in 3 of 7 episodes, each time late (steps 227 to 600), from a moved base, with 140 to 400 steps. Turn limit 3, step budget 3, no_tool_call 1. Track A: the handover policy (when and from what pose to call run_skill) is now the bottleneck, not the policy. Prompt v3 "skill first" and a fixed home-then-handover come next.
 
+- (Track B, Nov 29 05:00) A word-only canonicalizer in run_skill (agent's object name mapped to the task's training names) restores points_2d drawer success to 37/50 for all three agent wordings (from 17, 21, 0). In the system, run_skill should canonicalize names for structured-text and point checkpoints; for sentence checkpoints it must keep the agent's side word ("left"/"right"), which canonicalizing strips (sentence recovers only to 10/50 of 24). Not yet run inside an agent episode.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
