@@ -46,13 +46,14 @@ def load_policy(path, offline: bool = False, map_location="cpu"):
 
 
 def wrap_dataset(ds, args):
-    if args.format == "sentence":
+    if args.format == "sentence" and not getattr(args, "text_aug", 0.0):
         return ds
     from policy.variants import CommandDataset
     return CommandDataset(ds, args.format, labels_dir=args.labels_dir, point_noise_cm=args.point_noise_cm,
                           name_dropout=getattr(args, "name_dropout", 0.0),
                           mark_radius=getattr(args, "mark_radius", 4), mark_all_cams=getattr(args, "mark_all_cams", False),
-                          noise_per_episode=getattr(args, "noise_per_episode", False))
+                          noise_per_episode=getattr(args, "noise_per_episode", False),
+                          text_aug=getattr(args, "text_aug", 0.0))
 
 
 class DoneHead(torch.nn.Module):
@@ -103,3 +104,32 @@ def forward_loss(policy, batch: dict, dev: str, use_bf16: bool, done_head=None, 
         loss = loss + done_weight * dl
         aux = dict(aux, done_mse=float(dl.detach()))
     return loss, aux
+
+
+def shifted_sample_rt(self, B: int, device, alpha: float = 4.0):
+    """Noise-shifted (r, t) sampler, litreview file 47, Sec. 4 item 2 (and item 9: the same sampler for r and t).
+
+    Our convention z = (1 - t) x + t eps, so t = 1 is pure noise (where one-step inference queries).
+    u ~ U(0, 1), s = u / (1 + (alpha - 1)(1 - u)), t = 1 - s. alpha = 4: P(t > 0.9) = 31%, median t = 0.80.
+    r != t rows: two draws, t = max, r = min (as DEM's logit-normal sampler). r = t rows: t is ONE fresh draw,
+    not the max of two (file 47 item 2, "draw t once, unbiased"). The r = t share stays self.ratio."""
+    def draw(n):
+        u = torch.rand(n, device=device)
+        return 1 - u / (1 + (alpha - 1) * (1 - u))
+    a, b = draw(B), draw(B)
+    t, r = torch.maximum(a, b), torch.minimum(a, b)
+    eq = torch.rand(B, device=device) < self.ratio
+    t1 = draw(B)
+    return torch.where(eq, t1, r), torch.where(eq, t1, t)
+
+
+def set_time_sampler(policy, name: str = "logitnormal"):
+    """Swap the MeanFlow objective's (r, t) sampler in place. 'logitnormal' keeps DEM's own."""
+    import types
+    obj = getattr(policy, "objective", None)
+    if obj is None or name == "logitnormal":
+        return policy
+    if name == "shift4":
+        obj.sample_rt = types.MethodType(shifted_sample_rt, obj)
+        return policy
+    raise ValueError(f"unknown time sampler {name!r}")
