@@ -337,3 +337,25 @@ Question: fsc_points_2d (points_2d trained on labels_center, the test-time point
 - Not affected: tw_points_2d, gen_v2_points_2d_* (P-2 drawing, normal fit) and fsc_points_2d_seed2.
 
 **Next (for the queue owner):** (1) the decisive control: fs_mse_points_2d seed 0 retrained at the current commit with the hindsight labels, which separates code drift from labels; (2) fsc_points_2d seeds 3 and 4, to measure how often the small-mark recipe fails; (3) compare formats with the P-2 drawing (fsc_points_2d_p2 is training), which fit normally on labels_center in 6 of 6 runs; (4) add an open-loop dot check to the watcher (policy.openloop_labels with labels_center and none), flagging any point checkpoint whose error does not change without the dot; (5) decide whether the pick-place "perfect" place point should be a point the gripper can reach (the cabinet shelf near its front edge) instead of the interior centre, which is never in view and 38 cm from where demos release.
+
+## Sun Nov 29, about 05:00. Why the depth-noise-trained point-map runs score 0: not an eval bug, a train/test depth mismatch
+**Symptom.** fsc_points_3d_dn_d435 and fsc_points_3d_dist_dn_d435 (point maps from depth with the D435 noise model in training, `--depth-noise d435`) scored 1/300 and 0/300 at 20k on the 3 smoke tasks (100 episodes per task), and 0 to 2 of 50 at 5k, 10k, 15k and in every Part N sweep mode. Training loss fell normally (0.40 and 0.24 at 20k; fs_mse_points_3d 0.37). Those evaluations ran on **clean** simulator depth: `policy/eval.py` added noise only with `--depth-noise`, and the watcher never passed it.
+
+**Check 1: are the evaluation inputs the training inputs?** `policy/pointmap_check.py` builds, for the same demo frame, the training sample (CommandDataset over the depth3 store, the run's labels) and the evaluation input (simulator set to the demo's saved state at that frame, `PolicyRunner._images`, command from simulator truth). OpenDrawer, 10 training demos x frames 0 to 120 (70 frames), noise off on both sides: mean absolute pixel difference 0.01 to 0.03 (of 255) per camera for points_3d, 0.15 to 1.3 for points_3d_dist (its distance channels use the 2 cm-jittered training point against the exact eval point), same text, state difference below 1e-7. With d435 noise on both sides the hole fractions match (left 2 to 10%, wrist 23 to 26% missing, train vs eval within 0.002). **The evaluation path reproduces the training inputs.**
+
+**Check 2: open-loop action error on training frames** (arm deltas, first 8 steps, raw units, same 70 frames; lower is better; mean-action baseline 0.166):
+
+| Checkpoint | Test depth | Train input | Eval input |
+|---|---|---|---|
+| fs_mse_points_3d (clean-trained, 41/12/18% success) | clean | 0.126 | 0.126 |
+| fsc_points_2d (51/9/27%) | n/a | 0.119 | 0.119 |
+| fsc_points_3d_dn_d435 | clean | 0.161 | 0.160 |
+| fsc_points_3d_dn_d435 | d435 | 0.135 | 0.134 |
+| fsc_points_3d_dist_dn_d435 | clean | 0.183 | 0.181 |
+| fsc_points_3d_dist_dn_d435 | d435 | 0.113 | 0.113 |
+
+On clean depth both noise-trained checkpoints are no better than predicting the mean action (0.161 and 0.183 against 0.166). With the depth noise they were trained on they fit as well as the working checkpoints (0.134, 0.113). The point-map image with D435 noise has about a quarter of the wrist pixels missing (black) at every frame; a clean image is out of distribution for these models. One evaluation video (OpenDrawer episode 0, clean depth) shows the robot drive away from the counter.
+
+**Verdict.** No bug in the evaluation code. The 0% is the score of a noise-trained policy on clean depth, a distribution shift the protocol caused by scoring on clean depth only. **Fix (commit 7278943):** `policy/eval.py` now scores a checkpoint at the depth noise it was trained with unless `--depth-noise` says otherwise (`clean` forces clean); every CSV row records the level in `depth_noise`. **Affected results:** every fsc_points_3d_dn_d435 and fsc_points_3d_dist_dn_d435 number before 05:00 Nov 29 (all steps, all Part N sweep modes) was measured on clean depth and stands only as "noise-trained, clean test". The rescore is the test-time noise sweep (next entry), whose d435 level is the matched condition. Not checked: whether the clean-trained runs show the reverse drop at d435 (same sweep).
+
+**What it changes for the real-robot track.** A point-map policy trained on one sensor's noise does not transfer to a cleaner (or different) depth source. The sweep across clean, d435, d435_x2 and zed2 measures how wide that window is; if it is narrow, training should mix noise levels (including clean) rather than use one preset.
