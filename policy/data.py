@@ -56,7 +56,7 @@ class Quantile:
 
 def shipped_quantiles(task: str) -> tuple[tuple, tuple]:
     """q01/q99 for state and action from the dataset's own meta/stats.json (as the DEM research code used)."""
-    with open(paths.task_dir(task) / "meta" / "stats.json") as f:
+    with open(paths.task_dir(paths.source_task(task)) / "meta" / "stats.json") as f:   # __pre: target's
         st = json.load(f)
     return ((np.asarray(st["observation.state"]["q01"]), np.asarray(st["observation.state"]["q99"])),
             (np.asarray(st["action"]["q01"]), np.asarray(st["action"]["q99"])))

@@ -112,6 +112,10 @@ def parse_args(argv=None):
                     help="also train on these self-collected tasks (<Task>__self_<tag>, policy/self_collect.py), "
                          "normalized with their source task's statistics; needs --init-from. They are left out of "
                          "config 'tasks', so the watcher scores only the real tasks")
+    ap.add_argument("--pre-tasks", nargs="*", default=[],
+                    help="unseen-kitchen fix (b): also train on these pretrain-split human demos (<Task>__pre, "
+                         "policy/paths.py), with the source task's statistics; left out of config 'tasks', so the "
+                         "watcher scores only the real tasks. Episode subsets via --episodes-json")
     ap.add_argument("--img-aug", type=float, default=0.0,
                     help="unseen-kitchen fix (a): probability per image of random shift/zoom (crop 0.85..1) and color "
                          "jitter (+-30%% brightness, contrast, saturation; policy/img_aug.py). RGB formats only")
@@ -220,7 +224,7 @@ def main(argv=None) -> None:
             stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
     episodes = json.loads(Path(args.episodes_json).read_text()) if args.episodes_json else None
     from policy.model import wrap_dataset
-    ds = RoboCasaDataset(args.tasks + list(args.self_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
+    ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
                          composite=args.composite_tasks, composite_holdout=args.composite_holdout)
     ds = wrap_dataset(ds, args)

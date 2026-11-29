@@ -81,10 +81,12 @@ def scene_factor_kwargs(name: str) -> dict:
              "offdiag": [(l, s) for l in SEEN for s in SEEN if l != s],
              "new_objects": [(i, i) for i in SEEN],
              "all_new": [(l, s) for l in UNSEEN for s in UNSEEN],
+             # kitchens no training run sees, even with the pretrain demos of layouts and styles 11-45 (fix (b))
+             "heldout_pre": [(l, s) for l in range(46, 61) for s in range(46, 61)],
              "target": [(i, i) for i in SEEN]}
     if name not in pairs:
         raise ValueError(f"RUA_SCENES={name}: one of {sorted(pairs)}")
-    objs = "pretrain" if name in ("new_objects", "all_new") else "target"
+    objs = "pretrain" if name in ("new_objects", "all_new", "heldout_pre") else "target"
     return dict(layout_and_style_ids=pairs[name], layout_ids=None, style_ids=None, obj_instance_split=objs)
 
 
