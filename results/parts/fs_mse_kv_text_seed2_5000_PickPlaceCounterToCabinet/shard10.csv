@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,10,1010,0,226.42,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text_seed2,750,skill pick place object whisk from counter to cabinet,35.86,,,perfect,0.0,8.9,8.9,,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,22,1022,0,228.25,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text_seed2,750,skill pick place object croissant from counter to cabinet,35.9,,,perfect,0.0,8.7,8.7,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,34,1034,0,234.75,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text_seed2,750,skill pick place object wine from counter to cabinet,36.59,,,perfect,0.0,10.0,10.0,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,46,1046,0,207.28,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text_seed2,750,skill pick place object egg from counter to cabinet,34.26,,,perfect,0.0,1.4,1.4,,7.2,mse,1,zero,1

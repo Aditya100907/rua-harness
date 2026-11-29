@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenStandMixerHead,9,1009,0,104.55,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,450,skill open object stand mixer head,30.83,,,perfect,0.0,11.9,11.9,,7.4,mse,1,zero,1
+OpenStandMixerHead,21,1021,1,24.24,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,97,skill open object stand mixer head,6.89,,,perfect,0.0,12.1,12.1,,4.3,mse,1,zero,1
+OpenStandMixerHead,33,1033,1,35.09,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,137,skill open object stand mixer head,8.91,,,perfect,0.0,10.9,10.9,,7.1,mse,1,zero,1
+OpenStandMixerHead,45,1045,0,97.81,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,450,skill open object stand mixer head,27.57,,,perfect,0.0,12.7,12.7,,7.5,mse,1,zero,1

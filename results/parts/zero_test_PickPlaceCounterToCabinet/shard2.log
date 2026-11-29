@@ -1,0 +1,48 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 209, in <module>
+    main()
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 181, in main
+    runner.set_task(task, instr)
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 56, in set_task
+    self.policy.set_instruction(instruction)
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/policy.py", line 195, in set_instruction
+    self._instruction = self.encode_language(texts)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/policy.py", line 180, in encode_language
+    tok, mask = self.language(missing)
+                ^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/language/encoder.py", line 135, in forward
+    return self.encode_ids(enc["input_ids"], enc["attention_mask"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/language/encoder.py", line 121, in encode_ids
+    h = self._hidden(input_ids, attention_mask)                # [B, L, D]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/language/encoder.py", line 112, in _hidden
+    return self.model(input_ids, attention_mask)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/language/neobert.py", line 206, in forward
+    mask = attention_mask.bool()[:, None, None, :]   # [B, 1, 1, L]: True = attend (key axis)
+           ^^^^^^^^^^^^^^^^^^^^^
+torch.AcceleratorError: CUDA error: out of memory
+Search for `cudaErrorMemoryAllocation' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+
+WARNING: mimicgen environments not imported since mimicgen is not installed!

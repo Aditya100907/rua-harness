@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,279.84,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d_seed1,750,skill pick place object avocado from counter to cabinet,55.19,,,distractor,0.0,50.3,2.4,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,1,50.2,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d_seed1,196,skill pick place object bell pepper from counter to cabinet,15.17,,,distractor,0.0,29.3,0.9,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,211.52,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d_seed1,750,skill pick place object glass cup from counter to cabinet,54.35,,,distractor,0.0,44.8,43.1,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,0,177.37,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d_seed1,750,skill pick place object tongs from counter to cabinet,49.98,,,distractor,0.0,55.9,3.0,,5.1,mse,1,zero,1

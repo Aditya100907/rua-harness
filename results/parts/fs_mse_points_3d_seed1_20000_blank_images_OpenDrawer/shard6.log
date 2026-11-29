@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 6, "success": 0, "steps": 750, "seconds": 221.25, "instruction": "skill open object drawer", "command_mode": "blank_images", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.0, "min_dist_true_cm": 9.0, "img_rowdiff0": 6.1}
+{"task": "OpenDrawer", "episode": 18, "success": 0, "steps": 750, "seconds": 236.58, "instruction": "skill open object drawer", "command_mode": "blank_images", "point_error_cm": 0.0, "min_dist_cmd_cm": 6.0, "min_dist_true_cm": 6.0, "img_rowdiff0": 6.4}
+{"task": "OpenDrawer", "episode": 30, "success": 0, "steps": 750, "seconds": 195.41, "instruction": "skill open object drawer", "command_mode": "blank_images", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.9, "min_dist_true_cm": 9.9, "img_rowdiff0": 7.2}
+{"task": "OpenDrawer", "episode": 42, "success": 0, "steps": 750, "seconds": 261.08, "instruction": "skill open object drawer", "command_mode": "blank_images", "point_error_cm": 0.0, "min_dist_cmd_cm": 71.5, "min_dist_true_cm": 71.5, "img_rowdiff0": 5.9}
+EVAL OpenDrawer: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_3d_seed1_20000_blank_images_OpenDrawer/shard6.csv

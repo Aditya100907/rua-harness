@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "CloseToasterOvenDoor", "episode": 5, "success": 1, "steps": 182, "seconds": 47.71, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.8, "min_dist_true_cm": 9.8, "img_rowdiff0": 6.0}
+{"task": "CloseToasterOvenDoor", "episode": 17, "success": 1, "steps": 178, "seconds": 49.79, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 10.3, "min_dist_true_cm": 10.3, "img_rowdiff0": 7.2}
+{"task": "CloseToasterOvenDoor", "episode": 29, "success": 1, "steps": 276, "seconds": 77.34, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 10.0, "min_dist_true_cm": 10.0, "img_rowdiff0": 6.9}
+{"task": "CloseToasterOvenDoor", "episode": 41, "success": 1, "steps": 195, "seconds": 53.79, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 13.6, "min_dist_true_cm": 13.6, "img_rowdiff0": 7.3}
+EVAL CloseToasterOvenDoor: 4/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_150000_CloseToasterOvenDoor/shard5.csv

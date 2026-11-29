@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,4,1004,0,230.02,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the boxed food from the counter and place it in the cabinet.,35.95,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,16,1016,0,288.8,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the donut from the counter and place it in the cabinet.,37.31,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,28,1028,0,277.34,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the garlic from the counter and place it in the cabinet.,37.05,,,sentence,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,40,1040,0,189.78,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the mayonnaise from the counter and place it in the cabinet.,35.15,,,sentence,0.0,,,,4.6,mse,1,zero,1
+PickPlaceCounterToCabinet,52,1052,1,68.75,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,194,Pick the hotdog bun from the counter and place it in the cabinet.,9.65,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,64,1064,0,205.35,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the cupcake from the counter and place it in the cabinet.,35.82,,,sentence,0.0,,,,7.6,mse,1,zero,1
+PickPlaceCounterToCabinet,76,1076,1,76.89,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,259,Pick the sugar cube from the counter and place it in the cabinet.,12.2,,,sentence,0.0,,,,6.3,mse,1,zero,1
+PickPlaceCounterToCabinet,88,1088,0,167.0,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed1,750,Pick the jug from the counter and place it in the cabinet.,31.38,,,sentence,0.0,,,,6.2,mse,1,zero,1

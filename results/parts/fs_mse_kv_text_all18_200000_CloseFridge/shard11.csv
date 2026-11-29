@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+CloseFridge,11,1011,0,230.35,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object fridge door,39.57,,,perfect,0.0,64.9,64.9,,5.3,mse,1,zero,1
+CloseFridge,23,1023,0,221.59,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object fridge door,39.09,,,perfect,0.0,64.3,64.3,,5.6,mse,1,zero,1
+CloseFridge,35,1035,1,48.72,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,200,skill close object fridge door,8.8,,,perfect,0.0,12.2,12.2,,3.8,mse,1,zero,1
+CloseFridge,47,1047,1,52.95,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,217,skill close object fridge door,10.02,,,perfect,0.0,9.7,9.7,,3.9,mse,1,zero,1

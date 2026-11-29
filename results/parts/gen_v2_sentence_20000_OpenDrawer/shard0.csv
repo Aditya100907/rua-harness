@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,0,1000,1,57.72,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,210,Open the right drawer.,16.75,,,sentence,0.0,,,,5.8,mse,1,zero,1
+OpenDrawer,12,1012,0,205.4,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,750,Open the right drawer.,59.58,,,sentence,0.0,,,,4.5,mse,1,zero,1
+OpenDrawer,24,1024,1,73.52,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,255,Open the right drawer.,21.02,,,sentence,0.0,,,,5.4,mse,1,zero,1
+OpenDrawer,36,1036,1,79.52,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,276,Open the left drawer.,22.02,,,sentence,0.0,,,,6.2,mse,1,zero,1
+OpenDrawer,48,1048,0,206.93,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,750,Open the right drawer.,58.72,,,sentence,0.0,,,,8.3,mse,1,zero,1
+OpenDrawer,60,1060,1,67.36,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,235,Open the left drawer.,18.06,,,sentence,0.0,,,,7.1,mse,1,zero,1
+OpenDrawer,72,1072,0,203.98,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,750,Open the right drawer.,54.77,,,sentence,0.0,,,,6.9,mse,1,zero,1
+OpenDrawer,84,1084,0,204.44,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,750,Open the left drawer.,51.09,,,sentence,0.0,,,,5.7,mse,1,zero,1
+OpenDrawer,96,1096,1,48.87,0,0,0,0,d0bc82c,20000,sentence,gen_v2_sentence,200,Open the left drawer.,14.16,,,sentence,0.0,,,,4.7,mse,1,zero,1

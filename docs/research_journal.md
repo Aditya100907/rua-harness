@@ -689,3 +689,13 @@ points_2d: 26 lost, 8 gained (sign test p = 0.003). Surprise: more closed-loop i
 (replan every step 50.6 vs 55.6). Guess at why: each new chunk from a slightly different image can switch the
 mode (which approach path), and switching mid-motion wastes steps; longer commitment smooths that. Details and
 table in docs/explore_ideas.md.
+
+### Sun Nov 29 12:56 Generalization test with the pointing model (split v2 val, 35 unseen-object scenes per checkpoint, gen_v2 20k checkpoints)
+| Run | Seen (100/seed) | Perfect points | Pointer | Pointer, name dropped | Full system (Flash-Next + canonical + pointer) |
+|---|---|---|---|---|---|
+| nd30, 3 seeds pooled | 83/300 [23, 33] | 28/105 [19, 36] | 29/105 [20, 37] | 26/105 [17, 34] | 29/105 [20, 37] |
+| nd0 (no name dropout) | 29/100 | 4/35 | 7/35 | 3/35 | 6/35 |
+| sentence | 20/100 | 3/35 | - | - | 6/35 |
+- Unseen/seen ratio (gate 2 needs >= 0.5): nd30 perfect 0.96, pointer 1.00, pointer with the name dropped 0.90, full system 1.00 (per seed 0.79 to 1.29). nd0: 0.39 / 0.69 / 0.30 / 0.59; sentence 0.43 / full system 0.86.
+- Pointer grasp error on these unseen objects: median 3.5 cm, 9/105 over 10 cm; full system (agent's canonical names to the pointer) 4.1 cm, 24/105 over 10 cm. Full system cost: 1.4 to 1.7 LLM calls, 2.0 to 2.7k input tokens per episode, 0 LLM errors.
+- Reading: a small points policy trained with name dropout handles objects it never trained on as well as seen ones when a small local pointer gives the point, even with no name. One training budget (20k, 3 smoke tasks), val half only (test half locked), 35 scenes per seed: the intervals are wide.

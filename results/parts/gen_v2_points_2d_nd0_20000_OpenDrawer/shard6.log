@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 6, "success": 1, "steps": 280, "seconds": 81.67, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.8, "min_dist_true_cm": 3.8, "img_rowdiff0": 6.1}
+{"task": "OpenDrawer", "episode": 18, "success": 1, "steps": 240, "seconds": 72.49, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.7, "min_dist_true_cm": 2.7, "img_rowdiff0": 6.4}
+{"task": "OpenDrawer", "episode": 30, "success": 0, "steps": 750, "seconds": 200.33, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.9, "min_dist_true_cm": 2.9, "img_rowdiff0": 7.2}
+{"task": "OpenDrawer", "episode": 42, "success": 0, "steps": 750, "seconds": 243.82, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 71.3, "min_dist_true_cm": 71.3, "img_rowdiff0": 5.9}
+{"task": "OpenDrawer", "episode": 54, "success": 1, "steps": 235, "seconds": 67.57, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.1, "min_dist_true_cm": 2.1, "img_rowdiff0": 8.6}
+{"task": "OpenDrawer", "episode": 66, "success": 1, "steps": 184, "seconds": 45.06, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.7, "min_dist_true_cm": 0.7, "img_rowdiff0": 8.4}
+{"task": "OpenDrawer", "episode": 78, "success": 1, "steps": 261, "seconds": 66.87, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 1.1, "min_dist_true_cm": 1.1, "img_rowdiff0": 8.7}
+{"task": "OpenDrawer", "episode": 90, "success": 1, "steps": 272, "seconds": 63.88, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 4.9, "min_dist_true_cm": 4.9, "img_rowdiff0": 5.8}
+EVAL OpenDrawer: 6/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/gen_v2_points_2d_nd0_20000_OpenDrawer/shard6.csv

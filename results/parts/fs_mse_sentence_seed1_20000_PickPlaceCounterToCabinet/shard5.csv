@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,286.73,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,750,Pick the avocado from the counter and place it in the cabinet.,34.19,,,sentence,0.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,1,43.85,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,179,Pick the bell pepper from the counter and place it in the cabinet.,8.45,,,sentence,0.0,,,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,195.93,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,750,Pick the glass cup from the counter and place it in the cabinet.,34.41,,,sentence,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,1,92.65,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,350,Pick the tongs from the counter and place it in the cabinet.,15.86,,,sentence,0.0,,,,5.1,mse,1,zero,1
+PickPlaceCounterToCabinet,53,1053,0,217.68,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,750,Pick the blender jug from the counter and place it in the cabinet.,33.72,,,sentence,0.0,,,,4.1,mse,1,zero,1
+PickPlaceCounterToCabinet,65,1065,1,55.1,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,215,Pick the bread from the counter and place it in the cabinet.,9.99,,,sentence,0.0,,,,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,77,1077,0,204.72,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,750,Pick the cupcake from the counter and place it in the cabinet.,35.08,,,sentence,0.0,,,,5.8,mse,1,zero,1
+PickPlaceCounterToCabinet,89,1089,0,171.86,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence_seed1,750,Pick the corn from the counter and place it in the cabinet.,34.45,,,sentence,0.0,,,,7.3,mse,1,zero,1

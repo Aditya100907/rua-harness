@@ -1,0 +1,18 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+WARNING:robosuite_logs:No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+WARNING:robosuite_logs:It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+WARNING:robosuite_logs:To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+WARNING:robosuite_logs:Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install.
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING:robosuite_logs:Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot.
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceSinkToCounter", "episode": 0, "success": 0, "steps": 900, "seconds": 238.18, "instruction": "Pick the shrimp from the sink and place it on the plate located on the counter.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.6}
+{"task": "PickPlaceSinkToCounter", "episode": 12, "success": 0, "steps": 900, "seconds": 317.55, "instruction": "Pick the potato from the sink and place it on the plate located on the counter.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.1}
+{"task": "PickPlaceSinkToCounter", "episode": 24, "success": 0, "steps": 900, "seconds": 274.88, "instruction": "Pick the fish from the sink and place it on the plate located on the counter.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.1}
+{"task": "PickPlaceSinkToCounter", "episode": 36, "success": 0, "steps": 900, "seconds": 241.6, "instruction": "Pick the tangerine from the sink and place it on the plate located on the counter.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.4}
+{"task": "PickPlaceSinkToCounter", "episode": 48, "success": 0, "steps": 900, "seconds": 264.79, "instruction": "Pick the tangerine from the sink and place it on the plate located on the counter.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.0}
+EVAL PickPlaceSinkToCounter: 0/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/dp_all18_100000_PickPlaceSinkToCounter/shard0.csv

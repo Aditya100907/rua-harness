@@ -74,6 +74,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - (Track A, Nov 29 12:48, execution horizon; docs/explore_ideas.md) Executing all 16 predicted actions before asking the policy again costs no success (sentence 60 vs 62, points_2d 83 vs 86 of 150, paired flips balanced) and cuts policy compute per robot step about 3x; replanning every 4 steps hurts points_2d (68 vs 86, p = 0.003). Track A: run_skill should execute full chunks wherever the policy forward pass is the cost (laptop, real arm); never shorten the chunk as a robustness fix.
 - (Track A, Nov 29 12:51, hand-back signals; docs/explore_ideas.md) 74 to 82% of robot steps go to failed episodes that run to the horizon. Free signals from the policy's own outputs (chunk-to-chunk disagreement, hand stall) do not beat a plain 400-step cap (2/83 successes lost, 29% fewer steps) on points_2d. Track A: give run_skill a per-task time limit (from demo lengths, 1.5 x p90 loses 3 to 9% of successes for 23 to 26% fewer steps); chunk disagreement is not a usable failure detector for the regression policy.
 
+- (Track A, Nov 29 13:05) With a name-dropout points policy, the pointing model and the full system (Flash-Next + canonical words + pointer) keep unseen-object success equal to seen (ratio 1.00, split v2 val, 3 seeds): the system can act on objects the policy never trained on, with only small local models in the pointing path.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|

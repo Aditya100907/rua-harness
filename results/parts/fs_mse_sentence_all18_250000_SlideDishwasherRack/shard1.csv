@@ -1,0 +1,6 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+SlideDishwasherRack,1,1001,0,96.64,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,450,Fully slide the top dishwasher rack in.,29.36,,,sentence,0.0,,,,6.9,mse,1,zero,1
+SlideDishwasherRack,13,1013,1,30.11,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,131,Fully slide the top dishwasher rack in.,8.71,,,sentence,0.0,,,,4.8,mse,1,zero,1
+SlideDishwasherRack,25,1025,1,30.39,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,131,Fully slide the top dishwasher rack in.,8.65,,,sentence,0.0,,,,6.9,mse,1,zero,1
+SlideDishwasherRack,37,1037,1,37.4,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,167,Fully slide the top dishwasher rack in.,10.96,,,sentence,0.0,,,,6.2,mse,1,zero,1
+SlideDishwasherRack,49,1049,0,91.73,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,450,Fully slide the top dishwasher rack out.,27.53,,,sentence,0.0,,,,6.6,mse,1,zero,1

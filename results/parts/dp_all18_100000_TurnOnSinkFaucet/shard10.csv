@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnSinkFaucet,10,1010,0,218.08,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Turn on the sink faucet.,91.37,,,task_onehot,0.0,,,,5.2,diffusion,1,random,1
+TurnOnSinkFaucet,22,1022,0,192.08,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Turn on the sink faucet.,91.65,,,task_onehot,0.0,,,,4.8,diffusion,1,random,1
+TurnOnSinkFaucet,34,1034,0,180.03,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Turn on the sink faucet.,87.38,,,task_onehot,0.0,,,,6.3,diffusion,1,random,1
+TurnOnSinkFaucet,46,1046,0,189.73,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Turn on the sink faucet.,85.34,,,task_onehot,0.0,,,,6.7,diffusion,1,random,1

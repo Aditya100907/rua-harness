@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceDrawerToCounter,8,1008,0,466.55,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Pick the measuring cup from the drawer and place it on the counter.,112.82,,,task_onehot,0.0,,,,5.7,diffusion,1,random,1
+PickPlaceDrawerToCounter,20,1020,0,420.55,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Pick the ladle from the drawer and place it on the counter.,114.1,,,task_onehot,0.0,,,,8.8,diffusion,1,random,1
+PickPlaceDrawerToCounter,32,1032,0,454.81,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Pick the wooden spoon from the drawer and place it on the counter.,133.01,,,task_onehot,0.0,,,,6.7,diffusion,1,random,1
+PickPlaceDrawerToCounter,44,1044,0,415.13,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Pick the measuring cup from the drawer and place it on the counter.,123.06,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1

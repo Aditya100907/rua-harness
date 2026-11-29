@@ -1,0 +1,18 @@
+HTTP Error 429 thrown while requesting GET https://huggingface.co/api/models/chandar-lab/NeoBERT/tree/main/additional_chat_templates
+Rate limited. Waiting 12.0s before retry [Retry 1/5].
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnElectricKettle", "episode": 4, "success": 1, "steps": 189, "seconds": 53.96, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 6.3, "min_dist_true_cm": 6.3, "img_rowdiff0": 5.8}
+{"task": "TurnOnElectricKettle", "episode": 16, "success": 1, "steps": 171, "seconds": 51.44, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.6, "min_dist_true_cm": 3.6, "img_rowdiff0": 5.5}
+{"task": "TurnOnElectricKettle", "episode": 28, "success": 1, "steps": 181, "seconds": 50.82, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 1.4, "min_dist_true_cm": 1.4, "img_rowdiff0": 7.7}
+{"task": "TurnOnElectricKettle", "episode": 40, "success": 1, "steps": 329, "seconds": 87.29, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.7, "min_dist_true_cm": 2.7, "img_rowdiff0": 7.6}
+{"task": "TurnOnElectricKettle", "episode": 52, "success": 0, "steps": 450, "seconds": 134.2, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.1, "min_dist_true_cm": 3.1, "img_rowdiff0": 5.6}
+{"task": "TurnOnElectricKettle", "episode": 64, "success": 1, "steps": 145, "seconds": 42.14, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.1, "min_dist_true_cm": 5.1, "img_rowdiff0": 5.8}
+{"task": "TurnOnElectricKettle", "episode": 76, "success": 1, "steps": 167, "seconds": 46.65, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.0, "min_dist_true_cm": 5.0, "img_rowdiff0": 6.5}
+{"task": "TurnOnElectricKettle", "episode": 88, "success": 0, "steps": 450, "seconds": 109.78, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.5, "min_dist_true_cm": 2.5, "img_rowdiff0": 6.6}
+EVAL TurnOnElectricKettle: 6/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_300000_TurnOnElectricKettle/shard4.csv

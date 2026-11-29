@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,0,0,0,38.81,0,0,0,0,3d042fa,40000,sentence,libero_sentence,280,pick up the ketchup and place it in the basket,libero_object,12.14,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,1,1,1,22.93,0,0,0,0,3d042fa,40000,sentence,libero_sentence,143,pick up the ketchup and place it in the basket,libero_object,6.41,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,2,2,1,24.58,0,0,0,0,3d042fa,40000,sentence,libero_sentence,150,pick up the ketchup and place it in the basket,libero_object,7.45,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,3,3,1,24.54,0,0,0,0,3d042fa,40000,sentence,libero_sentence,151,pick up the ketchup and place it in the basket,libero_object,7.43,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,4,4,1,24.39,0,0,0,0,3d042fa,40000,sentence,libero_sentence,147,pick up the ketchup and place it in the basket,libero_object,7.37,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,5,5,1,24.88,0,0,0,0,3d042fa,40000,sentence,libero_sentence,152,pick up the ketchup and place it in the basket,libero_object,7.28,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,6,6,1,22.53,0,0,0,0,3d042fa,40000,sentence,libero_sentence,141,pick up the ketchup and place it in the basket,libero_object,6.32,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,7,7,1,24.97,0,0,0,0,3d042fa,40000,sentence,libero_sentence,156,pick up the ketchup and place it in the basket,libero_object,7.34,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,8,8,1,24.94,0,0,0,0,3d042fa,40000,sentence,libero_sentence,152,pick up the ketchup and place it in the basket,libero_object,7.46,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,9,9,1,23.94,0,0,0,0,3d042fa,40000,sentence,libero_sentence,148,pick up the ketchup and place it in the basket,libero_object,6.8,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,10,10,1,24.46,0,0,0,0,3d042fa,40000,sentence,libero_sentence,147,pick up the ketchup and place it in the basket,libero_object,7.16,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,11,11,1,23.43,0,0,0,0,3d042fa,40000,sentence,libero_sentence,142,pick up the ketchup and place it in the basket,libero_object,6.83,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,12,12,1,21.91,0,0,0,0,3d042fa,40000,sentence,libero_sentence,135,pick up the ketchup and place it in the basket,libero_object,6.29,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,13,13,1,24.17,0,0,0,0,3d042fa,40000,sentence,libero_sentence,148,pick up the ketchup and place it in the basket,libero_object,7.27,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,14,14,1,23.56,0,0,0,0,3d042fa,40000,sentence,libero_sentence,143,pick up the ketchup and place it in the basket,libero_object,6.72,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,15,15,1,24.14,0,0,0,0,3d042fa,40000,sentence,libero_sentence,147,pick up the ketchup and place it in the basket,libero_object,6.89,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,16,16,1,26.48,0,0,0,0,3d042fa,40000,sentence,libero_sentence,173,pick up the ketchup and place it in the basket,libero_object,7.52,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,17,17,1,27.17,0,0,0,0,3d042fa,40000,sentence,libero_sentence,180,pick up the ketchup and place it in the basket,libero_object,7.7,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,18,18,1,22.44,0,0,0,0,3d042fa,40000,sentence,libero_sentence,139,pick up the ketchup and place it in the basket,libero_object,6.26,mse,zero
+libero_object/pick_up_the_ketchup_and_place_it_in_the_basket,19,19,1,24.2,0,0,0,0,3d042fa,40000,sentence,libero_sentence,148,pick up the ketchup and place it in the basket,libero_object,6.97,mse,zero

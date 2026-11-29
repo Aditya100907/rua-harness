@@ -1,0 +1,11 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 6, "success": 0, "steps": 750, "seconds": 232.62, "instruction": "Pick the colander from the counter and place it in the cabinet.", "demo_episode": 154, "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.8}
+{"task": "PickPlaceCounterToCabinet", "episode": 18, "success": 0, "steps": 750, "seconds": 209.1, "instruction": "Pick the mayonnaise from the counter and place it in the cabinet.", "demo_episode": 309, "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.6}
+{"task": "PickPlaceCounterToCabinet", "episode": 30, "success": 0, "steps": 750, "seconds": 181.08, "instruction": "Pick the teapot from the counter and place it in the cabinet.", "demo_episode": 465, "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.3}
+EVAL PickPlaceCounterToCabinet: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/gen_v2_sentence_10000_heldoutval_PickPlaceCounterToCabinet/shard6.csv

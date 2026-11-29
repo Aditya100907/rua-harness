@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenCabinet", "episode": 10, "success": 0, "steps": 1050, "seconds": 294.34, "instruction": "skill open object cabinet door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 11.4, "min_dist_true_cm": 11.4, "img_rowdiff0": 5.9}
+{"task": "OpenCabinet", "episode": 22, "success": 0, "steps": 1050, "seconds": 318.56, "instruction": "skill open object cabinet door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.2, "min_dist_true_cm": 5.2, "img_rowdiff0": 5.9}
+{"task": "OpenCabinet", "episode": 34, "success": 1, "steps": 459, "seconds": 131.88, "instruction": "skill open object cabinet door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.6, "min_dist_true_cm": 3.6, "img_rowdiff0": 6.0}
+{"task": "OpenCabinet", "episode": 46, "success": 0, "steps": 1050, "seconds": 247.05, "instruction": "skill open object cabinet door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 7.6, "min_dist_true_cm": 7.6, "img_rowdiff0": 6.6}
+EVAL OpenCabinet: 1/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_100000_OpenCabinet/shard10.csv

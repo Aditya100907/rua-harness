@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+NavigateKitchen,8,1008,0,105.74,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,19.01,,,sentence,0.0,,,,6.8,mse,1,zero,1
+NavigateKitchen,20,1020,0,133.7,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,19.7,,,sentence,0.0,,,,2.7,mse,1,zero,1
+NavigateKitchen,32,1032,0,122.22,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,19.13,,,sentence,0.0,,,,5.0,mse,1,zero,1
+NavigateKitchen,44,1044,0,116.05,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,19.16,,,sentence,0.0,,,,4.5,mse,1,zero,1
+NavigateKitchen,56,1056,0,136.06,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster oven.,18.92,,,sentence,0.0,,,,6.0,mse,1,zero,1
+NavigateKitchen,68,1068,0,124.85,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,19.08,,,sentence,0.0,,,,4.4,mse,1,zero,1
+NavigateKitchen,80,1080,0,136.0,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the microwave.,19.31,,,sentence,0.0,,,,5.9,mse,1,zero,1
+NavigateKitchen,92,1092,0,112.13,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,19.54,,,sentence,0.0,,,,4.5,mse,1,zero,1

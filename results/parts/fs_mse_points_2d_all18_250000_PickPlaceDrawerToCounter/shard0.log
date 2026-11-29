@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceDrawerToCounter", "episode": 0, "success": 1, "steps": 292, "seconds": 77.88, "instruction": "skill pick place object pizza cutter from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 8.3, "min_dist_true_cm": 8.3, "img_rowdiff0": 6.0}
+{"task": "PickPlaceDrawerToCounter", "episode": 12, "success": 1, "steps": 389, "seconds": 99.69, "instruction": "skill pick place object pizza cutter from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 12.9, "min_dist_true_cm": 12.9, "img_rowdiff0": 6.1}
+{"task": "PickPlaceDrawerToCounter", "episode": 24, "success": 0, "steps": 750, "seconds": 209.88, "instruction": "skill pick place object pizza cutter from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 17.5, "min_dist_true_cm": 17.5, "img_rowdiff0": 6.8}
+{"task": "PickPlaceDrawerToCounter", "episode": 36, "success": 1, "steps": 738, "seconds": 187.0, "instruction": "skill pick place object whisk from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.0, "min_dist_true_cm": 3.0, "img_rowdiff0": 7.2}
+{"task": "PickPlaceDrawerToCounter", "episode": 48, "success": 0, "steps": 750, "seconds": 197.53, "instruction": "skill pick place object pizza cutter from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 12.6, "min_dist_true_cm": 12.6, "img_rowdiff0": 8.6}
+EVAL PickPlaceDrawerToCounter: 3/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_250000_PickPlaceDrawerToCounter/shard0.csv

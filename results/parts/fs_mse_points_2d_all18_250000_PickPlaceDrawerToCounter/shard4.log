@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceDrawerToCounter", "episode": 4, "success": 0, "steps": 750, "seconds": 235.68, "instruction": "skill pick place object tongs from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.8, "min_dist_true_cm": 15.8, "img_rowdiff0": 8.4}
+{"task": "PickPlaceDrawerToCounter", "episode": 16, "success": 0, "steps": 750, "seconds": 267.18, "instruction": "skill pick place object tongs from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 10.4, "min_dist_true_cm": 10.4, "img_rowdiff0": 5.8}
+{"task": "PickPlaceDrawerToCounter", "episode": 28, "success": 0, "steps": 750, "seconds": 246.81, "instruction": "skill pick place object measuring cup from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.6, "min_dist_true_cm": 3.6, "img_rowdiff0": 6.4}
+{"task": "PickPlaceDrawerToCounter", "episode": 40, "success": 0, "steps": 750, "seconds": 222.83, "instruction": "skill pick place object pizza cutter from drawer to counter", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.2, "min_dist_true_cm": 5.2, "img_rowdiff0": 8.3}
+EVAL PickPlaceDrawerToCounter: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_250000_PickPlaceDrawerToCounter/shard4.csv

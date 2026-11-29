@@ -1,0 +1,6 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnElectricKettle,0,1000,0,199.42,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Press down the lever to turn on the electric kettle.,88.79,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1
+TurnOnElectricKettle,12,1012,0,202.41,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Press down the lever to turn on the electric kettle.,86.49,,,task_onehot,0.0,,,,5.6,diffusion,1,random,1
+TurnOnElectricKettle,24,1024,0,185.37,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Press down the lever to turn on the electric kettle.,86.83,,,task_onehot,0.0,,,,8.9,diffusion,1,random,1
+TurnOnElectricKettle,36,1036,1,46.52,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,119,Press down the lever to turn on the electric kettle.,21.72,,,task_onehot,0.0,,,,7.6,diffusion,1,random,1
+TurnOnElectricKettle,48,1048,0,173.07,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Press down the lever to turn on the electric kettle.,79.44,,,task_onehot,0.0,,,,5.7,diffusion,1,random,1

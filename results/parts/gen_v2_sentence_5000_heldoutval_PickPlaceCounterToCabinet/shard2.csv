@@ -1,0 +1,4 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,2,1002,0,184.73,0,0,0,0,d0bc82c,5000,sentence,gen_v2_sentence,750,Pick the mayonnaise from the counter and place it in the cabinet.,29.79,,,sentence,0.0,,,77,4.8,mse,1,zero,1
+PickPlaceCounterToCabinet,14,1014,0,188.12,0,0,0,0,d0bc82c,5000,sentence,gen_v2_sentence,750,Pick the cereal from the counter and place it in the cabinet.,30.43,,,sentence,0.0,,,255,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,26,1026,0,217.69,0,0,0,0,d0bc82c,5000,sentence,gen_v2_sentence,750,Pick the colander from the counter and place it in the cabinet.,29.94,,,sentence,0.0,,,404,6.1,mse,1,zero,1

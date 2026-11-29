@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceToasterToCounter", "episode": 10, "success": 0, "steps": 600, "seconds": 161.9, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.4}
+{"task": "PickPlaceToasterToCounter", "episode": 22, "success": 1, "steps": 298, "seconds": 102.3, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.3}
+{"task": "PickPlaceToasterToCounter", "episode": 34, "success": 1, "steps": 306, "seconds": 95.61, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.9}
+{"task": "PickPlaceToasterToCounter", "episode": 46, "success": 1, "steps": 350, "seconds": 97.73, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.6}
+{"task": "PickPlaceToasterToCounter", "episode": 58, "success": 1, "steps": 298, "seconds": 89.8, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 8.1}
+{"task": "PickPlaceToasterToCounter", "episode": 70, "success": 1, "steps": 257, "seconds": 88.86, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.2}
+{"task": "PickPlaceToasterToCounter", "episode": 82, "success": 1, "steps": 264, "seconds": 79.38, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.0}
+{"task": "PickPlaceToasterToCounter", "episode": 94, "success": 1, "steps": 367, "seconds": 108.51, "instruction": "Place the toasted item on a plate.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.4}
+EVAL PickPlaceToasterToCounter: 7/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_sentence_all18_300000_PickPlaceToasterToCounter/shard10.csv

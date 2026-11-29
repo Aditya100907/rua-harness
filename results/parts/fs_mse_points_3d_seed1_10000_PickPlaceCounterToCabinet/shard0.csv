@@ -1,0 +1,6 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,0,1000,0,198.12,0,0,0,0,b2d71c1,10000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object coffee cup from counter to cabinet,51.56,,,perfect,0.0,2.1,2.1,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,12,1012,0,179.54,0,0,0,0,b2d71c1,10000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object coffee cup from counter to cabinet,51.44,,,perfect,0.0,100.7,100.7,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,24,1024,0,186.33,0,0,0,0,b2d71c1,10000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object egg from counter to cabinet,51.31,,,perfect,0.0,7.0,7.0,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,36,1036,0,196.93,0,0,0,0,b2d71c1,10000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object canned food from counter to cabinet,51.48,,,perfect,0.0,13.7,13.7,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,48,1048,0,167.24,0,0,0,0,b2d71c1,10000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object cheese from counter to cabinet,47.06,,,perfect,0.0,70.2,70.2,,5.4,mse,1,zero,1

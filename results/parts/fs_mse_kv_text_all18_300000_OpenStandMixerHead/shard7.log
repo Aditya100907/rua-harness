@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenStandMixerHead", "episode": 7, "success": 1, "steps": 145, "seconds": 39.93, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 11.8, "min_dist_true_cm": 11.8, "img_rowdiff0": 6.8}
+{"task": "OpenStandMixerHead", "episode": 19, "success": 1, "steps": 166, "seconds": 41.26, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 4.8, "min_dist_true_cm": 4.8, "img_rowdiff0": 6.0}
+{"task": "OpenStandMixerHead", "episode": 31, "success": 1, "steps": 173, "seconds": 50.46, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 10.2, "min_dist_true_cm": 10.2, "img_rowdiff0": 6.2}
+{"task": "OpenStandMixerHead", "episode": 43, "success": 1, "steps": 150, "seconds": 48.45, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.8, "min_dist_true_cm": 9.8, "img_rowdiff0": 4.6}
+{"task": "OpenStandMixerHead", "episode": 55, "success": 1, "steps": 100, "seconds": 30.36, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.1, "min_dist_true_cm": 15.1, "img_rowdiff0": 5.7}
+{"task": "OpenStandMixerHead", "episode": 67, "success": 0, "steps": 450, "seconds": 129.15, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 13.9, "min_dist_true_cm": 13.9, "img_rowdiff0": 6.8}
+{"task": "OpenStandMixerHead", "episode": 79, "success": 1, "steps": 111, "seconds": 32.67, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 12.0, "min_dist_true_cm": 12.0, "img_rowdiff0": 3.8}
+{"task": "OpenStandMixerHead", "episode": 91, "success": 1, "steps": 196, "seconds": 62.26, "instruction": "skill open object stand mixer head", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 6.2, "min_dist_true_cm": 6.2, "img_rowdiff0": 4.7}
+EVAL OpenStandMixerHead: 7/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_300000_OpenStandMixerHead/shard7.csv

@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToStove,5,1005,0,175.51,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,600,Pick the onion from the plate and place it in the pan.,45.24,,,sentence,0.0,,,,8.1,mse,1,zero,1
+PickPlaceCounterToStove,17,1017,0,160.67,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,600,Pick the potato from the plate and place it in the pan.,45.14,,,sentence,0.0,,,,8.4,mse,1,zero,1
+PickPlaceCounterToStove,29,1029,0,180.37,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,600,Pick the squash from the plate and place it in the pan.,44.86,,,sentence,0.0,,,,7.0,mse,1,zero,1
+PickPlaceCounterToStove,41,1041,1,64.18,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,218,Pick the garlic from the plate and place it in the pan.,16.44,,,sentence,0.0,,,,7.9,mse,1,zero,1

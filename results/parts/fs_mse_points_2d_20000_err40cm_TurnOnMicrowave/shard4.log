@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnMicrowave", "episode": 4, "success": 0, "steps": 450, "seconds": 154.44, "instruction": "skill press object microwave start button", "command_mode": "perfect", "point_error_cm": 40.0, "min_dist_cmd_cm": 36.1, "min_dist_true_cm": 5.1, "img_rowdiff0": 7.6}
+{"task": "TurnOnMicrowave", "episode": 16, "success": 1, "steps": 309, "seconds": 111.99, "instruction": "skill press object microwave start button", "command_mode": "perfect", "point_error_cm": 40.0, "min_dist_cmd_cm": 25.4, "min_dist_true_cm": 2.0, "img_rowdiff0": 5.4}
+{"task": "TurnOnMicrowave", "episode": 28, "success": 0, "steps": 450, "seconds": 172.47, "instruction": "skill press object microwave start button", "command_mode": "perfect", "point_error_cm": 40.0, "min_dist_cmd_cm": 18.1, "min_dist_true_cm": 2.7, "img_rowdiff0": 6.2}
+{"task": "TurnOnMicrowave", "episode": 40, "success": 1, "steps": 131, "seconds": 50.4, "instruction": "skill press object microwave start button", "command_mode": "perfect", "point_error_cm": 40.0, "min_dist_cmd_cm": 40.2, "min_dist_true_cm": 1.2, "img_rowdiff0": 5.0}
+EVAL TurnOnMicrowave: 2/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_20000_err40cm_TurnOnMicrowave/shard4.csv

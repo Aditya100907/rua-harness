@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,2,1002,1,67.32,0,0,0,0,4a2cb93,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,203,skill pick place object bread from counter to cabinet,9.48,,,perfect,0.0,1.7,1.7,,5.5,mse,1,zero,1
+PickPlaceCounterToCabinet,14,1014,1,53.5,0,0,0,0,4a2cb93,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,202,skill pick place object cake from counter to cabinet,9.29,,,perfect,0.0,1.0,1.0,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,26,1026,0,212.63,0,0,0,0,4a2cb93,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object cream cheese stick from counter to cabinet,34.47,,,perfect,0.0,3.8,3.8,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,38,1038,1,120.59,0,0,0,0,4a2cb93,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,459,skill pick place object mustard from counter to cabinet,20.73,,,perfect,0.0,1.3,1.3,,5.6,mse,1,zero,1

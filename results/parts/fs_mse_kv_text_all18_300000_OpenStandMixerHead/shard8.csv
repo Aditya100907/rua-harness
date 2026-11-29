@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenStandMixerHead,8,1008,1,23.4,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,94,skill open object stand mixer head,7.25,,,perfect,0.0,4.3,4.3,,5.7,mse,1,zero,1
+OpenStandMixerHead,20,1020,1,80.29,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,284,skill open object stand mixer head,22.15,,,perfect,0.0,15.8,15.8,,6.0,mse,1,zero,1
+OpenStandMixerHead,32,1032,0,135.14,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill open object stand mixer head,35.37,,,perfect,0.0,10.6,10.6,,5.7,mse,1,zero,1
+OpenStandMixerHead,44,1044,1,40.0,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,145,skill open object stand mixer head,11.83,,,perfect,0.0,12.9,12.9,,5.0,mse,1,zero,1
+OpenStandMixerHead,56,1056,1,57.78,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,173,skill open object stand mixer head,13.73,,,perfect,0.0,4.4,4.4,,5.7,mse,1,zero,1
+OpenStandMixerHead,68,1068,0,117.95,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill open object stand mixer head,35.1,,,perfect,0.0,11.2,11.2,,6.7,mse,1,zero,1
+OpenStandMixerHead,80,1080,1,67.55,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,206,skill open object stand mixer head,15.27,,,perfect,0.0,9.1,9.1,,5.6,mse,1,zero,1
+OpenStandMixerHead,92,1092,1,38.18,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,142,skill open object stand mixer head,10.76,,,perfect,0.0,14.1,14.1,,3.9,mse,1,zero,1

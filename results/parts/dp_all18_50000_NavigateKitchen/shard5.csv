@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+NavigateKitchen,5,1005,0,136.0,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,450,Navigate to the toaster oven.,37.87,,,task_onehot,0.0,,,,5.1,diffusion,1,random,1
+NavigateKitchen,17,1017,0,131.53,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,450,Navigate to the stove.,44.24,,,task_onehot,0.0,,,,3.6,diffusion,1,random,1
+NavigateKitchen,29,1029,0,136.14,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,450,Navigate to the fridge.,37.46,,,task_onehot,0.0,,,,7.0,diffusion,1,random,1
+NavigateKitchen,41,1041,0,154.59,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,450,Navigate to the toaster.,38.74,,,task_onehot,0.0,,,,3.3,diffusion,1,random,1

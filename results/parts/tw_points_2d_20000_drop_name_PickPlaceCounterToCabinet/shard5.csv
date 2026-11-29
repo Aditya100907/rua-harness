@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,292.07,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d,750,skill pick place object object from counter to cabinet,35.18,,,drop_name,0.0,2.8,2.8,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,190.22,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d,750,skill pick place object object from counter to cabinet,35.48,,,drop_name,0.0,2.0,2.0,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,203.23,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d,750,skill pick place object object from counter to cabinet,33.86,,,drop_name,0.0,7.5,7.5,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,1,56.78,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d,223,skill pick place object object from counter to cabinet,9.49,,,drop_name,0.0,0.7,0.7,,5.1,mse,1,zero,1

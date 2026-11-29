@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOffStove,7,1007,0,190.95,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,37.65,,,sentence,0.0,,,,6.7,mse,1,zero,1
+TurnOffStove,19,1019,1,38.97,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,149,Turn off the front left burner of the stove.,7.7,,,sentence,0.0,,,,6.8,mse,1,zero,1
+TurnOffStove,31,1031,0,225.88,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front center burner of the stove.,38.98,,,sentence,0.0,,,,7.9,mse,1,zero,1
+TurnOffStove,43,1043,1,45.33,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,138,Turn off the front left burner of the stove.,7.49,,,sentence,0.0,,,,6.7,mse,1,zero,1
+TurnOffStove,55,1055,0,201.03,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,38.49,,,sentence,0.0,,,,5.3,mse,1,zero,1
+TurnOffStove,67,1067,0,189.79,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,38.71,,,sentence,0.0,,,,6.6,mse,1,zero,1
+TurnOffStove,79,1079,1,47.6,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,174,Turn off the rear right burner of the stove.,8.82,,,sentence,0.0,,,,6.2,mse,1,zero,1
+TurnOffStove,91,1091,0,229.06,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,36.96,,,sentence,0.0,,,,6.8,mse,1,zero,1

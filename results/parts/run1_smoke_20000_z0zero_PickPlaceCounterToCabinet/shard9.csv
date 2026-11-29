@@ -1,0 +1,3 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
+PickPlaceCounterToCabinet,9,1009,0,157.98,0,0,0,0,b180b55-dirty,20000,sentence,run1_smoke,750,Pick the aluminum foil from the counter and place it in the cabinet.,34.48,,,sentence,0.0,,,,5.5
+PickPlaceCounterToCabinet,21,1021,0,212.75,0,0,0,0,b180b55-dirty,20000,sentence,run1_smoke,750,Pick the bottled drink from the counter and place it in the cabinet.,34.61,,,sentence,0.0,,,,5.9

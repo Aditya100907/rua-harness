@@ -1,0 +1,25 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit
+OpenDrawer,0,1000,0,301.7,12,149046,7965,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,1,1001,0,668.0,11,135449,11686,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,2,1002,1,54.2,1,10464,319,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,3,1003,1,571.8,8,97034,10299,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,4,1004,0,210.1,8,91354,2010,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,5,1005,0,461.9,7,81353,4993,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,6,1006,0,1198.7,11,152086,24962,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,7,1007,0,352.2,22,324510,23003,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,8,1008,0,124.9,8,95936,5258,0,0a2099b-dirty rua-harness 8daf6c0
+OpenDrawer,9,1009,1,32.5,4,42800,375,0,0a2099b-dirty rua-harness 8daf6c0
+PickPlaceCounterToCabinet,0,1000,0,357.7,7,88460,4692,0,0a2099b-dirty rua-harness 8daf6c0
+PickPlaceCounterToCabinet,1,1001,0,1099.1,40,721444,41243,0,0a2099b-dirty rua-harness 8daf6c0
+PickPlaceCounterToCabinet,2,1002,0,612.8,38,714552,56428,0,0a2099b-dirty rua-harness 8daf6c0
+PickPlaceCounterToCabinet,5,1005,0,567.2,40,834714,46845,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,0,1000,0,1162.1,19,273126,41533,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,1,1001,0,109.0,9,109668,6275,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,2,1002,0,40.9,3,31982,388,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,3,1003,0,58.1,3,31912,406,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,4,1004,1,326.7,22,318847,34585,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,5,1005,0,263.6,5,59406,3533,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,6,1006,0,756.9,27,406821,20909,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,7,1007,0,669.0,40,900079,69775,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,8,1008,0,451.7,29,467038,41904,0,0a2099b-dirty rua-harness 8daf6c0
+TurnOnMicrowave,9,1009,0,382.3,31,523558,28826,0,0a2099b-dirty rua-harness 8daf6c0

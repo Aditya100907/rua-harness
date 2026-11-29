@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnMicrowave", "episode": 4, "success": 1, "steps": 156, "seconds": 45.27, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_497", "img_rowdiff0": 3.3}
+{"task": "TurnOnMicrowave", "episode": 16, "success": 0, "steps": 450, "seconds": 108.97, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_509", "img_rowdiff0": 6.5}
+{"task": "TurnOnMicrowave", "episode": 28, "success": 0, "steps": 450, "seconds": 138.87, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_521", "img_rowdiff0": 3.9}
+{"task": "TurnOnMicrowave", "episode": 40, "success": 1, "steps": 151, "seconds": 50.75, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_533", "img_rowdiff0": 3.8}
+{"task": "TurnOnMicrowave", "episode": 52, "success": 0, "steps": 450, "seconds": 110.91, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_495", "img_rowdiff0": 4.9}
+{"task": "TurnOnMicrowave", "episode": 64, "success": 1, "steps": 170, "seconds": 44.26, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_507", "img_rowdiff0": 4.7}
+{"task": "TurnOnMicrowave", "episode": 76, "success": 0, "steps": 450, "seconds": 115.08, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_519", "img_rowdiff0": 5.4}
+{"task": "TurnOnMicrowave", "episode": 88, "success": 0, "steps": 450, "seconds": 128.76, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_531", "img_rowdiff0": 3.8}
+EVAL TurnOnMicrowave: 3/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_pose_path_20000_TurnOnMicrowave/shard4.csv

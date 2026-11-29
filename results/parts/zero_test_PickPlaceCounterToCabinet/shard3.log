@@ -1,0 +1,87 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 209, in <module>
+    main()
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 182, in main
+    r = run_episode(env, task, seed, lambda o, t: runner.act(o), H, execute=args.execute,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 86, in run_episode
+    chunk = act_fn(obs, t)
+            ^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 182, in <lambda>
+    r = run_episode(env, task, seed, lambda o, t: runner.act(o), H, execute=args.execute,
+                                                  ^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/eval.py", line 65, in act
+    vis = self.policy.encode_vision(imgs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/policy.py", line 162, in encode_vision
+    tok = self.vision(x)
+          ^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/decoupled-embodiment-model/dem/vision/convnext.py", line 70, in forward
+    out = self.model(pixel_values=x, output_hidden_states=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/utils/generic.py", line 1040, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/models/dinov3_convnext/modeling_dinov3_convnext.py", line 230, in forward
+    output = self.model(hidden_states, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/utils/generic.py", line 1186, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/utils/output_capturing.py", line 361, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/models/dinov3_convnext/modeling_dinov3_convnext.py", line 211, in forward
+    hidden_states = stage(hidden_states, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1893, in _call_impl
+    return inner()
+           ^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1841, in inner
+    result = forward_call(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/transformers/models/dinov3_convnext/modeling_dinov3_convnext.py", line 172, in forward
+    features = layer(features)
+               ^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/conv.py", line 565, in forward
+    return self._conv_forward(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nfs/roberts/project/pi_dr877/ak3288/envs/dem/lib/python3.11/site-packages/torch/nn/modules/conv.py", line 560, in _conv_forward
+    return F.conv2d(
+           ^^^^^^^^^
+RuntimeError: cuDNN error: CUDNN_STATUS_INTERNAL_ERROR
+WARNING: mimicgen environments not imported since mimicgen is not installed!

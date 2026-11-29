@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+NavigateKitchen,8,1008,0,119.94,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.04,,,perfect,0.0,,,,6.8,mse,1,zero,1
+NavigateKitchen,20,1020,0,138.07,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.52,,,perfect,0.0,,,,2.7,mse,1,zero,1
+NavigateKitchen,32,1032,0,132.16,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.11,,,perfect,0.0,,,,5.0,mse,1,zero,1
+NavigateKitchen,44,1044,0,121.23,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.03,,,perfect,0.0,,,,4.5,mse,1,zero,1
+NavigateKitchen,56,1056,0,153.66,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.18,,,perfect,0.0,,,,6.0,mse,1,zero,1
+NavigateKitchen,68,1068,0,141.02,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.04,,,perfect,0.0,,,,4.4,mse,1,zero,1
+NavigateKitchen,80,1080,0,155.82,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.84,,,perfect,0.0,,,,5.9,mse,1,zero,1
+NavigateKitchen,92,1092,0,127.22,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.96,,,perfect,0.0,,,,4.5,mse,1,zero,1

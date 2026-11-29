@@ -1,0 +1,4 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,3,1003,1,59.82,0,0,0,0,7e5e7d0,10000,sentence,f5_mse_sentence_objsplit,227,Pick the banana from the counter and place it in the cabinet.,9.37,,,sentence,0.0,,,101,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,15,1015,0,216.4,0,0,0,0,7e5e7d0,10000,sentence,f5_mse_sentence_objsplit,750,Pick the jam from the counter and place it in the cabinet.,30.53,,,sentence,0.0,,,222,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,27,1027,1,62.19,0,0,0,0,7e5e7d0,10000,sentence,f5_mse_sentence_objsplit,219,Pick the pizza cutter from the counter and place it in the cabinet.,9.03,,,sentence,0.0,,,360,6.3,mse,1,zero,1
