@@ -105,6 +105,44 @@ only on the stock task is scored with the stock task's normalization.
 Success is still the env's own check on the true object. A twin put in the cabinet is not
 counted as success; `twin_moved_cm` shows whether the twin was picked up.
 
+## Swapped scenes (evaluation only)
+
+Why: the twin is placed off the demonstrator's path, so a policy that goes where demos go reaches
+the true target. A sentence policy, which cannot tell the copies apart, went to the target 19 to 1
+(Nov 28 journal). The twin conflict test (`--twin-point`) therefore mixes "follows the point" with
+"goes where demos go". Swapped scenes pull the two apart.
+
+What: `policy/eval.py ... --demo-scenes runs/twin_heldout50.json --twin-swap` builds the normal twin
+scene and then exchanges the free-joint poses of the target (`obj_main`) and the twin
+(`twin_data.swap_state`). The twin stands at the target's demo start pose (on the path), the true
+target at the twin's off-path spot. The command still names the category and its point is on the
+true (moved) target: `perfect_command` reads live positions at reset. A policy that follows the
+point must go off-path; a habit-following policy goes to the twin. `went_to`, `min_dist_true_cm`
+(to the moved target) and `min_dist_twin_cm` are as before; extra columns `swap_ok`,
+`swap_target_px_left`, `swap_twin_px_left`, `swap_contacts`; command_mode starts with `twin_swap_`.
+Success is still the env's check on the true object.
+
+No new placement search is needed: the off-path spot already passed the distance, support,
+every-frame contact and 40-pixel checks for an identical copy. Checks re-run at frame 0
+(`python -m policy.twin_data swap-check`, all 50 held-out scenes, job 35034975):
+
+| check | result |
+|---|---|
+| target at the twin's spot, twin at the target's start pose | max error 0.0 mm and 0.007 mm |
+| contacts with anything but the surface under each copy | 0 in all 50 |
+| moved target, left-camera pixels | median 226, min 41 (all 50 >= 40) |
+| twin at start pose, left-camera pixels | median 152; 0 in 5 scenes (464, 467, 488, 493, 495) |
+| twin seen by some camera | 48 of 50 (not in 493, 495: the demo's own start pose is hidden at frame 0) |
+
+All 50 are scored, so the scene set matches the other two twin conditions; went_to is also given on
+the 45 that pass. Frame 0 of scenes 452 to 454: `docs/img/twin_swap/` (left | right | wrist; left
+view: twin outlined magenta, moved target outlined green with a green cross); per-scene checks in
+`docs/img/twin_swap/twin_swap_checks.jsonl`. Smoke: tw_sentence 20k, 2 episodes, CPU (job 35034976):
+0/2, went_to neither (452) and twin (453, gripper 1.9 cm from the twin).
+
+The watcher scores swapped scenes as a third twin eval for every scored step of a twin-trained run
+(note `<run>_<step>_twinswap`, marker `scored/<step>_twinswap`).
+
 ## Limits
 
 - Twin frames are fresh renders; the stock frames are decoded from the dataset mp4s. They differ
@@ -149,3 +187,4 @@ counted as success; `twin_moved_cm` shows whether the twin was picked up.
     CKPT=... TASKS=PickPlaceCounterToCabinetTwin EPISODES=50 \
       EVAL_ARGS="--demo-scenes $ROOT/runs/twin_heldout50.json" sbatch --array=0 policy/slurm/eval_array.sbatch
     ... EVAL_ARGS="--demo-scenes $ROOT/runs/twin_heldout50.json --twin-point" NOTE=<run>_twinpoint ...
+    ... EVAL_ARGS="--demo-scenes $ROOT/runs/twin_heldout50.json --twin-swap" NOTE=<run>_twinswap ...
