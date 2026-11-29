@@ -287,7 +287,7 @@ def main():
         for p in glob.glob(args.done_glob):
             if Path(p).resolve() != out.resolve():
                 done |= {(r["task"], int(r["seed"])) for r in csv.DictReader(open(p))}
-    new = not out.exists()
+    new = not out.exists() or out.stat().st_size == 0      # an empty file from a killed start needs a header
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
     if new:
