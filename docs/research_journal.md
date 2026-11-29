@@ -484,3 +484,16 @@ Files: his public Drive folder (9 files, 1.79 GB; `docs/xiatao_weights.md`). Two
 - Not the paper's 18-task policy, and not better than our regression model on his own 8 tasks (57.8 vs 65.4% at execute 8). One eval seed each.
 
 **Next:** fine-tuning from these weights (backlog 8) would need mmBERT text in our formats; low priority unless MeanFlow is needed.
+
+## Nov 29, 06:02. Does our MeanFlow loss rank a trained model above a bad one? Yes (policy/mf_loss_probe.py)
+- **Tested:** DEM's MeanFlow loss as train.py computes it (dispersive term off), on the same 256 training frames (OpenDrawer + TurnOnMicrowave, 8 batches of 32) and the same (r, t, eps) draws for every checkpoint. Also error against the true velocity eps - x at r = t by t bin (uniform t), and the one-step sample's error. Each checkpoint in its own normalized space; zero_base = error of predicting the mean. CPU jobs 35041808 to 35041814.
+| checkpoint | mf_loss | raw_mse | FM err t<0.3 | 0.3-0.7 | t>0.7 | one-step err | zero_base |
+|---|---|---|---|---|---|---|---|
+| Xiatao hkd (62.8% on his 8 tasks) | **0.041** | 0.155 | 0.209 | 0.068 | 0.062 | **0.276** | 0.657 |
+| Xiatao btok (62.5%) | 0.067 | 0.209 | 0.223 | 0.102 | 0.098 | 0.307 | 0.657 |
+| run2_all18 190k (ours, 18 tasks) | 0.153 | 0.339 | 0.248 | 0.158 | 0.244 | 0.481 | 0.570 |
+| run1_smoke 20k (ours) | 0.205 | 0.524 | 0.292 | 0.190 | 0.343 | 0.814 | 0.627 |
+| R0 mf_ddp4_bs256 5k (ours, batch 256) | 0.205 | 0.584 | 0.291 | 0.193 | 0.352 | 1.023 | 0.627 |
+| untrained (his layout, random init) | 1.572 | 1.581 | 1.623 | 1.581 | 1.570 | 1.591 | 0.586 |
+- **Means:** the loss orders the models the way the simulator does (his trained heads well below ours, ours far below untrained), so the loss and its sampler are not broken as a ranking signal. The gap is specific: our models are worst at the noise end (t > 0.7: 0.34 to 0.35 vs his 0.06) and their one-step samples are worse than predicting the mean (1.02 and 0.81 vs zero_base 0.63), while his one-step error is 0.28. At mid t ours are within about 3x of his. This is what file 47's H1 predicts (our sampler rarely trains near t = 1, where one-step inference queries). Note his heads were trained on frozen tokens of a pi0.5-distilled vision tower with mmBERT-small text, 125,820 steps at batch 192 (docs/xiatao_weights.md); ours fine-tune public DINOv3 with NeoBERT. Those differences are not tested here.
+- **Next:** the R3 rung (shift4 sampler) tests the noise-end gap directly; mfx_xia_hkd_r2 (600 steps of our training from his hkd weights) tests whether our training loop degrades a good model.
