@@ -105,6 +105,8 @@ def main():
                 row["points_eval"] = np.round(points_tensor_input(runner.cmd, sim.state16(obs)), 3).tolist()
             for name, p in preds.items():
                 row[f"mae_{name}"] = round(float(np.abs(p - true)[:8, 5:11].mean()), 4)
+                row[f"nonarm_{name}"] = np.round(p[:8, [0, 1, 2, 3, 4, 11]].mean(0), 3).tolist()   # base, torso, mode, gripper
+            row["nonarm_true"] = np.round(true[:8, [0, 1, 2, 3, 4, 11]].mean(0), 3).tolist()
             row["mae_mean_action"] = round(float(np.abs(ds.tables[0]["actions"].mean(0) - true)[:8, 5:11].mean()), 4)
             rows.append(row)
             print("CHECK", json.dumps(row), flush=True)
