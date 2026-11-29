@@ -4,6 +4,9 @@
 #   (or: bash policy/slurm/launch_train.sh RUN "ARGS", which picks partitions by run length)
 # The job stops itself before the time limit (--max-hours) and resubmits itself
 # with the same RUN and ARGS until train_state.pt reaches --steps.
+# Scavenge (pool S, docs/cluster_notes.md): submitted with --requeue. On preemption Slurm sends SIGTERM, train.py
+# saves at the next step and exits (30 s grace), this script does not resubmit, and Slurm requeues the same job id,
+# which resumes from train_state.pt. SB_EXTRA carries extra sbatch flags (--requeue) into the time-limit resubmit.
 #SBATCH --partition=gpu
 #SBATCH --gpus=1
 #SBATCH --cpus-per-task=6
@@ -16,21 +19,27 @@ OUT=$PROJ/checkpoints/$RUN
 mkdir -p $OUT
 echo "$ARGS" > $OUT/args.txt
 echo "job $SLURM_JOB_ID run $RUN on $(hostname) $(nvidia-smi --query-gpu=name --format=csv,noheader) args: $ARGS"
-echo "$SLURM_JOB_ID $(date +%F_%T) $SLURM_JOB_PARTITION" >> $OUT/jobs.txt
+echo "$SLURM_JOB_ID $(date +%F_%T) $SLURM_JOB_PARTITION restart=${SLURM_RESTART_COUNT:-0}" >> $OUT/jobs.txt
+PREEMPTED=""
+trap 'PREEMPTED=1' TERM   # keep this shell alive while train.py saves; tee ignores TERM so the log pipe stays open
 LIMIT_H=$(squeue -j $SLURM_JOB_ID -h -o %l | awk -F'[-:]' '{ if (NF==4) print $1*24+$2; else if (NF==3) print $1; else print 1 }')
 MAXH=$(python -c "print(max(0.3, $LIMIT_H - 0.6))")
-python -m policy.train $ARGS --out $OUT --resume --max-hours $MAXH --workers ${WORKERS:-5} 2>&1 | tee $OUT/last_job.log
+python -m policy.train $ARGS --out $OUT --resume --max-hours $MAXH --workers ${WORKERS:-5} 2>&1 | (trap '' TERM; exec tee $OUT/last_job.log)
 RC=${PIPESTATUS[0]}
 STEP=$(python -c "import torch;print(torch.load('$OUT/train_state.pt',weights_only=False)['step'])" 2>/dev/null || echo 0)
 WANT=$(python -c "import sys,re;m=re.search(r'--steps\s+(\d+)', '''$ARGS''');print(m.group(1) if m else 20000)")
 echo "finished at step $STEP of $WANT"
+if [ -n "$PREEMPTED" ] || grep -q "TRAIN STOPPED at [0-9]* (signal)" $OUT/last_job.log; then
+  echo "stopped by a signal (preempted, requeued or cancelled) at step $STEP: no resubmit here; Slurm requeues a --requeue job, the watcher resubmits a dead one"
+  exit 0
+fi
 # resubmit only after a clean time-limit stop; a crash would otherwise loop forever
 if [ "$RC" -ne 0 ] || ! grep -q "TRAIN STOPPED" $OUT/last_job.log; then
   [ "$STEP" -lt "$WANT" ] && echo "not resubmitting: exit code $RC or no clean stop (see $OUT/last_job.log)" && touch $OUT/CRASHED
 elif [ "$STEP" -lt "$WANT" ] && [ -z "${NO_RESUBMIT:-}" ] && [ ! -f $OUT/STOP ]; then
   echo "resubmitting"
   RUN=$RUN ARGS="$ARGS" WORKERS=${WORKERS:-5} PARTS=${PARTS:-} CONSTRAINT=${CONSTRAINT:-} \
-    sbatch --job-name=$SLURM_JOB_NAME --partition=${PARTS:-$SLURM_JOB_PARTITION} ${CONSTRAINT:+--constraint=$CONSTRAINT} \
+    SB_EXTRA="${SB_EXTRA:-}" sbatch --job-name=$SLURM_JOB_NAME --partition=${PARTS:-$SLURM_JOB_PARTITION} ${CONSTRAINT:+--constraint=$CONSTRAINT} ${SB_EXTRA:-} \
     --time=$(squeue -j $SLURM_JOB_ID -h -o %l) $REPO/policy/slurm/train.sbatch
 fi
 exit 0   # a finished run is a success (the tests above end in 1 when nothing needs resubmitting)

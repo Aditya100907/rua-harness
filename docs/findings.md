@@ -83,3 +83,5 @@ Every literature number in this file was re-opened at the source and is correct:
 - Not verified: Pigey's ICLR 2027 numbers (16.7 vs 84.0); OpenReview blocked automated access.
 
 - (Track B, Nov 29 07:30, rule-based commander, no LLM) Rules parse RoboCasa's instruction into the training template and SAM 3 points on the left camera (median grasp error 3.7 to 5.7 cm; 54 to 78% within 10 cm). Over 50 seeds x 3 smoke tasks: sentence 63/150 (perfect 62), kv_text 64/150 (perfect 67), points_2d 60/150 (perfect 84), fsc_points_2d 39/150 (perfect 44). Text formats lose nothing because the rules reproduce the training words; drawn points lose 24 episodes, all from pointing (drawer: 23/27 when the point is within 10 cm, 2/23 beyond). For the system: a cheap rule commander already matches perfect commands for text formats and beats the Qwen3-VL-8B pilot on every cell; points pay off only when the pointer is accurate, so pair the point format with an accurate local pointer, not with mask centroids from one camera.
+
+## Research-agent proposals run (each cycle: at least two top items; what happened)

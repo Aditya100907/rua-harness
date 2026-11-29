@@ -74,6 +74,16 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Xiatao's frame and working with the research agent (Adi, Sun Nov 29, about 12:20)
+XIATAO'S DIRECTION is the frame: a general LLM agent with a fast end-to-end policy inside the harness. The
+interaction layer between them is the hardest part; explore it freely, with many ablations. Benchmark in RoboCasa
+against existing harnesses and Diffusion Policy. Real robot Dec 10 to 22.
+WORK TOGETHER: each cycle, read the research agent's PROPOSALS.md
+(~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/PROPOSALS.md, read-only) and run at least two of its top items;
+record what happened in docs/findings.md (section "Research-agent proposals run"). The research agent reads
+findings.md and research_journal.md, scores its earlier predictions, and proposes the next five.
+Explore widely and fast, many things at once. Report surprises first.
+
 ## Explore aggressively (Adi, Sun Nov 29, about 12:05). Wins over narrower guidance above.
 Stop narrowing. Explore aggressively and in parallel. Goal: a cheap, general, fast robot-use agent that works on
 multi-step tasks. Try everything that could get there; do not wait for one result before starting the next idea.
