@@ -18,6 +18,13 @@ TASK=${T[$SLURM_ARRAY_TASK_ID]}
 EPISODES=${EPISODES:-20}; START=${START:-0}; NPROC=${NPROC:-5}; WAIT_MIN=${WAIT_MIN:-60}
 CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
 export OMP_NUM_THREADS=3 MKL_NUM_THREADS=3   # no CUDA_VISIBLE_DEVICES= here: an empty value breaks robosuite EGL device choice
+# scavenge can place a CPU job on a GPU node with no GPU allocated: hardware EGL then fails, so use mesa's software
+# device there (same fix as scripts/vlm_strength_client.sh, Nov 29)
+if nvidia-smi -L > /dev/null 2>&1 && [ -z "${SLURM_JOB_GPUS:-}" ]; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "== GPU node without a GPU: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 if [ "${ENDPOINT:-ycrc}" = ycrc ]; then
   module load ycrc-llm >/dev/null 2>&1
   URL=$OPENAI_BASE_URL; MODEL=${MODEL:-Qwen3.8-Flash-Next}; KEY=(--api-key-env OPENAI_API_KEY)
