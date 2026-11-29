@@ -74,6 +74,17 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## More avenues (Adi, Sun Nov 29, about 12:45), in parallel with the rest
+1. Unseen kitchens: why the policy drops from 73% to 40% on OpenDrawer (pretrain kitchens), and whether a point-map
+   input, more kitchen variety, or augmentation fixes it.
+2. Policy-led hand-off: the policy detects it is unsure or stuck and asks the agent.
+3. Timed evaluation: tasks completed per minute, not only success.
+4. Self-improvement: train the policy on the system's own successful runs.
+5. MeanFlow: treat the cause as a finding worth writing up.
+6. Base motion: why NavigateKitchen is 0% and whether it blocks composites.
+Research agent checks novelty and prior work; experiment agent runs a cheap first test for each, then goes deeper
+on whatever shows signal.
+
 ## Xiatao's frame and working with the research agent (Adi, Sun Nov 29, about 12:20)
 XIATAO'S DIRECTION is the frame: a general LLM agent with a fast end-to-end policy inside the harness. The
 interaction layer between them is the hardest part; explore it freely, with many ablations. Benchmark in RoboCasa
