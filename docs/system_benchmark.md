@@ -193,6 +193,7 @@ repeated until the episode ends. William's CSV writer counts that cell as `llm_c
 | (b) policy alone | `fs_mse_sentence/ckpt_0020000.pt` (3-task smoke) | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 | 54.9 / 62.0 / 42.0 | 0, 0 |
 | (c) agent plus policy, prompt v2 | all18 300k | 0/10 | 0/10 | 3/10 | 3/30 [3, 26] | 0/7 | 780 / 434 / 314 | 33.3 calls; 633k in, 67k out |
 | (c) agent plus policy, prompt v3 "skill first" (design variant) | all18 300k | 6/10 [31, 83] | 1/10 | 0/10 | 7/30 [12, 41] | 3/7 | 169 / 261 / 257 | 20.7 calls; 348k in, 30k out |
+| (c) agent plus policy, prompt v4 "skill first, whole task, then by hand" (design variant) | all18 300k | 3/10 [11, 60] | 1/10 | 1/10 | 5/30 [7, 34] | 2/7 | 398 / 1122 / 422 (24 of 30 with SAM 3 on CPU) | 19.6 calls; 352k in, 31k out |
 
 CSVs: `results/2026-11-28_policy_only_hexashell_pretrain_sentence_all18_300k.csv`,
 `results/2026-11-28_policy_only_hexashell_pretrain_sentence_smoke_20k.csv` (code_commit `0a2099b-dirty rua-harness 92022e3`;
@@ -221,6 +222,27 @@ episode. Step at first call: control step when the first run_skill started (0 = 
 | v3 | PickPlaceCounterToCabinet | 1/10 | 261 | 29.9 | 548k | 40.7k | 0.60 (6/10) | 0, 0, 0, 0, 49, 78 |
 | v3 | TurnOnMicrowave | 0/10 | 257 | 20.1 | 330k | 23.9k | 0.90 (8/10) | 0 x6, 273, 372 |
 | v3 | all | 7/30 | 229 | 20.7 | 348k | 29.5k | 0.90 (24/30) | 0 in 20 of 24 |
+| v4 | OpenDrawer | 3/10 | 398 | 9.2 | 118k | 9.1k | 1.40 (10/10) | 0 in 9, 37 |
+| v4 | PickPlaceCounterToCabinet | 1/10 | 1122 | 30.7 | 626k | 58.1k | 0.50 (5/10) | 0, 0, 20, 66, 422 |
+| v4 | TurnOnMicrowave | 1/10 | 422 | 18.8 | 312k | 24.8k | 0.60 (5/10) | 0 in all 5 |
+| v4 | all | 5/30 [7, 34] | 647 | 19.6 | 352k | 30.7k | 0.83 (20/30) | 0 in 16 of 20 |
+
+v4 (Sun Nov 29, `03_api.skill_v4.md`, `RUA_PROMPT_VARIANT=skill_v4`, `docs/hexashell_changes.md` 2c): v3 plus
+"for the whole task, with the task's own sentence word for word, default cap on the first call, then act by hand
+if it fails". Successes: OpenDrawer 1002, 1003, 1009; PickPlace 1004; Microwave 1004. OpenDrawer 1000-1005 ran
+on an A40 (job 35061326, SAM 3 on the GPU, rua-harness 8daf6c0, the commit in the CSV); YCRC cancelled that job
+at 0% GPU use, and the other 24 episodes ran on CPU nodes with SAM 3 on the CPU (jobs 35069557, 35069558,
+35069560, 35069561, 35070504; rua-harness f7bc1dd on branch overnight-nov26; `docs/hexashell_changes.md` 2d).
+The cut-off GPU episode (OpenDrawer 1006) and one CPU episode cut off on a too-slow Cascade Lake node
+(PickPlace 1005) are kept in `sentence_all18_300k_prompt_v4/invalid_cut_off/` and were rerun from the start.
+Wall seconds of the CPU episodes include slower SAM 3 calls (0.16 to 1.6 s each against 0.05 to 0.11 s on an
+A40) and software rendering, so v4's seconds column is not comparable with v2 and v3; success, LLM calls and
+tokens are. CSV: `results/2026-11-29_agent_plus_policy_pretrain_prompt_v4.csv`.
+
+What v4 shows: no gain over v3 (5/30 against 7/30, intervals overlap widely). The agent called run_skill less
+often than in v3 (20 of 30 episodes, against 24), and PickPlace got longer and costlier (30.7 calls, 1122 s).
+Prompt v4 was written after seeing v2 and v3 on these same 30 seeds, so even a gain here would need fresh seeds
+to count. v2 stays the (c) row for William's comparison.
 
 CSVs (William's format): `results/2026-11-29_agent_plus_policy_pretrain_prompt_v2.csv`,
 `results/2026-11-29_agent_plus_policy_pretrain_prompt_v3.csv`. Records:
