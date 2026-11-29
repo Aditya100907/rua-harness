@@ -104,6 +104,10 @@ def parse_args(argv=None):
                     help="composite episodes 0..N-1 are left out (the composite evaluation scenes)")
     ap.add_argument("--composite-frac", type=float, default=0.0,
                     help="fraction of samples drawn from composite segments (0 = uniform over all frames)")
+    ap.add_argument("--state-noise-cm", type=float, default=0.0,
+                    help="hand-off augmentation: Gaussian noise (std, cm) on the gripper position in the state input "
+                         "(base frame), images and actions unchanged (policy/handoff.py)")
+    ap.add_argument("--state-noise-frac", type=float, default=0.5, help="share of samples that get --state-noise-cm")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
     if a.all_tasks:
@@ -289,6 +293,11 @@ def main(argv=None) -> None:
         pin_memory=dev.startswith("cuda"), prefetch_factor=4 if args.workers > 0 else None)
     use_bf16 = dev.startswith("cuda")
     from policy.model import forward_loss
+    eef_scale = None
+    if args.state_noise_cm > 0:       # metres per stage-1 unit of the gripper position, per training task
+        base_ds = getattr(ds, "base", ds)
+        eef_scale = torch.as_tensor(np.stack([q[0].scale[7:10] if q is not None else np.ones(3)
+                                              for q in base_ds.quant]), dtype=torch.float32)
 
     log_f = open(out / ("train_log.csv" if is_main else f"train_log_rank{rank}.csv"), "a", newline="")
     log = csv.writer(log_f)
@@ -307,6 +316,13 @@ def main(argv=None) -> None:
         t_d = time.time()
         for batch in dl:
             data_t += time.time() - t_d
+            if eef_scale is not None:
+                st_ = batch["state"]
+                on = (torch.rand(st_.shape[0]) < args.state_noise_frac).float()[:, None]
+                nz = torch.randn(st_.shape[0], 3) * (args.state_noise_cm / 100.0) / eef_scale[batch["task"]]
+                st_ = st_.clone()
+                st_[:, 7:10] += on * nz
+                batch["state"] = st_
             loss, aux = forward_loss(policy, batch, dev, use_bf16, done_head=done_head, objective=args.objective)
             if micro == 0:
                 opt.zero_grad(set_to_none=True)
