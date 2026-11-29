@@ -79,15 +79,10 @@ def subtask_segments(ds: Path, ep: int) -> list[dict]:
     df = pd.read_parquet(next(ds.glob(f"data/*/episode_{ep:06d}.parquet")))
     if "annotation.human.subtask" not in df.columns:
         raise KeyError(f"{ds}: no per-frame subtask labels (annotation.human.subtask)")
+    from policy.data import label_runs     # shared with the composite training segments
     lang = df["annotation.human.subtask"].to_numpy()
     name = df["annotation.human.subtask_name"].to_numpy() if "annotation.human.subtask_name" in df else lang
-    segs, start = [], 0
-    for t in range(1, len(df) + 1):
-        if t == len(df) or lang[t] != lang[start]:
-            segs.append({"lang": strings.get(int(lang[start]), ""), "name": strings.get(int(name[start]), ""),
-                         "start": start, "len": t - start})
-            start = t
-    return segs
+    return label_runs(lang, name, strings)
 
 
 def labeler_stage(labeler, env, t: int, hist: list) -> str:
