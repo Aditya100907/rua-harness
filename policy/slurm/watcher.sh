@@ -17,7 +17,7 @@
 # for bigger runs every 50k steps and the final one. Episodes: 50, or 100 for a run's final checkpoint.
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 GPU_CAP=${GPU_CAP:-8}
-SCAVENGE_CAP=${SCAVENGE_CAP:-8}   # GPUs on scavenge (pool S); the partition sets no per-user cap (Nov 29)
+SCAVENGE_CAP=${SCAVENGE_CAP:-16}   # GPUs on scavenge (pool S); the partition sets no per-user cap (Nov 29)
 JOB_CAP=${JOB_CAP:-12}
 EVAL_RESERVE=${EVAL_RESERVE:-0}   # scoring runs on CPU nodes now (YCRC cancels GPU jobs with 0% use)
 CK=$PROJ/checkpoints
