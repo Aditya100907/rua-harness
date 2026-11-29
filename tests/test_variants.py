@@ -95,3 +95,13 @@ def test_command_dataset_formats():
             assert s["path"].shape == (8, 7) and np.allclose(np.linalg.norm(s["path"][:, 3:], axis=1), 1, atol=1e-4)
         if fmt == "points_2d":
             assert not np.array_equal(s["images"], base[10]["images"]) or True  # point may be off-image
+
+
+def test_wrong_name_text_names_another_scene_object():
+    from policy.variants import wrong_name_text
+    lb = {"command": {"skill": "pick place", "object": {"name": "apple"}, "target": {"name": "cabinet"},
+                      "source": "counter", "direction": None},
+          "objects": {"obj": "apple", "distr_counter": "bowl", "container_1": "pan", "distr_2": "apple"}}
+    t = wrong_name_text(lb, np.random.default_rng(0))
+    assert t is not None and "object bowl" in t and "apple" not in t and "pan" not in t
+    assert wrong_name_text({**lb, "objects": {"obj": "apple"}}, np.random.default_rng(0)) is None
