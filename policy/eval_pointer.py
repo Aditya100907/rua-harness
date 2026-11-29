@@ -1,0 +1,146 @@
+"""Policy evaluation with points from the pointing model (command_mode "pointer"). docs/pointing_model.md.
+
+Same episodes, seeds and CSV columns as policy/eval.py. The command's words are the perfect command's
+(commands_gt.perfect_command); its grasp point (and, for pick tasks, its place point) is replaced at reset
+by the pointing model's pixel on the camera it trusts most, lifted to 3D with that camera's depth. The
+pointing model sees only the reset images and the words. Ground truth is used for grading only
+(grasp_err_cm, place_err_cm). The policy's point is then drawn (points_2d) or sent (points_3d*) as usual.
+
+    python -m policy.eval_pointer --ckpt CKPT --pointer $PROJ/checkpoints/pointer_v1/pointer.pt \
+        --tasks OpenDrawer --episodes 50 --out results/x.csv
+
+Kept in its own file because policy/eval.py is under parallel edits; it reuses PolicyRunner and run_episode.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+from pathlib import Path
+
+import numpy as np
+
+from policy import paths, sim
+
+
+def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist")) -> dict:
+    """Replace the command's points with the pointing model's. Returns grading info."""
+    from policy.pointer import choose_camera
+    from simlib.camera import views
+    v = views(env, obs, [sim.CAMERAS[c] for c in ("left", "right", "wrist")])
+    v = {c: v[sim.CAMERAS[c]] for c in ("left", "right", "wrist")}
+    imgs = {c: v[c].rgb for c in cams}
+    info = {}
+    for key, role, k in (("grasp_world", "grasp", 0), ("place_world", "place", 1)):
+        if not cmd["has"][k]:
+            continue
+        pred = pointer.point(imgs, text, role)
+        c = choose_camera(pred, cams)
+        u, vv = int(round(np.clip(pred[c]["u"], 0, 255))), int(round(np.clip(pred[c]["v"], 0, 255)))
+        d = v[c].depth[vv, u]
+        if not np.isfinite(d) or d <= 0:
+            continue                                   # keep the perfect point; logged as no_lift
+        p = np.asarray(v[c].pixel_to_world([u, vv]), np.float64).reshape(3)
+        true = np.asarray(cmd[key], np.float64)
+        info[f"{role}_err_cm"] = round(100 * float(np.linalg.norm(p - true)), 1)
+        info[f"{role}_cam"] = c
+        info[f"{role}_uv"] = f"{u},{vv}"
+        info[f"{role}_conf"] = round(pred[c]["vis"] * pred[c]["peak"], 3)
+        cmd[key] = p
+    return info
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--pointer", required=True, help="pointing model checkpoint (policy/pointer.py)")
+    ap.add_argument("--tasks", nargs="+", default=paths.SMOKE_TASKS)
+    ap.add_argument("--episodes", type=int, default=50)
+    ap.add_argument("--seed0", type=int, default=1000)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--text", default="kv_text", choices=["kv_text", "lang", "object"],
+                    help="words given to the pointing model")
+    ap.add_argument("--pointer-cams", nargs="+", default=["left", "right", "wrist"])
+    ap.add_argument("--place", default="pointer", choices=["pointer", "perfect"],
+                    help="pick tasks: place point from the pointing model or from the perfect command")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--note", default="")
+    a = ap.parse_args()
+    import torch
+    from policy.eval import COLS, PolicyRunner, run_episode
+    from policy.pointer import Pointer
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    runner = PolicyRunner(a.ckpt, device=dev)          # policy before the env (Mac render bug, server.py)
+    pointer = Pointer(a.pointer, device=dev)
+    ck = Path(a.ckpt)
+    step = int(ck.stem.split("_")[-1]) if ck.stem.startswith("ckpt_") else ""
+    run_id = ck.parent.name
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = not out.exists()
+    extra = ["model_seconds", "command_mode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
+             "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
+             "min_dist_true_cm", "objective", "nfe", "z0"]
+    f = open(out, "a", newline="")
+    w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
+    if new:
+        w.writeheader()
+    commit = paths.code_commit()
+    for task in a.tasks:
+        env = sim.make_env(paths.task_dir(task), cams=["left", "right", "wrist"], size=256, depth=True)
+        H = paths.horizon(task)
+        n_ok = 0
+        for i in range(a.shard, a.episodes, a.nshards):
+            seed = a.seed0 + i
+            torch.manual_seed(seed)
+            env.rng = np.random.default_rng(seed)
+            obs0 = env.reset()
+            instr = env.get_ep_meta().get("lang", "")
+            cmd = runner.set_task(task, instr, env=env, cmd_opts={}, rng=np.random.default_rng(seed + 7))
+            true_g = None if runner.cmd is None or not runner.cmd["has"][0] else np.asarray(runner.cmd["grasp_world"]).copy()
+            info = {}
+            if runner.cmd is not None:
+                words = {"kv_text": runner.cmd["kv_text"], "lang": instr}.get(a.text)
+                if a.text == "object":
+                    from policy.label_commands import ep_names
+                    from rua_harness.command import ATOMIC_SEEN
+                    from policy.commands_gt import _is_pick
+                    words = (ep_names(env.get_ep_meta())["objects"].get("obj", "").replace("_", " ")
+                             if _is_pick(task) else ATOMIC_SEEN[task].get("object", ""))
+                keep_place = runner.cmd["place_world"] if a.place == "perfect" else None
+                info = pointer_command(pointer, env, obs0, runner.cmd, words, tuple(a.pointer_cams))
+                if keep_place is not None:
+                    runner.cmd["place_world"] = keep_place
+                    info.pop("place_err_cm", None)
+            track = {"cmd": [], "true": []}
+            g_cmd = runner.cmd["grasp_world"] if runner.cmd is not None and runner.cmd["has"][0] else None
+
+            def on_step(o):
+                e = np.asarray(o["robot0_eef_pos"])
+                if g_cmd is not None:
+                    track["cmd"].append(np.linalg.norm(e - g_cmd))
+                if true_g is not None:
+                    track["true"].append(np.linalg.norm(e - true_g))
+            r = run_episode(env, task, seed, lambda o, t: runner.act(o), H, reset_obs=obs0, on_step=on_step)
+            n_ok += r["success"]
+            row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
+                       input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
+                       format=runner.format, run_id=run_id, steps=r["steps"], instruction=cmd.get("text", instr),
+                       model_seconds=r["model_seconds"], command_mode="pointer" + ("" if a.place == "pointer" else "_grasp"),
+                       pointer_ckpt=str(Path(a.pointer).parent.name), pointer_text=a.text,
+                       min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
+                       min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "",
+                       objective=runner.objective, nfe=runner.nfe, z0=runner.z0, **info)
+            w.writerow(row)
+            f.flush()
+            print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "grasp_err_cm", "grasp_cam",
+                                                      "place_err_cm")}), flush=True)
+        env.close()
+        print(f"EVAL {task}: {n_ok}/{len(range(a.shard, a.episodes, a.nshards))} succeeded", flush=True)
+    f.close()
+
+
+if __name__ == "__main__":
+    main()
