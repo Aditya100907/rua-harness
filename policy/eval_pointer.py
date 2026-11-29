@@ -65,6 +65,11 @@ def main():
     ap.add_argument("--pointer-cams", nargs="+", default=["left", "right", "wrist"])
     ap.add_argument("--place", default="pointer", choices=["pointer", "perfect"],
                     help="pick tasks: place point from the pointing model or from the perfect command")
+    ap.add_argument("--demo-scenes", default="", help="JSON task -> demo episode ids: replay those initial scenes "
+                    "(as policy/eval.py; e.g. $SCR/splits/objsplit2_val.json)")
+    ap.add_argument("--drop", default="", choices=["", "name"],
+                    help="name: the policy's text has no object name; the pointing model still reads the full "
+                         "perfect command's words (the agent knows the name, the policy does not)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
@@ -80,7 +85,7 @@ def main():
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     new = not out.exists()
-    extra = ["model_seconds", "command_mode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
+    extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
              "min_dist_true_cm", "objective", "nfe", "z0"]
     f = open(out, "a", newline="")
@@ -95,14 +100,27 @@ def main():
         for i in range(a.shard, a.episodes, a.nshards):
             seed = a.seed0 + i
             torch.manual_seed(seed)
-            env.rng = np.random.default_rng(seed)
-            obs0 = env.reset()
+            demo_ep = ""
+            if a.demo_scenes:
+                eps = json.loads(Path(a.demo_scenes).read_text())[task]
+                if i >= len(eps):
+                    continue
+                demo_ep = eps[i]
+                obs0 = sim.reset_to_episode(env, paths.task_dir(task), demo_ep)
+            else:
+                env.rng = np.random.default_rng(seed)
+                obs0 = env.reset()
             instr = env.get_ep_meta().get("lang", "")
-            cmd = runner.set_task(task, instr, env=env, cmd_opts={}, rng=np.random.default_rng(seed + 7))
+            full_words = None
+            if a.drop:
+                from policy.commands_gt import perfect_command
+                full_words = perfect_command(env, task, rng=np.random.default_rng(seed + 7))["kv_text"]
+            cmd = runner.set_task(task, instr, env=env, cmd_opts={"drop": a.drop} if a.drop else {},
+                                  rng=np.random.default_rng(seed + 7))
             true_g = None if runner.cmd is None or not runner.cmd["has"][0] else np.asarray(runner.cmd["grasp_world"]).copy()
             info = {}
             if runner.cmd is not None:
-                words = {"kv_text": runner.cmd["kv_text"], "lang": instr}.get(a.text)
+                words = {"kv_text": full_words or runner.cmd["kv_text"], "lang": instr}.get(a.text)
                 if a.text == "object":
                     from policy.label_commands import ep_names
                     from rua_harness.command import ATOMIC_SEEN
@@ -128,7 +146,8 @@ def main():
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
                        format=runner.format, run_id=run_id, steps=r["steps"], instruction=cmd.get("text", instr),
-                       model_seconds=r["model_seconds"], command_mode="pointer" + ("" if a.place == "pointer" else "_grasp"),
+                       model_seconds=r["model_seconds"], command_mode="pointer" + ("" if a.place == "pointer" else "_grasp")
+                       + (f"_drop_{a.drop}" if a.drop else ""), demo_episode=demo_ep,
                        pointer_ckpt=str(Path(a.pointer).parent.name), pointer_text=a.text,
                        min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                        min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "",
