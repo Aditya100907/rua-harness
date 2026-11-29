@@ -89,6 +89,18 @@ class PolicyRunner:
                 instruction = ""                       # control: no command
             self.policy.set_instruction(instruction)
             return {"text": instruction}
+        if self.format == "sentence_goal":
+            # the sentence, plus the goal base pose for NavigateKitchen: env.target_pos / target_ori, the pose the
+            # success check grades against (an oracle command, as commands_gt gives the point formats)
+            from policy.variants import GOAL_TASKS
+            goal = None
+            if paths.source_task(task) in GOAL_TASKS and env is not None and (cmd_opts or {}).get("drop") != "point":
+                goal = [float(env.target_pos[0]), float(env.target_pos[1]), float(env.target_ori[2])]
+            if (cmd_opts or {}).get("drop") == "all":
+                instruction, goal = "", None
+            self.cmd = {"goal_world": goal}
+            self.policy.set_instruction(instruction)
+            return {"text": instruction, "goal_world": goal}
         if self.format == "sentence_spatial":
             # P2 third arm: in twin scenes add the spatial word for the commanded copy (the twin with --twin-point)
             text = instruction
@@ -210,6 +222,10 @@ class PolicyRunner:
         self._last_vis, self._last_sn = vis, sn          # read by the progress monitor (--monitor)
         if extra is None and self.format == "pose_path":
             extra = {"path": torch.as_tensor(self.demo_path(obs), device=self.device)[None]}
+        if extra is None and self.format == "sentence_goal":
+            from policy.variants import goal_input
+            g = (self.cmd or {}).get("goal_world")
+            extra = {"points": torch.as_tensor(goal_input(g, sim.state16(obs)), device=self.device)[None]}
         if extra is None and self.format in ("points_3d", "points_3d_rgb"):
             from policy.commands_gt import points_tensor_input
             extra = {"points": torch.as_tensor(points_tensor_input(self.cmd, sim.state16(obs)), device=self.device)[None]}

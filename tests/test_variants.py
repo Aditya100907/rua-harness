@@ -105,3 +105,47 @@ def test_wrong_name_text_names_another_scene_object():
     t = wrong_name_text(lb, np.random.default_rng(0))
     assert t is not None and "object bowl" in t and "apple" not in t and "pan" not in t
     assert wrong_name_text({**lb, "objects": {"obj": "apple"}}, np.random.default_rng(0)) is None
+
+
+def test_goal_input_frame_and_mask():
+    """sentence_goal: the goal pose is expressed in the robot frame; no goal gives the masked zero input."""
+    from policy.variants import goal_input
+    state = np.zeros(16)
+    yaw = np.pi / 2                                  # robot at (1, 2) facing +y
+    state[0:2], state[3:7] = [1.0, 2.0], [0, 0, np.sin(yaw / 2), np.cos(yaw / 2)]
+    g = goal_input([1.0, 3.0, np.pi], state)         # 1 m straight ahead, goal heading 90 deg to the left
+    assert g.shape == (1, 6) and g[0, 5] == 1.0
+    assert np.allclose(g[0, :5], [1.0, 0.0, 1.0, 0.0, 1.0], atol=1e-6)
+    z = goal_input(None, state)
+    assert z.shape == (1, 6) and not z.any()
+
+
+def test_goal_token_masked_for_other_tasks():
+    """A masked goal token leaves the sentence model's output unchanged (other tasks do not regress at init)."""
+    torch = pytest.importorskip("torch")
+    from dem import DEMConfig
+    from policy.variants import PointDEM
+    torch.manual_seed(0)
+    cfg = DEMConfig(action_dim=12, proprio_dim=16, chunk=16, num_cameras=2, vision_pretrained=False,
+                    language_pretrained=False)
+    try:
+        pol = PointDEM(cfg, "sentence_goal").eval()
+    except Exception as e:
+        pytest.skip(f"cannot build towers: {e}")
+    with torch.no_grad():
+        for p in pol.head.parameters():
+            if p.abs().max() == 0:
+                p.normal_(0, 0.2)
+    ids = torch.randint(1, 100, (1, 8))
+    tok, m = pol.language.encode_ids(ids, torch.ones_like(ids))
+    vis = torch.randn(1, 8, pol.vision.embed_dim)
+    st = torch.zeros(1, 16)
+    z0 = torch.zeros(1, 16, 12)
+    off1 = torch.zeros(1, 1, 6)
+    off2 = off1.clone()
+    off2[0, 0, :5] = torch.tensor([3.0, -1.0, 0.5, 0.8, 3.2])      # features differ, mask still 0
+    on = off2.clone()
+    on[0, 0, 5] = 1.0
+    a = [pol.act(None, st, lang=(tok, m), vis_tokens=vis, z0=z0, points=x) for x in (off1, off2, on)]
+    assert torch.allclose(a[0], a[1])
+    assert not torch.allclose(a[0], a[2])
