@@ -289,3 +289,8 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 
 ## Sun Nov 29 12:03: easy ladders helper (STANDING_ORDERS item 5)
 - 12:03 Wrote policy/ladder.py: three chains of trained atomic tasks in one stock scene (cab: OpenCabinet -> PickPlaceCounterToCabinet -> OpenDrawer; sink: TurnOnSinkFaucet -> PickPlaceSinkToCounter -> OpenCabinet; fix: faucet -> cabinet -> drawer, no grasps). Modes gated (scripted commander), blind (fixed budget per step), alone1-3 (step k alone, earlier effects set by privileged reset). Mac probe of cab: 7 of 12 seeds valid (open-shelf cabinets and far drawers excluded). Probes of sink and fix on Bouchet (35069643, 35069644).
+
+## Sun Nov 29 12:04: full system on composites (helper)
+- 12:04 composite_agent.py: added --skill-first, --default-time (each skill gets its atomic task's RoboCasa horizon, 22.5 to 52.5 s, capped by time left), --canonicalize (canon.py on the chosen skill's words; sentence ckpts get a training-style sentence), --pointer (pointer_v1 gives points; needed for points ckpts). Tests pass (commit 6b20c05). Software-EGL fallback added to composite_agent_array.sbatch. Copied only my files to Bouchet (its tree is 84ca292-dirty from another session).
+- 12:04 Smoke jobs 35069646 (sentence all18 300k) and 35069647 (points_2d all18 300k + pointer_v1), KettleBoiling scene 0, Flash-Next via ycrc (reasoning high, no schema, 8000 tokens).
+- Found an earlier unreported Flash-Next composite run (note flash_ycrc, job 35046758, code 031f3e0, 40 s cap, default reasoning): 0/80 on the 4 tasks. Used as a reference row.
