@@ -597,9 +597,11 @@ def load_meta(base: Path | None = None) -> dict:
         return {m["episode"]: m for m in map(json.loads, filter(str.strip, f))}
 
 
-def reset_to_twin_episode(env, ds: Path, ep: int, meta: dict | None = None) -> dict:
+def reset_to_twin_episode(env, ds: Path, ep: int, meta: dict | None = None, swap: bool = False) -> dict:
     """Demo `ep`'s initial scene with its twin (placement from twin_meta.jsonl, else computed the
-    same way as for training). Returns obs. The twin is a free body, so the policy can push it."""
+    same way as for training). Returns obs. The twin is a free body, so the policy can push it.
+    swap: the swapped scene (evaluation only): the twin at the target's start pose, the true target
+    at the twin's off-path spot (`swap_state`); env.twin_swap_check holds the frame-0 checks."""
     if meta is None or not meta.get("has_twin"):
         info = stock_pass(env, ds, ep)
         best, smap, _ = place_twin(env, info, np.random.default_rng(10_000 + ep))
@@ -615,18 +617,120 @@ def reset_to_twin_episode(env, ds: Path, ep: int, meta: dict | None = None) -> d
     m = env.sim.model._model
     smap = StateMap(info["layout"], joint_layout(m), info["nq"], info["nv"], m.nq, m.nv,
                     np.concatenate([pos, quat]), f"{TWIN}_joint0")
-    env.sim.set_state_from_flattened(smap(info["states"][0]))
+    s0 = smap(info["states"][0])
+    if swap:
+        s0 = swap_state(m, s0)
+    env.sim.set_state_from_flattened(s0)
     env.sim.forward()
     if hasattr(env, "update_state"):
         env.update_state()
-    env.twin_pos0 = np.asarray(pos, np.float64)
+    env.twin_pos0 = twin_position(env).copy()
+    env.twin_swapped = bool(swap)
+    if swap:
+        env.twin_swap_check = scene_checks(env)
     return env._get_observations(force_update=True)
+
+
+# ------------------------------------------------------------------ swapped scenes (evaluation only)
+
+def _free_qpos_adr(m, body: str) -> int:
+    import mujoco
+    b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, body)
+    j = int(m.body_jntadr[b])
+    if j < 0 or int(m.jnt_type[j]) != 0:
+        raise ValueError(f"body {body} has no free joint")
+    return int(m.jnt_qposadr[j])
+
+
+def swap_state(m, s: np.ndarray) -> np.ndarray:
+    """Swapped twin scene: exchange the free-joint poses of the target (obj_main) and the twin
+    (twin_main) in a flattened state [time, qpos, qvel]. The twin then stands at the target's demo
+    start pose (on the demonstrator's path) and the true target at the twin's off-path spot. The two
+    bodies are copies (same geoms), so the frame-0 contact set and the pixels are those of the
+    normal twin scene with the names exchanged; `scene_checks` re-checks them anyway."""
+    s = np.array(s, np.float64)
+    a, b = 1 + _free_qpos_adr(m, "obj_main"), 1 + _free_qpos_adr(m, f"{TWIN}_main")
+    pa, pb = s[a:a + 7].copy(), s[b:b + 7].copy()
+    s[a:a + 7], s[b:b + 7] = pb, pa
+    return s
+
+
+def scene_checks(env) -> dict:
+    """Frame-0 checks of a twin scene, for both copies: contacts with anything but the surface under
+    the copy (twin_data's rule), and segmentation pixels in each camera."""
+    import mujoco
+    m, d = env.sim.model._model, env.sim.data._data
+    grp = np.array([1, 0, 0, 0, 0, 0], np.uint8)
+    out = {}
+    for tag, body in (("target", "obj_main"), ("twin", f"{TWIN}_main")):
+        bodies = _subtree_bodies(m, body)
+        geoms = {g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in bodies}
+        bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, body)
+        gid = np.zeros(1, np.int32)
+        dist = mujoco.mj_ray(m, d, d.xpos[bid].copy(), np.array([0, 0, -1.0]), grp, 1, bid, gid)
+        support = {int(m.geom_bodyid[gid[0]])} if dist >= 0 else set()
+        out[f"{tag}_contacts"] = len(_bad_contacts(m, d, geoms, support))
+        for c in CAMS:
+            out[f"{tag}_px_{c}"] = _seg_pixels(env.sim, c, geoms)
+    out["ok"] = (out["target_contacts"] == 0 and out["twin_contacts"] == 0
+                 and out["target_px_left"] >= MIN_LEFT_PX and out["twin_px_left"] > 0)
+    return out
 
 
 def twin_position(env) -> np.ndarray:
     import mujoco
     m = env.sim.model._model
     return np.asarray(env.sim.data.body_xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{TWIN}_main")])
+
+
+def swap_check(episodes: list[int], out: Path | None = None, png_dir: Path | None = None, n_png: int = 3) -> list:
+    """Build the swapped scene for each episode, run `scene_checks`, write one JSON line per scene
+    and frame-0 PNGs (left | right | wrist) for the first `n_png`: in the left view the twin is
+    outlined in magenta and the moved true target in green, its position marked with a green cross."""
+    import cv2
+    import mujoco
+    ds = paths.task_dir(SOURCE)
+    env = sim.make_env(ds, cams=CAMS, size=256)
+    meta = load_meta()
+    rows = []
+    for k, ep in enumerate(episodes):
+        reset_to_twin_episode(env, ds, ep, meta.get(ep), swap=True)
+        m, d = env.sim.model._model, env.sim.data._data
+        tgt = np.asarray(d.xpos[env.obj_body_id["obj"]]).copy()
+        row = {"episode": ep, **env.twin_swap_check,
+               "target_pos": [round(float(v), 4) for v in tgt],
+               "twin_pos": [round(float(v), 4) for v in twin_position(env)],
+               "target_at_twin_spot_mm": round(1000 * float(np.linalg.norm(tgt - np.asarray(meta[ep]["twin_pos"]))), 3)
+               if ep in meta else None,
+               "twin_at_target_start_mm": round(1000 * float(np.linalg.norm(twin_position(env) - np.asarray(meta[ep]["target_pos0"]))), 3)
+               if ep in meta else None}
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+        if png_dir and k < n_png:
+            from policy.variants import base_to_pixel, world_to_base
+            rgb = {c: np.ascontiguousarray(env.sim.render(camera_name=sim.CAMERAS[c], height=256, width=256)[::-1])
+                   for c in CAMS}
+            seg = env.sim.render(camera_name=sim.CAMERAS["left"], height=256, width=256, segmentation=True)[::-1]
+            is_g = seg[..., 0] == int(mujoco.mjtObj.mjOBJ_GEOM)
+            left = rgb["left"].copy()
+            for body, col in ((f"{TWIN}_main", (255, 0, 255)), ("obj_main", (0, 255, 0))):
+                bs = _subtree_bodies(m, body)
+                gs = [g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in bs]
+                mask = (is_g & np.isin(seg[..., 1], gs)).astype(np.uint8)
+                cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                cv2.drawContours(left, cs, -1, col, 1)
+            st16, _ = _episode_low_dim(ds, ep)
+            u, v, z = base_to_pixel(world_to_base(tgt, st16[0]), "left")
+            if z > 0:
+                cv2.drawMarker(left, (int(round(u)), int(round(v))), (0, 255, 0), cv2.MARKER_CROSS, 10, 1)
+            Path(png_dir).mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(Path(png_dir) / f"twin_swap_ep{ep:03d}.png"),
+                        np.concatenate([left, rgb["right"], rgb["wrist"]], 1)[:, :, ::-1])
+    env.close()
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return rows
 
 
 # ------------------------------------------------------------------ CLI
@@ -647,7 +751,18 @@ def main() -> None:
     mg.add_argument("--labels", default=None)
     mg.add_argument("--runs", default=None)
     mg.add_argument("--max-episodes", type=int, default=None, help="first N episodes only (tests)")
+    sw = sub.add_parser("swap-check", help="frame-0 checks (and PNGs) of the swapped evaluation scenes")
+    sw.add_argument("--episodes-json", default=str(paths.REPO.parent / "runs" / "twin_heldout50.json"))
+    sw.add_argument("--episodes", type=int, nargs="*", default=None)
+    sw.add_argument("--out", default=None, help="JSON lines, one per scene")
+    sw.add_argument("--save-png", default=None)
+    sw.add_argument("--n-png", type=int, default=3)
     args = ap.parse_args()
+    if args.cmd == "swap-check":
+        eps = args.episodes or json.loads(Path(args.episodes_json).read_text())[TASK]
+        rows = swap_check(eps, args.out, Path(args.save_png) if args.save_png else None, args.n_png)
+        print(f"swap-check: {sum(r['ok'] for r in rows)}/{len(rows)} scenes pass", flush=True)
+        return
     base = Path(args.out) if args.out else None
     if args.cmd == "build":
         from policy.extract_frames import episode_lengths

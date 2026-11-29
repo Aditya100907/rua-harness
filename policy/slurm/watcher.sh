@@ -71,7 +71,7 @@ cycle() {
     d=$(dirname $ck); run=$(basename $d)
     step=$(basename $ck .pt | sed 's/ckpt_0*//'); step=${step:-0}
     mkdir -p $d/scored
-    [ -f $d/scored/$step ] && { { grep -qE "objsplit2?_train" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_ho ]; } || { grep -q "Twin" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_twin ]; } || { [[ $run == gen_* ]] && grep -qE "\"steps\": $step[,}]" $d/config.json && [ ! -f $d/scored/${step}_gen ]; } || continue; }
+    [ -f $d/scored/$step ] && { { grep -qE "objsplit2?_train" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_ho ]; } || { grep -q "Twin" $d/config.json 2>/dev/null && { [ ! -f $d/scored/${step}_twin ] || [ ! -f $d/scored/${step}_twinswap ]; }; } || { [[ $run == gen_* ]] && grep -qE "\"steps\": $step[,}]" $d/config.json && [ ! -f $d/scored/${step}_gen ]; } || continue; }
     grep -q '"untrained": true' $d/config.json 2>/dev/null && { touch $d/scored/$step; continue; }
     read ntasks want tasks <<< $(python -c "
 import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks'] if 'Twin' not in t]), c['steps'], ' '.join(c['tasks']))")
@@ -90,6 +90,13 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
         j4=$(CKPT=$ck TASKS="PickPlaceCounterToCabinetTwin" EPISODES=50 NOTE=${run}_${step}_twinpoint \
              EVAL_ARGS="--demo-scenes $TJ --twin-point" sbatch --parsable --job-name=evaltp_${run}_$step --array=0 \
              $REPO/policy/slurm/eval_array.sbatch) && touch $d/scored/${step}_twin && msg="$msg evaltwin:${run}@$step:$j3,$j4"
+      fi
+      # third twin eval: swapped scenes (twin on the demo path, true target moved off it; docs/twin_data.md)
+      if [ ! -f $d/scored/${step}_twinswap ]; then
+        TJ=$ROOT/runs/twin_heldout50.json
+        j5=$(CKPT=$ck TASKS="PickPlaceCounterToCabinetTwin" EPISODES=50 NOTE=${run}_${step}_twinswap \
+             EVAL_ARGS="--demo-scenes $TJ --twin-swap" sbatch --parsable --job-name=evalts_${run}_$step --array=0 \
+             $REPO/policy/slurm/eval_array.sbatch) && touch $d/scored/${step}_twinswap && msg="$msg evaltwinswap:${run}@$step:$j5"
       fi
       tasks=$(echo $tasks | tr " " "\n" | grep -v Twin | tr "\n" " "); ntasks=$(echo $tasks | wc -w); conc=$ntasks
     fi

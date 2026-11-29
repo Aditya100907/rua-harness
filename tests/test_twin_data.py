@@ -72,3 +72,20 @@ def test_yaw_quat_composition_keeps_upright():
     q0 = np.array([1.0, 0, 0, 0])
     q = td._qmul(td._yaw_quat(np.pi / 2), q0)
     assert np.allclose(q, [np.cos(np.pi / 4), 0, 0, np.sin(np.pi / 4)])
+
+
+def test_swap_state_exchanges_free_poses():
+    mujoco = pytest.importorskip("mujoco")
+    xml = """<mujoco><worldbody>
+      <body name="arm"><joint name="hinge" type="hinge"/><geom size="0.1"/></body>
+      <body name="obj_main" pos="0 0 0"><freejoint name="obj_joint0"/><geom size="0.02"/></body>
+      <body name="twin_main" pos="1 0 0"><freejoint name="twin_joint0"/><geom size="0.02"/></body>
+    </worldbody></mujoco>"""
+    m = mujoco.MjModel.from_xml_string(xml)
+    s = np.arange(1 + m.nq + m.nv, dtype=np.float64)
+    out = td.swap_state(m, s)
+    a, b = 1 + td._free_qpos_adr(m, "obj_main"), 1 + td._free_qpos_adr(m, "twin_main")
+    assert np.array_equal(out[a:a + 7], s[b:b + 7]) and np.array_equal(out[b:b + 7], s[a:a + 7])
+    keep = np.ones(len(s), bool); keep[a:a + 7] = keep[b:b + 7] = False
+    assert np.array_equal(out[keep], s[keep])                 # time, robot joints, velocities untouched
+    assert np.array_equal(td.swap_state(m, out), s)           # swapping twice is the identity
