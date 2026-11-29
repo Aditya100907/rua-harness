@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,signal,threshold,handbacks,handback_steps,recover_steps,success_try,model_seconds,members,samples,agent_actions,llm_seconds
+OpenDrawer,0,1050,0,261.12,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,33.16,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,1,1051,0,192.65,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,2,unsure@48 unsure@148,102,,31.0,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,2,1052,1,79.05,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,187,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.51,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,3,1053,1,97.52,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,262,skill open object drawer,home,ens_cum,0.1444,0,,0,1,11.77,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,4,1054,1,138.3,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,379,skill open object drawer,home,ens_cum,0.1444,1,unsure@48,77,2,13.91,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,5,1055,0,253.4,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@432,100,,29.16,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,6,1056,1,108.96,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,272,skill open object drawer,home,ens_cum,0.1444,0,,0,1,12.48,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,7,1057,0,212.68,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,2,unsure@48 unsure@154,114,,29.34,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,8,1058,1,212.58,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,567,skill open object drawer,home,ens_cum,0.1444,0,,0,1,25.4,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,9,1059,0,296.04,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,2,unsure@592 unsure@740,110,,30.65,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,10,1060,1,90.81,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,233,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.59,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,11,1061,1,87.81,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,192,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.64,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,12,1062,1,84.76,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,181,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.41,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,13,1063,1,70.44,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,197,skill open object drawer,home,ens_cum,0.1444,0,,0,1,9.16,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,14,1064,1,62.16,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,178,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.33,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,15,1065,0,344.51,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,34.19,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,16,1066,1,67.41,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,194,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.96,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,17,1067,1,103.3,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,282,skill open object drawer,home,ens_cum,0.1444,0,,0,1,13.34,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,18,1068,0,259.44,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,34.27,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,19,1069,1,80.54,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,210,skill open object drawer,home,ens_cum,0.1444,0,,0,1,9.57,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,20,1070,1,99.16,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,237,skill open object drawer,home,ens_cum,0.1444,0,,0,1,11.11,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,21,1071,1,86.3,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,240,skill open object drawer,home,ens_cum,0.1444,0,,0,1,11.06,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,22,1072,0,285.16,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,34.04,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,23,1073,1,78.58,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,226,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.42,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,24,1074,0,291.11,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,33.26,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,25,1075,1,157.42,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,336,skill open object drawer,home,ens_cum,0.1444,1,unsure@48,72,2,12.56,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,26,1076,1,74.91,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,194,skill open object drawer,home,ens_cum,0.1444,0,,0,1,9.02,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,27,1077,1,90.38,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,212,skill open object drawer,home,ens_cum,0.1444,0,,0,1,9.65,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,28,1078,1,101.18,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,288,skill open object drawer,home,ens_cum,0.1444,0,,0,1,12.95,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,29,1079,0,249.08,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@368,100,,29.89,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,30,1080,0,288.12,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@736,14,,33.17,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,31,1081,0,255.47,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@640,100,,29.3,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,32,1082,0,273.41,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@320,100,,29.49,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,33,1083,1,91.31,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,228,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.23,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,34,1084,0,351.47,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,34.42,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,35,1085,0,291.08,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@400,100,,29.59,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,36,1086,0,272.87,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,33.79,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,37,1087,1,223.13,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,637,skill open object drawer,home,ens_cum,0.1444,1,unsure@280,100,2,24.41,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,38,1088,0,185.05,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,2,unsure@96 unsure@287,179,,26.28,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,39,1089,1,63.39,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,187,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.32,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,40,1090,1,62.33,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,191,skill open object drawer,home,ens_cum,0.1444,0,,0,1,8.41,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,41,1091,1,79.82,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,211,skill open object drawer,home,ens_cum,0.1444,0,,0,1,9.13,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,42,1092,1,193.56,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,616,skill open object drawer,home,ens_cum,0.1444,1,unsure@296,100,2,23.07,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,43,1093,1,93.11,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,233,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.98,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,44,1094,1,87.9,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,245,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.9,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,45,1095,0,225.75,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,1,unsure@528,100,,28.68,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,46,1096,1,94.73,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,267,skill open object drawer,home,ens_cum,0.1444,0,,0,1,11.65,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,47,1097,0,244.81,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,750,skill open object drawer,home,ens_cum,0.1444,0,,0,,31.5,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,48,1098,1,112.97,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,293,skill open object drawer,home,ens_cum,0.1444,0,,0,1,12.86,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0
+OpenDrawer,49,1099,1,81.62,0,0,0,0,fa713eec,20000,points_2d,fs_mse_points_2d,246,skill open object drawer,home,ens_cum,0.1444,0,,0,1,10.84,fs_mse_points_2d_seed1 fs_mse_points_2d_seed2,0,,0

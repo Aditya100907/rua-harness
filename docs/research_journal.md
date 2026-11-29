@@ -805,3 +805,53 @@ Change (decisions_log 14:45): `--composite-seg-stats` gives each composite subta
 - **Smoke 2 (job 35083179):** loss 0.73 -> 0.26 over 200 steps, no spikes; one scripted DeliverStraw episode used `per_subtask:<name>` statistics on all 4 segments.
 - **Coverage (job 35083180, `scripts/composite_seg_stats.py --write`, runs/segstats_all16.json):** subtask types (of 44 composite x name pairs) with a dead base (0-2) or mode (4) action dim: 25 under atomic statistics (59% of composite frames), **0** under segment statistics. Largest stage-1 action value under segment statistics 8.5 (StirVegetables PickUpSpatula); dims still constant are those that never move in that subtask (e.g. base in TurnOnMicrowave).
 - Running: eval-only scoring of the old 18-task checkpoint (fs_mse_sentence_all18 300k) on the 5 gate composites with these statistics (arrays 35083843 demo budget, 35083844 horizon, 20 demos each); the fine-tune `compft_sentence_all18_60k_segstats` is queued in pool S.
+
+## Nov 29, 15:00. Policy-led hand-off: can the policy tell the agent it is stuck or unsure?
+- **Question** (STANDING_ORDERS "More avenues" 2): instead of the agent choosing how long a skill runs, the policy stops and hands back when it is unsure or stuck. Needs a signal, available at run time with no simulator truth, that predicts failure early.
+- **Code:** `policy/unsure.py` (log, analyze, loop, summary), `run_skill(stop_check=...)` (stops with reason "stuck", "unsure" or "time"), `policy/slurm/unsure_array.sbatch`, `unsure_loop_array.sbatch`. No training. Another helper logs overlap disagreement and stall through `eval --log-signals` on the 20k smoke checkpoints (docs/explore_ideas.md); this run adds the ensemble and sample-spread signals, other checkpoints, the time-matched AUC and the loop.
+- **Signals, per action chunk** (predict 16, execute 8), in the policy's normalized action units: `dis` RMS between the 8 actions the previous chunk planned but did not run and the new chunk's first 8; `ens` RMS between this chunk's first 8 and the mean of two other seeds of the same recipe on the same observation; `svar` spread over 4 extra noise draws (MeanFlow only: the MSE checkpoints are deterministic, and the flow-matching ones score 0/150); `stall` minus how far the hand moved over the last 40 or 80 steps. `_cum` is the running mean from the call's start; the plain names average the last 40 steps.
+- **Runs (CPU, seeds 1000-1049, 50 per task):** sent18 = fs_mse_sentence_all18 300k (members: _seed1 150k, _seed2 125k; the only later seed checkpoints), 84/150; p2 = fs_mse_points_2d 20k (members _seed1, _seed2 20k), 84/150, the same 37/15/32 as the Nov 27 eval of this checkpoint on these seeds (the log loop reproduces eval); mf = mfx_xia_hkd_r2 600 (MeanFlow) on 4 of its tasks, 101/200. Logging costs about 25% of wall time with two ensemble members.
+- **AUC for final failure among episodes still running at step t** (successes drop out as they finish, so later columns have fewer successes; per task, then mean over tasks):
+
+| run | signal | t=96 | t=200 | per task at t=96 |
+|---|---|---|---|---|
+| sent18 | ens_cum | 0.63 | 0.67 | drawer 0.77, pick-place 0.63, microwave 0.50 |
+| sent18 | dis_cum | 0.56 | 0.58 | 0.57, 0.58, 0.53 |
+| sent18 | stall40 | 0.61 | 0.51 | 0.68, 0.51, 0.66 |
+| p2 | ens_cum | 0.74 | 0.79 | drawer 0.77, pick-place 0.81, microwave 0.63 |
+| p2 | dis_cum | 0.64 | 0.46 | 0.77, 0.64, 0.53 |
+| p2 | stall40 | 0.50 | 0.55 | 0.62, 0.53, 0.35 |
+| mf | svar_cum | 0.58 | 0.59 | fridge 0.71, mug 0.61, drawer 0.45, microwave 0.55 |
+| mf | dis_cum | 0.60 | 0.56 | 0.70, 0.60, 0.44, 0.64 |
+| mf | stall80 | 0.43 | 0.41 | 0.47, 0.56, 0.44, 0.28 |
+
+- **Offline hand-back rule** (threshold per task set on even seeds, scored on odd seeds and back; at most 10% of calibration successes cut; summed over tasks): the share of failed-episode robot steps saved, against a plain step cap chosen the same way.
+
+| run | ens_cum | dis_cum | stall80 | svar_cum | step cap | ens or cap |
+|---|---|---|---|---|---|---|
+| sent18: saved / failures fired / successes cut | 48% / 47 of 66 / 13 of 84 | 21% / 22 / 13 | 24% / 30 / 11 | - | 40% / 66 / 10 | 45% / 55 / 11 |
+| p2 | 41% / 42 / 11 | 24% / 23 / 8 | 22% / 28 / 16 | - | 49% / 66 / 12 | 60% / 66 / 17 |
+| mf | - | 21% / 31 / 12 | 17% / 28 / 14 | 22% / 34 / 10 | 43% / 99 / 11 | - |
+
+- **Loop, new seeds 1050-1099** (thresholds from the runs above; equal total budget = the task horizon; 150 episodes per row). Conditions: `fixed` one call for the horizon (today's single call); `stop` the caller ends the episode at the first hand-back; `home` open the gripper, drive the hand to its start pose, same command again (at most 2 hand-backs); `lift` the same after backing 8 cm up and 5 cm back; `agent` Qwen3.8-Flash-Next (ycrc-llm, free, reasoning high) reads the policy's report (reason, time used, hand motion, finger opening) and the left and right images, then picks retry here / home / back off / stop. Hand-back on `ens_cum` or on a fixed time slice (`cap`, the per-task cap above).
+
+| policy | condition | hand-back on | success | robot s per episode | successes per robot minute | LLM calls / s per episode |
+|---|---|---|---|---|---|---|
+| sent18 | fixed | - | 85/150 | 21.4 | 1.59 | 0 |
+| sent18 | stop | cap | 74/150 | 15.6 | 1.89 | 0 |
+| sent18 | stop | ens_cum | 61/150 | 13.0 | 1.87 | 0 |
+| sent18 | home | cap | 79/150 | 22.1 | 1.43 | 0 |
+| sent18 | home | ens_cum | 83/150 | 22.9 | 1.45 | 0 |
+| sent18 | lift | cap | 84/150 | 21.8 | 1.54 | 0 |
+| sent18 | lift | ens_cum | 80/150 | 22.2 | 1.44 | 0 |
+| sent18 | agent | cap | 85/150 | 21.5 | 1.58 | 0.51 / 13.8 |
+| sent18 | agent | ens_cum | 87/150 | 21.8 | 1.60 | 0.81 / 20.1 |
+| p2 | fixed | - | 73/150 | 22.4 | 1.31 | 0 |
+| p2 | stop | cap | 70/150 | 13.9 | 2.02 | 0 |
+| p2 | stop | ens_cum | 65/150 | 14.9 | 1.74 | 0 |
+| p2 | home | cap | 78/150 | 22.3 | 1.40 | 0 |
+| p2 | home | ens_cum | 73/150 | 22.7 | 1.28 | 0 |
+
+- **Means:** (1) Of the free signals, only disagreement among seeds of the same recipe predicts failure, and only moderately (AUC 0.6 to 0.8, rising after step 96). Overlap disagreement between successive chunks is weak, MeanFlow sample spread is near chance pooled, and hand stall points the wrong way on the microwave (success there is the hand holding still on the button). (2) No hand-back loop raises success: every retry row (home, lift, agent) is within 6 successes of `fixed` (a 95% interval on 150 episodes is about plus or minus 8 points), because the MSE policy is deterministic and sees no history, so a re-command from home mostly replays the same failure. (3) Ending the call early saves 27 to 39% of robot time, and a per-task step cap does that at least as well as the signal; on new seeds the ensemble threshold cut more successes than planned (sent18 stop: 61 vs 74 with the cap). (4) Flash-Next choosing the recovery matches `fixed` (87 and 85 vs 85) and adds 14 to 20 s of model time per episode, about as long as the robot time. It chose "retry here" for every microwave hand-back on the cap and backed off or went home on most ensemble hand-backs.
+- **Not run:** p2 with the agent; a learned done or value head (the explore-ideas helper owns that); a hand-back that changes the command (a new point from the pointer), which needs the pointer's GPU service; checkpoints whose retries are not deterministic (MeanFlow) in the loop.
+- **Files:** results/2026-11-29_policy_only_unsure_{sent18,p2,mf}_*.csv, results/2026-11-29_{policy_only,agent_plus_policy}_loop_*.csv; per-chunk signals and analysis JSON on Bouchet in runs/unsure/.
