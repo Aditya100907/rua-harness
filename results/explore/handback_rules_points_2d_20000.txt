@@ -1,0 +1,9 @@
+cap 300                      OpenDrawer lost 5/37 steps 0.67 | PickPlaceC lost 2/15 steps 0.47 | TurnOnMicr lost 1/31 steps 0.78 | pooled lost 8/83 steps 0.60
+cap 400                      OpenDrawer lost 1/37 steps 0.76 | PickPlaceC lost 1/15 steps 0.59 | TurnOnMicr lost 0/31 steps 0.93 | pooled lost 2/83 steps 0.71
+stall 80                     OpenDrawer lost 2/37 steps 0.84 | PickPlaceC lost 1/15 steps 0.95 | TurnOnMicr lost 3/31 steps 0.92 | pooled lost 6/83 steps 0.91
+stall 120                    OpenDrawer lost 0/37 steps 0.90 | PickPlaceC lost 1/15 steps 0.99 | TurnOnMicr lost 3/31 steps 0.94 | pooled lost 4/83 steps 0.95
+stall 160                    OpenDrawer lost 0/37 steps 0.92 | PickPlaceC lost 1/15 steps 0.99 | TurnOnMicr lost 1/31 steps 0.95 | pooled lost 2/83 steps 0.96
+stall120 or cap400           OpenDrawer lost 1/37 steps 0.74 | PickPlaceC lost 1/15 steps 0.59 | TurnOnMicr lost 3/31 steps 0.88 | pooled lost 5/83 steps 0.70
+dis>0.15                     OpenDrawer lost 8/37 steps 0.80 | PickPlaceC lost 8/15 steps 0.42 | TurnOnMicr lost 6/31 steps 0.71 | pooled lost 22/83 steps 0.60
+dis>0.25                     OpenDrawer lost 2/37 steps 0.88 | PickPlaceC lost 3/15 steps 0.60 | TurnOnMicr lost 6/31 steps 0.87 | pooled lost 11/83 steps 0.74
+dis>0.4                      OpenDrawer lost 0/37 steps 0.99 | PickPlaceC lost 0/15 steps 0.88 | TurnOnMicr lost 1/31 steps 0.98 | pooled lost 1/83 steps 0.93
