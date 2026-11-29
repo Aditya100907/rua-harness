@@ -102,6 +102,10 @@ def parse_args(argv=None):
                          "subtask instruction (policy/data.py load_composite_table)")
     ap.add_argument("--composite-holdout", type=int, default=20,
                     help="composite episodes 0..N-1 are left out (the composite evaluation scenes)")
+    ap.add_argument("--composite-seg-stats", action="store_true",
+                    help="normalize composite segments with per-subtask-type stage-1 statistics computed from the "
+                         "composite segments (norm_stats.json segment_stats) instead of their mapped atomic task's; "
+                         "composite evaluation then uses the same statistics (policy/eval.py PolicyRunner)")
     ap.add_argument("--composite-frac", type=float, default=0.0,
                     help="fraction of samples drawn from composite segments (0 = uniform over all frames)")
     ap.add_argument("--state-noise-cm", type=float, default=0.0,
@@ -226,7 +230,8 @@ def main(argv=None) -> None:
     from policy.model import wrap_dataset
     ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
-                         composite=args.composite_tasks, composite_holdout=args.composite_holdout)
+                         composite=args.composite_tasks, composite_holdout=args.composite_holdout,
+                         segment_stats=args.composite_seg_stats)
     ds = wrap_dataset(ds, args)
     stats = ds.norm_stats
     if not resuming and is_main:

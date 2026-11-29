@@ -6,7 +6,12 @@ values outside [-1.5, 1.5] and the action dims that move in the segments but are
 (those dims unnormalize to a constant at test time, so the policy cannot use them for that subtask).
 Writes JSON to stdout.
 
-    python scripts/composite_seg_stats.py --stats CKPT_DIR/norm_stats.json --tasks KettleBoiling ...
+--write OUT: also compute per-subtask-type statistics from the composite segments themselves (policy.data
+subtask_stats_from_tables, the ones --composite-seg-stats training uses) and save {"segment_stats": ...} to OUT,
+for eval-only use with an older checkpoint (policy.composite --seg-stats OUT, or RUA_SEG_STATS=OUT). The report
+then also gives each subtask's dead dims under the new statistics (`dead_action_dims_seg`).
+
+    python scripts/composite_seg_stats.py --stats CKPT_DIR/norm_stats.json --tasks KettleBoiling ... [--write OUT]
 """
 import argparse
 import collections
@@ -14,18 +19,24 @@ import json
 
 import numpy as np
 
-from policy.data import load_composite_table, load_norm_stats, task_quantiles
+from policy.data import load_composite_table, load_norm_stats, subtask_quantiles, subtask_stats_from_tables, task_quantiles
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stats", required=True)
     ap.add_argument("--tasks", nargs="+", required=True)
+    ap.add_argument("--write", default="")
     a = ap.parse_args()
     stats = load_norm_stats(a.stats)
+    tables = [load_composite_table(t) for t in a.tasks]
+    seg = None
+    if a.write:
+        seg = dict(subtask_stats_from_tables(tables), holdout=20, source="composite segments of " + " ".join(a.tasks))
+        with open(a.write, "w") as f:
+            json.dump({"segment_stats": seg}, f)
     out = {}
-    for task in a.tasks:
-        tb = load_composite_table(task)
+    for task, tb in zip(a.tasks, tables):
         by = collections.defaultdict(list)
         for k, at in enumerate(tb["seg_task"]):
             by[(tb["seg_name"][k], at)].append(k)
@@ -35,7 +46,11 @@ def main():
             qs, qa = task_quantiles(stats, at)
             na, ns = qa.normalize(tb["actions"][fr]), qs.normalize(tb["states"][fr])
             moving = np.ptp(tb["actions"][fr], 0) > 1e-6
-            rows.append({"name": name, "atomic": at, "segments": len(ks), "frames": int(len(fr)),
+            extra = {}
+            if seg:
+                _, qa2 = subtask_quantiles({"segment_stats": seg}, subtask=name)
+                extra["dead_action_dims_seg"] = [int(d) for d in np.where(moving & ~qa2.valid)[0]]
+            rows.append({**extra, "name": name, "atomic": at, "segments": len(ks), "frames": int(len(fr)),
                          "example": tb["instr"][ks[0]],
                          "act_out_1p5": round(float((np.abs(na[:, qa.valid]) > 1.5).mean()), 4),
                          "state_out_1p5": round(float((np.abs(ns[:, qs.valid]) > 1.5).mean()), 4),

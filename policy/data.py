@@ -93,6 +93,61 @@ def task_quantiles(stats: dict, task: str) -> tuple[Quantile, Quantile]:
     return Quantile(t["state"]["q01"], t["state"]["q99"]), Quantile(t["action"]["q01"], t["action"]["q99"])
 
 
+def segment_quantiles(s: np.ndarray, a: np.ndarray, eps: float = 1e-6) -> dict:
+    """Stage-1 q01/q99 over composite-segment frames. A dim whose q01 == q99 but which still moves in these frames
+    (base motion in under 2% of frames, say) gets its min/max instead, so it does not unnormalize to a constant."""
+    out = {}
+    for key, x in (("state", s), ("action", a)):
+        lo, hi = np.quantile(x, 0.01, 0), np.quantile(x, 0.99, 0)
+        flat = (hi - lo) <= eps
+        moving = (x.max(0) - x.min(0)) > eps
+        fix = flat & moving
+        lo, hi = np.where(fix, x.min(0), lo), np.where(fix, x.max(0), hi)
+        out[key] = {"q01": lo.tolist(), "q99": hi.tolist()}
+    return out
+
+
+def subtask_stats_from_tables(tables: list[dict]) -> dict:
+    """Per-subtask-type stage-1 statistics from composite segment tables (`load_composite_table`, which already
+    leaves out the held-out evaluation episodes). Returns {"per_subtask": {subtask name: q}, "per_skill":
+    {atomic task: q pooled over every segment that maps to it (atomic_for)}}. `per_subtask` normalizes training
+    segments and the scripted composite evaluation (keyed by the demo's subtask name); `per_skill` serves the
+    agent paths, where the agent names one of the 18 atomic skills and that name is not a composite subtask name."""
+    by_name, by_skill = {}, {}
+    for tb in tables:
+        if not tb.get("composite"):
+            continue
+        for k in range(len(tb["lens"])):
+            rows = np.arange(tb["starts"][k], tb["starts"][k] + tb["lens"][k])
+            by_name.setdefault(tb["seg_name"][k], []).append((tb, rows))
+            by_skill.setdefault(tb["seg_task"][k], []).append((tb, rows))
+
+    def q(parts):
+        return segment_quantiles(np.concatenate([tb["states"][r] for tb, r in parts]),
+                                 np.concatenate([tb["actions"][r] for tb, r in parts]))
+    return {"per_subtask": {n: q(p) for n, p in sorted(by_name.items())},
+            "per_skill": {n: q(p) for n, p in sorted(by_skill.items())}}
+
+
+def find_subtask_stats(stats: dict, subtask: str | None = None, skill: str | None = None):
+    """Per-subtask stage-1 quantiles if the stats hold them: `subtask` (a demo subtask name) looks in per_subtask;
+    `skill` (an atomic skill name chosen by an agent) looks in per_subtask, then per_skill. Returns
+    (label, (state Quantile, action Quantile)) or None if absent (callers then fall back to the atomic task's
+    statistics, as every checkpoint before Nov 29 does)."""
+    seg = stats.get("segment_stats") or {}
+    for table, key in (("per_subtask", subtask), ("per_subtask", skill), ("per_skill", skill)):
+        t = (seg.get(table) or {}).get(key) if key else None
+        if t:
+            return (f"{table}:{key}",
+                    (Quantile(t["state"]["q01"], t["state"]["q99"]), Quantile(t["action"]["q01"], t["action"]["q99"])))
+    return None
+
+
+def subtask_quantiles(stats: dict, subtask: str | None = None, skill: str | None = None):
+    hit = find_subtask_stats(stats, subtask, skill)
+    return hit[1] if hit else None
+
+
 def zscore_normalizers(stats: dict):
     """Stage-2 normalizers to put on the policy (`policy.action_norm`, `policy.proprio_norm`)."""
     from dem import Normalizer
@@ -183,9 +238,12 @@ class RoboCasaDataset:
     def __init__(self, tasks: list[str], cams: tuple[str, ...] = ("left", "right"), chunk: int = CHUNK,
                  norm_stats: dict | None = None, frames_base: Path | None = None, episodes: dict | None = None,
                  use_video: bool = False, clip: float = 0.0, quantiles: str = "recompute",
-                 composite: list[str] | None = None, composite_holdout: int = 20):
+                 composite: list[str] | None = None, composite_holdout: int = 20, segment_stats: bool = False):
         """`episodes`: optional task -> list of episode ids to keep (for held-out splits).
-        `composite`: composite task names; their episodes 0..composite_holdout-1 are left out."""
+        `composite`: composite task names; their episodes 0..composite_holdout-1 are left out.
+        `segment_stats`: normalize composite segments with per-subtask-type stage-1 statistics computed from the
+        composite segments themselves (norm_stats["segment_stats"], added here unless the given stats already
+        hold them, e.g. on resume) instead of their mapped atomic task's. Stage 2 (z-score) is unchanged."""
         self.tasks, self.cams, self.chunk = list(tasks), list(cams), chunk
         self.tables = [load_task_table(t) for t in self.tasks]
         self.n_atomic = len(self.tables)
@@ -203,8 +261,21 @@ class RoboCasaDataset:
             {t["task"]: kept(t) for t in self.tables if not t.get("composite")}, clip, quantiles)
         self.quant = [None if tb.get("composite") else task_quantiles(self.norm_stats, tb["task"])
                       for tb in self.tables]
+        self.segment_stats = bool(segment_stats)
+        comp = [tb for tb in self.tables if tb.get("composite")]
+        if self.segment_stats and comp and not (self.norm_stats.get("segment_stats") or {}).get("per_subtask"):
+            self.norm_stats["segment_stats"] = dict(subtask_stats_from_tables(comp), holdout=composite_holdout,
+                                                    source="composite segments of " + " ".join(t["task"] for t in comp))
         self._seg_quant: dict = {}
+        self._name_quant: dict = {}
         for tb in self.tables:
+            if self.segment_stats:
+                for nm in set(tb.get("seg_name", [])):
+                    q = subtask_quantiles(self.norm_stats, subtask=nm)
+                    if q is None:
+                        raise ValueError(f"composite {tb['task']}: no segment statistics for subtask {nm}")
+                    self._name_quant[nm] = q
+                continue
             for at in set(tb.get("seg_task", [])):
                 if at not in self.norm_stats["per_task"]:
                     raise ValueError(f"composite {tb['task']}: no statistics for mapped atomic task {at}")
@@ -257,7 +328,8 @@ class RoboCasaDataset:
         steps = np.arange(t, t + self.chunk)
         mask = steps < n
         rows = g0 + np.minimum(steps, n - 1)
-        qs, qa = self.quant[ti] or self._seg_quant[tb["seg_task"][ep]]
+        qs, qa = self.quant[ti] or (self._name_quant[tb["seg_name"][ep]] if self.segment_stats
+                                    else self._seg_quant[tb["seg_task"][ep]])
         st_n, ac_n = qs.normalize(tb["states"][g]), qa.normalize(tb["actions"][rows])
         c = getattr(self, "clip", 0)
         if c:
