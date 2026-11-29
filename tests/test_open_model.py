@@ -40,3 +40,11 @@ def test_parse_json_tolerates_think_and_fences():
         {"action": "done", "thought": "ok"}
     assert parse_json("no json here") is None
     assert parse_json("") is None
+
+
+def test_check_command_malformed_refs():
+    _, e = check_command({"skill": "pick_place", "object": {"name": "apple", "camera": "left", "uv": [1, 1]},
+                          "target": "cabinet"}, "norm1000", 512)
+    assert e and e.startswith("target must be")
+    _, e = check_command({"skill": "open", "object": {"name": "drawer", "camera": "left", "uv": [1]}}, "norm1000", 512)
+    assert "uv must be two numbers" in e

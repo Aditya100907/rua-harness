@@ -250,6 +250,12 @@ def check_command(cmd: dict, coords: str, sent: int) -> tuple[dict | None, str |
         r = cmd.get(k)
         if not r:
             continue
+        # without structured output a model may send a bare name or a malformed point (Flash-Next, Nov 29)
+        if not isinstance(r, dict) or not r.get("name") or r.get("camera") not in CAMS:
+            return None, f'{k} must be {{"name": ..., "camera": "left" | "right" | "wrist", "uv": [x, y]}}'
+        if not (isinstance(r.get("uv"), (list, tuple)) and len(r["uv"]) == 2
+                and all(isinstance(x, (int, float)) for x in r["uv"])):
+            return None, f"{k}.uv must be two numbers [x, y]"
         uv = to_sim_pixel(r["uv"], coords, sent)
         if uv is None:
             return None, f"{k}.uv {r['uv']} is outside the image"
