@@ -103,7 +103,7 @@ class Episode:
             g, snapped = np.asarray(pts[k], dtype=np.float64), names[k]
         command = {"kv_text": to_policy_text(c), "grasp_world": g, "place_world": p,
                    "has": [g is not None, p is not None]}
-        sentence = to_sentence(c)
+        sentence = cmd.get("sentence") or to_sentence(c)     # rule commander passes the instruction verbatim
         self.n_skill += 1
         r = run_skill(self.env, sentence, max_seconds=min(c.max_seconds, left / 20), checkpoint=self.ckpt,
                       task=self.task, command=command, obs=self.obs)
