@@ -33,7 +33,10 @@ not count toward the regular `GPU_CAP` of 8, and regular pools A, B, C never tak
 1. Slurm sends SIGTERM. `policy/train.py` catches it, saves a checkpoint and `train_state.pt` at the next step
    (both written to a temp file and renamed, so a kill mid-save leaves the last good pair), prints
    `TRAIN STOPPED at N (signal)` and exits.
-2. `train.sbatch` traps TERM, keeps its log pipe open, sees the signal and does not resubmit or mark CRASHED.
+   Slurm signals only the batch shell on a requeue (tested Nov 29: without forwarding, train.py trained on for
+   the 30 s and was killed mid-save), so `train.sbatch` runs train.py in the background and its TERM trap
+   forwards the signal.
+2. `train.sbatch` keeps its log pipe open, sees the signal and does not resubmit or mark CRASHED.
 3. Slurm requeues the same job id (`--requeue`, log appended with `--open-mode=append`); it starts again
    with `--resume` from `train_state.pt`. `checkpoints/RUN/jobs.txt` shows `restart=N`.
 4. If the job is gone anyway (cancelled, failed requeue), watcher step 1 sees a run short of `--steps` with no
@@ -41,3 +44,11 @@ not count toward the regular `GPU_CAP` of 8, and regular pools A, B, C never tak
 5. At the 1-day limit the run stops itself (`--max-hours`) and resubmits to scavenge with the same flags.
 
 To stop a pool S run for good: `touch checkpoints/RUN/STOP`, then `scancel -n RUN`.
+
+## Tests (Nov 29)
+- `scontrol requeue` on a CPU copy of the same path (devel, `--device cpu --offline`, save every 20 steps):
+  - old script (no forwarding): train.py ignored the requeue, SIGKILL after 30 s left `ckpt_0000060.tmp`;
+    train_state.pt (step 40) was intact and the requeued job (same id, restart=1) resumed at 40 and finished.
+  - fixed script: `TRAIN STOPPED at 40 (signal)`, train_state.pt written 6 s after the requeue, no resubmit,
+    no CRASHED; the requeued job resumed from step 40 (`checkpoints/scavtest_cpu2/jobs.txt`).
+- GPU test on scavenge itself (`scavtest_points_2d`, 3k steps): queued; scavenge had about 700 pending jobs.
