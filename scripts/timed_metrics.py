@@ -196,7 +196,7 @@ def groups():
     add("pa_p2_s20", "Policy alone, smoke p2 20k (perfect points), seeds 1000-1019",
         norm_policy_eval(rd("*policy_only_fsc_points_2d_p2_20000_{task}.csv", seeds=s20, tasks=SMOKE)), "perfect commands, same seeds")
     # Diffusion Policy
-    add("dp_all18", "Diffusion Policy alone, 18 tasks (100k)", norm_policy_eval(rd("*policy_only_dp_all18_100000_{task}.csv", tasks=ALL18)), "target split")
+    add("dp_all18", "Diffusion Policy alone, 18 tasks (300k)", norm_policy_eval(rd("*policy_only_dp_all18_300000_{task}.csv", tasks=ALL18)), "target split")
     add("dp_smoke", "Diffusion Policy alone, smoke 20k (3 seeds)",
         norm_policy_eval(rd("*policy_only_dp_smoke_20000_{task}.csv", tasks=SMOKE) + rd("*policy_only_dp_smoke_seed[12]_20000_{task}.csv", tasks=SMOKE)),
         "target split")
