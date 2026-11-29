@@ -62,3 +62,4 @@ An LLM agent hands physical jobs to a small fast robot policy (DEM), in the Robo
 
 ## Writing style
 Short, plain, no em dashes, active voice. Define a term the first time. State what was run and what was not.
+- **Mac watchdog** (`setup/mac_watchdog.sh`, Nov 29): runs Claude in tmux session `rua` in a restart loop, with a watchdog that types a nudge after 15 minutes without activity (newest main transcript in ~/.claude/projects/<repo>/ unchanged), a second nudge 15 minutes later, then restarts Claude with --continue; caffeinate runs in the same session. Start: `bash setup/mac_watchdog.sh start`; watch: `... attach` (detach Ctrl-b d); `... status`; `... stop`. Tested with a fake Claude (nudge, nudge, restart). Background helpers run inside the Claude process: a restart ends them (their cluster jobs keep running).
