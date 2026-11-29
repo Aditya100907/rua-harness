@@ -719,3 +719,11 @@ success labels from training kitchens (docs/explore_ideas.md, "What to try next"
 - **Result:** 229/900 = 25.4% [22.7, 28.4] vs 921/1800 = 51.2% on target. Per-task numbers in docs/findings.md. Biggest drops: OpenCabinet 78% to 16%, TurnOnMicrowave 51% to 6%, TurnOnSinkFaucet 75% to 28%. Smallest: OpenStandMixerHead 88% to 58%, CloseToasterOvenDoor 61% to 54%. Prediction held.
 - **Bug hit:** the first array (35070200) crashed after one episode per shard: eval.py's new layout_id column (ef4a02f) held numpy int64, which broke the JSON progress line. Fixed (e11074c), resubmitted.
 - **Not run:** seeds other than 1000-1049; a points or kv_text checkpoint on pretrain kitchens; which factor (layout, style, objects) costs most (another helper's RUA_SCENES runs).
+
+## Nov 29, 13:58. Ladder, first checkpoints (5k; 50 episodes per task; R0's numbers are its final 100-episode scores)
+| rung | PickPlace | OpenDrawer | Microwave | pooled | OpenDrawer open-loop MAE (random / mean action 0.159) | one-step err (zero_base 0.627) |
+|---|---|---|---|---|---|---|
+| R0 mf_ddp4_bs256 5k | 0/100 | 3/100 | 1/100 | 4/300 | 0.204 | 1.023 |
+| R2 mfx_r2_const 5k (warmup 2000 + constant lr) | 0/50 | 0/50 | 4/50 | 4/150 | 0.176 | 0.875 |
+| R2f mfx_r2f_frozen 5k (R2 + frozen public DINOv3) | 0/50 | 0/50 | 0/50 | 0/150 | 0.231 | 1.060 |
+- R1 (warmup only) is not yet run, so R2 at 5k is compared with R0 here (two changes). Neither moves success off zero. Freezing the public DINOv3 tower from scratch does not help (it held Xiatao's trained head in place, but his tower is pi0.5-distilled, not public). R3 5k and the 10k to 20k checkpoints pending.
