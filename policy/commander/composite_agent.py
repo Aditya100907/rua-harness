@@ -28,7 +28,8 @@ Full-system options (Nov 29, STANDING_ORDERS "Explore aggressively" item 4), eac
   --pointer CKPT    pointing model (policy/pointer.py): grasp and place points from the images and the (canonical)
                     names, lifted with depth. Needed for points checkpoints.
   --nav-controller STANDOFF   NavigateKitchen runs the classical base controller (policy/nav_controller.py) instead
-                    of the policy: drive to STANDOFF metres in front of a 3D target, facing it. The target is the
+                    of the policy: drive (A* on the fixture-footprint map) to STANDOFF metres in front of a 3D
+                    target, facing it. The target is the
                     pointing model's point for the agent's target name when --pointer is given, otherwise the
                     task's navigation object from the simulator (NAV_TARGET_OBJ, an oracle point: a stand-in for
                     a strong agent's pointed target, as commands_gt gives points; logged as nav_target_source).
@@ -241,7 +242,7 @@ class CompositeEpisode:
         base = self.steps
         hook = ((lambda e, t: self.hist.append(self.labeler.per_step(e, base + t))) if self.labeler else None)
         r = navigate(self.env, target=target, standoff=standoff, max_steps=int(min(max_seconds * 20, left)),
-                     obs=self.obs, on_step=hook)
+                     obs=self.obs, on_step=hook, plan=True)
         self.obs, self.steps = r["obs"], self.steps + r["steps"]
         self.success = self.success or r["grading_only"]["success"]
         st = progress(self.labeler, self.hist, self.env)

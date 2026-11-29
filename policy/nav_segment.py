@@ -62,6 +62,7 @@ def main() -> None:
     ap.add_argument("--standoff", type=float, default=0.0,
                     help="controller_point: metres from the cup (one constant; the demos' value is logged per episode)")
     ap.add_argument("--nav-only", action="store_true", help="skip the subtasks after navigation")
+    ap.add_argument("--plan", action="store_true", help="controller: A* on the fixture-footprint map (nav_controller)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshards", type=int, default=1)
@@ -121,10 +122,11 @@ def main() -> None:
             obs, nav_steps = r["obs"], r["steps"]
         else:
             if a.nav == "controller_pose":
-                r = navigate(env, goal_pose=goal, max_steps=limit, obs=obs, stop_on_success=False, on_step=hook)
+                r = navigate(env, goal_pose=goal, max_steps=limit, obs=obs, stop_on_success=False, on_step=hook,
+                             plan=a.plan)
             else:
                 r = navigate(env, target=cup, standoff=a.standoff, max_steps=limit, obs=obs,
-                             stop_on_success=False, on_step=hook)
+                             stop_on_success=False, on_step=hook, plan=a.plan)
             obs, nav_steps = r["obs"], r["steps"]
         nav_s = time.time() - t0
         st = sim.state16(obs)
@@ -145,7 +147,7 @@ def main() -> None:
         prog = progress(labeler, hist, env) if hist else ""
         row = {"task": a.task, "episode": ep, "seed": ep, "success": int(success),
                "seconds": round(time.time() - t_wall, 1), "llm_calls": 0, "input_tokens": 0, "output_tokens": 0,
-               "cost_usd": 0, "code_commit": commit, "run_id": f"nav_segment_{a.nav}", "nav": a.nav,
+               "cost_usd": 0, "code_commit": commit, "run_id": f"nav_segment_{a.nav}{'_plan' if a.plan else ''}", "nav": a.nav, "plan": int(a.plan),
                "checkpoint": a.goal_ckpt if a.nav == "goal" else a.ckpt, "nav_start_frame": g["start"],
                "demo_nav_steps": g["len"], "nav_steps": nav_steps, "nav_seconds": round(nav_s, 2),
                "reached": reached, "final_dist_m": round(dist, 3), "final_cos": round(cosv, 4),
