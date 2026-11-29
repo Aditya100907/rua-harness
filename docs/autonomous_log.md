@@ -302,3 +302,7 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 12:04 Picked 3 ideas not covered by other helpers: (1) progress monitor on frozen policy features (DoneHead existed in model.py and train.py --done-head, but no run ever used it: every config has done_head false), (2) execution horizon 4/8/12/16 at test time, (3) overlap disagreement between consecutive action chunks + hand stall as a free "hand back to the agent" signal.
 - 12:03 Launched exh{4,8,12,16} x {fs_mse_sentence, fs_mse_points_2d} 20k, 3 smoke tasks, 50 episodes (CPU day arrays 35069357-64). No code change needed (eval --execute).
 - 12:20 Wrote policy/done_head.py and eval --log-signals/--monitor (logging only, actions unchanged; tests 160 pass). Launched done_head features+fit on gpu_devel (35069748, fs_mse_sentence 20k) and sig_fs_mse_points_2d_20000 (35069751).
+
+## Sun Nov 29 12:04: composite pieces as training data (helper)
+- 12:04 Code (commit 84ca292): composite demos split into subtask segments (policy/data.py load_composite_table, label_runs shared with composite.py), --composite-tasks / --composite-holdout 20 / --composite-frac in train.py, paths.task_dir falls back to composite datasets. Tests pass locally and on Bouchet (KettleBoiling holds out 0-19). Composite frames: 6.0M over 16 tasks (atomic 2.2M); scratch 9.5 TB free.
+- 12:04 Frame extraction array 35069749 (16 tasks, left right wrist) and segment-stats job 35069750, both on scavenge with --requeue (day was pending on Priority; first copies 35069640/1 cancelled).
