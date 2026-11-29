@@ -762,3 +762,39 @@ Intervals Wilson 95%. Successes end just inside the check (0.19-0.20 m, cos 0.98
 
 **Means.** Navigation is solved by a goal pose plus a map, not by the policy: a classical controller does 100/100 with the oracle pose. What the agent must supply is a pose (or a point plus an approach side), not a point alone (13/100, and 0/50 on DeliverStraw). For composites, DeliverStraw is limited by the drawer and by the final place, not by navigation.
 **Not run:** the sentence_goal training and its scores; controller with the agent's own pointed target (needs the pointer to name a fixture or counter side); the composite agent with --nav-controller.
+
+## Nov 29, 15:00. Hand-off: the policy starting from mid-task and perturbed states
+- **Question:** in the system the agent hands the arm to run_skill wherever it left it. Does the policy cope with starts that are not a clean task start? DEM has no history input (one frame, the 16-number state, the sentence), and training samples every demo frame with the full-task sentence, so a mid-task start on the demo path is in distribution by construction. An arm moved off the path is not.
+- **Method** (`policy/handoff.py`, batch `policy/slurm/handoff_array.sbatch`): restore a held-out demo's saved simulator state (extras states.npz) at 0, 25, 50 or 75% of the demo (arm, gripper and objects as the demo had them; at 50% the gripper holds the object in pick tasks); for `pert` conditions, then drive the gripper 5 to 20 cm in a random direction (unit-vector z >= -0.3) with the arm controller, gripper command held (achieved offset median 12.5 cm, residual 0.6 cm); for `agent`, drive the arm to where HexaShell's agent left it before a run_skill call (9 real hand-offs from `HexaShell_bench/results/agent_plus_policy_pretrain`, arm 0.1 to 72 cm and 0.5 to 152 deg from its start pose; the agent's base moves, up to 59 cm, are not reproduced; the agent's runs store tcp, rotation, width and base per step, not the full simulator state). The policy then runs for the task horizon minus the demo frames already used. Seeds 1000+i, one rollout per demo per condition, the same demos across conditions (paired).
+- **Tests before trust.** Replay test from the restore point (demo's own actions): smoke tasks 29/30 at each of 25/50/75% (the one failure is demo 467, which fails at every fraction); Mac 27/27. On the 18 tasks at 50%: 14 tasks replay as well as from the start, but CoffeeSetupMug 3/10 (start 9/10), PickPlaceDrawerToCounter 5/10 (10/10), PickPlaceToasterToCounter 3/10 (8/10) and CloseBlenderLid 0/10 (3/10) do not, all with the object in the gripper: restoring a mid-grasp state loses something in those tasks (not found yet). Their mid50 and pert50 numbers are left out of the "replay-valid" rows below.
+
+**Smoke tasks, fs_mse_sentence 20k, 50 held-out demos per task (150 per condition)**
+
+| condition | PickPlace | OpenDrawer | Microwave | all 3, % [95% CI] |
+|---|---|---|---|---|
+| start (demo frame 0) | 13/50 | 34/50 | 25/50 | 72/150 = 48.0 [40, 56] |
+| mid25 | 23/50 | 22/50 | 26/50 | 71/150 = 47.3 [40, 55] |
+| mid50 | 32/50 | 26/50 | 34/50 | 92/150 = 61.3 [53, 69] |
+| mid75 | 48/50 | 45/50 | 42/50 | 135/150 = 90.0 [84, 94] |
+| pert0 (start, arm moved 5-20 cm) | 10/50 | 17/50 | 14/50 | 41/150 = 27.3 [21, 35] |
+| pert50 (mid50, arm moved 5-20 cm) | 30/50 | 14/50 | 4/50 | 48/150 = 32.0 [25, 40] |
+| agent (arm where HexaShell's agent left it) | 6/50 | 17/50 | 2/50 | 25/150 = 16.7 [12, 23] |
+
+Paired on the same demos and seeds: start to pert0 loses 41 and gains 10 episodes (McNemar p = 1.5e-5); mid50 to pert50 loses 52, gains 8 (p = 5e-9); start to agent loses 48, gains 1 (p = 2e-13); start to mid25 loses 27, gains 26 (no change).
+
+**18 tasks, fs_mse_sentence_all18 300k, last 25 demos per task.** These demos are training scenes (the run used all demos), so absolute rates are optimistic; the comparison between conditions is what counts. CloseBlenderLid at 96 of 100 episodes when written (start 2/25, mid50 0/25, pert0 0/25, pert50 1/21).
+
+| condition | 17 tasks (all but CloseBlenderLid) | 14 replay-valid tasks |
+|---|---|---|
+| start | 271/425 = 63.8 [59, 68] | 224/350 = 64.0 [59, 69] |
+| mid50 | 305/425 = 71.8 [67, 76] | 269/350 = 76.9 [72, 81] |
+| pert0 | 203/425 = 47.8 [43, 53] | 172/350 = 49.1 [44, 54] |
+| pert50 | 217/423 = 51.3 [47, 56] | 195/349 = 55.9 [51, 61] |
+
+Paired: start to pert0 loses 105, gains 37 (p = 1e-8); mid50 to pert50 loses 104, gains 18 (p = 7e-16). Largest pert0 drops: OpenStandMixerHead 23 to 10 of 25, TurnOnMicrowave 11 to 3, CloseToasterOvenDoor 19 to 11, PickPlaceCounterToCabinet 17 to 9. Drawer, cabinet, kettle and faucet barely move (22 to 22, 22 to 22, 18 to 17, 21 to 20).
+
+- **Offset size (smoke):** pert0 success 38% under 8 cm (6/16), 28% at 8 to 12, 26% at 12 to 16, 23% at 16 to 25 cm; pert50 40, 30, 33, 29%. Even small moves cost most of the drop.
+- **Agent hand-offs:** the two PickPlace hand-offs that barely moved the arm (0.1 and 1 cm) score 6/33, close to start (13/50); the 32 cm, 40 deg one scores 0/17. Microwave hand-offs with 78 to 152 deg of wrist rotation score 2/50. OpenDrawer hand-offs (6 to 17.5 cm, 13 to 43 deg) score 17/50 against 34/50 from the clean start.
+- **Means:** (1) No mid-task gap on the demo path: the policy picks up a task part way through, object in hand or not, as well as or better than from the start (mid25 = start; mid50 and mid75 higher because less is left to do). The sentence assuming a clean start does not hurt. (2) A real gap off the path: moving the arm 5 to 20 cm costs 20 to 30 points on the smoke tasks and 14 to 21 on 18 tasks, and the agent's real hand-off poses (with large wrist rotations) cost 31 points on the smoke tasks. In the system, the agent should hand over with the arm near a demo-like pose (for example `robot.home()` before run_skill, or no manual moves before a skill), not where its own reaching left it. (3) Training fix under test: state-input noise (8 cm on the gripper position, half the samples; images and actions unchanged), queued as `S | fs_mse_sentence_sn8`. Demos give no recovery actions, so this can only teach the policy to rely less on the state input; it cannot teach it to come back from an off-path image.
+- **Not run:** the state-noise checkpoint's score (training waits for a scavenge GPU); hand-off with the agent's base moves; a home-before-skill rule inside HexaShell; the cause of the mid-grasp restore failures in 4 tasks.
+- Files: results/2026-11-29_handoff_*.csv (code 772f896e and 5a4079b3; runs 35076057, 35076830, replay 35070211 and 35081530), runs/handoff_agent_offsets.json on Bouchet.

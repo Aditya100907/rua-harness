@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+TurnOnElectricKettle,0,1000,1,9.89,0,0,0,0,24644bdf,,,replay,56,Press down the lever to turn on the electric kettle.,mid50,0.5,495,142,70,380,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,1,1001,1,11.33,0,0,0,0,24644bdf,,,replay,58,Press down the lever to turn on the electric kettle.,mid50,0.5,496,148,74,376,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,2,1002,1,8.02,0,0,0,0,24644bdf,,,replay,46,Press down the lever to turn on the electric kettle.,mid50,0.5,497,123,61,389,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,3,1003,1,10.45,0,0,0,0,24644bdf,,,replay,54,Press down the lever to turn on the electric kettle.,mid50,0.5,498,139,69,381,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,4,1004,1,12.14,0,0,0,0,24644bdf,,,replay,63,Press down the lever to turn on the electric kettle.,mid50,0.5,499,157,78,372,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,5,1005,1,12.08,0,0,0,0,24644bdf,,,replay,67,Press down the lever to turn on the electric kettle.,mid50,0.5,500,165,82,368,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,6,1006,1,5.91,0,0,0,0,24644bdf,,,replay,32,Press down the lever to turn on the electric kettle.,mid50,0.5,501,94,46,404,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,7,1007,1,19.5,0,0,0,0,24644bdf,,,replay,106,Press down the lever to turn on the electric kettle.,mid50,0.5,502,242,120,330,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,8,1008,1,7.41,0,0,0,0,24644bdf,,,replay,38,Press down the lever to turn on the electric kettle.,mid50,0.5,503,107,53,397,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,9,1009,1,8.02,0,0,0,0,24644bdf,,,replay,41,Press down the lever to turn on the electric kettle.,mid50,0.5,504,111,55,395,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,0,1000,1,26.01,0,0,0,0,24644bdf,,,replay,126,Press down the lever to turn on the electric kettle.,start,0.0,495,142,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,1,1001,1,29.58,0,0,0,0,24644bdf,,,replay,132,Press down the lever to turn on the electric kettle.,start,0.0,496,148,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,2,1002,1,20.92,0,0,0,0,24644bdf,,,replay,107,Press down the lever to turn on the electric kettle.,start,0.0,497,123,0,450,0,0.0,1,,,,,,,replay
+TurnOnElectricKettle,3,1003,1,26.19,0,0,0,0,24644bdf,,,replay,123,Press down the lever to turn on the electric kettle.,start,0.0,498,139,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,4,1004,1,32.06,0,0,0,0,24644bdf,,,replay,141,Press down the lever to turn on the electric kettle.,start,0.0,499,157,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,5,1005,1,30.33,0,0,0,0,24644bdf,,,replay,149,Press down the lever to turn on the electric kettle.,start,0.0,500,165,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,6,1006,1,15.4,0,0,0,0,24644bdf,,,replay,78,Press down the lever to turn on the electric kettle.,start,0.0,501,94,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,7,1007,1,45.99,0,0,0,0,24644bdf,,,replay,226,Press down the lever to turn on the electric kettle.,start,0.0,502,242,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,8,1008,1,18.97,0,0,0,0,24644bdf,,,replay,91,Press down the lever to turn on the electric kettle.,start,0.0,503,107,0,450,0,0.0,0,,,,,,,replay
+TurnOnElectricKettle,9,1009,1,20.96,0,0,0,0,24644bdf,,,replay,95,Press down the lever to turn on the electric kettle.,start,0.0,504,111,0,450,0,0.0,1,,,,,,,replay

@@ -1,0 +1,101 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+TurnOffStove,0,1000,0,246.73,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,608,Turn off the front right burner of the stove.,mid50,0.5,475,286,142,608,0,0.0,0,,,,,,,policy
+TurnOffStove,1,1001,1,76.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,125,Turn off the rear left burner of the stove.,mid50,0.5,476,184,92,658,0,0.0,0,,,,,,,policy
+TurnOffStove,2,1002,0,347.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,645,Turn off the rear left burner of the stove.,mid50,0.5,477,211,105,645,0,0.0,0,,,,,,,policy
+TurnOffStove,3,1003,1,32.82,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,78,Turn off the rear right burner of the stove.,mid50,0.5,478,178,88,662,0,0.0,0,,,,,,,policy
+TurnOffStove,4,1004,1,57.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,92,Turn off the rear right burner of the stove.,mid50,0.5,479,216,108,642,0,0.0,0,,,,,,,policy
+TurnOffStove,5,1005,1,13.11,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,29,Turn off the left burner of the stove.,mid50,0.5,480,116,58,692,0,0.0,0,,,,,,,policy
+TurnOffStove,6,1006,1,53.36,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,67,Turn off the rear center burner of the stove.,mid50,0.5,481,145,72,678,0,0.0,1,,,,,,,policy
+TurnOffStove,7,1007,1,106.97,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,200,Turn off the front left burner of the stove.,mid50,0.5,482,190,94,656,0,0.0,0,,,,,,,policy
+TurnOffStove,8,1008,1,30.97,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,54,Turn off the rear right burner of the stove.,mid50,0.5,483,167,83,667,0,0.0,0,,,,,,,policy
+TurnOffStove,9,1009,0,351.85,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,676,Turn off the front right burner of the stove.,mid50,0.5,484,150,74,676,0,0.0,0,,,,,,,policy
+TurnOffStove,10,1010,1,67.27,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,132,Turn off the rear right burner of the stove.,mid50,0.5,485,221,110,640,0,0.0,0,,,,,,,policy
+TurnOffStove,11,1011,0,394.4,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,684,Turn off the front left burner of the stove.,mid50,0.5,486,133,66,684,0,0.0,0,,,,,,,policy
+TurnOffStove,12,1012,0,229.7,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,618,Turn off the front right burner of the stove.,mid50,0.5,487,264,132,618,0,0.0,0,,,,,,,policy
+TurnOffStove,13,1013,0,301.95,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,610,Turn off the rear right burner of the stove.,mid50,0.5,488,281,140,610,0,0.0,0,,,,,,,policy
+TurnOffStove,14,1014,1,89.56,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,146,Turn off the rear left burner of the stove.,mid50,0.5,489,180,90,660,0,0.0,1,,,,,,,policy
+TurnOffStove,15,1015,0,276.59,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,596,Turn off the front left burner of the stove.,mid50,0.5,490,310,154,596,0,0.0,0,,,,,,,policy
+TurnOffStove,16,1016,1,13.14,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,34,Turn off the center burner of the stove.,mid50,0.5,491,130,64,686,0,0.0,0,,,,,,,policy
+TurnOffStove,17,1017,1,86.03,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,191,Turn off the front right burner of the stove.,mid50,0.5,492,241,120,630,0,0.0,0,,,,,,,policy
+TurnOffStove,18,1018,1,55.92,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,98,Turn off the front right burner of the stove.,mid50,0.5,493,212,106,644,0,0.0,0,,,,,,,policy
+TurnOffStove,19,1019,1,23.42,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,64,Turn off the rear left burner of the stove.,mid50,0.5,494,169,84,666,0,0.0,0,,,,,,,policy
+TurnOffStove,20,1020,0,280.24,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,640,Turn off the rear right burner of the stove.,mid50,0.5,495,222,110,640,0,0.0,0,,,,,,,policy
+TurnOffStove,21,1021,0,305.25,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,633,Turn off the rear left burner of the stove.,mid50,0.5,496,235,117,633,0,0.0,0,,,,,,,policy
+TurnOffStove,22,1022,0,297.55,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,618,Turn off the rear right burner of the stove.,mid50,0.5,497,264,132,618,0,0.0,0,,,,,,,policy
+TurnOffStove,23,1023,1,38.84,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,60,Turn off the front left burner of the stove.,mid50,0.5,498,149,74,676,0,0.0,0,,,,,,,policy
+TurnOffStove,24,1024,1,28.84,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,94,Turn off the rear right burner of the stove.,mid50,0.5,499,146,72,678,0,0.0,0,,,,,,,policy
+TurnOffStove,0,1000,0,171.94,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,pert0,0.0,475,286,0,750,0,0.0,0,8.5,9.3,,18,0.9,,policy
+TurnOffStove,1,1001,0,382.66,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,pert0,0.0,476,184,0,750,0,0.0,0,16.1,15.7,,21,0.5,,policy
+TurnOffStove,2,1002,0,358.63,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,pert0,0.0,477,211,0,750,0,0.0,0,16.3,16.0,,21,0.5,,policy
+TurnOffStove,3,1003,1,254.78,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,480,Turn off the rear right burner of the stove.,pert0,0.0,478,178,0,750,0,0.0,0,13.6,13.6,,21,0.4,,policy
+TurnOffStove,4,1004,0,396.24,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,pert0,0.0,479,216,0,750,0,0.0,0,12.6,12.3,,19,0.3,,policy
+TurnOffStove,5,1005,0,369.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the left burner of the stove.,pert0,0.0,480,116,0,750,0,0.0,0,5.6,5.2,,16,0.4,,policy
+TurnOffStove,6,1006,0,311.5,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear center burner of the stove.,pert0,0.0,481,145,0,750,0,0.0,0,11.6,12.3,,23,0.8,,policy
+TurnOffStove,7,1007,0,332.82,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front left burner of the stove.,pert0,0.0,482,190,0,750,0,0.0,0,16.2,16.8,,29,0.7,,policy
+TurnOffStove,8,1008,1,113.87,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,212,Turn off the rear right burner of the stove.,pert0,0.0,483,167,0,750,0,0.0,0,12.5,13.0,,24,0.8,,policy
+TurnOffStove,9,1009,1,69.86,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,136,Turn off the front right burner of the stove.,pert0,0.0,484,150,0,750,0,0.0,0,11.6,11.8,,25,0.4,,policy
+TurnOffStove,10,1010,0,351.46,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,pert0,0.0,485,221,0,750,0,0.0,0,11.1,10.7,,18,0.7,,policy
+TurnOffStove,11,1011,1,113.84,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,230,Turn off the front left burner of the stove.,pert0,0.0,486,133,0,750,0,0.0,0,10.8,11.3,,22,0.9,,policy
+TurnOffStove,12,1012,0,153.52,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,pert0,0.0,487,264,0,750,0,0.0,0,10.6,11.1,,25,0.5,,policy
+TurnOffStove,13,1013,0,301.07,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,pert0,0.0,488,281,0,750,0,0.0,0,10.5,10.8,,25,0.4,,policy
+TurnOffStove,14,1014,0,354.43,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,pert0,0.0,489,180,0,750,0,0.0,0,14.7,14.7,,23,0.9,,policy
+TurnOffStove,15,1015,0,302.93,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front left burner of the stove.,pert0,0.0,490,310,0,750,0,0.0,0,18.8,18.5,,24,0.6,,policy
+TurnOffStove,16,1016,0,379.25,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the center burner of the stove.,pert0,0.0,491,130,0,750,0,0.0,0,12.5,12.2,,20,0.3,,policy
+TurnOffStove,17,1017,0,321.66,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,pert0,0.0,492,241,0,750,0,0.0,0,13.3,13.7,,24,0.8,,policy
+TurnOffStove,18,1018,0,354.72,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,pert0,0.0,493,212,0,750,0,0.0,0,14.2,14.2,,30,0.0,,policy
+TurnOffStove,19,1019,1,167.21,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,324,Turn off the rear left burner of the stove.,pert0,0.0,494,169,0,750,0,0.0,0,19.9,20.1,,32,0.3,,policy
+TurnOffStove,20,1020,0,294.54,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,pert0,0.0,495,222,0,750,0,0.0,0,5.8,5.5,,16,0.5,,policy
+TurnOffStove,21,1021,0,328.95,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,pert0,0.0,496,235,0,750,0,0.0,0,19.4,19.2,,25,0.6,,policy
+TurnOffStove,22,1022,0,269.06,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,pert0,0.0,497,264,0,750,0,0.0,0,6.4,5.9,,16,0.6,,policy
+TurnOffStove,23,1023,1,88.46,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,202,Turn off the front left burner of the stove.,pert0,0.0,498,149,0,750,0,0.0,0,12.9,12.6,,21,0.9,,policy
+TurnOffStove,24,1024,1,50.54,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,224,Turn off the rear right burner of the stove.,pert0,0.0,499,146,0,750,0,0.0,0,17.2,17.7,,31,0.6,,policy
+TurnOffStove,0,1000,1,22.62,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,128,Turn off the front right burner of the stove.,pert50,0.5,475,286,142,608,0,0.0,0,8.5,8.7,,34,0.3,,policy
+TurnOffStove,1,1001,0,191.1,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,658,Turn off the rear left burner of the stove.,pert50,0.5,476,184,92,658,0,0.0,0,16.1,16.0,,30,0.2,,policy
+TurnOffStove,2,1002,0,159.98,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,645,Turn off the rear left burner of the stove.,pert50,0.5,477,211,105,645,0,0.0,0,16.3,16.2,,110,1.7,,policy
+TurnOffStove,3,1003,0,190.49,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,662,Turn off the rear right burner of the stove.,pert50,0.5,478,178,88,662,0,0.0,0,13.6,13.6,,28,0.1,,policy
+TurnOffStove,4,1004,0,188.67,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,642,Turn off the rear right burner of the stove.,pert50,0.5,479,216,108,642,0,0.0,0,12.6,12.5,,30,0.1,,policy
+TurnOffStove,5,1005,1,47.93,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,139,Turn off the left burner of the stove.,pert50,0.5,480,116,58,692,0,0.0,0,5.6,5.3,,16,0.2,,policy
+TurnOffStove,6,1006,0,291.02,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,678,Turn off the rear center burner of the stove.,pert50,0.5,481,145,72,678,0,0.0,1,11.6,11.2,,19,1.0,,policy
+TurnOffStove,7,1007,1,97.62,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,221,Turn off the front left burner of the stove.,pert50,0.5,482,190,94,656,0,0.0,0,16.2,16.1,,25,0.5,,policy
+TurnOffStove,8,1008,0,180.37,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,667,Turn off the rear right burner of the stove.,pert50,0.5,483,167,83,667,0,0.0,0,12.5,12.4,,25,0.1,,policy
+TurnOffStove,9,1009,1,47.84,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,106,Turn off the front right burner of the stove.,pert50,0.5,484,150,74,676,0,0.0,0,11.6,11.1,,34,0.5,,policy
+TurnOffStove,10,1010,0,137.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,640,Turn off the rear right burner of the stove.,pert50,0.5,485,221,110,640,0,0.0,0,11.1,11.5,,36,0.5,,policy
+TurnOffStove,11,1011,0,351.26,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,684,Turn off the front left burner of the stove.,pert50,0.5,486,133,66,684,0,0.0,0,10.8,10.6,,19,0.3,,policy
+TurnOffStove,12,1012,0,121.15,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,618,Turn off the front right burner of the stove.,pert50,0.5,487,264,132,618,0,0.0,0,10.6,7.3,,110,3.5,,policy
+TurnOffStove,13,1013,1,33.7,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,163,Turn off the rear right burner of the stove.,pert50,0.5,488,281,140,610,0,0.0,0,10.5,10.1,,27,1.0,,policy
+TurnOffStove,14,1014,0,165.42,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,660,Turn off the rear left burner of the stove.,pert50,0.5,489,180,90,660,0,0.0,1,14.7,4.8,,110,10.4,,policy
+TurnOffStove,15,1015,0,126.39,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,596,Turn off the front left burner of the stove.,pert50,0.5,490,310,154,596,0,0.0,0,18.8,17.0,,110,1.9,,policy
+TurnOffStove,16,1016,0,174.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,686,Turn off the center burner of the stove.,pert50,0.5,491,130,64,686,0,0.0,0,12.5,12.9,,25,0.4,,policy
+TurnOffStove,17,1017,1,64.58,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,263,Turn off the front right burner of the stove.,pert50,0.5,492,241,120,630,0,0.0,0,13.3,13.1,,37,0.3,,policy
+TurnOffStove,18,1018,0,222.62,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,644,Turn off the front right burner of the stove.,pert50,0.5,493,212,106,644,0,0.0,0,14.2,11.6,,110,3.3,,policy
+TurnOffStove,19,1019,0,310.58,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,666,Turn off the rear left burner of the stove.,pert50,0.5,494,169,84,666,0,0.0,0,19.9,5.9,,110,14.1,,policy
+TurnOffStove,20,1020,0,134.17,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,640,Turn off the rear right burner of the stove.,pert50,0.5,495,222,110,640,0,0.0,0,5.8,5.2,,16,0.9,,policy
+TurnOffStove,21,1021,0,175.5,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,633,Turn off the rear left burner of the stove.,pert50,0.5,496,235,117,633,0,0.0,0,19.4,19.2,,42,0.2,,policy
+TurnOffStove,22,1022,1,42.7,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,200,Turn off the rear right burner of the stove.,pert50,0.5,497,264,132,618,0,0.0,0,6.4,6.7,,31,0.8,,policy
+TurnOffStove,23,1023,0,283.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,676,Turn off the front left burner of the stove.,pert50,0.5,498,149,74,676,0,0.0,0,12.9,12.8,,33,0.3,,policy
+TurnOffStove,24,1024,1,28.44,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,123,Turn off the rear right burner of the stove.,pert50,0.5,499,146,72,678,0,0.0,0,17.2,17.8,,28,0.9,,policy
+TurnOffStove,0,1000,1,325.01,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,422,Turn off the front right burner of the stove.,start,0.0,475,286,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,1,1001,1,193.0,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,268,Turn off the rear left burner of the stove.,start,0.0,476,184,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,2,1002,0,351.81,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,start,0.0,477,211,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,3,1003,0,434.83,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,478,178,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,4,1004,0,302.41,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,479,216,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,5,1005,0,460.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the left burner of the stove.,start,0.0,480,116,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,6,1006,1,114.98,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,135,Turn off the rear center burner of the stove.,start,0.0,481,145,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,7,1007,0,453.02,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front left burner of the stove.,start,0.0,482,190,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,8,1008,0,535.52,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,483,167,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,9,1009,1,103.61,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,173,Turn off the front right burner of the stove.,start,0.0,484,150,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,10,1010,0,352.72,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,485,221,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,11,1011,1,92.33,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,227,Turn off the front left burner of the stove.,start,0.0,486,133,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,12,1012,0,548.39,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,start,0.0,487,264,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,13,1013,0,439.11,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,488,281,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,14,1014,1,163.72,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,261,Turn off the rear left burner of the stove.,start,0.0,489,180,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,15,1015,0,386.79,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front left burner of the stove.,start,0.0,490,310,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,16,1016,0,469.09,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the center burner of the stove.,start,0.0,491,130,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,17,1017,0,411.16,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the front right burner of the stove.,start,0.0,492,241,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,18,1018,1,292.83,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,457,Turn off the front right burner of the stove.,start,0.0,493,212,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,19,1019,1,117.87,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,291,Turn off the rear left burner of the stove.,start,0.0,494,169,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,20,1020,0,450.24,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,495,222,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,21,1021,0,380.54,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear left burner of the stove.,start,0.0,496,235,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,22,1022,0,447.37,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,497,264,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,23,1023,1,157.68,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,197,Turn off the front left burner of the stove.,start,0.0,498,149,0,750,0,0.0,0,,,,,,,policy
+TurnOffStove,24,1024,0,400.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,750,Turn off the rear right burner of the stove.,start,0.0,499,146,0,750,0,0.0,0,,,,,,,policy
