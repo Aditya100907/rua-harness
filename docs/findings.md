@@ -57,6 +57,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track A, Nov 29 05:50) Xiatao's MeanFlow heads (8 tasks, pi0.5-distilled vision, mmBERT-small text) reproduce his 62.8% through our eval, below our regression model on the same 8 tasks (65.4%) and 0 on the 10 tasks they never saw (25.7% over 18). The system keeps our regression DEM as its policy; MeanFlow's failure here is a training problem, not inference.
 
+- (Track B, Nov 29 06:50) A small pointing head on frozen DEM features, trained on simulator labels from training kitchens only, points at unseen objects with 2.8 cm median 3D error (98% within 10 cm), against 10 to 16 cm for Qwen3-VL-8B. In the system, the agent should say what (words) and a small local pointer should say where: this keeps pointing inside the policy's tolerance without a large VLM.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|

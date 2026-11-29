@@ -528,3 +528,12 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 - Not run: agent alone on composites (William's side); Flash-Next as the commander (endpoint down); seeds beyond one.
 - Invalid run kept for the record: note qwen3vl8b (job 35041225, results/parts/comp_agent_qwen3vl8b_*): vLLM ran out of GPU memory because the 16 clients' MuJoCo EGL contexts shared its GPU; its rows are llm_error. The v2 run gives vLLM 60% of a 48 GB A40.
 - CSVs: results/2026-11-29_policy_only_composite_pa_{demo,horizon}_<task>_s{0,5,10,15}.csv, results/2026-11-29_agent_plus_policy_composite_qwen3vl8b_v2_<task>.csv.
+
+### Sun Nov 29 06:49 Pointing model pointer_v1 (frozen DEM DINOv3 + NeoBERT, heatmap head, 8k steps; sim ground-truth labels on split v2 training kitchens only; images and words at test)
+| Held-out set | Best-camera 3D error, median | Within 10 cm | Image-blind prior, median | Scenes |
+|---|---|---|---|---|
+| Seen objects: drawer / pick-place / microwave | 2.0 / 3.4 / 0.6 cm | 98 / 82 / 100% | 9.2 / 13.8 / 11.3 cm | 42 / 27 / 44 |
+| Seen objects, all | 1.4 cm | 95% | 12.4 cm | 113 |
+| Unseen objects (split v2 val): cabinet / stove / sink | 3.5 / 2.8 / 2.6 cm | 94 / 100 / 100% | 15.0 / 12.5 / 16.9 cm | 35 / 30 / 22 |
+| Unseen objects, all | 2.8 cm | 98% | 15.4 cm | 87 |
+- Words as structured text (kv_text); with the object name only, unseen 2.9 cm / 93%. Qwen3-VL-8B points 10 to 16 cm off; the policy tolerates about 10 cm. Policy scoring with these points (fsc_points_2d and fs_mse_points_2d 20k, 50 eps per smoke task): jobs 35045034-5. Details in docs/pointing_model.md and $PROJ/checkpoints/pointer_v1/eval_heldout.json.
