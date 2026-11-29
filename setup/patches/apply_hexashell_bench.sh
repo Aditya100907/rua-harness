@@ -14,9 +14,19 @@ HX=${1:-/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/HexaShell_bench}
 cd "$HX"
 head=$(git rev-parse --short=7 HEAD)
 [ "$head" = 0a2099b ] || { echo "HexaShell at $head, expected 0a2099b"; exit 1; }
-if git apply --reverse --check "$PATCH" 2>/dev/null; then
-    echo "run_skill already applied in $HX"; exit 0
+# Second patch, on top: the prompt v3 variant (03_api.skill_first.md, chosen by $RUA_PROMPT_VARIANT=skill_first;
+# docs/hexashell_changes.md 2b). Without that variable the prompt is v2 as before.
+FIRST=$HERE/hexashell_skill_first.patch
+if git apply --reverse --check "$FIRST" 2>/dev/null; then
+    echo "run_skill and skill_first already applied in $HX"; exit 0
 fi
-git apply --check "$PATCH"
-git apply "$PATCH"
-echo "run_skill applied to $HX: $(git diff --stat | tail -1)"
+if git apply --reverse --check "$PATCH" 2>/dev/null; then
+    echo "run_skill already applied in $HX"
+else
+    git apply --check "$PATCH"
+    git apply "$PATCH"
+    echo "run_skill applied to $HX"
+fi
+git apply --check "$FIRST"
+git apply "$FIRST"
+echo "skill_first applied to $HX: $(git diff --stat | tail -1)"

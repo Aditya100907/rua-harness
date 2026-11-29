@@ -7,6 +7,8 @@
 # to 03_api.skill.md and make robot.run_skill public.
 #   sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh
 # Records: $HX/results/agent_plus_policy_pretrain/<TAG>/; skips a seed that has a result.json, like his.
+# PROMPT_VARIANT=skill (prompt v2, default) or skill_first (prompt v3, docs/hexashell_changes.md 2b); give v3 its own TAG:
+#   sbatch --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 ...
 #SBATCH --partition=gpu
 #SBATCH --gpus=a40:1
 #SBATCH --cpus-per-task=8
@@ -20,6 +22,8 @@ REPO=$PROJ/apollo-lab/rua-harness
 HX=$PROJ/apollo-lab/HexaShell_bench
 CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
 TAG=${TAG:-sentence_all18_300k}
+PROMPT_VARIANT=${PROMPT_VARIANT:-skill}
+CONDITION=${CONDITION:-agent_plus_policy_hexashell_pretrain_${TAG}}
 TASKS=${TASKS:-OpenDrawer PickPlaceCounterToCabinet TurnOnMicrowave}
 SEEDS=${SEEDS:-$(seq 1000 1009)}
 cd "$HX"
@@ -47,7 +51,7 @@ git diff --quiet || sha="${sha}-dirty"
 printf '%s rua-harness %s\n' "$sha" "$(cat "$REPO/COMMIT" 2>/dev/null || echo unknown)" > "$OUT/code_commit.txt"
 
 echo "=== $(date '+%F %T') host=$(hostname) job=${SLURM_JOB_ID:-local}"
-echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT tasks=$TASKS seeds=$(echo $SEEDS)"
+echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT tasks=$TASKS seeds=$(echo $SEEDS)"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 GPU="$(nvidia-smi --query-gpu=index --format=csv,noheader | head -n 1 | tr -d ' ')"
 echo "gpu_index=$GPU"
@@ -62,10 +66,10 @@ cleanup() { bash scripts/sam3_service.sh stop 18300 || true; kill $SVC 2>/dev/nu
 trap cleanup EXIT
 for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "policy service did not start"; cat "$OUT"/service_*.log; exit 1; }
-export RUA_HARNESS=$REPO RUA_POLICY_SOCKET=$SOCK
+export RUA_HARNESS=$REPO RUA_POLICY_SOCKET=$SOCK RUA_PROMPT_VARIANT=$PROMPT_VARIANT
 ENVF=$OUT/bench-env_${SLURM_JOB_ID:-local}.sh
 cp "$HEXASHELL_ROBOCASA_ENV" "$ENVF"
-{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; } >> "$ENVF"
+{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; echo "export RUA_PROMPT_VARIANT=$PROMPT_VARIANT"; } >> "$ENVF"
 export HEXASHELL_ROBOCASA_ENV=$(cd "$(dirname "$ENVF")" && pwd)/$(basename "$ENVF")
 
 bash scripts/sam3_service.sh start "$GPU" 18300
@@ -96,5 +100,5 @@ done
 
 "$HEXASHELL_PYTHON" "$REPO/scripts/william/records_to_csv.py" \
     --records "$OUT" --commit-file "$OUT/code_commit.txt" \
-    --out "$REPO/results/$(date +%F)_agent_plus_policy_hexashell_pretrain_${TAG}.csv"
+    --out "$REPO/results/$(date +%F)_${CONDITION}.csv"
 echo "=== $(date '+%F %T') finished"
