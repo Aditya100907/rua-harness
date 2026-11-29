@@ -74,6 +74,20 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Explore aggressively (Adi, Sun Nov 29, about 12:05). Wins over narrower guidance above.
+Stop narrowing. Explore aggressively and in parallel. Goal: a cheap, general, fast robot-use agent that works on
+multi-step tasks. Try everything that could get there; do not wait for one result before starting the next idea.
+- Scale: as many helpers as can be managed; every idea gets its own helper. Keep 8 GPUs on the regular partitions;
+  on top, use the `scavenge` partition for anything preemptible and resumable. No idle GPUs (YCRC cancels jobs at
+  0% GPU for an hour, so only real GPU work goes on GPUs).
+- Multi-step, top priority, all in parallel: (1) train the policy on the composite demos' pieces (16 tasks);
+  (2) agent-side retries, re-commanding, checking each step by looking, self-decomposition; (3) hand-off: train and
+  test from mid-task states; (4) skill first, default time limits, pointer and canonical wording, on composites;
+  (5) easier ladders: 2- and 3-step chains of tasks the policy already does; (6) any other idea.
+- Also in parallel: unseen objects on more tasks and seeds, then inside multi-step; MeanFlow with Xiatao's recipe
+  and the time-sampling fix; real-arm prep, LIBERO, Diffusion Policy, 18-task seeds.
+- Report what worked, what failed, and the most surprising thing, twice a day in docs/DAILY.md. Chase surprises.
+
 ## Answers to open questions (Adi, Sat Nov 28, about 16:00)
 1. Frontier gate (1): measure both twin conflicts and cross-class conflicts. **The gate is the twin case.**
    Report cross-class separately.
