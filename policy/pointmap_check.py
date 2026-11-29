@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--task", default="OpenDrawer")
     ap.add_argument("--episodes", nargs="+", type=int, default=None, help="default: first 2 training demos")
     ap.add_argument("--frames", nargs="+", type=int, default=[0, 40, 80])
+    ap.add_argument("--n-eps", type=int, default=2, help="with no --episodes: this many training demos")
     ap.add_argument("--noise", default="", help="depth-noise level on both sides (default: none)")
     ap.add_argument("--out", default="pointmap_check")
     a = ap.parse_args()
@@ -55,7 +56,7 @@ def main():
     ddir = paths.task_dir(a.task)
     env = sim.make_env(ddir, cams=sorted(set(runner.cams) | {"left", "right"}), size=256, depth=True)
     train_eps = sorted({int(e) for e in ds.index[:, 1]})
-    eps = a.episodes if a.episodes is not None else train_eps[:2]
+    eps = a.episodes if a.episodes is not None else train_eps[::max(1, len(train_eps) // a.n_eps)][:a.n_eps]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -108,10 +109,14 @@ def main():
             rows.append(row)
             print("CHECK", json.dumps(row), flush=True)
             import imageio
-            imageio.imwrite(out / f"{a.task}_ep{ep}_t{t}.png",
-                            np.concatenate([np.concatenate(list(tr), 1), np.concatenate(list(ev), 1)], 0))
+            if t == a.frames[0]:
+                imageio.imwrite(out / f"{a.task}_ep{ep}_t{t}.png",
+                                np.concatenate([np.concatenate(list(tr), 1), np.concatenate(list(ev), 1)], 0))
     env.close()
     (out / f"{a.task}.json").write_text(json.dumps(rows, indent=1))
+    k = [r for r in rows]
+    summ = {m: round(float(np.mean([r[m] for r in k])), 4) for m in ("mae_train_input", "mae_eval_input", "mae_mean_action")}
+    print("SUMMARY", json.dumps({"ckpt": str(ck), "task": a.task, "noise": a.noise, "n": len(k), **summ}), flush=True)
 
 
 if __name__ == "__main__":
