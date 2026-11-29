@@ -20,12 +20,18 @@ mkdir -p $OUT
 echo "$ARGS" > $OUT/args.txt
 echo "job $SLURM_JOB_ID run $RUN on $(hostname) $(nvidia-smi --query-gpu=name --format=csv,noheader) args: $ARGS"
 echo "$SLURM_JOB_ID $(date +%F_%T) $SLURM_JOB_PARTITION restart=${SLURM_RESTART_COUNT:-0}" >> $OUT/jobs.txt
-PREEMPTED=""
-trap 'PREEMPTED=1' TERM   # keep this shell alive while train.py saves; tee ignores TERM so the log pipe stays open
+PREEMPTED=""; PY=""
+# Requeue and preemption signal only this shell (tested Nov 29: train.py never saw SIGTERM and was killed mid-save),
+# so the trap forwards TERM to train.py, which saves and exits; tee ignores TERM so the log stays open.
+trap 'PREEMPTED=1; [ -n "$PY" ] && kill -TERM $PY 2>/dev/null' TERM
 LIMIT_H=$(squeue -j $SLURM_JOB_ID -h -o %l | awk -F'[-:]' '{ if (NF==4) print $1*24+$2; else if (NF==3) print $1; else print 1 }')
 MAXH=$(python -c "print(max(0.3, $LIMIT_H - 0.6))")
-python -m policy.train $ARGS --out $OUT --resume --max-hours $MAXH --workers ${WORKERS:-5} 2>&1 | (trap '' TERM; exec tee $OUT/last_job.log)
-RC=${PIPESTATUS[0]}
+python -m policy.train $ARGS --out $OUT --resume --max-hours $MAXH --workers ${WORKERS:-5} \
+  > >(trap '' TERM; exec tee $OUT/last_job.log) 2>&1 &
+PY=$!
+wait $PY; RC=$?
+while kill -0 $PY 2>/dev/null; do wait $PY; RC=$?; done   # a trapped TERM interrupts wait: wait again for the save
+sleep 1   # let tee flush
 STEP=$(python -c "import torch;print(torch.load('$OUT/train_state.pt',weights_only=False)['step'])" 2>/dev/null || echo 0)
 WANT=$(python -c "import sys,re;m=re.search(r'--steps\s+(\d+)', '''$ARGS''');print(m.group(1) if m else 20000)")
 echo "finished at step $STEP of $WANT"
