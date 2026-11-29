@@ -7,8 +7,10 @@
 # to 03_api.skill.md and make robot.run_skill public.
 #   sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh
 # Records: $HX/results/agent_plus_policy_pretrain/<TAG>/; skips a seed that has a result.json, like his.
-# PROMPT_VARIANT=skill (prompt v2, default) or skill_first (prompt v3, docs/hexashell_changes.md 2b); give v3 its own TAG:
+# PROMPT_VARIANT=skill (prompt v2, default), skill_first (prompt v3, docs/hexashell_changes.md 2b) or skill_v4 (prompt v4, 2c);
+# give each variant its own TAG:
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 ...
+#   sbatch --export=ALL,PROMPT_VARIANT=skill_v4,TAG=sentence_all18_300k_prompt_v4,CONDITION=agent_plus_policy_pretrain_prompt_v4 ...
 #SBATCH --partition=gpu
 #SBATCH --gpus=a40:1
 #SBATCH --cpus-per-task=8

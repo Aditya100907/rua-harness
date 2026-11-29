@@ -105,3 +105,15 @@ The first agent-plus-policy episode (OpenDrawer seed 1000, pretrain) called `run
 | `hexashell/benches/robocasa/session.py` | `CasaSession.prompt_variant()` reads `$RUA_PROMPT_VARIANT` (environment or the server's env file): `skill` (v2, the default when unset) or `skill_first` (v3); any other value is an error. Without `$RUA_POLICY_SOCKET` it still returns none (HexaShell's own prompt) |
 
 **Runs.** `policy/slurm/hexashell_bench_agent_plus_policy.sh` with `PROMPT_VARIANT=skill_first TAG=sentence_all18_300k_prompt_v3 CONDITION=agent_plus_policy_pretrain_prompt_v3`. v2 episodes keep `TAG=sentence_all18_300k`.
+
+### 2c. Prompt v4, "skill first, whole task, then by hand" (a labelled design variant, Nov 29 2026)
+**Why.** Prompt v3 (2b) scored 7/30 on the 30 pretrain episodes (OpenDrawer 6/10, PickPlace 1/10, Microwave 0/10). Two failure modes: on TurnOnMicrowave the agent gave the press skill caps of 3 to 15 s; on PickPlace it wrote its own sentences and then called `finish` early. v4 keeps v3's rule and adds three clauses against those: pass the task's own sentence for the whole task, keep the default cap on the first call, and act by hand if the skill fails.
+
+**Patch.** `setup/patches/hexashell_skill_v4.patch`, applied on top of `hexashell_skill_first.patch` by `setup/patches/apply_hexashell_bench.sh` (idempotent).
+
+| file | change |
+|---|---|
+| `prompts/robocasa/03_api.skill_v4.md` (new) | `03_api.skill_first.md` (v3) with its last sentence in the `run_skill` row replaced by: "Call `robot.run_skill` first, for the whole task, with `instruction=robot.task.instruction` (the task's own sentence, word for word, not one you write), and leave `max_seconds` at its default (never below 20 on this first call). If the task is not done after it, act by hand with the steps left; do not finish without trying". Nothing else differs |
+| `hexashell/benches/robocasa/session.py` | `CasaSession.prompt_variant()` also accepts `skill_v4` |
+
+**Runs.** `policy/slurm/hexashell_bench_agent_plus_policy.sh` with `PROMPT_VARIANT=skill_v4 TAG=sentence_all18_300k_prompt_v4 CONDITION=agent_plus_policy_pretrain_prompt_v4`.
