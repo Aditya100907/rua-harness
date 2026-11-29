@@ -26,7 +26,7 @@ CAM_NAMES = {"left": "robot0_agentview_left", "right": "robot0_agentview_right",
 
 
 class Episode:
-    def __init__(self, task, seed, ckpt, epdir: Path, size=256, snap: bool = False):
+    def __init__(self, task, seed, ckpt, epdir: Path, size=256, snap: bool = False, pointer: str | None = None):
         from simlib.truth import target_part
         from policy.run_skill import _runner, default_device
         self.task, self.seed, self.ckpt, self.dir = task, seed, ckpt, epdir
@@ -46,6 +46,11 @@ class Episode:
         # Candidates come from simulator state, so this is an upper bound for a perception-based snapper.
         self.snap = snap
         self.snap_candidates = snap_candidates(self.env, task) if snap else []
+        # pointing model (policy/pointer.py): the agent's words, the model's pixel (images only, no sim state)
+        self.pointer = None
+        if pointer:
+            from policy.pointer import Pointer
+            self.pointer = Pointer(pointer, device=default_device())
         self.t0 = time.time()
 
     def _save_images(self) -> dict:
@@ -77,6 +82,28 @@ class Episode:
             return None
         return np.asarray(view.pixel_to_world([u, v]), dtype=np.float64).reshape(3)
 
+    def _point(self, cmd, g, p):
+        """Replace the agent's grasp (object) and place (target) points by the pointing model's, given the
+        agent's names for them. A point the model cannot lift (no depth) keeps the agent's."""
+        from policy.pointer import choose_camera
+        if not hasattr(self, "views"):
+            self._save_images()
+        imgs = {c: v.rgb for c, v in self.views.items()}
+        out = []
+        info = {}
+        for key, role, old in (("object", "grasp", g), ("target", "place", p)):
+            ref = cmd.get(key)
+            if not ref or not ref.get("name"):
+                out.append(old)
+                continue
+            pred = self.pointer.point(imgs, ref["name"], role)
+            c = choose_camera(pred)
+            u, v = int(round(np.clip(pred[c]["u"], 0, 255))), int(round(np.clip(pred[c]["v"], 0, 255)))
+            q = self._lift({"camera": c, "uv": [u, v]})
+            info[role] = {"camera": c, "uv": [u, v], "conf": round(pred[c]["vis"] * pred[c]["peak"], 3)}
+            out.append(q if q is not None and np.all(np.isfinite(q)) else old)
+        return out[0], out[1], info
+
     def run_skill(self, cmd):
         from policy.run_skill import run_skill
         from rua_harness.command import Command, Ref, to_policy_text, to_sentence, validate
@@ -97,6 +124,9 @@ class Episode:
         g = self._lift(cmd.get("object"))
         p = self._lift(cmd.get("target"))
         snapped = None
+        pointed = {}
+        if self.pointer is not None:
+            g, p, pointed = self._point(cmd, g, p)
         if self.snap and g is not None and self.snap_candidates:
             names, pts = zip(*self.snap_candidates)
             k = int(np.argmin([np.linalg.norm(np.asarray(q) - g) for q in pts]))
@@ -118,7 +148,7 @@ class Episode:
         if p is not None and self.part.dest_pos is not None:
             err["place_err_cm"] = round(100 * float(np.linalg.norm(p - np.asarray(self.part.dest_pos))), 1)
         self.log.append({"command": cmd, "sent_text": command["kv_text"], "sentence": sentence, "steps": r["steps"],
-                         "reason": r["reason"], "snapped_to": snapped,
+                         "reason": r["reason"], "snapped_to": snapped, "pointer": pointed,
                          "snapped_to_target": (snapped == "TARGET") if snapped is not None else None, **err})
         imgs = self._save_images()
         return {"status": "skill stopped", "robot_seconds": r["robot_seconds"],
