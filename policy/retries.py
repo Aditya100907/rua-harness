@@ -124,7 +124,7 @@ def go_home(env, obs, home: np.ndarray, budget: int, stats: dict) -> tuple[dict,
         if k < 8:
             a = lerobot_action()
         else:
-            a = lerobot_action(np.clip(dp / 0.05 * 0.5, -0.4, 0.4), np.clip(dr / 0.5 * 0.5, -0.4, 0.4))
+            a = lerobot_action(np.clip(dp / 0.05, -1, 1), np.clip(dr / 0.5, -1, 1))
         obs, _, _, _ = env.step(sim.lerobot_to_env_action(a))
         t += 1
         if env._check_success():
