@@ -168,6 +168,14 @@ def _post(url, path, body, timeout=120.0):
         return json.loads(r.read())
 
 
+# segmented too, so selection rules can be compared on the tuning seeds without another GPU run
+EXTRA_PROMPTS = {
+    "OpenDrawer": ("drawer", "drawer handle", "handle", "cabinet handle"),
+    "TurnOnMicrowave": ("microwave", "button", "start button", "microwave button", "control panel", "keypad"),
+    "PickPlaceCounterToCabinet": ("cabinet", "upper cabinet", "open cabinet", "cabinet shelf", "object on counter"),
+}
+
+
 def cmd_segment(a):
     from PIL import Image
     d = Path(a.dir)
@@ -180,7 +188,8 @@ def cmd_segment(a):
         png = Path(stem + "_left.png").read_bytes()
         up = _post(a.url, "/image", {"png_b64": base64.b64encode(png).decode()})
         arrays, info = {}, {}
-        prompts = sorted({p for ps in meta["parsed"]["prompts"].values() for p in ps})
+        prompts = sorted({p for ps in meta["parsed"]["prompts"].values() for p in ps}
+                         | set(EXTRA_PROMPTS.get(meta["task"], ())))
         for text in prompts:
             r = _post(a.url, "/segment", {"image_id": up["image_id"], "text": text, "max_masks": a.max_masks})
             if "error" in r:
