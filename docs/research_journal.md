@@ -371,3 +371,16 @@ On clean depth both noise-trained checkpoints are no better than predicting the 
 - It uses words only: the agent's name, the task's training names (ATOMIC_SEEN) and, for pick-and-place, the scene's object category list. It keeps the agent's word when nothing scores 0.5 ("bowl" on OpenDrawer stays "bowl").
 - Limit: on fixture tasks the vocabulary has one name, so this is close to "ignore the agent's word". That is the point for the structured text, but it throws away the side word; the point has to carry which drawer.
 - Option on RunSkillHost(canonicalize=True) and service begin(canonicalize=True), off by default. Not yet run inside an agent episode.
+
+### Sun Nov 29 06:05 Agent wording, sentence checkpoint (OpenDrawer, fs_mse_sentence 20k, 50 episodes, seeds 1000-1049, new --sentence-rename)
+The sentence run_skill sends to_sentence(command), so the policy reads "Open the <agent's name>." with no side word unless the agent wrote one. These rows send that sentence. The side word is the same in every scene, so it is wrong in about half of them.
+| Sentence the policy read | as written | canonicalized (all become "Open the drawer.") |
+|---|---|---|
+| episode's own instruction ("Open the left/right drawer.", Nov 28 control) | 24/50 | - |
+| "Open the drawer." | 10/50 | 6/50 (a1130 node, see below) |
+| "Open the drawer handle." | 4/50 | 10/50 |
+| "Open the right drawer." | 7/50 | 10/50 |
+| "Open the left drawer handle." | 1/50 | 10/50 |
+- The sentence policy needs the side word: losing it drops 24 to 10, and a wrong one or a new noun drops it to 1 to 7. Canonicalizing gets back to 10, not to 24, because the vocabulary name has no side. For sentence checkpoints the canonicalizer should keep a side word the agent gives, and the agent prompt should ask for it. Not built yet.
+- **Noise floor across nodes:** the same text "Open the drawer." gave 10/50 on four runs on a1114 nodes and 6/50 on one a1130 node. Trajectories differ by node type (CPU float math), so episodes are not reproducible across node types. Rows that differ by 4/50 or less are within this.
+- Points (fs_mse_points_2d): canonicalized rows are 37/50 for all three names (entry above). With an exact point, words do not need a side.
