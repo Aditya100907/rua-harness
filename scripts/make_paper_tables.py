@@ -257,6 +257,31 @@ def main():
     cm_md, cm_tex = commanders(res)
     md += cm_md
     tex["commanders"] = cm_tex
+    # 18 tasks, every run (mean over tasks per step; a step with fewer than 18 tasks is still being scored)
+    md += ["", "## 18 tasks, all runs (one seed each, mean over tasks)", "",
+           "| Run | Step | Tasks | Mean success |", "|---|---|---|---|"]
+    for run in sorted(a18):
+        for st in sorted(a18[run]):
+            k = sum(v[0] for v in a18[run][st].values())
+            n = sum(v[1] for v in a18[run][st].values())
+            md.append(f"| {run} | {st} | {len(a18[run][st])} | {cell(k, n)} |")
+    # twin scenes (PickPlaceCounterToCabinetTwin, 50 held-out scenes)
+    md += ["", "## Twin scenes (L3) and twin-point conflict", "",
+           "twinL3: point on the true target. twinpoint: point on the identical twin (name fits both). "
+           "went_to: the copy the gripper came within 5 cm of first-closest (target / twin / neither). "
+           "'Point followed' = twin / (twin + target) in the twinpoint rows.", "",
+           "| Run | Step | Mode | Success | target | twin | neither | Point followed |", "|---|---|---|---|---|---|---|---|"]
+    for (run, st, mode) in sorted(twin):
+        k, n, wt = twin[(run, st, mode)]
+        tg, tw_, ne = wt.get("target", 0), wt.get("twin", 0), wt.get("neither", 0)
+        fol = f"{tw_}/{tg + tw_}" if mode == "twinpoint" and tg + tw_ else "-"
+        md.append(f"| {run} | {st} | {mode} | {cell(k, n)} | {tg} | {tw_} | {ne} | {fol} |")
+    # sweeps of the newer run families (final checkpoint, seeds pooled)
+    md += ["", "## Sweeps of twin, split-v2, name-dropout and test-time-label runs (20k, seeds pooled)", "",
+           "| Run | Seeds | Mode | " + " | ".join(SHORT[t] for t in TASKS) + " |", "|---|---|---|---|---|---|"]
+    for (run, mode) in sorted(rsweep, key=lambda x: (x[0], MODES.index(x[1]))):
+        d = rsweep[(run, mode)]
+        md.append(f"| {run} | {len(rseeds[(run, mode)])} | {mode} | " + " | ".join(cell(*d[t]) if t in d else "-" for t in TASKS) + " |")
     (ROOT / "results" / "paper_tables.md").write_text("\n".join(md) + "\n")
     for k, v in tex.items():
         (ROOT / "paper" / "tables" / f"{k}.tex").write_text(v)

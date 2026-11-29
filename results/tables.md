@@ -9,7 +9,7 @@ Agent alone vs. agent plus policy. Success (%, Wilson 95% interval, episodes) an
 
 | Condition | Success | Seconds | LLM calls | In tokens | Out tokens | Cost (USD) |
 |---|---|---|---|---|---|---|
-| policy_only | 30.6 [30.3, 30.9] (n=96952) | 147.9 | 0.0 | 0 | 0 | 0.0000 |
+| policy_only | 30.6 [30.4, 30.9] (n=98102) | 148.1 | 0.0 | 0 | 0 | 0.0000 |
 | agent_plus_policy | 26.4 [19.0, 35.3] (n=110) | 236.8 | 4.2 | 51,253 | 6,675 | 0.0027 |
 | hexashell_scripted_run_skill | 85.0 [64.0, 94.8] (n=20) | 53.1 | 0.0 | 0 | 0 | 0.0000 |
 | scripted | 64.7 [59.7, 69.5] (n=360) | 5.9 | 0.0 | 0 | 0 | 0.0000 |
@@ -20,9 +20,9 @@ Success rate (%) by command format, with Wilson 95% interval and episode count. 
 
 | Format | Success |
 |---|---|
-| diffusion_policy | 6.4 [5.7, 7.3] (n=3650) |
-| kv_text | 27.0 [26.1, 28.0] (n=7750) |
-| points_2d | 35.8 [35.3, 36.2] (n=43286) |
+| diffusion_policy | 6.4 [5.7, 7.2] (n=4000) |
+| kv_text | 28.0 [27.1, 29.0] (n=7950) |
+| points_2d | 35.8 [35.3, 36.2] (n=43886) |
 | points_3d | 10.4 [9.8, 11.0] (n=9150) |
 | points_3d_dist | 0.0 [0.0, 0.5] (n=750) |
 | points_3d_rgb | 37.4 [36.1, 38.6] (n=5701) |
@@ -42,7 +42,7 @@ Success rate (%) by training step.
 | diffusion_policy | 15000 | 7.8 [5.6, 10.6] (n=450) |
 | diffusion_policy | 20000 | 8.2 [6.6, 10.2] (n=900) |
 | diffusion_policy | 50000 | 6.3 [4.9, 8.1] (n=900) |
-| diffusion_policy | 100000 | 12.0 [9.4, 15.1] (n=500) |
+| diffusion_policy | 100000 | 9.8 [7.9, 11.9] (n=850) |
 | kv_text | 5000 | 11.6 [9.2, 14.6] (n=550) |
 | kv_text | 10000 | 25.2 [21.9, 28.8] (n=600) |
 | kv_text | 15000 | 29.2 [25.7, 32.9] (n=600) |
@@ -53,10 +53,11 @@ Success rate (%) by training step.
 | kv_text | 150000 | 30.4 [27.5, 33.5] (n=900) |
 | kv_text | 200000 | 33.6 [30.5, 36.7] (n=900) |
 | kv_text | 250000 | 35.7 [32.6, 38.9] (n=900) |
+| kv_text | 300000 | 67.0 [60.2, 73.1] (n=200) |
 | points_2d | 5000 | 15.3 [14.0, 16.6] (n=2875) |
 | points_2d | 10000 | 26.7 [25.1, 28.4] (n=2725) |
-| points_2d | 15000 | 38.0 [36.2, 39.9] (n=2625) |
-| points_2d | 20000 | 37.7 [37.2, 38.3] (n=30561) |
+| points_2d | 15000 | 37.9 [36.1, 39.8] (n=2725) |
+| points_2d | 20000 | 37.6 [37.1, 38.2] (n=31061) |
 | points_2d | 50000 | 27.9 [25.1, 30.9] (n=900) |
 | points_2d | 100000 | 40.3 [37.2, 43.6] (n=900) |
 | points_2d | 150000 | 45.2 [42.0, 48.5] (n=900) |
@@ -103,27 +104,27 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 
 | Task | agent_plus_policy | hexashell_scripted_run_skill | policy_only | scripted |
 |---|---|---|---|---|
-| CloseBlenderLid | - | - | 5.4 [4.1, 7.1] (n=900) | - |
-| CloseFridge | - | - | 53.4 [50.2, 56.7] (n=900) | - |
-| CloseToasterOvenDoor | - | - | 49.5 [46.3, 52.6] (n=950) | - |
+| CloseBlenderLid | - | - | 5.2 [3.9, 6.8] (n=950) | - |
+| CloseFridge | - | - | 52.6 [49.5, 55.8] (n=950) | - |
+| CloseToasterOvenDoor | - | - | 50.5 [47.5, 53.5] (n=1050) | - |
 | CoffeeSetupMug | - | - | 26.7 [24.0, 29.6] (n=950) | - |
 | NavigateKitchen | - | - | 1.5 [0.9, 2.5] (n=950) | - |
 | OpenCabinet | - | - | 56.2 [53.0, 59.4] (n=900) | - |
-| OpenDrawer | 7.5 [2.6, 19.9] (n=40) | 85.0 [64.0, 94.8] (n=20) | 41.4 [40.8, 42.0] (n=26044) | 65.6 [58.0, 72.5] (n=160) |
-| OpenStandMixerHead | - | - | 70.8 [67.9, 73.6] (n=950) | - |
-| PickPlaceCounterToCabinet | 6.7 [1.8, 21.3] (n=30) | - | 16.6 [16.1, 17.0] (n=26972) | 40.0 [31.7, 48.9] (n=120) |
+| OpenDrawer | 7.5 [2.6, 19.9] (n=40) | 85.0 [64.0, 94.8] (n=20) | 41.4 [40.8, 42.0] (n=26244) | 65.6 [58.0, 72.5] (n=160) |
+| OpenStandMixerHead | - | - | 71.1 [68.3, 73.8] (n=1050) | - |
+| PickPlaceCounterToCabinet | 6.7 [1.8, 21.3] (n=30) | - | 16.6 [16.2, 17.1] (n=27272) | 40.0 [31.7, 48.9] (n=120) |
 | PickPlaceCounterToCabinetTwin | - | - | 13.7 [12.6, 14.8] (n=3600) | - |
 | PickPlaceCounterToStove | - | - | 10.6 [8.8, 12.8] (n=950) | - |
-| PickPlaceDrawerToCounter | - | - | 18.8 [16.4, 21.5] (n=900) | - |
-| PickPlaceSinkToCounter | - | - | 29.6 [26.7, 32.6] (n=900) | - |
+| PickPlaceDrawerToCounter | - | - | 17.8 [15.5, 20.3] (n=950) | - |
+| PickPlaceSinkToCounter | - | - | 28.0 [25.2, 30.9] (n=950) | - |
 | PickPlaceToasterToCounter | - | - | 52.7 [49.6, 55.9] (n=950) | - |
 | PrepareCoffee | - | - | 0.0 [0.0, 5.8] (n=62) | - |
 | SlideDishwasherRack | - | - | 39.9 [36.8, 43.0] (n=950) | - |
-| TurnOffStove | - | - | 14.3 [12.2, 16.8] (n=900) | - |
+| TurnOffStove | - | - | 13.6 [11.5, 15.9] (n=950) | - |
 | TurnOnElectricKettle | - | - | 57.1 [53.9, 60.2] (n=950) | - |
-| TurnOnMicrowave | 60.0 [44.6, 73.7] (n=40) | - | 33.8 [33.2, 34.3] (n=26374) | 100.0 [95.4, 100.0] (n=80) |
-| TurnOnSinkFaucet | - | - | 58.6 [55.3, 61.7] (n=900) | - |
-| All tasks | 26.4 [19.0, 35.3] (n=110) | 85.0 [64.0, 94.8] (n=20) | 30.6 [30.3, 30.9] (n=96952) | 64.7 [59.7, 69.5] (n=360) |
+| TurnOnMicrowave | 60.0 [44.6, 73.7] (n=40) | - | 33.7 [33.2, 34.3] (n=26524) | 100.0 [95.4, 100.0] (n=80) |
+| TurnOnSinkFaucet | - | - | 55.9 [52.7, 59.0] (n=950) | - |
+| All tasks | 26.4 [19.0, 35.3] (n=110) | 85.0 [64.0, 94.8] (n=20) | 30.6 [30.4, 30.9] (n=98102) | 64.7 [59.7, 69.5] (n=360) |
 
 ## Sources
 
@@ -1612,16 +1613,23 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-28_policy_only_tw_sentence_spatial_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-28_policy_only_tw_sentence_spatial_seed1_5000_twinL3_PickPlaceCounterToCabinetTwin.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-28_policy_only_tw_sentence_spatial_seed1_5000_twinpoint_PickPlaceCounterToCabinetTwin.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_CloseBlenderLid.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_CloseFridge.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_CloseToasterOvenDoor.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_CoffeeSetupMug.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_NavigateKitchen.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_OpenStandMixerHead.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_PickPlaceCounterToStove.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_PickPlaceDrawerToCounter.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_PickPlaceSinkToCounter.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_PickPlaceToasterToCounter.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_SlideDishwasherRack.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_TurnOffStove.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_TurnOnElectricKettle.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_100000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_dp_all18_100000_TurnOnSinkFaucet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_50000_CloseBlenderLid.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_50000_CloseFridge.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_dp_all18_50000_CloseToasterOvenDoor.csv | policy_only | 50 | d0bc82c | - | - |
@@ -1694,6 +1702,8 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_fs_mse_kv_text_all18_250000_TurnOnElectricKettle.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fs_mse_kv_text_all18_250000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fs_mse_kv_text_all18_250000_TurnOnSinkFaucet.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fs_mse_kv_text_all18_300000_CloseToasterOvenDoor.csv | policy_only | 100 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fs_mse_kv_text_all18_300000_OpenStandMixerHead.csv | policy_only | 100 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fs_mse_points_2d_all18_200000_CloseBlenderLid.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fs_mse_points_2d_all18_200000_CloseFridge.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fs_mse_points_2d_all18_200000_CloseToasterOvenDoor.csv | policy_only | 50 | d0bc82c | - | - |
@@ -1746,9 +1756,12 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_fsc_points_2d_20000_err1cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_20000_err20cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err2cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err2cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_20000_err5cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_20000_err5cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_5000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
@@ -1762,12 +1775,15 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_fsc_points_2d_seed1_15000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed1_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed1_15000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_seed1_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed1_5000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed1_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed1_5000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_10000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_10000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_10000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_seed2_15000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_fsc_points_2d_seed2_15000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_15000_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_5000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_fsc_points_2d_seed2_5000_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
@@ -1798,6 +1814,7 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor10pct_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | v2 |
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor10pct_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | v2 |
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor30pct_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | v2 |
+| 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor30pct_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | v2 |
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor30pct_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | v2 |
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | v2 |
 | 2026-11-29_policy_only_gen_v2_points_2d_nd0_20000_distractor_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | v2 |
@@ -1909,10 +1926,12 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_distractor_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_distractor_noname_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_name_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_name_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_name_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_point_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_point_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_point_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_source_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_drop_source_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_err0cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed1_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
@@ -1957,8 +1976,11 @@ Success rate (%) per task and condition, with Wilson 95% interval and episode co
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_err0cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_err0cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_err1cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_tw_points_2d_seed2_20000_err1cm_PickPlaceCounterToCabinet.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_err1cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_tw_points_2d_seed2_20000_err2cm_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_err2cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
+| 2026-11-29_policy_only_tw_points_2d_seed2_20000_err5cm_TurnOnMicrowave.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_twinL3_PickPlaceCounterToCabinetTwin.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_20000_twinpoint_PickPlaceCounterToCabinetTwin.csv | policy_only | 50 | d0bc82c | - | - |
 | 2026-11-29_policy_only_tw_points_2d_seed2_5000_OpenDrawer.csv | policy_only | 50 | d0bc82c | - | - |

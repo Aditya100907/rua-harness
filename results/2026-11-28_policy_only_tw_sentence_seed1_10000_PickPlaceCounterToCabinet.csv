@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,0,1000,0,200.83,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the coffee cup from the counter and place it in the cabinet.,32.88,,,sentence,0.0,,,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,1,1001,0,197.46,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the ladle from the counter and place it in the cabinet.,33.13,,,sentence,0.0,,,,5.8,mse,1,zero,1
+PickPlaceCounterToCabinet,2,1002,1,56.76,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,180,Pick the bread from the counter and place it in the cabinet.,7.86,,,sentence,0.0,,,,5.5,mse,1,zero,1
+PickPlaceCounterToCabinet,3,1003,0,192.46,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the blender jug from the counter and place it in the cabinet.,31.8,,,sentence,0.0,,,,5.0,mse,1,zero,1
+PickPlaceCounterToCabinet,4,1004,0,185.34,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the boxed food from the counter and place it in the cabinet.,33.16,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,5,1005,1,103.77,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,258,Pick the avocado from the counter and place it in the cabinet.,11.66,,,sentence,0.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,6,1006,0,191.33,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the bell pepper from the counter and place it in the cabinet.,33.01,,,sentence,0.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,7,1007,0,186.67,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the jar from the counter and place it in the cabinet.,31.88,,,sentence,0.0,,,,7.7,mse,1,zero,1
+PickPlaceCounterToCabinet,8,1008,0,185.39,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the sponge from the counter and place it in the cabinet.,32.91,,,sentence,0.0,,,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,9,1009,0,171.03,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the aluminum foil from the counter and place it in the cabinet.,32.17,,,sentence,0.0,,,,5.5,mse,1,zero,1
+PickPlaceCounterToCabinet,10,1010,0,208.43,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the whisk from the counter and place it in the cabinet.,32.59,,,sentence,0.0,,,,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,11,1011,0,176.2,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the bell pepper from the counter and place it in the cabinet.,32.16,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,12,1012,0,206.57,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the coffee cup from the counter and place it in the cabinet.,32.67,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,13,1013,0,195.69,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the squash from the counter and place it in the cabinet.,32.01,,,sentence,0.0,,,,4.5,mse,1,zero,1
+PickPlaceCounterToCabinet,14,1014,1,55.25,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,215,Pick the cake from the counter and place it in the cabinet.,9.5,,,sentence,0.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,15,1015,0,197.85,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the kettle from the counter and place it in the cabinet.,33.13,,,sentence,0.0,,,,7.0,mse,1,zero,1
+PickPlaceCounterToCabinet,16,1016,0,274.67,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the donut from the counter and place it in the cabinet.,32.42,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,1,42.46,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,179,Pick the bell pepper from the counter and place it in the cabinet.,8.1,,,sentence,0.0,,,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,18,1018,0,200.33,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cereal from the counter and place it in the cabinet.,33.15,,,sentence,0.0,,,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,19,1019,0,237.96,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the bread from the counter and place it in the cabinet.,32.61,,,sentence,0.0,,,,4.9,mse,1,zero,1
+PickPlaceCounterToCabinet,20,1020,0,200.88,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the kebab skewer from the counter and place it in the cabinet.,32.98,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,21,1021,1,85.3,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,238,Pick the bottled drink from the counter and place it in the cabinet.,10.41,,,sentence,0.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,22,1022,0,230.86,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the croissant from the counter and place it in the cabinet.,33.21,,,sentence,0.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,23,1023,0,170.53,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cup from the counter and place it in the cabinet.,32.75,,,sentence,0.0,,,,4.9,mse,1,zero,1
+PickPlaceCounterToCabinet,24,1024,0,187.0,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the egg from the counter and place it in the cabinet.,31.3,,,sentence,0.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,25,1025,0,189.59,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cheese grater from the counter and place it in the cabinet.,31.84,,,sentence,0.0,,,,5.2,mse,1,zero,1
+PickPlaceCounterToCabinet,26,1026,0,210.3,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cream cheese stick from the counter and place it in the cabinet.,31.77,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,27,1027,0,233.89,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the liquor from the counter and place it in the cabinet.,31.57,,,sentence,0.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,28,1028,0,248.6,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the garlic from the counter and place it in the cabinet.,31.11,,,sentence,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,187.89,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the glass cup from the counter and place it in the cabinet.,32.57,,,sentence,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,30,1030,0,173.14,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cream cheese stick from the counter and place it in the cabinet.,31.88,,,sentence,0.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,31,1031,1,63.31,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,216,Pick the squash from the counter and place it in the cabinet.,9.12,,,sentence,0.0,,,,7.5,mse,1,zero,1
+PickPlaceCounterToCabinet,32,1032,0,251.18,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the shaker from the counter and place it in the cabinet.,32.32,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,33,1033,0,196.94,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the donut from the counter and place it in the cabinet.,32.4,,,sentence,0.0,,,,7.1,mse,1,zero,1
+PickPlaceCounterToCabinet,34,1034,0,215.79,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the wine from the counter and place it in the cabinet.,31.64,,,sentence,0.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,35,1035,0,189.66,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the spray from the counter and place it in the cabinet.,31.47,,,sentence,0.0,,,,4.2,mse,1,zero,1
+PickPlaceCounterToCabinet,36,1036,0,194.6,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the canned food from the counter and place it in the cabinet.,31.51,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,37,1037,1,57.83,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,213,Pick the pear from the counter and place it in the cabinet.,8.62,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,38,1038,1,81.42,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,307,Pick the mustard from the counter and place it in the cabinet.,13.75,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,39,1039,0,217.07,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the canned food from the counter and place it in the cabinet.,29.99,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,40,1040,0,164.04,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the mayonnaise from the counter and place it in the cabinet.,29.73,,,sentence,0.0,,,,4.6,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,0,200.03,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the tongs from the counter and place it in the cabinet.,31.97,,,sentence,0.0,,,,5.1,mse,1,zero,1
+PickPlaceCounterToCabinet,42,1042,1,86.32,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,307,Pick the kebab skewer from the counter and place it in the cabinet.,12.5,,,sentence,0.0,,,,7.7,mse,1,zero,1
+PickPlaceCounterToCabinet,43,1043,1,47.81,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,159,Pick the mustard from the counter and place it in the cabinet.,6.69,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,44,1044,0,172.11,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the kiwi from the counter and place it in the cabinet.,31.24,,,sentence,0.0,,,,4.8,mse,1,zero,1
+PickPlaceCounterToCabinet,45,1045,0,209.75,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cheese grater from the counter and place it in the cabinet.,30.18,,,sentence,0.0,,,,2.6,mse,1,zero,1
+PickPlaceCounterToCabinet,46,1046,0,196.62,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the egg from the counter and place it in the cabinet.,30.01,,,sentence,0.0,,,,7.2,mse,1,zero,1
+PickPlaceCounterToCabinet,47,1047,1,65.13,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,228,Pick the cake from the counter and place it in the cabinet.,9.47,,,sentence,0.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,48,1048,0,177.39,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the cheese from the counter and place it in the cabinet.,29.42,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,49,1049,0,168.38,0,0,0,0,d0bc82c,10000,sentence,tw_sentence_seed1,750,Pick the wine from the counter and place it in the cabinet.,31.04,,,sentence,0.0,,,,6.6,mse,1,zero,1
