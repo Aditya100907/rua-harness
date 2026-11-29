@@ -992,3 +992,44 @@ Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vi
 - For scale: R0 (5k, cosine to 0) 4/300; run1 (batch 64, cosine) 0/50 drawer at 10k; regression abl_mse 22/50 drawer at 5k. R2 at 10k probe: one-step error 0.759, open-loop 0.150 (just under the mean action). R3 raw_mse spiked to 40 around step 12.3k (logged, training continued). 15k and 20k pending; R1, overfit runs (mfx_of_r2, mfx_of_r3) and R2w now running or queued.
 
 **Agent plus policy with homing (running when written, 16:40).** Prompt v3 (skill first) with `SKILL_HOME=1` against plain v3, both on new seeds 1010-1019 (not the 1000-1009 seeds the prompts were tuned on), 3 smoke tasks, pretrain split, Qwen3.8-Flash-Next on ycrc-llm (free), all18 300k sentence policy, CPU jobs (SAM 3 on CPU). Jobs: v3 35086723-5 (+ 35093708/10/12 for seeds 1019-1017), v3+home 35089458-60 (+ 35093709/11/13). Records: `$PROJ/apollo-lab/HexaShell_bench/results/agent_plus_policy_pretrain/sentence_all18_300k_prompt_v3{,_home}_s1010/`. Episodes take 2 to 35 min on CPU; 18 of 60 done at 16:36. Check that homing ran: the `run_skill` events carry `policy.home` (at step 0 it costs only the 5 still steps, e.g. TurnOnMicrowave 1010: 1.0 cm / 2.5 deg from home, no motion needed). Since v3 calls run_skill at step 0 in most episodes, homing can only change the later calls; expect a small effect here, unlike the off-path hand-offs above. Summary when done: `python3 scripts/hexashell_skill_summary.py <records dir> --seeds 1010-1019`, CSVs via `scripts/william/records_to_csv.py` (each job also writes `results/<date>_agent_plus_policy_pretrain_prompt_v3{,_home}_s1010_<Task>[_b].csv` on Bouchet).
+
+## Nov 29, 16:45. Scripted retries with an oracle check, finish-the-job, and the seam factor (PROPOSALS items 1, B3, 4, 5)
+- **Tested.** fs_mse_sentence_all18 300k (MSE, z0 = 0: deterministic and memoryless), 18 atomic tasks x 50 seeds (1000-1049), target split, policy on CPU (Bouchet). No LLM. A privileged success check (`env._check_success()`, simulator ground truth) decides whether to retry: an **oracle**, so these are upper bounds for a retry loop with a perfect check. `policy/retries.py`: try 1 is ceil(H/3) steps (H = task horizon); the variants then branch from a saved simulator state: **here** (re-command from where the arm stopped; for this policy that is the same as running longer), **home** (open the gripper and drive the hand back to its reset pose with a scripted P controller, about 2-7 s; if still more than 3 cm off after 120 steps, reset the arm joints directly, flagged `home_teleport`), **jitter** (B3: from where it is, N(0, 0.1) added to the hand position and rotation actions for the rest of the episode, about 5 mm per step; resampling the policy's noise is not possible for an MSE checkpoint). Two budgets: **H** (3 tries inside the task horizon, the baseline's robot time) and **3H** (3 tries of a full horizon each, labeled extra robot time). Item 4 extra: OpenDrawer and OpenCabinet seeds 1050-1099. Item 5: `policy/seam.py`, 5 composites x 50 demos.
+- **Sanity.** here_H (continue to H) 458/900 = 50.9% against the GPU baseline 463/900 = 51.4% on the same seeds (per task within a few episodes; OpenStandMixerHead and TurnOnElectricKettle identical). Snapshot/restore is close but not bit-exact (at most 0.015 in the state after 48 steps; MuJoCo's warm start is not saved).
+
+**Item 1 and B3: 900 episodes per condition, paired (same task and seed)**
+
+| condition | success | % [95% CI] | paired vs reference (only this / only reference) |
+|---|---|---|---|
+| try 1 alone (H/3) | 160/900 | 17.8 [15.4, 20.4] | |
+| here, H (= baseline) | 458/900 | 50.9 [47.6, 54.1] | reference |
+| home, 3 tries in H | 352/900 | 39.1 [36.0, 42.3] | 41 / 147 vs here_H |
+| jitter, 3 tries in H | 491/900 | 54.6 [51.3, 57.8] | 56 / 23 vs here_H |
+| here, 3H (run 3x longer) | 493/900 | 54.8 [51.5, 58.0] | 35 / 0 vs here_H |
+| home, 3 tries of H | 523/900 | 58.1 [54.9, 61.3] | 35 / 5 vs here_3H |
+| jitter, 3 tries of H | 504/900 | 56.0 [52.7, 59.2] | 17 / 6 vs here_3H |
+
+- Per task (here_H -> home_3H): biggest gains TurnOnMicrowave 25 -> 40, OpenDrawer 36 -> 42, CloseToasterOvenDoor 31 -> 37; jitter_H's biggest: CloseBlenderLid 4 -> 11, TurnOnMicrowave 25 -> 36, TurnOffStove 12 -> 17. Homing inside H loses most on tasks whose successes come late (PickPlaceToasterToCounter 40 -> 18, OpenDrawer 36 -> 12, TurnOnSinkFaucet 38 -> 23): try 1 (H/3) rarely finishes them and the homed retries do not have time.
+- Homing: physical homing reaches 0.9 cm (median) in the H budget; after a full failed horizon it gets stuck more often (joint reset in 240 of 442 3H retries, those rescued 18/240; physical homing rescued 47/202).
+- **Means:** with a perfect check, retrying is worth about +7 points on the 18 tasks, and only if the robot gets extra time: 3 horizons with homing 58.1% vs 54.8% for simply running 3 horizons and 50.9% for one. Inside the baseline's time, homing between tries costs 12 points (time spent homing and restarting a memoryless policy from scratch); small action noise without homing gains 3.7 points at no time cost and is the only retry that helps inside H. The research agent's 62-70% is not reached by any variant (best 58.1%, CI upper bound 61.3%).
+
+**Item 4: finish the job (OpenDrawer, OpenCabinet, 100 seeds each, oracle open fraction)**
+- At the end of a full-horizon call, partly open (0.05 to below the success threshold) is rare: drawers 0 of 23 failures (all below 0.05: the policy never caught the handle), cabinets 7 of 26. Of those 7: one more call finishes 1/7 (here, home or jitter alike); two more calls 4/7 (here), 3/7 (jitter), 2/7 (home).
+- With shorter calls (H/3), partly open is common: drawers 29 of 90 failures, cabinets 28 of 73. Re-calling from where it is finishes the job in 29/29 drawers and 24/28 cabinets (53/57 = 93%; jitter 55/57); homing first drops this to 8/29 and 20/28 (pulling away loses the grasp).
+- **Means:** a partly open door means the policy was mid-motion; re-calling run_skill from where it stopped almost always finishes it. Never home between calls in that case. At full-horizon calls the drawer failures are "never moved", which re-calling does not fix (1/23), while homing then retrying fixes 11/23.
+
+**Item 5: seam factor (5 composites x 50 demos, stage flags from policy/composite.py progress checks)**
+
+| task, stage k | from demo's own state at k | after the policy ran k-1 from its demo state | ... given stage k-1 succeeded |
+|---|---|---|---|
+| DeliverStraw 1 (pick straw) | 29/50 | 0/50 | 0/0 (drawer opened 0/50) |
+| StackBowlsCabinet 1 (place small bowl in cabinet) | 19/50 | 0/50 | 0/0 (bowl lifted 0/50) |
+| StackBowlsCabinet 2 (pick large bowl) | 2/50 | 1/50 | 0/19 |
+| PrepareCoffee 1 (place mug) | 3/42 | 0/46 | 0/0 |
+| PrepareCoffee 2 (press start) | 2/50 | 0/50 | 0/7 |
+| KettleBoiling 1, 2 | 1/50, 0/50 | 0/50, 1/50 | 0/0, 0/1 |
+| WashLettuce 1, 2 | 0/50, 0/50 | 0/50, 0/50 | 0/0, 0/0 |
+
+- First stages from the demo's start: 0/50 on every task (open drawer, pick mug, pick kettle, turn on water, pick small bowl). Excluded: rows where the stage flag is already true at its start (StackBowls "stacked" 48/50 at the start of stage 3: that check is not usable; PrepareCoffee "placed" 8/50).
+- **Means:** the seam factor cannot be measured at this skill level: stage k-1 almost never succeeds, so there are 27 conditional cases in all, with 0 successes where the demo-start rates predict about 1. What the table does show: later stages work from the demo's state (straw pick 58%, bowl into cabinet 38%) but never from the policy's own preceding attempt, because that attempt failed. Composites are blocked by the first skill, not by the seam.
+- CSVs: results/2026-11-29_policy_only_oracle_retries_all18.csv (900 x 7 conditions), results/2026-11-29_policy_only_oracle_retries_doors_s1050.csv, results/2026-11-29_policy_only_seam_factor.csv. Summaries: `python -m policy.retries_summary retries|seam <csv>`.
