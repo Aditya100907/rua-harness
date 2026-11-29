@@ -239,52 +239,116 @@ def cam_to_base(uv, depth, K) -> np.ndarray:
 
 
 MIN_SCORE = 0.3
+# Priors in the robot base frame, read off the tuning seeds 2000-2019 (never the test seeds): RoboCasa places
+# the robot so that the target drawer's handle sits at about 0.45 m to the instruction's side, just under the
+# counter top (z about 0.09 m in the base frame). Upper cabinets are above z 0.5 m.
+# Objects to pick stand on the counter (base z 0.15 to 0.45) within reach (x < 0.7). Microwaves sit above
+# z 0.7 (oven panels are near 0.57).
+DRAWER_Y, DRAWER_Z, UPPER_Z = 0.45, 0.09, 0.5
+COUNTER_Z, REACH_X, MICROWAVE_Z = (0.15, 0.45), 0.7, 0.7
+
+
+def _cands(masks, prompts, min_score=MIN_SCORE):
+    """Masks of all prompts with score >= min_score, duplicates (IoU > 0.8) dropped, best score first."""
+    allm = sorted([(s, m, p) for p in prompts for s, m in masks.get(p, []) if s >= min_score and m.any()],
+                  key=lambda x: -x[0])
+    out = []
+    for s, m, p in allm:
+        if all((m & n).sum() < 0.8 * (m | n).sum() for _, n, _ in out):
+            out.append((s, m, p))
+    return out
+
+
+def _box(m):
+    vs, us = np.nonzero(m)
+    return us.min(), vs.min(), us.max(), vs.max()
 
 
 def select(parsed: dict, masks: dict, depth: np.ndarray, K: np.ndarray) -> dict:
     """Rules (no ground truth): returns {"object": uv | None, "target": uv | None, "why": {...}}."""
-    out, why = {}, {}
-    for ref, prompts in parsed["prompts"].items():
-        if ref not in ("object", "target"):
-            continue
-        cands, used = [], None
-        for p in prompts:                                     # first prompt with a confident mask
-            cands = [(s, m) for s, m in masks.get(p, []) if s >= MIN_SCORE and m.any()]
-            if cands:
-                used = p
-                break
-        if not cands:                                         # nothing confident: best mask of any prompt
-            allm = [(s, m, p) for p in prompts for s, m in masks.get(p, []) if m.any()]
-            if not allm:
-                out[ref], why[ref] = None, "no mask"
-                continue
-            s, m, used = max(allm, key=lambda x: x[0])
-            cands = [(s, m)]
-        if ref == "object" and parsed["skill"] in ("open", "close") and parsed["object"] == "drawer":
-            # drawer handles: the robot was placed 10 cm to the side of the target drawer, so the target
-            # handle lies on the instruction's side of the base (left: y > 0) and is the nearest such one
-            pts = [(s, m, cam_to_base(centroid_pixel(m), depth, K)) for s, m in cands]
-            side = parsed.get("side")
-            sgn = {"left": 1, "right": -1}.get(side, 0)
-            def cost(x):
-                p = x[2]
-                lat = sgn * p[1]
-                return np.hypot(p[0], p[1]) + (0.5 if sgn and lat < 0 else 0.0)
-            s, m, p = min(pts, key=cost)
-            why[ref] = f"{used}: {len(cands)} masks, nearest on side {side} at base {np.round(p, 2).tolist()}"
-        elif ref == "object" and "fixture" in parsed["prompts"]:
-            # a part on a fixture: keep part masks inside the fixture's best mask, then the best score
-            fx = [(s_, m_) for p in parsed["prompts"]["fixture"] for s_, m_ in masks.get(p, []) if m_.any()]
-            inside = cands
-            if fx:
-                box = max(fx, key=lambda x: x[0])[1]
-                inside = [(s_, m_) for s_, m_ in cands if (m_ & box).sum() >= 0.5 * m_.sum()] or cands
-            s, m = max(inside, key=lambda x: x[0])
-            why[ref] = f"{used}: {len(cands)} masks, {len(inside)} inside the fixture, score {s:.2f}"
+    out, why = {"object": None, "target": None}, {}
+    base = lambda uv: cam_to_base(uv, depth, K)
+    pr = parsed["prompts"]
+    if parsed["object"] == "drawer":
+        # the handle nearest the prior spot on the instruction's side
+        sgn = {"left": 1, "right": -1}.get(parsed.get("side"), 0)
+        c = [(s, m, p, base(centroid_pixel(m))) for s, m, p in _cands(masks, ["drawer handle", "handle"])]
+        if c:
+            s, m, p, b = min(c, key=lambda x: np.hypot(x[3][1] - sgn * DRAWER_Y, x[3][2] - DRAWER_Z))
+            out["object"] = centroid_pixel(m)
+            why["object"] = f"{len(c)} handle masks; nearest to (y {sgn * DRAWER_Y:+.2f}, z {DRAWER_Z}): " \
+                            f"{p} {s:.2f} at base {np.round(b, 2).tolist()}"
+    elif "fixture" in pr:
+        # microwave start button: the fixture's control panel is the highest "control panel"/"keypad" mask;
+        # the start button is the left-most button of the panel's lowest row of buttons
+        panels = [(s, m, p, base(centroid_pixel(m))) for s, m, p in _cands(masks, ["control panel", "keypad"], 0.2)]
+        panels = [x for x in panels if x[3][2] > MICROWAVE_Z]
+        if panels:
+            s, pm, p, b = max(panels, key=lambda x: x[3][2])
+            u0, v0, u1, v1 = _box(pm)
+            btn = [centroid_pixel(m) for _, m, _ in _cands(masks, ["start button", "button"], 0.2)]
+            btn = [uv for uv in btn if u0 - 2 <= uv[0] <= u1 + 2 and v0 - 2 <= uv[1] <= v1 + 2]
+            if btn:
+                vmax = max(uv[1] for uv in btn)
+                row = [uv for uv in btn if uv[1] >= vmax - 4]
+                out["object"] = min(row, key=lambda uv: uv[0])
+                why["object"] = f"panel {p} {s:.2f} z {b[2]:.2f}; {len(btn)} buttons in it, lowest row left-most"
+            else:   # no button found: the panel's lower-left area
+                tgt = np.array([u0 + 0.2 * (u1 - u0), v1 - 10])
+                vs, us = np.nonzero(pm)
+                k = int(np.argmin((us - tgt[0]) ** 2 + (vs - tgt[1]) ** 2))
+                out["object"] = [int(us[k]), int(vs[k])]
+                why["object"] = f"panel {p} {s:.2f} z {b[2]:.2f}; no buttons, lower-left of the panel"
         else:
-            s, m = max(cands, key=lambda x: x[0])
-            why[ref] = f"{used}: best of {len(cands)}, score {s:.2f}"
-        out[ref] = centroid_pixel(m)
+            c = _cands(masks, pr["object"], 0.0)
+            if c:
+                out["object"] = centroid_pixel(c[0][1])
+                why["object"] = f"no panel; best {c[0][2]} {c[0][0]:.2f}"
+    elif parsed["skill"] == "pick_place" and parsed.get("source") == "counter":
+        # the named object on the counter (base z in COUNTER_Z, within reach); if SAM 3 does not find the name
+        # there, the nearest generic "object on counter" mask in the band
+        on = lambda b: COUNTER_Z[0] <= b[2] <= COUNTER_Z[1] and b[0] < REACH_X
+        c = [(s, m, p, base(centroid_pixel(m))) for s, m, p in _cands(masks, pr["object"], 0.1)]
+        c = [x for x in c if on(x[3])]
+        if c:
+            s, m, p, b = c[0]
+            why["object"] = f"{p} {s:.2f} on the counter at base {np.round(b, 2).tolist()}"
+        else:
+            g = [(s, m, p, base(centroid_pixel(m))) for s, m, p in _cands(masks, ["object on counter"], 0.3)]
+            g = [x for x in g if on(x[3])]
+            if g:
+                s, m, p, b = min(g, key=lambda x: np.hypot(x[3][0], x[3][1]))
+                why["object"] = f"name not found; nearest object on counter {s:.2f} at base {np.round(b, 2).tolist()}"
+            else:
+                c = _cands(masks, pr["object"], 0.0)
+                s, m, p = c[0] if c else (0, None, "")
+                why["object"] = f"fallback best {p} {s:.2f}"
+        if m is not None:
+            out["object"] = centroid_pixel(m)
+    else:
+        c = _cands(masks, pr.get("object", []), 0.0)
+        if c:
+            out["object"] = centroid_pixel(c[0][1])
+            why["object"] = f"{c[0][2]} {c[0][0]:.2f}, best of {len(c)}"
+    if "target" in pr:
+        if parsed["target"] == "cabinet":
+            # the upper cabinet in front of the robot (smallest |y| among cabinet masks above UPPER_Z); its
+            # top-edge pixel, since the cabinet interior is above the left camera's view
+            c = [(s, m, p, base(centroid_pixel(m))) for s, m, p in _cands(masks, ["cabinet", "upper cabinet"], 0.2)]
+            c = [x for x in c if x[3][2] > UPPER_Z]
+            if c:
+                s, m, p, b = min(c, key=lambda x: abs(x[3][1]))
+                vs, us = np.nonzero(m)
+                top = vs.min()
+                cu = us.mean()
+                k = int(np.argmin(np.where(vs <= top + 2, np.abs(us - cu), 1e9)))
+                out["target"] = [int(us[k]), int(vs[k])]
+                why["target"] = f"{len(c)} upper masks; {p} {s:.2f} centroid base {np.round(b, 2).tolist()}, top edge"
+        if out["target"] is None:
+            c = _cands(masks, pr["target"], 0.0)
+            if c:
+                out["target"] = centroid_pixel(c[0][1])
+                why["target"] = f"{c[0][2]} {c[0][0]:.2f}, best of {len(c)}"
     out["why"] = why
     return out
 
@@ -302,16 +366,18 @@ def cmd_select(a):
         Path(stem + "_select.json").write_text(json.dumps(sel))
         if a.grade:      # tuning seeds only: pixel distance to the perfect point (grading file)
             g = json.loads(Path(stem + "_grading.json").read_text())
-            for ref, key in (("object", "grasp_uv"), ("target", "place_uv")):
+            from simlib.camera import pixel_to_world
+            for ref, key in (("object", "grasp_world"), ("target", "place_world")):
                 if sel.get(ref) is not None and key in g:
-                    rows.append((meta["task"], ref, float(np.hypot(*(np.asarray(sel[ref]) - g[key])))))
+                    w = pixel_to_world(sel[ref], fr["depth"], fr["K"], fr["T_world_cam"])
+                    rows.append((meta["task"], ref, 100 * float(np.linalg.norm(w - np.asarray(g[key])))))
         print(Path(stem).name, sel, flush=True)
     if rows:
         for task in sorted({r[0] for r in rows}):
             for ref in ("object", "target"):
                 e = [r[2] for r in rows if r[0] == task and r[1] == ref]
                 if e:
-                    print(f"GRADE {task} {ref}: n={len(e)} median {np.median(e):.1f} px, <=10 px {np.mean(np.array(e) <= 10):.0%}")
+                    print(f"GRADE {task} {ref}: n={len(e)} median {np.median(e):.1f} cm, <=5 cm {np.mean(np.array(e) <= 5):.0%}, <=10 cm {np.mean(np.array(e) <= 10):.0%}")
 
 
 # ------------------------------------------------------------------ 5. episodes (CPU)
