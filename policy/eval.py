@@ -548,7 +548,7 @@ def main() -> None:
                 print(f"WARNING corrupt-looking render at reset: rowdiff {extra_row['img_rowdiff0']}", flush=True)
             if scene_cols:
                 extra_row.update(scenes=_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"),
-                                 layout_id=getattr(env, "layout_id", ""), style_id=getattr(env, "style_id", ""))
+                                 layout_id=int(getattr(env, "layout_id", -1)), style_id=int(getattr(env, "style_id", -1)))
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
