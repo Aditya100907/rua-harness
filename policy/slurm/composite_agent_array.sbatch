@@ -27,6 +27,7 @@ if nvidia-smi -L > /dev/null 2>&1 && [ -z "${SLURM_JOB_GPUS:-}" ]; then
 fi
 if [ "${ENDPOINT:-ycrc}" = ycrc ]; then
   module load ycrc-llm >/dev/null 2>&1
+  source $REPO/policy/slurm/llm_slots.sh    # at most $LLM_SLOTS requests in flight across all our jobs (default 4)
   URL=$OPENAI_BASE_URL; MODEL=${MODEL:-Qwen3.8-Flash-Next}; KEY=(--api-key-env OPENAI_API_KEY)
   NOTE=${NOTE:-flash_ycrc}
 else

@@ -22,7 +22,7 @@ for spec in "fs_mse_sentence_all18/ckpt_0300000.pt:all18_300k" "fsc_points_2d_p2
     --episodes 3 --seed0 1000 --video 0 --device cpu --note timed_probe_$tag \
     --out results/${D}_timed_probe_policy_only_${tag}.csv
 done
-module load ycrc-llm >/dev/null 2>&1
+module load ycrc-llm >/dev/null 2>&1; source $REPO/policy/slurm/llm_slots.sh
 r=$(curl -s --max-time 30 -H "Authorization: Bearer $OPENAI_API_KEY" -H "Content-Type: application/json" \
   "$OPENAI_BASE_URL/chat/completions" -d '{"model":"Qwen3.8-Flash-Next","max_tokens":5,"messages":[{"role":"user","content":"Say ok."}]}')
 echo "endpoint probe: ${r:0:160}"
