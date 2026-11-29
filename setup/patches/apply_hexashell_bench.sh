@@ -19,6 +19,16 @@ head=$(git rev-parse --short=7 HEAD)
 FIRST=$HERE/hexashell_skill_first.patch
 # Third patch, on top of that: prompt v4 (03_api.skill_v4.md, $RUA_PROMPT_VARIANT=skill_v4; docs/hexashell_changes.md 2c).
 V4=$HERE/hexashell_skill_v4.patch
+# Independent of the three above (another file): SAM3_DEVICE=cpu for services/sam3_server.py (docs/hexashell_changes.md 2d).
+# The default (no SAM3_DEVICE) is the GPU, unchanged.
+CPU=$HERE/hexashell_sam3_cpu.patch
+if git apply --reverse --check "$CPU" 2>/dev/null; then
+    echo "sam3_cpu already applied in $HX"
+else
+    git apply --check "$CPU"
+    git apply "$CPU"
+    echo "sam3_cpu applied to $HX"
+fi
 if git apply --reverse --check "$V4" 2>/dev/null; then
     echo "run_skill, skill_first and skill_v4 already applied in $HX"; exit 0
 fi
