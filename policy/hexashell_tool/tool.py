@@ -242,7 +242,8 @@ class RunSkillHost:
                  log: Callable[[dict], None] | None = None, steps_left: Callable[[], int | None] | None = None,
                  pixel_size: int | None = None, to_agent_frame: Callable[[np.ndarray], np.ndarray] | None = None,
                  obs_fn: Callable[[], dict] | None = None, runner: Callable | None = None,
-                 max_seconds_cap: float = MAX_SECONDS):
+                 max_seconds_cap: float = MAX_SECONDS, canonicalize: bool = False,
+                 scene_categories: Callable[[], list] | None = None):
         self.env = env
         self.checkpoint = str(checkpoint)
         self.format = checkpoint_format(self.checkpoint)
@@ -258,6 +259,11 @@ class RunSkillHost:
             from policy.run_skill import run_skill as runner
         self.runner = runner
         self.cap = float(max_seconds_cap)
+        # agent-wording fix (b): map the agent's object / target words onto the task's training words before
+        # the text is built (policy/hexashell_tool/canon.py). Off by default. scene_categories returns the
+        # episode's object category names (words only, as the training labels record them).
+        self.canonicalize = canonicalize
+        self.scene_categories = scene_categories or (lambda: None)
         self.last: dict = {}              # harness-side record of the last call (never shown to the model)
 
     # -- dispatch, as ArmHost.dispatch --------------------------------------------------------------
@@ -280,6 +286,9 @@ class RunSkillHost:
             validate(cmd)
         except ValueError as exc:
             raise ToolError("ValueError", f"run_skill: {exc}") from None
+        if self.canonicalize:
+            from policy.hexashell_tool.canon import canonicalize_command
+            cmd = canonicalize_command(cmd, self.task, self.scene_categories())
         secs = MAX_SECONDS if max_seconds is None else max_seconds
         try:
             secs = float(secs)

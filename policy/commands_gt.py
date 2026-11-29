@@ -33,7 +33,7 @@ def _is_pick(task: str) -> bool:
 
 def perfect_command(env, task: str, rng: np.random.Generator | None = None, point_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
-                    name_swap: bool = False) -> dict:
+                    name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False) -> dict:
     from policy.paths import source_task
     from simlib.truth import object_names, object_position, target_part
     task = source_task(task)
@@ -80,12 +80,26 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
         if others:
             obj = others[0]
             info["swapped_name"] = obj
+    tgt = tmpl.get("target")
+    if canonicalize:
+        # run_skill-side fix (b): map the (agent's) words onto the task's training vocabulary; words and the
+        # scene's object category list only (policy/hexashell_tool/canon.py)
+        from policy.hexashell_tool.canon import canonicalize as canon, task_vocab
+        cats = list(names["objects"].values())
+        obj = canon(obj, task_vocab(task, "object", cats)) if obj else obj
+        tgt = canon(tgt, task_vocab(task, "target", cats)) if tgt else tgt
+        info["canonical_name"] = obj
     if drop in ("name", "all") and obj:
         obj = "object"
     src = None if drop in ("source", "all") else tmpl.get("source")
     cmd = Command(skill=tmpl["skill"], object=Ref(obj) if obj else None,
-                  target=Ref(tmpl["target"]) if tmpl.get("target") else None,
+                  target=Ref(tgt) if tgt else None,
                   source=src, direction=tmpl.get("direction"))
+    if sentence_rename:
+        # sentence checkpoints: the sentence run_skill builds from the named command (to_sentence), so a
+        # rename reaches the sentence policy as it would in an agent episode
+        from rua_harness.command import to_sentence
+        info["sentence"] = to_sentence(cmd)
     no_pt = drop in ("point", "all")
     has = [pts[0] is not None and not no_pt and obj is not None,
            pts[1] is not None and not no_pt]
