@@ -55,6 +55,13 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
     task = task or type(env).__name__
     if runner.format == "sentence":
         runner.set_task(task, instruction)
+    elif runner.format == "sentence_goal":
+        # the sentence, plus a goal base pose (x, y, yaw, world frame) in command["goal_world"] when given
+        from policy.data import task_quantiles
+        runner.quant = task_quantiles(runner.stats, task)
+        runner.cmd = {"goal_world": (command or {}).get("goal_world")}
+        runner.env = env
+        runner.policy.set_instruction(instruction)
     else:
         from policy.data import task_quantiles
         if command is None:
