@@ -94,6 +94,13 @@ def parse_args(argv=None):
                          "its folder's norm_stats.json is used, not recomputed")
     ap.add_argument("--quantiles", default="recompute", choices=["recompute", "dataset"],
                     help="stage-1 q01/q99: recompute over training frames, or the dataset's shipped meta/stats.json")
+    ap.add_argument("--composite-tasks", nargs="*", default=[],
+                    help="also train on these composite tasks' demos, split into subtask segments, each with its "
+                         "subtask instruction (policy/data.py load_composite_table)")
+    ap.add_argument("--composite-holdout", type=int, default=20,
+                    help="composite episodes 0..N-1 are left out (the composite evaluation scenes)")
+    ap.add_argument("--composite-frac", type=float, default=0.0,
+                    help="fraction of samples drawn from composite segments (0 = uniform over all frames)")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
     if a.all_tasks:
@@ -192,14 +199,16 @@ def main(argv=None) -> None:
     episodes = json.loads(Path(args.episodes_json).read_text()) if args.episodes_json else None
     from policy.model import wrap_dataset
     ds = RoboCasaDataset(args.tasks, cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
-                         use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles)
+                         use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
+                         composite=args.composite_tasks, composite_holdout=args.composite_holdout)
     ds = wrap_dataset(ds, args)
     stats = ds.norm_stats
     if not resuming and is_main:
         save_norm_stats(stats, out / "norm_stats.json")
     cfg = dict(vars(args), code_commit=paths.code_commit(), n_samples=len(ds), world_size=world,
                global_batch=args.batch * world * args.grad_accum,
-               n_episodes=int(sum(len(t["lens"]) for t in ds.tables)), instructions=len(ds.instructions()))
+               n_episodes=int(sum(len(t["lens"]) for t in ds.tables if not t.get("composite"))),
+               n_composite_segments=int(sum(len(t["lens"]) for t in ds.tables if t.get("composite"))), instructions=len(ds.instructions()))
     if is_main:
         (out / ("config_resume.json" if resuming else "config.json")).write_text(json.dumps(cfg, indent=1))
 
@@ -262,7 +271,12 @@ def main(argv=None) -> None:
 
     gen = torch.Generator().manual_seed(args.seed + step)
     sampler = None
-    if world > 1:
+    if args.composite_frac and args.composite_tasks:
+        if world > 1:
+            raise ValueError("--composite-frac is single-GPU only")
+        w_ = torch.as_tensor(ds.sample_weights(args.composite_frac), dtype=torch.double)
+        sampler = torch.utils.data.WeightedRandomSampler(w_, num_samples=len(ds), replacement=True, generator=gen)
+    elif world > 1:
         sampler = torch.utils.data.distributed.DistributedSampler(ds, num_replicas=world, rank=rank, shuffle=True,
                                                                   seed=args.seed + step, drop_last=True)
     dl = torch.utils.data.DataLoader(
@@ -284,7 +298,7 @@ def main(argv=None) -> None:
     epoch = 0
     micro = 0
     while not done:
-        if sampler is not None:
+        if hasattr(sampler, "set_epoch"):
             sampler.set_epoch(epoch)
         epoch += 1
         t_d = time.time()
