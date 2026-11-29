@@ -226,3 +226,69 @@ Settings shared by every run: left + wrist cameras, shipped quantiles, held-out-
 - Policy alone on seed 1000 also fails (opens on 1002, 1004, 1007, 1009 of 1000-1009). Agent alone (William) 0/7 on 1000-1006.
 - The agent explores and drives the arm by hand first, then hands over late with half or less of the budget. Wall time is dominated by the hosted model (about 20 to 46 s per reply with reasoning high).
 - Prompt v2 fixed the wording (the task's own sentence reaches the policy). Seeds 1001-1006 running (job 34983967).
+
+## Sun Nov 29 04:00. Results collected since Nov 28 18:00 (all CSVs synced from Bouchet; 95% Wilson intervals; "s0/s1/s2" are training seeds)
+
+### Generalization on split v2 (gen_v2_*; PickPlaceCounterToCabinet held-out val half, 35 scenes; docs/heldout_split.md)
+Perfect commands, 20k checkpoints. "Seen" is the ordinary 100-episode pick-place evaluation of the same checkpoint. nd30 = 30% name dropout in training, nd0 = none.
+| Run | Seen pick-place | Held-out val | Ratio | +1 cm | +3 cm | +5 cm | name dropped | name dropped, +3 cm |
+|---|---|---|---|---|---|---|---|---|
+| points_2d nd30, 3 seeds pooled | 83/300, 27.7% [23, 33] | 28/105, 26.7% [19, 36] | 0.96 | 29/105 | 23/105 | 19/105 | 32/105 | 25/105 |
+| per seed s0 / s1 / s2 | 20 / 34 / 29 of 100 | 7 / 14 / 7 of 35 | 1.00 / 1.18 / 0.69 | 10 / 11 / 8 | 7 / 12 / 4 | 3 / 10 / 6 | 9 / 13 / 10 | 3 / 13 / 9 |
+| points_2d nd0, 1 seed | 29/100 [21, 39] | 4/35, 11.4% [5, 26] | 0.39 | 4 | 5 | 3 | 3 | 4 |
+| sentence, 1 seed | 20/100 [13, 29] | 3/35, 8.6% [3, 22] | 0.43 | 2 | 6 | 6 | 6 | 3 |
+- With name dropout the policy does as well on held-out objects as on seen ones (seed mean ratio 0.96, range 0.69 to 1.18); without it, and with the sentence, held-out success is under half of seen. Frontier gate 2 (>= 0.5) holds for points_2d nd30 on the val half, 3 seeds.
+- Noise floor: the sentence checkpoint ignores points, yet its held-out count moves between 2 and 6 of 35 across the point-error rows. Differences of 4 episodes in one cell are noise.
+- Removing the name costs nothing on held-out objects for nd30 (32/105 vs 28/105); pointing error does (5 cm: 19/105). On seen tasks nd30 drop_name equals perfect (s0 72 vs 69 of 150), so dropout removed the name dependence seen before.
+- Cross-class distractor point (seen scenes): pick-place success falls to 5/150 for nd30, and the gripper reaches the commanded distractor in 17/150 (10, 2, 5 per seed).
+- Not run: the locked test half. 35-scene val only; 3 seeds only for nd30.
+
+### Twin scenes, level L3, and the twin-point conflict (tw_*, 50 held-out twin scenes, 20k checkpoints; docs/twin_data.md)
+| Run (3 seeds) | L3 success, point on target | Conflict: point on twin, went to twin / target / neither | Point followed (twin / (twin + target)) |
+|---|---|---|---|
+| tw_points_2d | 50/150, 33.3% [26, 41] (26, 12, 12) | 45 / 7 / 98 (s0 20/2, s1 11/3, s2 14/2) | 45/52, 86.5% [75, 93]; per seed 91, 79, 88% |
+| tw_sentence | 21/150, 14.0% [9, 20] (5, 9, 7) | 6 / 59 / 85 | 6/65, 9.2% [4, 19] |
+| tw_sentence_spatial (spatial word for the commanded copy) | 29/150, 19.3% [14, 26] (7, 11, 11) | 4 / 61 / 85 | 4/65, 6% |
+- Twin training made the 2D point decide which copy the gripper goes to: when the point is moved to the twin, the gripper goes to the twin in 45 of the 52 episodes where it reaches either copy, against 6 of 65 for the sentence policy, which keeps its path prior. This is the first result where the point overrides the name and the habit.
+- But the gripper reaches either copy in only 52 of 150 conflict episodes, so "point followed" is 30% [23, 38] of all episodes. The gate counts the decided episodes, the same definition as the text baseline's "1 of 20". Both numbers go in the paper.
+- Spatial words ("the left honey bottle") do not steer the sentence policy (4 of 65 to the named copy) and add little at L3 (29 vs 21 of 150).
+- Cross-class effect: on stock scenes tw_points_2d follows a point to a different-class distractor in 31/100 episodes (s0 16, s1 15; 31 of 46 decided) against 0 to 10 of 50 for the stock-trained checkpoints. Twin training transfers some point following to cross-class conflicts. Reported separately, as Adi asked.
+- On stock tasks, tw_points_2d 20k scores 136, 119, 140 of 300 (45, 40, 47%), close to fs_mse_points_2d (52, 42, 50%).
+
+### Diffusion Policy baseline (dp_smoke x3, dp_all18; docs/diffusion_policy.md)
+- 3 smoke tasks, 20k, 3 seeds: drawer 38/300, pick-place 2/300, microwave 34/300; 74/900, 8.2% [7, 10]. Per seed 8.3, 8.0, 8.3%. DEM sentence at 20k: 38.3, 34.3, 46.7% (mean 39.8). Gap 31.5 points with seeds as the unit.
+- 18 tasks: 50k 57/900, 6.3% [5, 8]; 100k 83/850, 9.8% [8, 12] (17 tasks scored; OpenCabinet pending). DEM sentence at the same steps: 37.0% and 40.8%. Training continues to 300k.
+- Check before using: DP learning curves rise (0 at 5k, 2 to 3 of 150 at 10k, 10 to 13 at 15k, 24 to 25 of 300 at 20k), so it learns, slowly. 20k at batch 64 is short for DP from scratch (ResNet-18 from scratch); the paper must state the matched budget.
+
+### Test-time-label runs (fsc_*) and depth noise
+- fsc_points_2d (labels defined as at test time), 20k, seed 0: drawer 51/100, pick-place 9/100, microwave 27/100; 87/300, 29.0% [24, 34]. Seeds 1 and 2 at 15k: 37/150 and 55/150. At 15k the three seeds pool to 134/450 (29.8%) against 207/450 (46.0%) for the old-label points_2d at 15k. **A 16-point drop, over the 15-point surprise line: not trusted until checked.** Point-error sweep on fsc s0 is flat (0 to 5 cm: 40 to 43 of 150).
+- fsc_points_2d_p2 (P-2 drawing arm), 5k only: 25/150. Too early.
+- **fsc_points_3d_dn_d435: 1/300; fsc_points_3d_dist_dn_d435: 0/300 at 20k, and 0 at every step and every sweep mode.** Exactly zero: a pipeline fault until shown otherwise. Training loss fell normally (0.94 to about 0.32 by 20k, log train_fsc_points_3d_dn_d435_34977510.out), so the fault is likely at evaluation (depth noise or point map at eval, or normalization). The clean fsc_points_3d and fsc_points_3d_dist runs (training now) will separate noise from pipeline. Not built on.
+
+### Name-dropout runs on old labels (fs_mse_points_2d_namedrop, fs_mse_points_3d_rgb_namedrop; 1 seed, 20k)
+| Mode (150 episodes, 3 tasks) | points_2d namedrop | points_3d_rgb namedrop |
+|---|---|---|
+| perfect | 75 | 89 |
+| name dropped | 77 | 78 |
+| point dropped | 46 | 87 |
+| no command | 43 | 77 |
+| point on a cross-class distractor | 75 (gripper at distractor 0/50) | 89 (0/50) |
+- points_2d with name dropout no longer needs the name, and losing the point costs 29 of 150, so the point now carries information. It still does not follow a cross-class distractor point (0 of 50), unlike the twin-trained and split-v2 nd30 checkpoints.
+- points_3d_rgb namedrop ignores its 3D point (point dropped 87 vs 89; 40 cm error 85) and works without any command (77): it acts from the scene alone.
+- No-command control, stock 20k checkpoints, 3 seeds: sentence 8/450 (1.8%) against 189/450 with the command; points_2d 81/450 (18.0%) against 221/450; points_3d s1 6/150. Every format loses well over 15 points without its command, which the Dec 13 number requires.
+
+### 18-task rows (one seed)
+- fs_mse_points_2d_all18 at 250k: 422/900, 46.9% [44, 50]. fs_mse_kv_text_all18 at 250k: 321/900, 35.7% [33, 39]. Sentence at 250k: 448/900, 49.8% [47, 53]. 300k scores are still running (kv_text: 2 of 18 tasks in).
+- So on 18 tasks the structured text is 14 points below the sentence and the drawn points 3 points below, one seed each. On the 3 smoke tasks the order was the reverse. Seeds 1 and 2 of the 18-task sentence run are queued.
+
+### Composite, policy alone (composite_policy_alone_v3; PrepareCoffee, 18-task sentence policy 300k, scripted subtask sentences, 20 demo scenes)
+- 0/20 [0, 16]. The progress checks (lifted, placed, pressed) pass the replay test: 3 of 3 demos score lifted=1 placed=1 pressed=1 (job 34983540). In all 20 episodes the mug is never lifted from the cabinet, so every chain breaks in segment 1 (a cabinet pick, not in training).
+
+### HexaShell three-way comparison on William's 7 OpenDrawer seeds (pretrain split, seeds 1000-1006)
+| Condition | Success | Mean wall s | Mean replies | Mean input / output tokens |
+|---|---|---|---|---|
+| (a) agent alone (William, docs/hexashell_baseline.md on origin/cursor/hexashell-baseline-6294) | 0/7 [0, 35] | not readable (his records are in /home/wpg7) | 23 to 40 | not readable |
+| (b) policy alone, all18 sentence 300k | 2/7 [8, 64] (seeds 1002, 1004); 7/30 [12, 41] on all 3 tasks | 81.2 | 0 | 0 |
+| (c) agent plus policy, same checkpoint, prompt v2 | 0/7 [0, 35] | 934.6 | 35.0 | 710,583 / 101,569 |
+- run_skill was called in 3 of 7 episodes (1000, 1001, 1003), each once, at steps 227, 600 and 287 of 750, with 400, 140 and 400 steps of policy time. Policy alone succeeds on 1002 and 1004, where (c) never called run_skill. Failure analysis: docs/system_benchmark.md, "Our 7 agent-plus-policy episodes".
+- Correction to the Nov 28 18:13 entry: on seed 1000 (prompt v2) run_skill started at step 227, not about 350 (the cell output reads 400 steps run, 123 left).
