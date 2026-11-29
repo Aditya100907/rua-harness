@@ -1061,3 +1061,41 @@ Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vi
 - A "done" rule (progress >= 0.95 on two chunks) fires on 59/87 failures = 67.8% [57.4, 76.7] and on 1/63 successes = 1.6% [0.3, 8.5]. It says "done" mainly when the skill failed.
 - As a stuck detector (plateau 160 steps) it now loses 3/63 = 4.8% [1.6, 13.1] of successes at 75% of robot steps, against 1/63 = 1.6% [0.3, 8.5] at 68% for a plain 400-step cap. At 94 episodes it tied the cap; with all 150 it is worse.
 - Decision: drop the demo-only progress head. Monitor v2 (trained on rollout failures with success labels) stays third in the explore list, gated on final-state AUROC > 0.9 on all 3 tasks.
+
+## Nov 29, 18:00. Unseen kitchens: new style costs most, new objects nothing; point-map policies keep the most in all-new kitchens (followups item 8)
+- **Run.** Policy alone, perfect commands, 3 smoke tasks x 50 episodes (seeds 1000-1049), CPU, `RUA_SCENES` presets in policy/sim.py (target pairs layout i with style i, i = 1..10). Row check: the first factor arrays (35070195-98) were short (36-46 of 50 rows in 11 of 12 cells: the old eval.py int64 crash hit both the first pass and the retry), and heldout_pre plus all_new points_2d OpenDrawer had 0 rows (scavenge node without EGL). Those 15 cells were rerun on day (35104199-35104204, same RUA_SCENES and NOTE); every cell below now has 50 rows, seeds 1000-1049. The short CSVs are kept on Bouchet in results/parts/unseen_short_backup_20261129/.
+
+**Factors, fs_mse_sentence_all18 300k** (target row = the 300k 18-task CSVs, same seeds)
+
+| scenes | drawer | pick-place | microwave | pooled | vs target |
+|---|---|---|---|---|---|
+| target (seen pairs) | 33/50 = 66% [52, 78] | 21/50 = 42% [29, 56] | 27/50 = 54% [40, 67] | 81/150 = 54% [46, 62] | 1.00 |
+| off-diagonal (seen layouts and styles, new pairs) | 36/50 = 72% [58, 83] | 23/50 = 46% [33, 60] | 17/50 = 34% [22, 48] | 76/150 = 51% [43, 59] | 0.94 |
+| new objects (target kitchens, pretrain objects) | 31/50 = 62% [48, 74] | 19/50 = 38% [26, 52] | 28/50 = 56% [42, 69] | 78/150 = 52% [44, 60] | 0.96 |
+| new layout (layouts 11-60, seen styles) | 36/50 = 72% [58, 83] | 19/50 = 38% [26, 52] | 4/50 = 8% [3, 19] | 59/150 = 39% [32, 47] | 0.73 |
+| new style (seen layouts, styles 11-60) | 26/50 = 52% [39, 65] | 15/50 = 30% [19, 44] | 10/50 = 20% [11, 33] | 51/150 = 34% [27, 42] | 0.63 |
+| all new (RoboCasa pretrain split, A1d run 35072952) | 22/50 = 44% [31, 58] | 13/50 = 26% [16, 40] | 3/50 = 6% [2, 16] | 38/150 = 25% [19, 33] | 0.47 |
+
+- New objects and new pairings cost nothing pooled. New style (textures and fixture models) costs most and hurts all three tasks; new layout hurts only the microwave (54% to 8%), where the drawer and pick-place hold. Together (all new) the loss compounds to 0.47. The early read at about 11 episodes per cell (style worst, objects least) holds.
+- The all-new row comes from the A1d run (`RUA_SPLIT=pretrain`: layouts and styles 11-60 sampled by RoboCasa, pretrain objects), not from `RUA_SCENES=all_new`; same kind of kitchens, not the same scene list.
+
+**Formats on all-new kitchens (`RUA_SCENES=all_new`), 20k smoke checkpoints, one seed each**
+
+| checkpoint | target (seeds 1000-1049) | all new | ratio |
+|---|---|---|---|
+| fs_mse_sentence (color) | 62/150 = 41% [34, 49] | 18/150 = 12% [8, 18] | 0.29 |
+| fsc_points_2d (color + 2D dot) | 44/150 = 29% [23, 37] | 14/150 = 9% [6, 15] | 0.32 |
+| fsc_points_3d_rgb (color + 3D point tokens) | 71/150 = 47% [40, 55] | 11/150 = 7% [4, 13] | 0.15 |
+| fsc_points_3d (point map instead of color) | 68/150 = 45% [38, 53] | 42/150 = 28% [21, 36] | 0.62 |
+| fsc_points_3d_dist (point map + distance) | 83/150 = 55% [47, 63] | 53/150 = 35% [28, 43] | 0.64 |
+| fs_mse_sentence on heldout_pre (layouts and styles 46-60) | 62/150 | 19/150 = 13% [8, 19] | 0.31 |
+
+- Per task on all new: points_3d drawer 21/50, pick-place 18/50, microwave 3/50; points_3d_dist 29/50, 18/50, 6/50; sentence 6/50, 7/50, 5/50. The microwave fails in new kitchens for every format.
+- **Means:** what breaks in new kitchens is mostly appearance (style), and policies that see a point map instead of color keep about twice the share of their success (0.62-0.64 vs 0.15-0.32 for the color policies). This is next_experiments item 9's prediction ("better on held-out") on new kitchens rather than new objects. One seed and 3 tasks; the depth here is clean simulator depth (point maps fail under sensor noise they did not train on, findings Nov 29 06:30).
+- heldout_pre is the baseline for `fs_mse_sentence_pre45` (trained with pretrain demos of layouts and styles up to 45): 19/150 to beat.
+
+**Failure taxonomy (saved trajectories, sentence 300k, failed episodes; `policy.failures` for pick-place, hand motion for the others)**
+- Pick-place: never reached the object (gripper never within 6 cm) in 32 of 35 failures under new style, against 19 of 27 (off-diagonal), 20 of 31 (new layout), 19 of 31 (new objects); the rest are missed grasps. No drops or wrong places in any cell. With new textures the policy mostly does not find the object.
+- Drawer and microwave: 92-100% of failures keep moving until the horizon (the hand is still for the second half in at most 3 per cell). The hand-motion rule does not separate causes for these tasks; video would be needed.
+- **Next:** score `fs_mse_sentence_imgaug` (color augmentation) on new_style and all_new when it finishes; if style is the cause it should close most of the 0.63. Then RoboCasa's generative textures. A point-map 18-task run would test the format result at scale.
+- **Not run:** seeds other than 1000-1049; a second training seed of any format; the 18-task point-map checkpoints in new kitchens; video review of drawer and microwave failures.
