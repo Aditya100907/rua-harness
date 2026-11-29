@@ -11,6 +11,13 @@
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/pointer_eval_%A_%a.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+# scavenge can place a CPU job on a GPU node, where hardware EGL fails without a GPU allocation (Nov 29,
+# job 35064843 on a1125u07n01): use mesa's software EGL device there, as scripts/vlm_strength_client.sh does
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 T=($TASKS); TASK=${T[$SLURM_ARRAY_TASK_ID]}
 NPROC=${NPROC:-12}; EPISODES=${EPISODES:-50}
 RUNID=$(basename $(dirname $CKPT)); STEP=$(basename $CKPT .pt | sed 's/ckpt_0*//')
