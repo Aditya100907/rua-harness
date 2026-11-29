@@ -156,3 +156,59 @@ Inside a GPU job the policy runs on CPU (`CUDA_VISIBLE_DEVICES=` with `MUJOCO_EG
 CUDA_VISIBLE_DEVICES alone breaks robosuite's EGL device choice).
 
 ### Results
+
+Run Nov 29, 05:04 to 08:45. 900 episodes (3 agents x 5 rows x 3 tasks x 20 seeds, 1000-1019). Code commits 407d3a2 /
+132f3d8 and later (open_model.py options only; the malformed-ref fix touched 12 Flash pick-place episodes, rerun).
+"perfect cmds" is the same checkpoint with simulator commands on the same seeds (policy_only CSVs; sentence and tw
+from Nov 27/28, p2 20k from Nov 29). Grasp error is the first command's lifted grasp point to the true part (grading
+only); on snap rows it is measured after the snap, so it reads 0 there. One training seed per checkpoint.
+
+| agent | checkpoint | PickPlace | Drawer | Microwave | total [95% CI] | perfect cmds | grasp err cm (median) | LLM calls | in tok | out tok | s/episode | statuses |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| qwen3vl8b | fs_mse_sentence_20000 | 5/20 | 2/20 | 2/20 | 9/60 (15%) [8, 26] | 27/60 | 15.2 (n=60) | 1.9 | 3434 | 215 | 152 | done 12, max_calls 4, out_of_time 44 |
+| qwen3vl32b | fs_mse_sentence_20000 | 5/20 | 1/20 | 2/20 | 8/60 (13%) [7, 24] | 27/60 | 17.7 (n=58) | 1.3 | 1932 | 111 | 198 | done 6, max_calls 2, out_of_time 52 |
+| flashycrc | fs_mse_sentence_20000 | 6/20 | 1/20 | 2/20 | 9/60 (15%) [8, 26] | 27/60 | 14.8 (n=59) | 1.3 | 2022 | 278 | 149 | done 8, max_calls 1, out_of_time 51 |
+| qwen3vl8b | fsc_points_2d_p2_20000 | 0/20 | 5/20 | 2/20 | 7/60 (12%) [6, 22] | 37/60 | 15.3 (n=60) | 1.6 | 2811 | 182 | 156 | done 14, out_of_time 46 |
+| qwen3vl32b | fsc_points_2d_p2_20000 | 0/20 | 4/20 | 2/20 | 6/60 (10%) [5, 20] | 37/60 | 17.7 (n=58) | 1.1 | 1513 | 98 | 209 | done 6, out_of_time 54 |
+| flashycrc | fsc_points_2d_p2_20000 | 5/20 | 4/20 | 5/20 | 14/60 (23%) [14, 35] | 37/60 | 14.2 (n=58) | 1.5 | 2455 | 339 | 142 | done 14, out_of_time 46 |
+| qwen3vl8b | fsc_points_2d_p2_20000_snap | 7/20 | 12/20 | 3/20 | 22/60 (37%) [26, 49] | 37/60 | 0.0 (n=60) | 2.1 | 4090 | 232 | 125 | done 24, max_calls 6, out_of_time 30 |
+| qwen3vl32b | fsc_points_2d_p2_20000_snap | 6/20 | 11/20 | 3/20 | 20/60 (33%) [23, 46] | 37/60 | 0.0 (n=58) | 1.6 | 2717 | 134 | 172 | done 16, max_calls 4, out_of_time 40 |
+| flashycrc | fsc_points_2d_p2_20000_snap | 11/20 | 11/20 | 3/20 | 25/60 (42%) [30, 54] | 37/60 | 0.0 (n=59) | 1.9 | 3552 | 480 | 122 | done 18, max_calls 7, out_of_time 35 |
+| qwen3vl8b | tw_points_2d_20000 | 0/20 | 4/20 | 5/20 | 9/60 (15%) [8, 26] | 26/60 | 15.2 (n=60) | 1.7 | 2926 | 186 | 155 | done 16, out_of_time 44 |
+| qwen3vl32b | tw_points_2d_20000 | 0/20 | 2/20 | 7/20 | 9/60 (15%) [8, 26] | 26/60 | 17.7 (n=58) | 1.2 | 1877 | 112 | 200 | done 8, max_calls 1, out_of_time 51 |
+| flashycrc | tw_points_2d_20000 | 3/20 | 5/20 | 6/20 | 14/60 (23%) [14, 35] | 26/60 | 14.5 (n=59) | 1.8 | 3121 | 495 | 151 | done 8, max_calls 6, out_of_time 46 |
+| qwen3vl8b | tw_points_2d_20000_snap | 3/20 | 6/20 | 5/20 | 14/60 (23%) [14, 35] | 26/60 | 0.0 (n=60) | 1.8 | 3148 | 197 | 145 | done 16, max_calls 2, out_of_time 42 |
+| qwen3vl32b | tw_points_2d_20000_snap | 5/20 | 6/20 | 5/20 | 16/60 (27%) [17, 39] | 26/60 | 0.0 (n=58) | 1.6 | 2615 | 134 | 180 | done 12, max_calls 4, out_of_time 44 |
+| flashycrc | tw_points_2d_20000_snap | 6/20 | 6/20 | 7/20 | 19/60 (32%) [21, 44] | 26/60 | 0.0 (n=59) | 2.1 | 3981 | 673 | 139 | done 10, max_calls 9, out_of_time 41 |
+
+Pooled over both points checkpoints (120 episodes per agent; sentence 60):
+
+| agent | sentence | points, agent's point | points + snap | median grasp error (first command, 3 tasks) | within 10 cm | snap picked the true part | LLM s / episode |
+|---|---|---|---|---|---|---|---|
+| Qwen3-VL-8B | 9/60 (15%) | 16/120 (13%) | 36/120 (30%) | 15.3 cm (PickPlace 15.2, Drawer 16.6, Microwave 11.1) | 21% | 120/190 | 5.5 |
+| Qwen3-VL-32B | 8/60 (13%) | 15/120 (13%) | 36/120 (30%) | 17.7 cm (12.9, 23.4, 18.2) | 13% | 101/154 | 3.5 |
+| Qwen3.8-Flash-Next (ycrc, reasoning high) | 9/60 (15%) | 28/120 (23%) | 44/120 (37%) | 14.4 cm (8.5, 15.7, 15.8) | 27% | 132/196 | 2.9 |
+
+What this says (one training seed, n=60 per row, intervals overlap unless stated):
+- **Pointing is the bottleneck at every strength tried.** No model points within 10 cm more than 27% of the time; the
+  medians sit at 14 to 18 cm, beyond the points policy's capture radius. 32B points worse than 8B (drawer 23 cm). Only
+  Flash-Next improves, and only on pick-place objects (8.5 cm median, 55% within 10 cm), which is where its points
+  rows gain (p2 pick-place 5/20 against 0/20 for both Qwen3-VL models).
+- **The snap closes most of the gap, whichever agent.** p2 + snap: 22, 20, 25 of 60 against 37/60 with perfect
+  commands; with the agent's own points 7, 6, 14 of 60. Snap rows are an upper bound for a perception-based snapper
+  (candidates from simulator state). The snap still picks the wrong part in about a third of commands (wrong name or
+  wrong point to start from).
+- **The sentence row does not move with agent strength** (9, 8, 9 of 60 against 27/60 perfect). Every agent writes
+  "right/left drawer handle" (training says "drawer") and "start button"; drawer sentence success is 1 to 2 of 20 for all
+  three. That is the wording failure from Nov 28, unchanged by model size.
+- Cost per episode is small for all three (1.1 to 2.1 calls, 1.5k to 4k input tokens, 3 to 6 LLM seconds); the
+  2 to 3.5 minute episodes are simulator and policy time on CPU. Most episodes end "out_of_time": the model sends one
+  command, the skill uses all the robot time.
+- Setup differences to keep in mind: Flash-Next ran without structured output (its JSON parsed from text) and with
+  reasoning; the Qwen3-VL rows used vLLM's JSON schema and no reasoning. Flash-Next sent malformed commands in 3 pick-place episodes (a bare
+  string for "target"); before the fix they crashed the episode, now they are refused and cost a call.
+
+Incidents: the first 32B job (35035877) died of CUDA OOM because client renderers used NVIDIA EGL on the server's GPU
+(fixed: software EGL in GPU jobs). The 8B sentence shard CSVs were overwritten by pilot copies through a Mac-to-cluster
+rsync; rows were rebuilt from the intact episode folders (`runs/vlm_commander/qwen3vl8b_fs_mse_sentence_20000`). The ycrc
+endpoint was down ("upstream unavailable") from at least 03:51 to 07:25; the Flash job polled and started at 07:30.

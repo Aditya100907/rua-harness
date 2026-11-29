@@ -261,3 +261,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 07:43 ycrc endpoint came back at 07:30; Flash job running (reasoning_effort high confirmed: reasoning_tokens logged on every call).
 - 07:44 frozen-vision variant holds hkd at its optimum; added mfx_r2f_frozen (R2 + frozen vision) to the ladder.
 - 07:48 Endpoint back. v2 job 35046283 running since 07:39; OpenDrawer 1007 valid (40 turns, turn limit, no run_skill, fail). v3 35046284 waits on tw_points_2d_40k.
+- 08:47 Flash-Next batch done (35035878, 07:30 to 08:20). 3 pick-place episodes crashed on a bare-string "target" (no structured output); check_command now refuses malformed refs (test added) and the 3 shards were rerun (35049167, 08:45). All 900 episodes in. Results in docs/vlm_commander.md "Agent strength", journal Nov 29 08:50, findings line. Session done.

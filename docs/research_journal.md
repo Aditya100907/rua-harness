@@ -590,3 +590,18 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 ## Nov 29, 08:24. Dispersive term is not it (mfx_xia_hkd_r2_nodisp); first simulator number
 - **No-dispersive variant** (600 steps from hkd, vision fine-tuned, --dispersive-weight 0): mf_loss 0.060, FM err t > 0.7 0.084, one-step 0.312, OpenDrawer open-loop 0.100. As degraded as the default run (0.063, 0.104), so the dispersive term does not cause the drift; freezing vision (0.0415, 0.091) does prevent it.
 - **Simulator, mfx_xia_hkd_r2 (vision fine-tuned), his 8 tasks, execute 8, 100 episodes each:** 411/800 = 51.4% (Wilson 95% 47.9 to 54.9). hkd as shipped under the same protocol (50 each): 231/400 = 57.8% (52.9 to 62.5). A drop of about 6 points after 600 low-lr steps; the intervals overlap slightly. Frozen-vision scoring still running.
+
+## Nov 29, 08:50. Agent strength: our commander driven by Qwen3-VL-8B, Qwen3-VL-32B and Qwen3.8-Flash-Next
+- **Tested:** `policy/commander/open_model.py` (same prompt, up to 6 calls), 3 smoke tasks, 20 episodes each (seeds 1000-1019), checkpoints fs_mse_sentence 20k, fsc_points_2d_p2 20k (test-time labels, large mark on all cameras; final checkpoint finished 05:40 and was used), tw_points_2d 20k, plus --snap on both points checkpoints. Agents: Qwen3-VL-8B and Qwen3-VL-32B (our vLLM, bf16, JSON schema, greedy), Qwen3.8-Flash-Next through ycrc-llm (reasoning_effort high, no structured output). 900 episodes. Details and full table: docs/vlm_commander.md, "Agent strength".
+
+| agent | sentence | p2 | p2 + snap | tw | tw + snap | grasp error median (first cmd) | within 10 cm | calls / in tok / out tok / LLM s per episode |
+|---|---|---|---|---|---|---|---|---|
+| perfect commands | 27/60 | 37/60 | - | 26/60 | - | 0 | - | - |
+| Qwen3-VL-8B | 9/60 | 7/60 | 22/60 | 9/60 | 14/60 | 15.3 cm | 21% | 1.8 / 3.3k / 0.2k / 5.5 |
+| Qwen3-VL-32B | 8/60 | 6/60 | 20/60 | 9/60 | 16/60 | 17.7 cm | 13% | 1.4 / 2.1k / 0.1k / 3.5 |
+| Qwen3.8-Flash-Next | 9/60 | 14/60 | 25/60 | 14/60 | 19/60 | 14.4 cm | 27% | 1.7 / 3.0k / 0.5k / 2.9 |
+
+- Wall time per episode 120 to 210 s (simulator and policy on CPU), against 3 to 6 s of LLM time.
+- **Means (one training seed, n=60 per cell, 95% intervals about +-11 points, so most single-cell gaps are not significant):** going from 8B to 32B changes nothing; Flash-Next adds about 10 points on both points checkpoints with its own points (pooled 28/120 vs 16/120 and 15/120), all from better pick-place pointing (median 8.5 cm vs 13 to 15 cm). No agent gets within the points policy's capture radius on drawers or the microwave button. The snap lifts every agent to 30 to 37% pooled, still below perfect commands (37/60 on p2), because the snap picks the wrong part in about a third of commands. The sentence row is flat at 8 to 9 of 60 for all three: every agent says "right/left drawer handle" and the sentence policy fails the drawer (1 to 2 of 20) as in the Nov 28 wording result.
+- **Not run:** a second training seed; Flash-Next with structured output or without reasoning; the pointing-model (--pointer) path with these agents.
+- **Next:** agent words + pointing model (pointer_v1 gave 80/150 with perfect words) with each agent; canonicalized names (policy/hexashell_tool/canon.py) for the sentence row.
