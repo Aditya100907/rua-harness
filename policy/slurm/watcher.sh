@@ -254,7 +254,8 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
 if [ -n "${SOURCE_ONLY:-}" ]; then return 0 2>/dev/null || exit 0; fi   # tests: define functions only
 if [ "${1:-}" = "once" ]; then cycle; exit 0; fi
 while true; do
-  cycle
+  # a failing cycle (a bash error on some odd file) must not end the watcher: run it in a subshell, log, go on
+  ( cycle ) || echo "$(date +%F_%T) CYCLE ERROR rc=$? (see watcher stdout); continuing" >> $LOG
   [ -f $ROOT/runs/WATCHER_STOP ] && { echo "$(date +%F_%T) stop file seen" >> $LOG; exit 0; }
   sleep ${PERIOD:-600}
 done
