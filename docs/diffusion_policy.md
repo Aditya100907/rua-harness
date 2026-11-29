@@ -87,5 +87,50 @@ Notes on the choices:
 The watcher scores them as any other run: every 5k steps on 50 episodes for the 3-task runs, every 50k for
 the 18-task run, and 100 episodes for each final checkpoint, on CPU nodes.
 
-## Results
-None yet.
+## Results (collected Sun Nov 29, 12:00)
+Scored by the watcher on CPU nodes, target split, seeds 1000 + i, 50 episodes per task per checkpoint and 100
+for the final one. Wilson 95% intervals.
+
+| Run | Step | Success | Drawer | Pick-place | Microwave |
+|---|---|---|---|---|---|
+| dp_smoke (3 seeds pooled) | 5k | 0/450 | | | |
+| dp_smoke (3 seeds pooled) | 10k | 8/450 (1.8%) | | | |
+| dp_smoke (3 seeds pooled) | 15k | 35/450 (7.8%) | | | |
+| dp_smoke s0 / s1 / s2 | 20k | 25/300, 24/300, 25/300; pooled 74/900 = 8.2% [6.6, 10.2] | 12, 14, 12 of 100 | 1, 1, 0 | 12, 9, 13 |
+| dp_all18 (18 tasks) | 50k / 100k / 200k / 250k | 6.3% / 9.5% / 10.9% / 13.8% (n=900 each) | | | |
+| dp_all18 (18 tasks) | 300k | 230/1800 = 12.8% [11.3, 14.4] | 19/100 | 2/100 | 18/100 |
+
+dp_all18 at 300k by task (of 100): OpenStandMixerHead 55, CloseFridge 36, TurnOnElectricKettle 31,
+CloseToasterOvenDoor 30, OpenDrawer 19, TurnOnMicrowave 18, SlideDishwasherRack 17, TurnOnSinkFaucet 7,
+NavigateKitchen 5, PickPlaceToasterToCounter 3, every other pick-place, CoffeeSetupMug, OpenCabinet,
+TurnOffStove and CloseBlenderLid 0 to 2. DEM at the same budget: fs_mse_sentence_all18 51.2% (n=1800, seed 0).
+The 150k checkpoint is incomplete (314 episodes) and left out.
+
+### Is DP under-trained or mis-configured? (checked Nov 29)
+Checked, no bug found:
+- Loss: dp_smoke epsilon MSE 0.092 (500) -> 0.050 (2.5k) -> 0.038 (10k) -> 0.030 (20k), still falling as the
+  cosine schedule reaches 0; the 3 seeds end at 0.030, 0.030 and 0.033 (single-step values). dp_all18
+  ends at 0.025. No divergence, no NaN.
+- Eval protocol: same loop as DEM (`policy/eval.py`): `.eval()` is called on load, so the ResNet uses the
+  center crop at evaluation (LeRobot `modeling_diffusion.py` line 524); 16 predicted, 8 executed (DP's own
+  horizon 16 / n_action_steps 8); same envs, seeds and horizon.
+- Normalization: state and actions stage-1 normalized with the checkpoint's own stats (`norm_stats.json` has
+  `clip: 1.0`), the state is clipped to +-1 at evaluation as in training, and unnormalization is the shared
+  `Quantile.unnormalize`. Clipping changes about 1% of action values.
+- Seeds agree to within 1 point at 20k, so it is not a bad seed.
+
+Most likely cause, budget: 20k steps x 64 = 1.28M samples is about 4 epochs of the 314,834 smoke-task frames.
+DP's native schedule is far longer (see Notes above; not re-verified here). Its ResNet-18 encoders are trained from scratch, while DEM starts from
+pretrained DINOv3, so equal steps is a much smaller budget for DP. Evidence: success went 0 -> 1.8% -> 7.8% -> 8.2% (5k to 20k), only flattening as the learning rate decayed to 0, and dp_all18, which sees about 2.5x more samples per smoke
+task (19.2M samples over 18 tasks, 8.6 epochs), scores higher on the same three tasks (39/300 = 13% vs 8.2%).
+Other handicaps that are design choices, not bugs: one-hot task id instead of the instruction (pick-place
+near 0: the one-hot does not say which object), one observation frame (DP's default is 2), DDIM with 10
+inference steps rather than DDPM 100.
+
+### Corrected run queued (Nov 29, 12:04)
+`dp_smoke_100k`, pool S (scavenge, resumable). **One change vs dp_smoke: `--steps 100000`** (5x; the cosine
+schedule stretches with it), saved every 10k so the watcher scores a curve. Everything else as dp_smoke seed 0.
+If it plateaus near 13%, budget is not the gap and the next single change is the instruction (a frozen text
+embedding instead of the one-hot). Not run: DDPM-100 inference, 2 observation frames, pretrained ResNet.
+Reporting rule: the main table keeps DP at DEM's budget (20k / 300k); dp_smoke_100k is reported as "DP at 5x
+budget" beside it.
