@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,4,1004,1,57.47,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,217,skill pick place object lemon wedge from counter to pan on stove,9.21,,,perfect,0.0,0.8,0.8,,6.9,mse,1,zero,1
-PickPlaceCounterToStove,16,1016,0,159.48,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,600,skill pick place object lime from counter to pan on stove,26.0,,,perfect,0.0,2.8,2.8,,7.7,mse,1,zero,1
-PickPlaceCounterToStove,28,1028,0,164.53,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,600,skill pick place object carrot from counter to pan on stove,26.27,,,perfect,0.0,2.2,2.2,,6.5,mse,1,zero,1
-PickPlaceCounterToStove,40,1040,0,183.91,0,0,0,0,d0bc82c,250000,points_2d,fs_mse_points_2d_all18,600,skill pick place object carrot from counter to pan on stove,25.54,,,perfect,0.0,1.4,1.4,,7.1,mse,1,zero,1

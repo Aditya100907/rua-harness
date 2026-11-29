@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceDrawerToCounter,10,1010,0,218.73,0,0,0,0,b180b55-dirty,100000,sentence,fs_mse_sentence_all18,750,Pick the peeler from the drawer and place it on the counter.,32.0,,,sentence,0.0,,,,6.3,mse,1,zero,1
-PickPlaceDrawerToCounter,22,1022,1,94.83,0,0,0,0,b180b55-dirty,100000,sentence,fs_mse_sentence_all18,328,Pick the ladle from the drawer and place it on the counter.,14.12,,,sentence,0.0,,,,8.3,mse,1,zero,1
-PickPlaceDrawerToCounter,34,1034,0,204.8,0,0,0,0,b180b55-dirty,100000,sentence,fs_mse_sentence_all18,750,Pick the rolling pin from the drawer and place it on the counter.,32.02,,,sentence,0.0,,,,6.2,mse,1,zero,1
-PickPlaceDrawerToCounter,46,1046,0,186.62,0,0,0,0,b180b55-dirty,100000,sentence,fs_mse_sentence_all18,750,Pick the pizza cutter from the drawer and place it on the counter.,31.94,,,sentence,0.0,,,,6.9,mse,1,zero,1

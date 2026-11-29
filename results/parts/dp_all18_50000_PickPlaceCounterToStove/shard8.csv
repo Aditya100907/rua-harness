@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,8,1008,0,241.28,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the garlic from the plate and place it in the pan.,102.83,,,task_onehot,0.0,,,,6.9,diffusion,1,random,1
-PickPlaceCounterToStove,20,1020,0,231.33,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,106.55,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1
-PickPlaceCounterToStove,32,1032,0,216.39,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the marshmallow from the plate and place it in the pan.,96.86,,,task_onehot,0.0,,,,5.5,diffusion,1,random,1
-PickPlaceCounterToStove,44,1044,0,198.13,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the hot dog from the plate and place it in the pan.,93.96,,,task_onehot,0.0,,,,6.3,diffusion,1,random,1

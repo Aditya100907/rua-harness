@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CoffeeSetupMug,1,1001,0,187.29,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,53.24,,,sentence,0.0,,,,7.4,mse,1,zero,1
-CoffeeSetupMug,13,1013,0,188.92,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,55.9,,,sentence,0.0,,,,4.6,mse,1,zero,1
-CoffeeSetupMug,25,1025,1,62.36,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,186,Pick the mug from the counter and place it under the coffee machine dispenser.,18.1,,,sentence,0.0,,,,8.1,mse,1,zero,1
-CoffeeSetupMug,37,1037,0,174.38,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,52.0,,,sentence,0.0,,,,5.5,mse,1,zero,1
-CoffeeSetupMug,49,1049,0,172.2,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,49.38,,,sentence,0.0,,,,8.1,mse,1,zero,1

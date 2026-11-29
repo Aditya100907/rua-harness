@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,8,1008,1,70.45,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,269,skill pick place object sponge from counter to cabinet,11.44,,,perfect,0.0,1.6,1.6,,6.4,mse,1,zero,1
-PickPlaceCounterToCabinet,20,1020,1,58.25,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,218,skill pick place object kebab skewer from counter to cabinet,9.44,,,perfect,0.0,2.6,2.6,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,32,1032,1,66.96,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,194,skill pick place object shaker from counter to cabinet,8.29,,,perfect,0.0,1.7,1.7,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,44,1044,0,176.37,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill pick place object kiwi from counter to cabinet,30.83,,,perfect,0.0,10.8,10.8,,4.8,mse,1,zero,1
-PickPlaceCounterToCabinet,56,1056,0,247.84,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill pick place object cake from counter to cabinet,31.88,,,perfect,0.0,1.2,1.2,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,68,1068,0,185.71,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill pick place object squash from counter to cabinet,31.09,,,perfect,0.0,3.9,3.9,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,80,1080,0,195.21,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill pick place object peeler from counter to cabinet,31.05,,,perfect,0.0,7.7,7.7,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,92,1092,0,187.06,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill pick place object hot dog from counter to cabinet,31.12,,,perfect,0.0,85.0,85.0,,6.5,mse,1,zero,1

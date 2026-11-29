@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseBlenderLid,11,1011,0,243.45,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object blender lid,44.11,,,perfect,0.0,0.7,0.7,,5.0,mse,1,zero,1
-CloseBlenderLid,23,1023,0,251.13,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object blender lid,44.05,,,perfect,0.0,15.5,15.5,,5.7,mse,1,zero,1
-CloseBlenderLid,35,1035,0,232.12,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object blender lid,44.46,,,perfect,0.0,2.4,2.4,,4.7,mse,1,zero,1
-CloseBlenderLid,47,1047,0,264.7,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,900,skill close object blender lid,42.12,,,perfect,0.0,1.3,1.3,,4.5,mse,1,zero,1

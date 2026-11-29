@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
-TurnOnMicrowave,5,1005,0,25.64,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,3.41,,,sentence,0.0,,,,4.9
-TurnOnMicrowave,11,1011,0,24.32,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.73,,,sentence,0.0,,,,5.8
-TurnOnMicrowave,17,1017,0,25.37,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.74,,,sentence,0.0,,,,3.1
-TurnOnMicrowave,23,1023,0,23.61,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.58,,,sentence,0.0,,,,5.6
-TurnOnMicrowave,29,1029,0,33.18,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.74,,,sentence,0.0,,,,6.1
-TurnOnMicrowave,35,1035,0,25.88,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.73,,,sentence,0.0,,,,3.4
-TurnOnMicrowave,41,1041,0,27.52,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.67,,,sentence,0.0,,,,3.6
-TurnOnMicrowave,47,1047,0,22.98,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,450,Press the start button on the microwave.,2.83,,,sentence,0.0,,,,3.6

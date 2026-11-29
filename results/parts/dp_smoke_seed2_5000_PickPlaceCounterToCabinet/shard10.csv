@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,10,1010,0,290.94,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the whisk from the counter and place it in the cabinet.,130.69,,,task_onehot,0.0,,,,6.7,diffusion,1,random,1
-PickPlaceCounterToCabinet,22,1022,0,295.17,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the croissant from the counter and place it in the cabinet.,130.07,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1
-PickPlaceCounterToCabinet,34,1034,0,294.37,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the wine from the counter and place it in the cabinet.,130.08,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1
-PickPlaceCounterToCabinet,46,1046,0,304.13,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the egg from the counter and place it in the cabinet.,128.58,,,task_onehot,0.0,,,,7.2,diffusion,1,random,1

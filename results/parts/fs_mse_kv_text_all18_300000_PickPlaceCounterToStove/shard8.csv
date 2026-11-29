@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,8,1008,0,174.06,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object garlic from counter to pan on stove,40.04,,,perfect,0.0,2.5,2.5,,6.9,mse,1,zero,1
-PickPlaceCounterToStove,20,1020,0,155.93,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object cream cheese stick from counter to pan on stove,38.81,,,perfect,0.0,3.8,3.8,,7.9,mse,1,zero,1
-PickPlaceCounterToStove,32,1032,0,143.08,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object marshmallow from counter to pan on stove,37.56,,,perfect,0.0,2.1,2.1,,5.5,mse,1,zero,1
-PickPlaceCounterToStove,44,1044,0,133.38,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object hot dog from counter to pan on stove,37.5,,,perfect,0.0,1.2,1.2,,6.3,mse,1,zero,1
-PickPlaceCounterToStove,56,1056,0,163.01,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object apple from counter to pan on stove,38.8,,,perfect,0.0,0.8,0.8,,7.5,mse,1,zero,1
-PickPlaceCounterToStove,68,1068,1,67.88,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,276,skill pick place object lemon from counter to pan on stove,18.97,,,perfect,0.0,1.0,1.0,,6.6,mse,1,zero,1
-PickPlaceCounterToStove,80,1080,1,51.77,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,188,skill pick place object mushroom from counter to pan on stove,13.01,,,perfect,0.0,1.7,1.7,,7.0,mse,1,zero,1
-PickPlaceCounterToStove,92,1092,0,162.65,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object lemon wedge from counter to pan on stove,38.9,,,perfect,0.0,0.8,0.8,,7.1,mse,1,zero,1

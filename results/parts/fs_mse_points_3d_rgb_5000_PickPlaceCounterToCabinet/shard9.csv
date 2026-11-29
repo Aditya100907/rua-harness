@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,9,1009,0,191.07,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object aluminum foil from counter to cabinet,33.98,,,perfect,0.0,10.6,10.6,,5.5,mse,1,zero,1
-PickPlaceCounterToCabinet,21,1021,0,262.2,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object bottled drink from counter to cabinet,35.35,,,perfect,0.0,9.5,9.5,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,33,1033,0,228.1,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object donut from counter to cabinet,35.48,,,perfect,0.0,4.3,4.3,,7.1,mse,1,zero,1
-PickPlaceCounterToCabinet,45,1045,0,206.14,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object cheese grater from counter to cabinet,33.74,,,perfect,0.0,150.5,150.5,,2.6,mse,1,zero,1

@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-NavigateKitchen,6,1006,0,121.63,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,21.11,,,perfect,0.0,,,,3.9,mse,1,zero,1
-NavigateKitchen,18,1018,0,138.9,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,22.11,,,perfect,0.0,,,,5.9,mse,1,zero,1
-NavigateKitchen,30,1030,0,125.7,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,21.87,,,perfect,0.0,,,,5.4,mse,1,zero,1
-NavigateKitchen,42,1042,0,133.17,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill navigate to dishwasher,21.42,,,perfect,0.0,,,,6.0,mse,1,zero,1

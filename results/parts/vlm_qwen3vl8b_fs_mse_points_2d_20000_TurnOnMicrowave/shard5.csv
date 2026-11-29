@@ -1,2 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,robot_seconds,n_skill,grasp_err_cm,place_err_cm,llm_seconds,grasp_err_cm_all,place_err_cm_all,agent_status,model,coords,img_size,instruction,sent_text,sentence
-TurnOnMicrowave,5,1005,1,48.9,2,3526,150,0,e92946c,20000,points_2d,fs_mse_points_2d,8.65,1,7.6,,5.4,7.6,,done,Qwen/Qwen3-VL-8B-Instruct,norm1000,512,Press the start button on the microwave.,skill press object start button direction on,Press the start button.

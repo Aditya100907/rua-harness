@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,9,1009,0,213.87,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill pick place object lime from counter to cabinet,32.91,,,demo_scene_461,,,,,8.4,mse,1,zero,1
-PickPlaceCounterToCabinet,21,1021,1,65.99,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,228,skill pick place object bowl from counter to cabinet,10.17,,,demo_scene_473,,,,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,33,1033,0,183.73,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill pick place object fish from counter to cabinet,32.84,,,demo_scene_485,,,,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,45,1045,1,52.4,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,207,skill pick place object cake from counter to cabinet,8.83,,,demo_scene_497,,,,,7.3,mse,1,zero,1
-PickPlaceCounterToCabinet,57,1057,1,69.01,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,279,skill pick place object rolling pin from counter to cabinet,12.14,,,demo_scene_459,,,,,5.2,mse,1,zero,1
-PickPlaceCounterToCabinet,69,1069,0,186.67,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill pick place object ketchup from counter to cabinet,33.2,,,demo_scene_471,,,,,5.7,mse,1,zero,1
-PickPlaceCounterToCabinet,81,1081,1,64.36,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,204,skill pick place object carrot from counter to cabinet,9.39,,,demo_scene_483,,,,,4.2,mse,1,zero,1
-PickPlaceCounterToCabinet,93,1093,0,223.29,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill pick place object juice from counter to cabinet,32.97,,,demo_scene_495,,,,,6.2,mse,1,zero,1

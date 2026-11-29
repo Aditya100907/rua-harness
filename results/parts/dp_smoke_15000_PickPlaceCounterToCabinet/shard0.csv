@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,0,1000,0,237.46,0,0,0,0,d0bc82c,15000,diffusion_policy,dp_smoke,750,Pick the coffee cup from the counter and place it in the cabinet.,61.05,,,task_onehot,0.0,,,,7.4,diffusion,1,random,1
-PickPlaceCounterToCabinet,12,1012,0,233.22,0,0,0,0,d0bc82c,15000,diffusion_policy,dp_smoke,750,Pick the coffee cup from the counter and place it in the cabinet.,66.26,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
-PickPlaceCounterToCabinet,24,1024,0,225.59,0,0,0,0,d0bc82c,15000,diffusion_policy,dp_smoke,750,Pick the egg from the counter and place it in the cabinet.,64.63,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1
-PickPlaceCounterToCabinet,36,1036,0,248.7,0,0,0,0,d0bc82c,15000,diffusion_policy,dp_smoke,750,Pick the canned food from the counter and place it in the cabinet.,68.22,,,task_onehot,0.0,,,,5.6,diffusion,1,random,1
-PickPlaceCounterToCabinet,48,1048,0,214.09,0,0,0,0,d0bc82c,15000,diffusion_policy,dp_smoke,750,Pick the cheese from the counter and place it in the cabinet.,69.88,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1

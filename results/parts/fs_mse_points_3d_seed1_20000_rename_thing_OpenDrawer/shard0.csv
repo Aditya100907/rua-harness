@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenDrawer,0,1000,0,216.6,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill open object thing,59.59,,,rename,0.0,40.9,40.9,,5.8,mse,1,zero,1
-OpenDrawer,12,1012,0,212.8,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill open object thing,61.62,,,rename,0.0,42.3,42.3,,4.5,mse,1,zero,1
-OpenDrawer,24,1024,0,228.25,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill open object thing,60.77,,,rename,0.0,45.7,45.7,,5.4,mse,1,zero,1
-OpenDrawer,36,1036,0,231.88,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill open object thing,61.14,,,rename,0.0,66.7,66.7,,6.2,mse,1,zero,1
-OpenDrawer,48,1048,0,196.0,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill open object thing,57.96,,,rename,0.0,28.7,28.7,,8.3,mse,1,zero,1

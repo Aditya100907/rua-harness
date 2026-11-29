@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenCabinet,0,1000,1,71.29,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,243,skill open object cabinet door,10.63,,,perfect,0.0,3.1,3.1,,7.2,mse,1,zero,1
-OpenCabinet,12,1012,0,247.18,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,45.37,,,perfect,0.0,15.1,15.1,,4.5,mse,1,zero,1
-OpenCabinet,24,1024,0,277.91,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,45.3,,,perfect,0.0,8.3,8.3,,6.6,mse,1,zero,1
-OpenCabinet,36,1036,0,251.63,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,44.0,,,perfect,0.0,7.2,7.2,,6.0,mse,1,zero,1
-OpenCabinet,48,1048,0,255.69,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,42.35,,,perfect,0.0,4.3,4.3,,5.8,mse,1,zero,1

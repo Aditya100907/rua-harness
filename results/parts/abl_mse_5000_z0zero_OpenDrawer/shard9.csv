@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0
-OpenDrawer,9,1009,1,52.78,0,0,0,0,b180b55-dirty,5000,sentence,abl_mse,241,Open the left drawer.,11.54,,,sentence,0.0,,,,5.3,mse,1,zero
-OpenDrawer,21,1021,1,40.19,0,0,0,0,b180b55-dirty,5000,sentence,abl_mse,210,Open the right drawer.,9.45,,,sentence,0.0,,,,5.2,mse,1,zero
-OpenDrawer,33,1033,0,171.84,0,0,0,0,b180b55-dirty,5000,sentence,abl_mse,750,Open the right drawer.,39.26,,,sentence,0.0,,,,7.3,mse,1,zero
-OpenDrawer,45,1045,1,49.75,0,0,0,0,b180b55-dirty,5000,sentence,abl_mse,225,Open the right drawer.,11.97,,,sentence,0.0,,,,5.7,mse,1,zero

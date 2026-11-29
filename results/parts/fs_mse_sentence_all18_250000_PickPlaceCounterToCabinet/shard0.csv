@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,0,1000,1,61.34,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,232,Pick the coffee cup from the counter and place it in the cabinet.,15.23,,,sentence,0.0,,,,7.4,mse,1,zero,1
-PickPlaceCounterToCabinet,12,1012,0,178.33,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,750,Pick the coffee cup from the counter and place it in the cabinet.,49.54,,,sentence,0.0,,,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,24,1024,1,54.59,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,224,Pick the egg from the counter and place it in the cabinet.,14.46,,,sentence,0.0,,,,6.2,mse,1,zero,1
-PickPlaceCounterToCabinet,36,1036,1,57.13,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,218,Pick the canned food from the counter and place it in the cabinet.,14.81,,,sentence,0.0,,,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,48,1048,0,177.25,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,750,Pick the cheese from the counter and place it in the cabinet.,48.61,,,sentence,0.0,,,,5.4,mse,1,zero,1

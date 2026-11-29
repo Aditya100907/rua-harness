@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,5,1005,0,293.51,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the avocado from the counter and place it in the cabinet.,33.75,,,sentence,1.0,,,,5.3,mse,1,zero,1
-PickPlaceCounterToCabinet,17,1017,1,45.12,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,179,Pick the bell pepper from the counter and place it in the cabinet.,8.24,,,sentence,1.0,,,,6.4,mse,1,zero,1
-PickPlaceCounterToCabinet,29,1029,0,200.96,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the glass cup from the counter and place it in the cabinet.,33.28,,,sentence,1.0,,,,6.5,mse,1,zero,1
-PickPlaceCounterToCabinet,41,1041,1,96.47,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,350,Pick the tongs from the counter and place it in the cabinet.,15.38,,,sentence,1.0,,,,5.1,mse,1,zero,1

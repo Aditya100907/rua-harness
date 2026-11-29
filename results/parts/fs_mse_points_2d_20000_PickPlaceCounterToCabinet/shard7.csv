@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,7,1007,0,194.61,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object jar from counter to cabinet,32.54,,,perfect,0.0,13.9,13.9,,7.7,mse,1,zero,1
-PickPlaceCounterToCabinet,19,1019,0,245.24,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread from counter to cabinet,31.9,,,perfect,0.0,9.8,9.8,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,31,1031,1,59.13,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,201,skill pick place object squash from counter to cabinet,8.67,,,perfect,0.0,1.8,1.8,,7.5,mse,1,zero,1
-PickPlaceCounterToCabinet,43,1043,0,217.06,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object mustard from counter to cabinet,31.93,,,perfect,0.0,7.9,7.9,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,55,1055,0,173.84,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread flat from counter to cabinet,31.67,,,perfect,0.0,2.8,2.8,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,67,1067,0,198.8,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object coffee cup from counter to cabinet,33.07,,,perfect,0.0,6.7,6.7,,7.4,mse,1,zero,1
-PickPlaceCounterToCabinet,79,1079,0,180.42,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object reamer from counter to cabinet,32.31,,,perfect,0.0,4.4,4.4,,5.1,mse,1,zero,1
-PickPlaceCounterToCabinet,91,1091,1,84.6,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,306,skill pick place object wooden spoon from counter to cabinet,12.85,,,perfect,0.0,2.4,2.4,,5.9,mse,1,zero,1

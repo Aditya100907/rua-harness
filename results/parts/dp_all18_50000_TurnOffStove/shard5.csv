@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOffStove,5,1005,0,225.79,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Turn off the front right burner of the stove.,72.74,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
-TurnOffStove,17,1017,0,219.69,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Turn off the front right burner of the stove.,65.71,,,task_onehot,0.0,,,,8.9,diffusion,1,random,1
-TurnOffStove,29,1029,0,235.75,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Turn off the rear left burner of the stove.,66.43,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1
-TurnOffStove,41,1041,0,251.77,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,750,Turn off the rear right burner of the stove.,69.91,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1

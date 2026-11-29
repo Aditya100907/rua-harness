@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseBlenderLid,6,1006,0,286.74,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,900,Close the lid blender by securely placing the lid on top.,73.46,,,sentence,0.0,,,,6.5,mse,1,zero,1
-CloseBlenderLid,18,1018,1,126.89,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,411,Close the lid blender by securely placing the lid on top.,34.41,,,sentence,0.0,,,,5.1,mse,1,zero,1
-CloseBlenderLid,30,1030,1,171.85,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,543,Close the lid blender by securely placing the lid on top.,45.51,,,sentence,0.0,,,,4.8,mse,1,zero,1
-CloseBlenderLid,42,1042,0,283.14,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,900,Close the lid blender by securely placing the lid on top.,73.14,,,sentence,0.0,,,,5.5,mse,1,zero,1

@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,10,1010,0,252.26,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object whisk from counter to cabinet,66.44,,,perfect,0.0,6.8,6.8,,6.7,mse,1,zero,1
-PickPlaceCounterToCabinet,22,1022,0,254.04,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object croissant from counter to cabinet,66.59,,,perfect,0.0,26.9,26.9,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,34,1034,0,254.66,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object wine from counter to cabinet,64.68,,,perfect,0.0,29.2,29.2,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,46,1046,0,264.04,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object egg from counter to cabinet,65.64,,,perfect,0.0,12.8,12.8,,7.2,mse,1,zero,1
-PickPlaceCounterToCabinet,58,1058,0,279.18,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object tomato from counter to cabinet,64.12,,,perfect,0.0,32.8,32.8,,7.1,mse,1,zero,1
-PickPlaceCounterToCabinet,70,1070,0,222.73,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object apple from counter to cabinet,65.69,,,perfect,0.0,11.9,11.9,,4.3,mse,1,zero,1
-PickPlaceCounterToCabinet,82,1082,0,227.68,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object pitcher from counter to cabinet,66.21,,,perfect,0.0,19.3,19.3,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,94,1094,0,227.7,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object hot dog from counter to cabinet,62.67,,,perfect,0.0,21.4,21.4,,8.2,mse,1,zero,1
