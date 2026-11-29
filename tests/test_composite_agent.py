@@ -24,3 +24,30 @@ def test_skills_are_the_18_atomic_tasks():
     from robocasa.utils.dataset_registry import TARGET_TASKS
     assert set(SKILLS) == set(TARGET_TASKS["atomic_seen"])
     assert set(NAME_MAP.values()) <= set(SKILLS)
+
+
+def test_system_prompt_options():
+    from policy.commander.composite_agent import SYSTEM, system_prompt
+    base = system_prompt(40, 15, 100)
+    assert base == SYSTEM.format(skills="\n".join(f"  {k}: {v}" for k, v in SKILLS.items()), max_s=40, turns=15,
+                                 robot_s=100)
+    full = system_prompt(40, 15, 100, names=True, skill_first=True, default_time=True)
+    assert "max_seconds" not in full and '"object":' in full and "first reply" in full
+
+
+def test_build_command_canonical():
+    from policy.commander.composite_agent import build_command
+    from policy.hexashell_tool.canon import training_sentence
+    from rua_harness.command import to_policy_text
+    c, obj = build_command("TurnOnSinkFaucet", {"object": "the sink tap", "direction": "on"}, True)
+    assert to_policy_text(c) == "skill turn object faucet handle direction on"
+    c, obj = build_command("PickPlaceCounterToStove", {"object": "kettle", "target": "front left burner"}, True,
+                           ["kettle", "bowl"])
+    assert c.object.name == "kettle" and c.source == "counter" and c.skill == "pick_place"
+    c, obj = build_command("OpenDrawer", {"object": "left drawer handle"}, True)
+    assert training_sentence(c, "OpenDrawer", obj) == "Open the left drawer."
+    c, _ = build_command("TurnOnMicrowave", {"object": "start button", "direction": "on"}, True)
+    assert c.direction is None and training_sentence(c, "TurnOnMicrowave") == "Press the start button on the microwave."
+    # no names given: the skill's template fills the required fields
+    c, _ = build_command("SlideDishwasherRack", {}, False)
+    assert to_policy_text(c) == "skill slide object top dishwasher rack direction out"

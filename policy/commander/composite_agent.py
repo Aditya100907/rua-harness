@@ -99,7 +99,6 @@ def system_prompt(max_s: int, turns: int, robot_s: float, names: bool = False, s
     s = SYSTEM.format(skills="\n".join(f"  {k}: {v}" for k, v in SKILLS.items()), max_s=max_s, turns=turns,
                       robot_s=robot_s)
     if default_time:
-        s = s.replace(f', \\\n"max_seconds": <robot seconds for this skill, 5 to {max_s}>', "")
         s = s.replace(f', "max_seconds": <robot seconds for this skill, 5 to {max_s}>', "")
     if names:
         s = s.replace('e.g. pick up the cup from the counter>"', 'e.g. pick up the cup from the counter>"' + NAMES_FIELDS)
@@ -118,9 +117,43 @@ JSON_SCHEMA = {
         "skill": {"type": "string", "enum": sorted(SKILLS)},
         "sentence": {"type": "string"},
         "max_seconds": {"type": "number"},
+        "object": {"type": "string"},
+        "target": {"type": "string"},
+        "source": {"type": "string"},
+        "direction": {"type": "string"},
     },
     "required": ["thought", "action"],
 }
+
+
+def build_command(skill: str, reply: dict, canonicalize: bool, categories=None):
+    """The agent's reply -> a rua_harness Command on the chosen atomic skill's template. The verb comes from the
+    skill (ATOMIC_SEEN); names, source and direction are the agent's, or the template's where the skill needs a
+    field the agent left out. With `canonicalize`, everything goes onto the skill's training words (canon.py).
+    Returns (command, agent's object name)."""
+    from rua_harness.command import ATOMIC_SEEN, DIRECTIONS, SKILLS as VERBS, Command, Ref, validate
+    t = ATOMIC_SEEN[skill]
+    verb = t["skill"]
+    required, optional = VERBS[verb]
+    take = set(required + optional)
+
+    def word(k):
+        v = reply.get(k)
+        return str(v).strip() if isinstance(v, (str, int, float)) and str(v).strip() else None
+    obj, tgt, src, dirn = word("object"), word("target"), word("source"), word("direction")
+    dirn = dirn.lower() if dirn and dirn.lower() in DIRECTIONS else None
+    c = Command(skill=verb,
+                object=Ref(obj or t["object"]) if "object" in take and (obj or t.get("object")) else None,
+                target=Ref(tgt or t["target"]) if "target" in take and (tgt or t.get("target")) else None,
+                source=src if "source" in take else None,
+                direction=(dirn or t.get("direction")) if "direction" in take else None)
+    if canonicalize:
+        from policy.hexashell_tool.canon import canonicalize_agent_command
+        c = canonicalize_agent_command(c, skill, categories)
+        if c.direction is None and "direction" in required:
+            c.direction = t.get("direction")
+    validate(c)
+    return c, obj
 
 
 def parse_json(text: str):
@@ -139,7 +172,8 @@ def parse_json(text: str):
 
 
 class CompositeEpisode:
-    def __init__(self, task: str, ep: int, ckpt: str, epdir: Path, device: str = ""):
+    def __init__(self, task: str, ep: int, ckpt: str, epdir: Path, device: str = "", pointer: str = "",
+                 canonicalize: bool = False):
         from policy.composite import composite_dir, composite_horizon, get_labeler_for, reset_composite
         from policy.run_skill import _runner, default_device
         self.task, self.ep, self.ckpt, self.dir = task, ep, ckpt, epdir
@@ -148,30 +182,60 @@ class CompositeEpisode:
         cfg = Path(ckpt).parent / "config.json"
         ck_cams = json.loads(cfg.read_text()).get("cams", ["left", "right"]) if cfg.exists() else ["left", "right"]
         ds = composite_dir(task)
-        self.env = sim.make_env(ds, cams=list(dict.fromkeys(list(ck_cams) + list(CAMS))))
+        self.env = sim.make_env(ds, cams=list(dict.fromkeys(list(ck_cams) + list(CAMS))), depth=bool(pointer))
         self.obs = reset_composite(self.env, ds, ep)
         self.lang = self.env.get_ep_meta().get("lang", "")
         self.horizon = composite_horizon(task)
         self.labeler = get_labeler_for(self.env)        # grading only
         self.hist, self.steps, self.success, self.log = [], 0, False, []
         (epdir / "img").mkdir(parents=True, exist_ok=True)
+        # full-system options: the pointing model (images and words only) and the scene's object category list
+        # (episode metadata words, for canonical pick-object names; never positions)
+        self.pointer = None
+        if pointer:
+            from policy.pointer import Pointer
+            self.pointer = Pointer(pointer, device=self.device)
+        self.categories = None
+        if canonicalize:
+            from policy.label_commands import ep_names
+            self.categories = list(ep_names(self.env.get_ep_meta())["objects"].values())
+
+    # the pointing model's helpers are the single-task episode's (policy/commander/server.py)
+    from policy.commander.server import Episode as _E
+    _lift, _point = _E._lift, _E._point
+    del _E
+
+    def _save_images(self):
+        """Fresh camera views (with depth) of the current state, for the pointing model and lifting."""
+        from policy.commander.server import CAM_NAMES
+        from simlib.camera import views
+        v = views(self.env, self.obs, [CAM_NAMES[c] for c in CAMS])
+        self.views = {c: v[CAM_NAMES[c]] for c in CAMS}
+        return {}
+
+    def points(self, cmd) -> tuple:
+        """World grasp and place points from the pointing model, reading the command's (canonical) names."""
+        self._save_images()
+        pcmd = {k: {"name": getattr(cmd, k).name} for k in ("object", "target") if getattr(cmd, k) is not None}
+        return self._point(pcmd, None, None)
 
     def images(self) -> dict:
         return {c: sim.images(self.obs, [c])[0] for c in CAMS}
 
-    def run_skill(self, skill: str, sentence: str, max_seconds: float) -> dict:
+    def run_skill(self, skill: str, sentence: str, max_seconds: float, command: dict | None = None,
+                  extra: dict | None = None) -> dict:
         from policy.composite import progress
         from policy.run_skill import run_skill
         left = self.horizon - self.steps
         base = self.steps
         hook = ((lambda e, t: self.hist.append(self.labeler.per_step(e, base + t))) if self.labeler else None)
         r = run_skill(self.env, sentence, max_seconds=min(max_seconds, left / 20), checkpoint=self.ckpt,
-                      task=skill, obs=self.obs, on_step=hook, device=self.device)
+                      task=skill, obs=self.obs, on_step=hook, device=self.device, command=command)
         self.obs, self.steps = r["obs"], self.steps + r["steps"]
         self.success = self.success or r["grading_only"]["success"]
         st = progress(self.labeler, self.hist, self.env)              # grading only, never shown to the agent
         self.log.append({"skill": skill, "sentence": sentence, "max_seconds": max_seconds, "steps": r["steps"],
-                         "reason": r["reason"], "progress": st, "success_so_far": self.success})
+                         "reason": r["reason"], "progress": st, "success_so_far": self.success, **(extra or {})})
         return {"robot_seconds": r["steps"] / 20, "robot_seconds_left": (self.horizon - self.steps) / 20}
 
 
@@ -184,15 +248,17 @@ def image_content(imgs: dict, size: int) -> list:
 
 
 def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, max_calls: int, max_skill_s: float,
-                wall_limit: float, keep_images: int, device: str = "") -> dict:
+                wall_limit: float, keep_images: int, device: str = "", skill_first: bool = False,
+                default_time: bool = False, canonicalize: bool = False, pointer: str = "", fmt: str = "sentence") -> dict:
     from policy.composite import stages_done
     epdir.mkdir(parents=True, exist_ok=True)
     (epdir / "calls.jsonl").unlink(missing_ok=True)
     chat = Chat(log_path=epdir / "calls.jsonl", **chat_args)
-    ep = CompositeEpisode(task, ep_i, ckpt, epdir, device=device)
+    ep = CompositeEpisode(task, ep_i, ckpt, epdir, device=device, pointer=pointer, canonicalize=canonicalize)
     t0 = time.time()
-    sysmsg = SYSTEM.format(skills="\n".join(f"  {k}: {v}" for k, v in SKILLS.items()), max_s=int(max_skill_s),
-                           turns=max_calls, robot_s=ep.horizon / 20)
+    names = canonicalize or bool(pointer) or fmt != "sentence"
+    sysmsg = system_prompt(int(max_skill_s), max_calls, ep.horizon / 20, names=names, skill_first=skill_first,
+                           default_time=default_time)
     messages = [{"role": "system", "content": sysmsg},
                 {"role": "user", "content": [{"type": "text", "text": f"Job: {ep.lang}\nCurrent images:"}]
                  + image_content(ep.images(), img_size)}]
@@ -219,12 +285,35 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
             messages.append({"role": "user", "content": "Command refused: run_skill needs a skill from the list "
                              "and a sentence. Send a corrected reply."})
             continue
-        try:
-            sec = float(reply.get("max_seconds") or 20)
-        except (TypeError, ValueError):
-            sec = 20.0
-        sec = max(1.0, min(sec, max_skill_s))
-        r = ep.run_skill(skill, sentence, sec)
+        if default_time:
+            sec = paths.horizon(skill) / 20      # the atomic task's RoboCasa horizon (run_skill caps it at time left)
+        else:
+            try:
+                sec = float(reply.get("max_seconds") or 20)
+            except (TypeError, ValueError):
+                sec = 20.0
+            sec = max(1.0, min(sec, max_skill_s))
+        command, extra = None, {}
+        if names:
+            from rua_harness.command import to_policy_text
+            try:
+                cmd, agent_obj = build_command(skill, reply, canonicalize, ep.categories)
+            except ValueError as e:
+                messages.append({"role": "user", "content": f"Command refused: {e}. Send a corrected reply."})
+                continue
+            extra = {"agent_sentence": sentence, "object": cmd.object.name if cmd.object else None,
+                     "target": cmd.target.name if cmd.target else None, "source": cmd.source,
+                     "direction": cmd.direction, "kv_text": to_policy_text(cmd)}
+            if fmt == "sentence" and canonicalize:
+                from policy.hexashell_tool.canon import training_sentence
+                sentence = training_sentence(cmd, skill, agent_obj)
+            if fmt != "sentence":
+                g = p = None
+                if ep.pointer is not None:
+                    g, p, extra["pointer"] = ep.points(cmd)
+                command = {"kv_text": extra["kv_text"], "grasp_world": g, "place_world": p,
+                           "has": [g is not None, p is not None]}
+        r = ep.run_skill(skill, sentence, sec, command=command, extra=extra)
         if ep.success:
             status = "task_success"      # the skill stops on the success check; nothing more to do
             break
@@ -253,7 +342,7 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "progress", "stages_done",
         "n_stages", "llm_seconds", "agent_status", "model", "img_size", "max_calls", "horizon", "instruction",
-        "skills", "sentences", "chain"]
+        "skills", "sentences", "chain", "skill_first", "default_time", "canonicalize", "pointer", "reasoning"]
 
 
 def main():
@@ -278,11 +367,20 @@ def main():
     ap.add_argument("--wall-limit", type=float, default=3600)
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--device", default="cpu", help="policy device (cpu: the GPU, if any, belongs to the LLM server)")
+    ap.add_argument("--skill-first", action="store_true", help="prompt rule: a skill on the first reply and every step")
+    ap.add_argument("--default-time", action="store_true", help="no agent max_seconds; each skill gets its atomic "
+                    "task's RoboCasa horizon (capped by robot time left)")
+    ap.add_argument("--canonicalize", action="store_true", help="agent names mapped onto the skill's training words "
+                    "(policy/hexashell_tool/canon.py); sentence checkpoints get a training-style sentence")
+    ap.add_argument("--pointer", default="", help="pointing model checkpoint (policy/pointer.py): points from images "
+                    "and the (canonical) names; required for points checkpoints")
     args = ap.parse_args()
     ck = Path(args.ckpt)
     fmt = json.loads((ck.parent / "config.json").read_text()).get("format", "sentence")
-    if fmt != "sentence":
-        raise SystemExit(f"composite agent sends sentences; checkpoint format is {fmt!r}")
+    if fmt not in ("sentence", "kv_text", "points_2d", "points_3d"):
+        raise SystemExit(f"composite agent: checkpoint format {fmt!r} is not supported")
+    if fmt.startswith("points") and not args.pointer:
+        raise SystemExit("points checkpoints need --pointer (the agent sends names, the pointing model the points)")
     out = Path(args.out) if args.out else paths.REPO / "results" / f"{dt.date.today()}_agent_plus_policy_composite_{args.note}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     root = Path(args.epdir) if args.epdir else paths.REPO.parent / "runs" / "composite_agent" / args.note
@@ -300,10 +398,15 @@ def main():
     for task in args.tasks:
         for i in range(args.start, args.start + args.episodes):
             r = run_episode(task, i, str(ck), root / f"{task}_{i}", chat_args, args.img_size, args.max_calls,
-                            args.max_skill_seconds, args.wall_limit, args.keep_images, device=args.device)
+                            args.max_skill_seconds, args.wall_limit, args.keep_images, device=args.device,
+                            skill_first=args.skill_first, default_time=args.default_time,
+                            canonicalize=args.canonicalize, pointer=args.pointer, fmt=fmt)
             row = dict(task=task, episode=i, seed=-1, code_commit=commit, format=fmt,
                        checkpoint_step=ck.stem.split("_")[-1], run_id=ck.parent.name, model=args.model,
-                       img_size=args.img_size, max_calls=args.max_calls, horizon=composite_horizon(task), **r)
+                       img_size=args.img_size, max_calls=args.max_calls, horizon=composite_horizon(task),
+                       skill_first=int(args.skill_first), default_time=int(args.default_time),
+                       canonicalize=int(args.canonicalize), pointer=Path(args.pointer).parent.name if args.pointer else "",
+                       reasoning=args.reasoning_effort, **r)
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "progress", "seconds", "llm_calls",
