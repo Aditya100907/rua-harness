@@ -102,3 +102,46 @@ rebuild is close enough to work, but they cannot rule out a small shift.
 | 35035906 | hkd left | all 18 | 50 each | 8 |
 | 35035907 | hkd left | his 8 | 50 each | 5 (his protocol) |
 | 35035908 | btok left | his 8 | 50 each | 5 |
+
+## Results (Sun Nov 29, jobs 35035904 to 35035908, finished 05:48)
+
+Success with 95% Wilson intervals. Seeds 1000 onward, split target, CPU, MeanFlow 1 step, random z0.
+CSVs: `results/2026-11-29_policy_only_xiatao_*`. Our model below = `fs_mse_sentence_all18` at 300k
+(regression head, NeoBERT, left + right cameras, trained on all 18 tasks).
+
+| run | his 8 tasks | all 18 tasks |
+|---|---|---|
+| zero test (untrained, 3 smoke tasks, 20 each) | | 0/60 = 0.0% [0.0, 6.0] |
+| hkd, left + wrist, execute 8 (our protocol), 50 each | 231/400 = 57.8% [52.9, 62.5] | 231/900 = 25.7% [22.9, 28.6] |
+| hkd, left + wrist, execute 5 (his protocol), 50 each | **251/400 = 62.8% [57.9, 67.3]** | not run |
+| btok, left + wrist, execute 5, 50 each | 250/400 = 62.5% [57.7, 67.1] | not run |
+| his own numbers (30 each, replan 5) | hkd 150/240 = 62.5%; btok 134/240 = 55.8% | |
+| ours, fs_mse_sentence_all18 300k, 100 each | 523/800 = 65.4% [62.0, 68.6] | 921/1800 = 51.2% [48.9, 53.5] |
+| DEM paper (MeanFlow) | | 55.6% |
+
+Smoke tasks, hkd, execute 8, 100 each: OpenDrawer 56/100 [46.2, 65.3], TurnOnMicrowave 52/100
+[42.3, 61.5], PickPlaceCounterToCabinet 0/100 [0.0, 3.7] (not one of his tasks).
+
+Per task, his 8 (hkd execute 8 / hkd execute 5 / btok execute 5 of 50; ours 300k of 100):
+OpenStandMixerHead 37 / 43 / 39 (88), TurnOnMicrowave 28 / 25 / 26 (51), CloseToasterOvenDoor 32 / 29 / 37 (61),
+SlideDishwasherRack 29 / 31 / 31 (64), TurnOnElectricKettle 33 / 37 / 37 (78), OpenDrawer 24 / 32 / 25 (73),
+CloseFridge 32 / 34 / 32 (60), CoffeeSetupMug 16 / 20 / 23 (48). The other 10 tasks: 0/50 each for hkd.
+
+Reading:
+- **The conversion is right.** With his protocol (replan every 5 steps) the hkd head scores 62.8%,
+  against his 62.5%. The rebuilt normalization and the left-camera choice therefore hold.
+  Our btok number (62.5%) is above his 55.8%. The difference is about 1.6 standard errors, and his
+  README says the gap between the two arms was not significant either.
+- **Zeros on the 10 other tasks are expected, not a bug.** The heads never saw those tasks. The
+  zero test (0/60) passes. OpenDrawer and TurnOnMicrowave seeds 1000 to 1049 give identical per-episode
+  outcomes in the smoke and 18-task runs (50 of 50 agree), so the scoring is deterministic.
+- **Replanning every 5 steps helps a little** (57.8 to 62.8% on his 8, one seed, intervals overlap).
+- **It is not a better policy than ours on his own tasks.** Our 18-task regression model scores
+  65.4% on the same 8 tasks (100 episodes each, execute 8) against 57.8% for hkd at execute 8. It is
+  also not the DEM paper's 18-task policy, so it cannot stand in for "stock DEM on 18 tasks".
+- What it is good for: a working MeanFlow checkpoint in our pipeline (so MeanFlow inference, the
+  MeanFlow head code and our eval are not the reason our MeanFlow runs failed), and a starting point for
+  fine-tuning (backlog item 8). Fine-tuning from it means mmBERT-small text and his distilled tower.
+
+Not run: btok on all 18 tasks; execute 5 on the smoke tasks; a second eval seed; fine-tuning from these
+weights; the distilled mmBERT (the heads were trained with stock mmBERT-small).

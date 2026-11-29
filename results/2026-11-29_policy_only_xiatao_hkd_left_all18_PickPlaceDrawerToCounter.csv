@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+PickPlaceDrawerToCounter,0,1000,0,139.97,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,43.47,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,1,1001,0,154.18,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,43.91,,,sentence,0.0,,,,9.0,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,2,1002,0,186.5,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,44.02,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,3,1003,0,136.5,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the wooden spoon from the drawer and place it on the counter.,44.16,,,sentence,0.0,,,,4.9,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,4,1004,0,175.17,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,43.82,,,sentence,0.0,,,,8.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,5,1005,0,141.2,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,44.22,,,sentence,0.0,,,,5.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,6,1006,0,164.97,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,43.75,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,7,1007,0,133.23,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,44.38,,,sentence,0.0,,,,7.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,8,1008,0,186.36,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,44.62,,,sentence,0.0,,,,5.7,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,9,1009,0,138.22,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.83,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,10,1010,0,168.59,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the peeler from the drawer and place it on the counter.,43.39,,,sentence,0.0,,,,6.3,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,11,1011,0,140.88,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,43.71,,,sentence,0.0,,,,5.7,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,12,1012,0,154.44,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,44.21,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,13,1013,0,143.22,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,44.0,,,sentence,0.0,,,,6.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,14,1014,0,157.91,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,44.08,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,15,1015,0,161.24,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,43.77,,,sentence,0.0,,,,8.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,16,1016,0,192.18,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,43.39,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,17,1017,0,154.11,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,43.95,,,sentence,0.0,,,,5.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,18,1018,0,169.94,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,43.41,,,sentence,0.0,,,,7.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,19,1019,0,148.03,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the tongs from the drawer and place it on the counter.,44.24,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,20,1020,0,155.36,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,44.49,,,sentence,0.0,,,,8.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,21,1021,0,146.33,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,44.14,,,sentence,0.0,,,,6.7,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,22,1022,0,166.89,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.83,,,sentence,0.0,,,,8.3,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,23,1023,0,145.76,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,44.47,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,24,1024,0,164.8,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,43.38,,,sentence,0.0,,,,6.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,25,1025,0,153.81,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,44.24,,,sentence,0.0,,,,5.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,26,1026,0,186.08,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.98,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,27,1027,0,178.41,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the peeler from the drawer and place it on the counter.,44.04,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,28,1028,0,178.98,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,44.35,,,sentence,0.0,,,,6.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,29,1029,0,160.12,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,44.05,,,sentence,0.0,,,,5.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,30,1030,0,147.68,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.15,,,sentence,0.0,,,,7.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,31,1031,0,173.58,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the whisk from the drawer and place it on the counter.,43.98,,,sentence,0.0,,,,6.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,32,1032,0,136.34,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the wooden spoon from the drawer and place it on the counter.,44.01,,,sentence,0.0,,,,6.7,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,33,1033,0,158.85,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,44.66,,,sentence,0.0,,,,6.9,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,34,1034,0,163.32,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the rolling pin from the drawer and place it on the counter.,44.38,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,35,1035,0,160.54,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,43.97,,,sentence,0.0,,,,7.5,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,36,1036,0,151.79,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the whisk from the drawer and place it on the counter.,43.16,,,sentence,0.0,,,,7.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,37,1037,0,154.86,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the peeler from the drawer and place it on the counter.,44.31,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,38,1038,0,143.71,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the whisk from the drawer and place it on the counter.,42.53,,,sentence,0.0,,,,5.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,39,1039,0,157.11,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,43.26,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,40,1040,0,183.05,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,42.6,,,sentence,0.0,,,,8.3,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,41,1041,0,173.98,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.59,,,sentence,0.0,,,,6.3,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,42,1042,0,157.85,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the wooden spoon from the drawer and place it on the counter.,43.36,,,sentence,0.0,,,,5.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,43,1043,0,180.15,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.37,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,44,1044,0,145.91,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,43.7,,,sentence,0.0,,,,5.4,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,45,1045,0,153.36,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,44.25,,,sentence,0.0,,,,5.8,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,46,1046,0,131.35,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,43.98,,,sentence,0.0,,,,6.9,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,47,1047,0,146.94,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the ladle from the drawer and place it on the counter.,43.7,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,48,1048,0,151.44,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the pizza cutter from the drawer and place it on the counter.,41.33,,,sentence,0.0,,,,8.6,meanflow,1,random,1,clean
+PickPlaceDrawerToCounter,49,1049,0,170.6,0,0,0,0,26c4445,0,sentence,hkd_left,750,Pick the measuring cup from the drawer and place it on the counter.,42.35,,,sentence,0.0,,,,6.1,meanflow,1,random,1,clean

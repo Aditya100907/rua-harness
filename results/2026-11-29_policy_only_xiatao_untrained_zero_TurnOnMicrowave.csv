@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+TurnOnMicrowave,0,1000,0,113.26,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.62,,,sentence,0.0,,,,6.9,meanflow,1,random,1,clean
+TurnOnMicrowave,1,1001,0,120.02,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.63,,,sentence,0.0,,,,3.8,meanflow,1,random,1,clean
+TurnOnMicrowave,2,1002,0,136.76,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.2,,,sentence,0.0,,,,5.0,meanflow,1,random,1,clean
+TurnOnMicrowave,3,1003,0,107.24,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.33,,,sentence,0.0,,,,6.6,meanflow,1,random,1,clean
+TurnOnMicrowave,4,1004,0,126.64,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.16,,,sentence,0.0,,,,7.6,meanflow,1,random,1,clean
+TurnOnMicrowave,5,1005,0,119.53,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.04,,,sentence,0.0,,,,5.3,meanflow,1,random,1,clean
+TurnOnMicrowave,6,1006,0,120.38,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,33.86,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+TurnOnMicrowave,7,1007,0,108.42,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.01,,,sentence,0.0,,,,6.2,meanflow,1,random,1,clean
+TurnOnMicrowave,8,1008,0,120.37,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,33.78,,,sentence,0.0,,,,4.8,meanflow,1,random,1,clean
+TurnOnMicrowave,9,1009,0,123.16,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.07,,,sentence,0.0,,,,7.8,meanflow,1,random,1,clean
+TurnOnMicrowave,10,1010,0,135.03,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.11,,,sentence,0.0,,,,5.3,meanflow,1,random,1,clean
+TurnOnMicrowave,11,1011,0,107.6,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,34.15,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+TurnOnMicrowave,12,1012,0,119.63,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,32.17,,,sentence,0.0,,,,8.3,meanflow,1,random,1,clean
+TurnOnMicrowave,13,1013,0,110.65,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.2,,,sentence,0.0,,,,4.8,meanflow,1,random,1,clean
+TurnOnMicrowave,14,1014,0,114.25,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.01,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+TurnOnMicrowave,15,1015,0,114.75,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.41,,,sentence,0.0,,,,6.0,meanflow,1,random,1,clean
+TurnOnMicrowave,16,1016,0,128.97,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.27,,,sentence,0.0,,,,5.4,meanflow,1,random,1,clean
+TurnOnMicrowave,17,1017,0,101.78,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.62,,,sentence,0.0,,,,3.3,meanflow,1,random,1,clean
+TurnOnMicrowave,18,1018,0,117.87,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,30.99,,,sentence,0.0,,,,3.4,meanflow,1,random,1,clean
+TurnOnMicrowave,19,1019,0,112.12,0,0,0,0,26c4445,0,sentence,untrained_left,450,Press the start button on the microwave.,31.68,,,sentence,0.0,,,,4.8,meanflow,1,random,1,clean
