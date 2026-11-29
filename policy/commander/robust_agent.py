@@ -497,9 +497,18 @@ def main():
                 final_rounds=args.final_rounds, done_check=args.done_check)
     done_keys = set()
     if out.exists() and out.stat().st_size:   # resume: skip finished episodes, rerun invalid_llm / llm_error ones
-        old = list(csv.DictReader(open(out)))
+        first = open(out).readline()
+        if first.startswith("task,"):
+            old = list(csv.DictReader(open(out)))
+        else:   # a shard whose header was lost (base condition, Nov 29): rows are COLS order, maybe without new columns
+            raw = [r for r in csv.reader(open(out)) if r]
+            n = {len(r) for r in raw}
+            if not n <= {len(COLS), len(COLS) - 2}:
+                raise SystemExit(f"{out}: no header and rows of {n} fields; expected {len(COLS)} or {len(COLS) - 2}")
+            old = [dict(zip(COLS, r)) for r in raw]
+            old = [{k: r.get(k, "") for k in COLS} for r in old]
         done_keys = {(r["task"], int(r["episode"])) for r in old if not is_invalid_llm(r.get("agent_status", ""))}
-        if list(old[0].keys() if old else []) != COLS:   # a shard from before new columns: same rows, new header
+        if not first.startswith("task,") or list(old[0].keys() if old else []) != COLS:   # a shard from before new columns: same rows, new header
             with open(out, "w", newline="") as g:
                 ww = csv.DictWriter(g, fieldnames=COLS, extrasaction="ignore")
                 ww.writeheader()
