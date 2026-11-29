@@ -268,8 +268,10 @@ def pick_threshold(eps, name, t_min, max_false: float):
 def rule_eval(eps, name, thr, t_min) -> dict:
     ok = [e for e in eps if e["success"]]
     bad = [e for e in eps if not e["success"]]
-    fo = [fire_time(e, name, thr, t_min) for e in ok]
-    fb = [fire_time(e, name, thr, t_min) for e in bad]
+    ft = (lambda e: fire_time_combo(e, name[:-4], thr[0], thr[1], t_min)) if name.endswith("+cap") \
+        else (lambda e: fire_time(e, name, thr, t_min))
+    fo = [ft(e) for e in ok]
+    fb = [ft(e) for e in bad]
     lost = sum(x is not None and x < e["steps"] for e, x in zip(ok, fo))
     fired = [x for x in fb if x is not None]
     saved = sum(e["steps"] - x for e, x in zip(bad, fb) if x is not None)
@@ -281,6 +283,13 @@ def rule_eval(eps, name, thr, t_min) -> dict:
                                                         and x < e["steps"])) / max(sum(e["steps"] for e in eps), 1), 3)}
 
 
+def fire_time_combo(e, name, thr_sig, cap, t_min):
+    a = fire_time(e, name, thr_sig, t_min)
+    b = fire_time(e, "cap", cap, t_min)
+    xs = [x for x in (a, b) if x is not None]
+    return min(xs) if xs else None
+
+
 def twofold(eps, name, t_min, max_false) -> dict:
     """Threshold from even seeds scored on odd seeds and the reverse; counts summed."""
     tot = {}
@@ -290,9 +299,15 @@ def twofold(eps, name, t_min, max_false) -> dict:
         test = [e for e in eps if e["seed"] % 2 == b]
         if not any(e["success"] for e in cal):
             return {}
-        thr = pick_threshold(cal, name, t_min, max_false)
-        thrs.append(round(thr, 4))
-        r = rule_eval(test, name, thr, t_min)
+        if name.endswith("+cap"):                 # signal OR cap, each allowed half of the false budget
+            sname = name[:-4]
+            thr = (pick_threshold(cal, sname, t_min, max_false / 2), pick_threshold(cal, "cap", t_min, max_false / 2))
+            thrs.append([round(x, 4) for x in thr])
+            r = rule_eval(test, name, thr, t_min)
+        else:
+            thr = pick_threshold(cal, name, t_min, max_false)
+            thrs.append(round(thr, 4))
+            r = rule_eval(test, name, thr, t_min)
         for k, v in r.items():
             if k == "median_fire_step":
                 tot.setdefault(k, []).append(v)
@@ -324,6 +339,8 @@ def analyze(args) -> None:
             gr["auc"][n] = auc_over_time(ge, n, times)
             gr["rule"][n] = twofold(ge, n, args.t_min, args.max_false)
         gr["rule"]["cap"] = twofold(ge, "cap", args.t_min, args.max_false)
+        for n in names:
+            gr["rule"][n + "+cap"] = twofold(ge, n + "+cap", args.t_min, args.max_false)
         res["groups"][g] = gr
         print(f"== {g}: {gr['success']}/{gr['n']} succeed")
         print("  AUC for failure among episodes still running at t (n_ok/n_fail):")
@@ -335,7 +352,7 @@ def analyze(args) -> None:
         print(f"  hand-back rule, two-fold, <= {args.max_false:.0%} successes cut, t >= {args.t_min}:")
         for n, r in gr["rule"].items():
             if r:
-                print(f"   {n:<9} succ lost {r['succ_lost']}/{r['ok']}  fail fired {r['fail_fired']}/{r['fail']}"
+                print(f"   {n:<13} succ lost {r['succ_lost']}/{r['ok']}  fail fired {r['fail_fired']}/{r['fail']}"
                       f"  median fire {r['median_fire_step']}  fail steps saved {r['fail_steps_saved_frac']:.0%}"
                       f"  all steps saved {r['all_steps_saved_frac']:.0%}  thr {r['thresholds']}")
     if args.json:
@@ -351,11 +368,21 @@ class HandBack:
     def __init__(self, signals: Signals, name: str, thr: float, t_min: int):
         self.sig, self.name, self.thr, self.t_min = signals, name, thr, t_min
         self.recs = []
-        self.sig.prev = None
+        if signals is not None:
+            self.sig.prev = None
         self.fired_at = None
 
     def __call__(self, obs, chunk, steps):
-        self.recs.append(self.sig.record(obs, steps, chunk))
+        if self.name != "cap":
+            self.recs.append(self.sig.record(obs, steps, chunk))
+        else:                                      # hand motion only (for the agent's report)
+            self.recs.append({"t": int(steps), "eef": np.asarray(obs["robot0_eef_pos"]).tolist(),
+                              "grip": float(np.abs(np.asarray(obs.get("robot0_gripper_qpos", [0.0]))).sum())})
+        if self.name == "cap":                    # the fixed-time hand-back: thr is the step limit of one call
+            if steps >= self.thr:
+                self.fired_at = steps
+                return "time"
+            return None
         if steps < self.t_min:
             return None
         ts, v = series({"signals": self.recs}, self.name)
@@ -500,7 +527,7 @@ def loop(args) -> None:
                 obs = r["obs"]
                 model_s += r["model_seconds"]
                 success = r["grading_only"]["success"]
-                if success or r["reason"] not in ("stuck", "unsure"):
+                if success or r["reason"] not in ("stuck", "unsure", "time"):
                     break
                 hbs.append(f"{r['reason']}@{t}")
                 # the caller's move: scripted recovery (or the agent's choice), then the same command again
@@ -510,8 +537,9 @@ def loop(args) -> None:
                 if agent is not None:
                     p = np.array([x["eef"] for x in check.recs])
                     moved = 100 * float(np.linalg.norm(p[-1] - p[max(0, len(p) - 6)]))
-                    why = ("the hand has barely moved for 2 s" if r["reason"] == "stuck"
-                           else "its successive action plans disagree")
+                    why = {"stuck": "the hand has barely moved for 2 s",
+                           "time": "its time slice for this call ran out"}.get(r["reason"],
+                                                                               "its action plans disagree")
                     grip = f"finger opening {100 * check.recs[-1]['grip']:.1f} cm (about 8 cm is fully open)"
                     a = agent(cmd["text"], r["reason"], why, t / 20, H / 20, moved, grip, "; ".join(acts), r["images"])
                     acts.append(a)
