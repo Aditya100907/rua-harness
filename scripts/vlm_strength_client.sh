@@ -4,10 +4,11 @@
 # sits idle waiting for CPU clients) or as a CPU job against Yale's hosted endpoint (ENDPOINT=ycrc).
 #   CLIENT_CMD="AGENT=qwen3vl8b P=12 bash $REPO/scripts/vlm_strength_client.sh" sbatch ... policy/slurm/vlm_server.sbatch
 #   ENDPOINT=ycrc AGENT=flash P=16 sbatch -p day -c 32 --wrap "bash scripts/vlm_strength_client.sh"
-# Env: CONFIGS (space-separated "ckpt[:snap]"), TASKS, EPISODES (20, seeds 1000+), SHARDS (4 per config and task),
+# Env: CONFIGS (space-separated "ckpt[:tag...]", tags snap, canon (--canonicalize), ptr (--pointer $POINTER)), TASKS, EPISODES (20, seeds 1000+), SHARDS (4 per config and task),
 # P (parallel processes), AGENT (note prefix), MODEL_ID, ARGS (more open_model.py flags for every run),
 # URL (set by vlm_server.sbatch; for ycrc, $OPENAI_BASE_URL), WAIT_UP_MIN (ycrc: minutes to wait for the endpoint).
-# Output per (config, task): results/<date>_agent_plus_policy_vlm_<note>_<task>.csv, note = <AGENT>_<run>_<step>[_snap].
+# Output per (config, task): results/<date>_agent_plus_policy_vlm_<note>_<task>.csv, note = <AGENT>_<run>_<step>[_<tag>...].
+# POINTER: pointing model checkpoint for the ptr tag (default $PROJ/checkpoints/pointer_v1/pointer.pt).
 # Resume: a shard whose CSV already has all its rows is skipped.
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 cd $REPO
@@ -44,9 +45,19 @@ fi
 echo "== $(date '+%F %T') agent $AGENT url $URL P $P on $(hostname)"
 units=(); later=()   # checkpoints still training go last; their units wait for the file (WAIT_CKPT_MIN)
 for cfg in $CONFIGS; do
-  ck=${cfg%%:snap}; snap=""; [ "$cfg" != "$ck" ] && snap=1
+  ck=${cfg%%:*}; tags=""; [ "$cfg" != "$ck" ] && tags=${cfg#*:}
   run=$(basename $(dirname $ck)); step=$(basename $ck .pt | sed 's/ckpt_0*//')
-  note=${AGENT}_${run}_${step}${snap:+_snap}
+  note=${AGENT}_${run}_${step}; flags=""
+  for tag in ${tags//:/ }; do
+    note=${note}_$tag
+    case $tag in
+      snap) flags="$flags --snap" ;;
+      canon) flags="$flags --canonicalize" ;;
+      ptr) flags="$flags --pointer ${POINTER:-$PROJ/checkpoints/pointer_v1/pointer.pt}" ;;
+      *) echo "unknown tag $tag"; exit 1 ;;
+    esac
+  done
+  snap=$flags
   for t in $TASKS; do
     for s in $(seq 0 $((SHARDS-1))); do
       if [ -f "$ck" ]; then units+=("$ck|$snap|$t|$s|$note"); else later+=("$ck|$snap|$t|$s|$note"); fi
@@ -67,7 +78,7 @@ run_unit() {
   [ "$have" -ge "$want" ] && { echo "skip $note $t shard $s ($have rows)"; return; }
   rm -f $d/shard$s.csv
   python -m policy.commander.open_model --ckpt $ck --tasks $t --episodes $EPISODES --shard $s --nshards $SHARDS \
-    "${EP_ARGS[@]}" --note $note --out $d/shard$s.csv ${snap:+--snap} ${ARGS:-} > $d/shard$s.log 2>&1
+    "${EP_ARGS[@]}" --note $note --out $d/shard$s.csv $snap ${ARGS:-} > $d/shard$s.log 2>&1
   echo "$(date '+%T') done $note $t shard $s exit $?"
 }
 export -f run_unit; export EPISODES SHARDS REPO ARGS
@@ -79,7 +90,9 @@ printf '%s\n' "${units[@]}" | xargs -P $P -I{} bash -c 'run_unit_wrap "$@"' _ {}
 python - <<PY
 import csv, glob, os, datetime
 seen = {}
-for u in """$(printf '%s\n' "${units[@]}")""".split():
+for u in """$(printf '%s\n' "${units[@]}")""".splitlines():   # flags hold spaces: one unit per line
+    if not u.strip():
+        continue
     ck, snap, t, s, note = u.split("|")
     seen[(note, t)] = 1
 for note, t in seen:
