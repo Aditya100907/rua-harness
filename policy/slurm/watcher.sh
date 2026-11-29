@@ -71,6 +71,21 @@ cycle() {
     d=$(dirname $ck); run=$(basename $d)
     step=$(basename $ck .pt | sed 's/ckpt_0*//'); step=${step:-0}
     mkdir -p $d/scored
+    # LIBERO runs (docs/libero.md): CPU eval array per suite, one element per task; every 20k steps
+    # (20 episodes per task) and the final checkpoint (50, the benchmark's init states)
+    if [[ $run == libero_* ]]; then
+      [ -f $d/scored/$step ] && continue
+      read lwant lsuites <<< $(python -c "
+import json; c=json.load(open('$d/config.json')); print(c['steps'], ' '.join(sorted({t.split('/')[0] for t in c['tasks']})))")
+      leps=0; [ "$step" -ge "$lwant" ] && leps=50; [ $leps -eq 0 ] && [ $((step % 20000)) -eq 0 ] && leps=20
+      if [ $leps -gt 0 ]; then
+        for su in $lsuites; do
+          j=$(CKPT=$ck SUITE=$su EPISODES=$leps sbatch --parsable --job-name=evallib_${run}_$step --array=0-9 \
+              $REPO/policy/slurm/libero_eval_array.sbatch) && msg="$msg evallibero:${run}@$step:$su:$j"
+        done
+      fi
+      touch $d/scored/$step; continue
+    fi
     [ -f $d/scored/$step ] && { { grep -qE "objsplit2?_train" $d/config.json 2>/dev/null && [ ! -f $d/scored/${step}_ho ]; } || { grep -q "Twin" $d/config.json 2>/dev/null && { [ ! -f $d/scored/${step}_twin ] || [ ! -f $d/scored/${step}_twinswap ]; }; } || { [[ $run == gen_* ]] && grep -qE "\"steps\": $step[,}]" $d/config.json && [ ! -f $d/scored/${step}_gen ]; } || continue; }
     grep -q '"untrained": true' $d/config.json 2>/dev/null && { touch $d/scored/$step; continue; }
     read ntasks want tasks <<< $(python -c "
@@ -134,6 +149,7 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
   # 2b. Part N sweeps on the final checkpoint of every point-format run (once)
   for d in $CK/*/; do
     run=$(basename $d)
+    [[ $run == libero_* ]] && continue        # RoboCasa sweeps only
     [ -f $d/config.json ] || continue
     fmt=$(python -c "import json;print(json.load(open('$d/config.json')).get('format','sentence'))")
     case $fmt in points_2d|points_3d|points_3d_rgb) ;; *) continue ;; esac
