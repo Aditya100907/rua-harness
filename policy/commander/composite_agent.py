@@ -382,7 +382,8 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
     ep.env.close()
     return {"success": int(ep.success), "seconds": round(time.time() - t0, 1), "llm_calls": chat.n,
             "input_tokens": chat.prompt_tokens, "output_tokens": chat.completion_tokens, "cost_usd": 0,
-            "llm_seconds": round(chat.seconds, 1), "robot_seconds": ep.steps / 20, "n_skill": len(ep.log),
+            "llm_seconds": round(chat.seconds, 1), "llm_retries": chat.n_retry,
+            "llm_wait_seconds": round(chat.wait_seconds, 1), "robot_seconds": ep.steps / 20, "n_skill": len(ep.log),
             "progress": final, "stages_done": done, "n_stages": n, "agent_status": status, "instruction": ep.lang,
             "skills": " | ".join(l["skill"] for l in ep.log), "sentences": " | ".join(l["sentence"] for l in ep.log),
             "chain": json.dumps(ep.log)}
@@ -392,7 +393,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "progress", "stages_done",
         "n_stages", "llm_seconds", "agent_status", "model", "img_size", "max_calls", "horizon", "instruction",
         "skills", "sentences", "chain", "skill_first", "default_time", "canonicalize", "pointer", "reasoning",
-        "nav_controller"]
+        "nav_controller", "llm_retries", "llm_wait_seconds"]
 
 
 def main():
