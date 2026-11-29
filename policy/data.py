@@ -93,16 +93,18 @@ def task_quantiles(stats: dict, task: str) -> tuple[Quantile, Quantile]:
     return Quantile(t["state"]["q01"], t["state"]["q99"]), Quantile(t["action"]["q01"], t["action"]["q99"])
 
 
-def segment_quantiles(s: np.ndarray, a: np.ndarray, eps: float = 1e-6) -> dict:
-    """Stage-1 q01/q99 over composite-segment frames. A dim whose q01 == q99 but which still moves in these frames
-    (base motion in under 2% of frames, say) gets its min/max instead, so it does not unnormalize to a constant."""
+def segment_quantiles(s: np.ndarray, a: np.ndarray, eps: float = 1e-6, sparse: float = 0.1) -> dict:
+    """Stage-1 q01/q99 over composite-segment frames. A dim whose q01..q99 range is under `sparse` x its min..max
+    range gets min/max instead. That covers dims that are zero in most frames and move in a few (base motion in a
+    pick-place subtask): q01 == q99 would leave them dead (they unnormalize to a constant), and a tiny nonzero
+    range sends the rare moves to stage-1 values of 100+ (PickPlaceCounterToStove base x: 155 with q01/q99,
+    smoke job 35082190), which then dominate the MSE."""
     out = {}
     for key, x in (("state", s), ("action", a)):
         lo, hi = np.quantile(x, 0.01, 0), np.quantile(x, 0.99, 0)
-        flat = (hi - lo) <= eps
-        moving = (x.max(0) - x.min(0)) > eps
-        fix = flat & moving
-        lo, hi = np.where(fix, x.min(0), lo), np.where(fix, x.max(0), hi)
+        mn, mx = x.min(0), x.max(0)
+        fix = ((mx - mn) > eps) & ((hi - lo) < sparse * (mx - mn))
+        lo, hi = np.where(fix, mn, lo), np.where(fix, mx, hi)
         out[key] = {"q01": lo.tolist(), "q99": hi.tolist()}
     return out
 

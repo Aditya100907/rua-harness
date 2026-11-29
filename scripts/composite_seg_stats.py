@@ -50,6 +50,7 @@ def main():
             if seg:
                 _, qa2 = subtask_quantiles({"segment_stats": seg}, subtask=name)
                 extra["dead_action_dims_seg"] = [int(d) for d in np.where(moving & ~qa2.valid)[0]]
+                extra["act_max_abs_seg"] = round(float(np.abs(qa2.normalize(tb["actions"][fr])[:, qa2.valid]).max()), 2)
             rows.append({**extra, "name": name, "atomic": at, "segments": len(ks), "frames": int(len(fr)),
                          "example": tb["instr"][ks[0]],
                          "act_out_1p5": round(float((np.abs(na[:, qa.valid]) > 1.5).mean()), 4),
