@@ -28,6 +28,12 @@ here, so optimistic; in use it must come from demo lengths):
 
 So a 400-step cap already saves about 40% of robot time on drawer and pick-place for 2 to 6% of successes.
 
+A cap set without test seeds, from demo lengths (litreview file 61 T1: 1.25 x the 90th percentile of demo length,
+which gives pick-place 450, drawer 442, microwave 229 steps), is worse on the microwave, where the policy is slower
+than the demos: it loses 14/115 sentence and 10/157 points_2d successes for 32 to 36% fewer steps. At 1.5 x p90
+(540, 530, 274) it loses 10/115 and 5/157 for 23 to 26% fewer steps. Whether a cut success is recovered by the
+agent's retry is not measured here.
+
 (Sections for ideas 1 to 3 below are filled in as results arrive.)
 
 ## Idea 2: execute the whole action chunk (speed)
