@@ -117,3 +117,27 @@ The first agent-plus-policy episode (OpenDrawer seed 1000, pretrain) called `run
 | `hexashell/benches/robocasa/session.py` | `CasaSession.prompt_variant()` also accepts `skill_v4` |
 
 **Runs.** `policy/slurm/hexashell_bench_agent_plus_policy.sh` with `PROMPT_VARIANT=skill_v4 TAG=sentence_all18_300k_prompt_v4 CONDITION=agent_plus_policy_pretrain_prompt_v4`.
+
+### 2d. SAM 3 on the CPU for our runs (Nov 29 2026)
+**Why.** YCRC cancelled our agent-plus-policy job 35061326 (gpu partition, A40) after about 75 min at 0% GPU use. In that job the GPU only hosts SAM 3 (the segmentation service the agent's vision tools call); the policy already runs on the CPU, and SAM 3 sits idle while the agent waits on the hosted model. So our HexaShell runs move to CPU nodes.
+
+**What differs from William's runs.** William's agent-alone runs (and our earlier (c) runs, prompt v2 and v3, and the first 6 episodes of v4) use SAM 3 on the episode's GPU. Our CPU runs use the same SAM 3 weights (`$SCR/models/sam3/sam3.pt`, bf16 autocast as on the GPU), the same prompts and the same tool code. This changes speed only, not what the agent sees: masks can differ in the last bits (CPU and GPU kernels round differently), not in substance. MuJoCo renders on Mesa's software EGL (llvmpipe) instead of the GPU; the pictures are the same scenes.
+
+**Latency** (`scripts/sam3_latency.py`, 6 kitchen pictures from a v4 record, client-side, including HTTP):
+
+| call | A40 GPU (server log, 1,617 segment and 518 encode calls from our Nov 28-29 jobs) | CPU, Xeon Gold 6526Y, 8 threads (job 35068880) |
+|---|---|---|
+| encode a new picture | median 0.11 s (p90 0.32 s) | median 1.56 s |
+| text prompt on an encoded picture | median 0.05 s (p90 0.15 s, all prompt kinds) | median 0.46 s |
+| point prompt on an encoded picture | (in the line above) | median 0.16 s |
+| first call on a new picture (encode + text) | about 0.2 s | median 2.0 s |
+
+So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `seconds` (wall clock) in CPU runs therefore includes about (number of SAM 3 calls x 0.4 to 1.8 s) more than the same episode with SAM 3 on a GPU, plus slower software rendering. Compare `seconds` across GPU and CPU runs only with that in mind; success, LLM calls and tokens are not affected by the device. HexaShell's client timeout (30 s per call) is far above these times.
+
+**Patch.** `setup/patches/hexashell_sam3_cpu.patch` (services/sam3_server.py only), applied by `setup/patches/apply_hexashell_bench.sh` (idempotent). With `SAM3_DEVICE` unset the server runs on CUDA exactly as before.
+
+| file | change |
+|---|---|
+| `services/sam3_server.py` | `SAM3_DEVICE=cpu`: build and run the model on the CPU (`DEVICE` instead of `"cuda"`), CPU bf16 autocast, no pinned memory, no CUDA memory stats, `SAM3_THREADS` torch threads (default all; our job uses half the job's CPUs). The installed sam3 package names `"cuda"` in a few places (position-encoding and coordinate caches built with the model, `.cuda()` and `.pin_memory()` calls); in CPU mode a `TorchFunctionMode` (`CudaToCpu`) keeps those on the CPU |
+
+**Runs.** `policy/slurm/hexashell_bench_agent_plus_policy_cpu.sh` (day partition, 16 CPUs, no GPU) runs `hexashell_bench_agent_plus_policy.sh` with `HX_DEVICE=cpu`: SAM 3 on the CPU on a port of its own per job (`HEXASHELL_SAM3_URL`, so several jobs can share a node), no `--egl`, Mesa EGL forced when scavenge places the job on a GPU node.
