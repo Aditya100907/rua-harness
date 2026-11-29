@@ -105,7 +105,8 @@ def log(args) -> None:
     step, run_id = int(ck.stem.split("_")[-1]), ck.parent.name
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    commit = paths.code_commit()
+    import os
+    commit = os.environ.get("UNSURE_COMMIT") or paths.code_commit()   # files-only sync: the job passes its commit
     from policy.eval import COLS
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

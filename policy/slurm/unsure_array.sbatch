@@ -26,7 +26,7 @@ D=$REPO/results/parts/${NOTE}_${TASK}
 SIG=$ROOT/runs/unsure/${NOTE}
 mkdir -p $D $SIG
 rm -f $D/shard*.csv $SIG/signals_${TASK}_shard*.jsonl      # a requeued job starts clean
-echo "task $TASK note $NOTE ckpt $CKPT members ${MEMBERS:-} samples ${SAMPLES:-0} on $(hostname) commit $(cat $REPO/COMMIT 2>/dev/null)"
+echo "task $TASK note $NOTE ckpt $CKPT members ${MEMBERS:-} samples ${SAMPLES:-0} on $(hostname) commit ${UNSURE_COMMIT:-$(cat $REPO/COMMIT 2>/dev/null)}"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.unsure log --ckpt $CKPT ${MEMBERS:+--members $MEMBERS} --samples ${SAMPLES:-0} --device cpu \
     --tasks $TASK --episodes $EPISODES --shard $s --nshards $NPROC --out $D/shard$s.csv --outdir $SIG \
