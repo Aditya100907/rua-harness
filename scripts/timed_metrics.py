@@ -154,6 +154,15 @@ def norm_commander(rows):
     return out
 
 
+def norm_probe(rows):
+    """scripts/timed_probe.py rows (one episode at a time): commander rows plus logged policy and pointer time."""
+    out = norm_commander(rows)
+    for o, r in zip(out, rows):
+        o["policy_s"], o["policy_logged"] = fnum(r["policy_model_s"]), True
+        o["perc_s"] = fnum(r.get("pointer_s"))       # the pointing model is the perception step here
+    return out
+
+
 def norm_hexashell(rows):
     """scripts/timed_metrics.py extract rows; wall excludes scene open and gateway-lost seconds."""
     out = []
@@ -201,6 +210,12 @@ def groups():
     add("fs_sent_canon", "Full system, sentence (canonical words)", norm_commander(rd(fl + "fs_mse_sentence_20000_canon_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
     add("fs_p2_written", "Agent (Flash-Next) + policy, p2, as written", norm_commander(rd(fl + "fsc_points_2d_p2_20000_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
     add("fs_p2_full", "Full system, p2 (canonical + pointer)", norm_commander(rd(fl + "fsc_points_2d_p2_20000_canon_ptr_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
+    # clean probe: one episode at a time, one process, 8 CPUs (policy/slurm/timed_probe.sh)
+    for tag, lab in (("all18_300k", "sentence all18 300k"), ("p2_20k", "p2 20k, perfect points")):
+        add(f"probe_pa_{tag}", f"Clean probe: policy alone ({lab})",
+            norm_policy_eval(rd(f"*timed_probe_policy_only_{tag}.csv")), "seeds 1000-1002, one process")
+    add("probe_fs_p2", "Clean probe: full system p2 (canonical + pointer)", norm_probe(rd("*timed_probe_full_system_p2.csv")), "seeds 1000-1001, one process")
+    add("probe_fs_sent", "Clean probe: full system sentence (canonical)", norm_probe(rd("*timed_probe_full_system_sentence.csv")), "seeds 1000-1001, one process")
     # HexaShell, pretrain split, seeds 1000-1009
     hx = "*timed_hexashell_*"
     hpa = norm_hexashell(rd(hx + "policy_only*.csv"))
