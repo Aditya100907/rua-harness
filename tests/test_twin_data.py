@@ -89,3 +89,21 @@ def test_swap_state_exchanges_free_poses():
     keep = np.ones(len(s), bool); keep[a:a + 7] = keep[b:b + 7] = False
     assert np.array_equal(out[keep], s[keep])                 # time, robot joints, velocities untouched
     assert np.array_equal(td.swap_state(m, out), s)           # swapping twice is the identity
+
+
+def test_twin_position_raises_without_twin():
+    # mj_name2id gives -1 for a missing body; body_xpos[-1] used to return the last body silently
+    import types
+    import mujoco
+    m = mujoco.MjModel.from_xml_string(XML.replace(' mesh="obj_M_vis"', ""))
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    env = types.SimpleNamespace(sim=types.SimpleNamespace(model=types.SimpleNamespace(_model=m),
+                                                          data=types.SimpleNamespace(body_xpos=d.xpos)))
+    with pytest.raises(KeyError):
+        td.twin_position(env)
+    m2 = mujoco.MjModel.from_xml_string(td.twin_xml(XML.replace(' mesh="obj_M_vis"', ""), [0.5, 0.2, 0.9], [1, 0, 0, 0]))
+    d2 = mujoco.MjData(m2)
+    mujoco.mj_forward(m2, d2)
+    env.sim.model._model, env.sim.data.body_xpos = m2, d2.xpos
+    assert np.allclose(td.twin_position(env), [0.5, 0.2, 0.9])
