@@ -169,6 +169,14 @@ Run: `policy/slurm/noise_sweep.sh` (watcher step 2c for every final points_3d / 
 | fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | drawer | 0 | 36 | 37 | 1 |
 | fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | pick-place | 0 | 5 | 4 | 0 |
 | fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | microwave | 0 | 10 | 9 | 2 |
+| fsc_points_3d (points_3d, clean, test-time labels) | drawer | 36 | 0 | 0 | 0 |
+| fsc_points_3d (points_3d, clean, test-time labels) | pick-place | 18 | 0 | 0 | 0 |
+| fsc_points_3d (points_3d, clean, test-time labels) | microwave | 16 | 0 | 0 | 0 |
+| fsc_points_3d_dist (points_3d_dist, clean, test-time labels) | drawer | 43 | 0 | 0 | 0 |
+| fsc_points_3d_dist (points_3d_dist, clean, test-time labels) | pick-place | 22 | 0 | 0 | 0 |
+| fsc_points_3d_dist (points_3d_dist, clean, test-time labels) | microwave | 18 | 0 | 0 | 0 |
+
+Clean reruns (rows 4 and 5, added Nov 29 12:15): on clean depth they are the best point-map runs so far (fsc_points_3d 70/150, fsc_points_3d_dist 83/150), and both score 0/150 at every noise level. Same pattern as fs_mse_points_3d.
 
 **Finding: each point-map policy works only at the depth quality it was trained on.** The clean-trained policy collapses with D435 noise, and the D435-trained ones collapse on clean depth. Both noise-trained runs keep their drawer score from d435 to d435_x2 (twice the disparity noise), so the Gaussian part of the noise matters little; ZED 2 (fewer holes, more flying pixels) halves the points_3d drawer score (34 to 18) and removes the points_3d_dist one (36 to 1); what changes between clean and noisy input is mostly missing pixels (a quarter of the wrist view is below the D435's 0.195 m minimum range, plus shadows and edges), which the encoder sees as black. Open-loop check: docs/research_journal.md, Nov 29 05:00. Consequences: (1) a noise-trained checkpoint is now scored at its training noise by default (`policy/eval.py`); (2) `--depth-noise mix` (a per-image draw of clean, d435, d435_x2, zed2) is queued as fsc_points_3d_dist_dn_mix; (3) on the real robot, holes are the thing to match: hole filling or a hole mask channel may matter more than the noise level.
 
@@ -203,10 +211,10 @@ The real robot stays in scope whatever the point-map track scores in simulation.
 ### Status Nov 29
 | # | Status Nov 29 | Next, for Dec 15 |
 |---|---|---|
-| 1 | Not asked yet; the request is in decisions_needed.md item 8 (only Adi can ask Xiatao) | Adi sends the questions this week |
+| 1 | Not asked yet; the request is in decisions_needed.md item 8 (only Adi can ask Xiatao). Ready-to-send text: docs/xiatao_questions_draft.md (Nov 29) | Adi sends the questions this week |
 | 2 | Unchanged: XArm7Omron builds and moves; gripper state and start pose not matched | after item 1: map the real gripper's opening to the 2-number state, pick a tucked start pose, place cameras as on the rig, replay test |
 | 3 | None | after item 2: scripted demos in the stand-in (the oracle of `policy/scripted.py`) for 2 tasks, 200 each |
-| 4 | **Partly met.** Noise-trained point-map runs finished (20k): at d435 test noise, fsc_points_3d_dist_dn_d435 scores 36/50 drawer (clean-trained fs_mse_points_3d on clean depth: 23/50); but each policy fails off its training noise (table above). Clean reruns fsc_points_3d and fsc_points_3d_dist are training; their sweep runs automatically at 20k. Mixed-noise run queued. | the mixed-noise run must hold its drawer score across clean, d435, d435_x2 and zed2 within 10 points; then the same recipe for the real embodiment |
+| 4 | **Partly met.** Noise-trained point-map runs finished (20k): at d435 test noise, fsc_points_3d_dist_dn_d435 scores 36/50 drawer; but each policy fails off its training noise (section 3 table). Clean reruns done (12:15): fsc_points_3d_dist 43/50 drawer on clean depth, 0/50 at d435, d435_x2 and zed2; fsc_points_3d 36/50 clean, 0 at every noise level. Mixed-noise run fsc_points_3d_dist_dn_mix: still queued at 12:10 (pool B was full), moved to pool S (scavenge) so it starts without waiting; its noise sweep runs automatically at 20k. | the mixed-noise run must hold its drawer score across clean, d435, d435_x2 and zed2 within 10 points; then the same recipe for the real embodiment |
 | 5 | Simulator side verified; nothing real | after item 1: checkerboard intrinsics and AprilTag camera-to-base on the rig, lift test within 2 cm |
 | 6 | No driver code | after item 1: the bridge from our 12-number action to the arm's Cartesian stream, with step limits and stop; the 10 cm square test |
 | 7 | Simulator commander and snap control exist | a click tool on the real camera image that writes the same command dict |

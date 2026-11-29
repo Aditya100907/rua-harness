@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import gzip
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +76,10 @@ def make_env(ds_dir: Path, cams: list[str] | None = None, size: int = 256, depth
     kw = copy.deepcopy(meta["env_kwargs"])
     kw["env_name"] = meta["env_name"]
     kw.update(has_renderer=False, ignore_done=True, use_object_obs=True, seed=seed)
+    if os.environ.get("RUA_SPLIT") == "pretrain":
+        # PROPOSALS A1d: RoboCasa's pretrain kitchens and objects (robocasa/utils/env_utils.py split="pretrain"),
+        # layouts and styles the target-split demos never show. Default (unset): the dataset's own target split.
+        kw.update(obj_instance_split="pretrain", layout_ids=-2, style_ids=-2, layout_and_style_ids=None)
     if cams and render:
         names = [CAMERAS.get(c, c) for c in cams]
         kw.update(has_offscreen_renderer=True, use_camera_obs=True, camera_names=names,
