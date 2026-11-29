@@ -155,3 +155,12 @@ def test_full_preset_runs_on_realistic_scene():
     interior[50:70, 50:70] = True
     err = np.abs(out - z)[interior & valid]
     assert np.median(err) < 0.01
+
+
+def test_mix_draws_clean_and_noisy_levels():
+    from policy.noise.depth_noise import apply_level
+    z = np.full((32, 32), 1.0)
+    rng = np.random.default_rng(0)
+    outs = [apply_level("mix", z, rng) for _ in range(40)]
+    clean = sum(np.array_equal(o, z) for o in outs)
+    assert 3 <= clean <= 20          # about a quarter clean, the rest noisy
