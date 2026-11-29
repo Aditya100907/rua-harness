@@ -62,6 +62,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - (Track A, Nov 29 08:10) Points from the small pointing model give the points_2d policy 80/150 against 84/150 with perfect points (rules + SAM 3: 60; Qwen3-VL-8B pilot: 6/30). The system design "agent says what, local pointer says where" reaches near-perfect-command success on the smoke tasks with no large model in the pointing path.
 - (Track A, Nov 29 08:50, agent strength) With our commander on the 3 smoke tasks (20 episodes per cell, one training seed), Qwen3-VL-8B, Qwen3-VL-32B and Qwen3.8-Flash-Next all point 14 to 18 cm off (median), and the points policies with the agent's own point reach only 13, 13 and 23% pooled (perfect commands 37/60 on p2); the sentence row is 15% for all three. A stronger agent helps only where it points better (Flash-Next pick-place 8.5 cm). Track A: model strength does not fix pointing or wording; the system needs a separate pointer (or snap, 30 to 37%) and canonical names regardless of which agent writes the command.
 
+- (Track A, Nov 29 10:10) William's setup, 30 episodes: agent (Qwen3.8-Flash-Next) plus policy scores 3/30 with the v2 prompt and 7/30 with "call the skill first" (v3), equal to policy alone (7/30) at half v2's time and tokens. The agent adds value only where it acts by hand on what the policy cannot do (microwave presses in v2) and loses it when it caps or abandons the skill. A system rule worth testing: skill first, by-hand fallback, and no time caps below the policy's demo length.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
