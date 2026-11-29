@@ -41,6 +41,10 @@ STD = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_toke
 EXTRA = ["condition", "steps", "robot_seconds", "llm_seconds", "policy_model_s", "skill_steps", "skill_wall_s",
          "chunks", "skill_calls", "sam3_s", "open_s", "gateway_lost_s", "end"]
 SMOKE = ["OpenDrawer", "PickPlaceCounterToCabinet", "TurnOnMicrowave"]
+ALL18 = ["CloseBlenderLid", "CloseFridge", "CloseToasterOvenDoor", "CoffeeSetupMug", "NavigateKitchen", "OpenCabinet",
+         "OpenDrawer", "OpenStandMixerHead", "PickPlaceCounterToCabinet", "PickPlaceCounterToStove",
+         "PickPlaceDrawerToCounter", "PickPlaceSinkToCounter", "PickPlaceToasterToCounter", "SlideDishwasherRack",
+         "TurnOffStove", "TurnOnElectricKettle", "TurnOnMicrowave", "TurnOnSinkFaucet"]
 
 
 # ---------------------------------------------------------------- extract (HexaShell records, stdlib only)
@@ -103,8 +107,12 @@ def cmd_extract(a):
 
 # ---------------------------------------------------------------- summary
 def rd(pattern: str, seeds=None, tasks=None) -> list[dict]:
+    """Rows of results/<pattern>; a pattern with {task} is expanded per task (exact file names, so sweep modes
+    such as *_20000_err5cm_<Task>.csv are not picked up)."""
     rows = []
-    for f in sorted(glob.glob(str(ROOT / "results" / pattern))):
+    pats = [pattern.format(task=t) for t in tasks] if "{task}" in pattern else [pattern]
+    files = sorted({f for q in pats for f in glob.glob(str(ROOT / "results" / q))})
+    for f in files:
         for r in csv.DictReader(open(f)):
             if seeds and int(r["seed"]) not in seeds:
                 continue
@@ -168,34 +176,37 @@ def groups():
         G.append((key, label, rows, note))
 
     # policy alone, target split
-    all18 = rd("*policy_only_fs_mse_sentence_all18_300000_*.csv")
+    all18 = rd("*policy_only_fs_mse_sentence_all18_300000_{task}.csv", tasks=ALL18)
     add("pa_all18", "Policy alone, 18 tasks (sentence all18 300k)", norm_policy_eval(all18), "target split, 50 seeds/task")
     add("pa_all18_smoke", "Policy alone, 3 smoke tasks (all18 300k)",
         norm_policy_eval([r for r in all18 if r["task"] in SMOKE]), "target split, 50 seeds/task")
-    add("pa_sent20k", "Policy alone, smoke sentence 20k", norm_policy_eval(rd("*policy_only_fs_mse_sentence_20000_*.csv", tasks=SMOKE)),
+    add("pa_sent20k", "Policy alone, smoke sentence 20k", norm_policy_eval(rd("*policy_only_fs_mse_sentence_20000_{task}.csv", tasks=SMOKE)),
         "target, 100 seeds/task")
     add("pa_sent20k_s20", "Policy alone, smoke sentence 20k, seeds 1000-1019",
-        norm_policy_eval(rd("*policy_only_fs_mse_sentence_20000_*.csv", seeds=s20, tasks=SMOKE)), "same seeds as full system")
+        norm_policy_eval(rd("*policy_only_fs_mse_sentence_20000_{task}.csv", seeds=s20, tasks=SMOKE)), "same seeds as full system")
     add("pa_p2_s20", "Policy alone, smoke p2 20k (perfect points), seeds 1000-1019",
-        norm_policy_eval(rd("*policy_only_fsc_points_2d_p2_20000_*.csv", seeds=s20, tasks=SMOKE)), "perfect commands, same seeds")
+        norm_policy_eval(rd("*policy_only_fsc_points_2d_p2_20000_{task}.csv", seeds=s20, tasks=SMOKE)), "perfect commands, same seeds")
     # Diffusion Policy
-    add("dp_all18", "Diffusion Policy alone, 18 tasks (100k)", norm_policy_eval(rd("*policy_only_dp_all18_100000_*.csv")), "target split")
+    add("dp_all18", "Diffusion Policy alone, 18 tasks (100k)", norm_policy_eval(rd("*policy_only_dp_all18_100000_{task}.csv", tasks=ALL18)), "target split")
     add("dp_smoke", "Diffusion Policy alone, smoke 20k (3 seeds)",
-        norm_policy_eval(rd("*policy_only_dp_smoke_20000_*.csv", tasks=SMOKE) + rd("*policy_only_dp_smoke_seed[12]_20000_*.csv", tasks=SMOKE)),
+        norm_policy_eval(rd("*policy_only_dp_smoke_20000_{task}.csv", tasks=SMOKE) + rd("*policy_only_dp_smoke_seed[12]_20000_{task}.csv", tasks=SMOKE)),
         "target split")
     # rules + SAM 3 (no LLM)
     for ck, lab in (("fs_mse_sentence", "sentence"), ("fs_mse_points_2d", "points_2d")):
         add(f"rules_{ck}", f"Rules + SAM 3 + policy ({lab} 20k)",
-            norm_commander(rd(f"*agent_plus_policy_rules_{ck}_20000_*.csv", tasks=SMOKE)), "no LLM; target, 50 seeds/task")
+            norm_commander(rd(f"*agent_plus_policy_rules_{ck}_20000_{{task}}.csv", tasks=SMOKE)), "no LLM; target, 50 seeds/task")
     # full system and the agent's own commands (Flash-Next commander)
     fl = "*agent_plus_policy_vlm_flashycrc_"
-    add("fs_sent_written", "Agent (Flash-Next) + policy, sentence, as written", norm_commander(rd(fl + "fs_mse_sentence_20000_[OPT]*.csv")), "seeds 1000-1019")
-    add("fs_sent_canon", "Full system, sentence (canonical words)", norm_commander(rd(fl + "fs_mse_sentence_20000_canon_[OPT]*.csv")), "seeds 1000-1019")
-    add("fs_p2_written", "Agent (Flash-Next) + policy, p2, as written", norm_commander(rd(fl + "fsc_points_2d_p2_20000_[OPT]*.csv")), "seeds 1000-1019")
-    add("fs_p2_full", "Full system, p2 (canonical + pointer)", norm_commander(rd(fl + "fsc_points_2d_p2_20000_canon_ptr_*.csv")), "seeds 1000-1019")
+    add("fs_sent_written", "Agent (Flash-Next) + policy, sentence, as written", norm_commander(rd(fl + "fs_mse_sentence_20000_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
+    add("fs_sent_canon", "Full system, sentence (canonical words)", norm_commander(rd(fl + "fs_mse_sentence_20000_canon_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
+    add("fs_p2_written", "Agent (Flash-Next) + policy, p2, as written", norm_commander(rd(fl + "fsc_points_2d_p2_20000_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
+    add("fs_p2_full", "Full system, p2 (canonical + pointer)", norm_commander(rd(fl + "fsc_points_2d_p2_20000_canon_ptr_{task}.csv", tasks=SMOKE)), "seeds 1000-1019")
     # HexaShell, pretrain split, seeds 1000-1009
     hx = "*timed_hexashell_*"
-    add("hx_pa", "HexaShell: policy alone (scripted run_skill, all18 300k)", norm_hexashell(rd(hx + "policy_only*.csv")), "pretrain, 10 seeds/task")
+    hpa = norm_hexashell(rd(hx + "policy_only*.csv"))
+    for r in hpa:
+        r["llm_calls"] = 0          # the scripted run_skill cell is not a model call (docs/system_benchmark.md)
+    add("hx_pa", "HexaShell: policy alone (scripted run_skill, all18 300k)", hpa, "pretrain, 10 seeds/task")
     add("hx_aa", "HexaShell: agent alone (William)", [], "records not readable from our account")
     for v in ("v2", "v3", "v4"):
         add(f"hx_{v}", f"HexaShell: agent + policy, prompt {v}", norm_hexashell(rd(hx + f"prompt_{v}*.csv")), "pretrain, Flash-Next")
