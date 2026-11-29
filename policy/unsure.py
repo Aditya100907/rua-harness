@@ -396,6 +396,50 @@ def load_rules(path: str, signal: str) -> dict:
             if r["rule"].get(signal)}
 
 
+AGENT_PROMPT = """You supervise a robot arm in a kitchen. A learned skill policy is doing this task: "{task}".
+The policy has handed control back to you: it reports that it is {reason} ({why}). It has used {used:.1f} s of the
+{total:.1f} s budget; {left:.1f} s remain. Hand position change over the last 2 s: {moved:.1f} cm. Gripper: {grip}.
+Earlier hand-backs this episode: {history}.
+The camera images below show the scene now.
+
+Choose one action:
+- "retry_here": give the same command again from where the hand is now
+- "retry_home": open the gripper, move the hand back to its start pose, then give the command again
+- "retry_backoff": open the gripper, move the hand 8 cm up and 5 cm back, then give the command again
+- "stop": end the episode now (the task is done, or more tries will not help)
+Answer with JSON only: {{"action": "<one of the four>", "reason": "<short>"}}"""
+
+
+class AgentCaller:
+    """Qwen3.8-Flash-Next (ycrc-llm, free) picks the recovery after a hand-back. Sees the task text, the
+    policy's own report (reason, time, hand motion, gripper) and the left and right camera images; never
+    simulator ground truth."""
+
+    def __init__(self, log_path: Path, model: str = "Qwen3.8-Flash-Next", effort: str = "high"):
+        import os
+        from policy.commander.open_model import Chat, server_url
+        self.chat = Chat(url=server_url(os.environ["OPENAI_BASE_URL"]), model=model, max_tokens=8000, timeout=600,
+                         log_path=log_path, api_key=os.environ.get("OPENAI_API_KEY", ""), json_schema=None,
+                         extra={"reasoning_effort": effort} if effort else {}, retries=3)
+
+    def __call__(self, task, reason, why, used, total, moved, grip, history, imgs) -> str:
+        from policy.commander.open_model import parse_json, png_b64
+        text = AGENT_PROMPT.format(task=task, reason=reason, why=why, used=used, total=total, left=total - used,
+                                   moved=moved, grip=grip, history=history or "none")
+        content = [{"type": "text", "text": text}]
+        for c in ("left", "right"):
+            if c in imgs:
+                content += [{"type": "text", "text": f"{c} camera:"},
+                            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + png_b64(imgs[c], 256)}}]
+        try:
+            reply = parse_json(self.chat([{"role": "user", "content": content}])) or {}
+        except Exception as e:                       # endpoint down: fall back to the scripted default
+            print(f"agent call failed: {e}", flush=True)
+            reply = {}
+        a = reply.get("action", "")
+        return a if a in ("retry_here", "retry_home", "retry_backoff", "stop") else "retry_home"
+
+
 def loop(args) -> None:
     import os
     import torch
@@ -405,6 +449,7 @@ def loop(args) -> None:
     runner = rs_runner(args.ckpt, dev)                     # the instance run_skill will use
     members = [_runner(c, dev) for c in args.members]
     thr = load_rules(args.rules, args.signal) if args.condition != "fixed" else {}
+    agent_dir = Path(args.out).with_suffix("") if args.condition == "agent" else None
     ck = Path(args.ckpt)
     step, run_id = int(ck.stem.split("_")[-1]), ck.parent.name
     commit = os.environ.get("UNSURE_COMMIT") or paths.code_commit()
@@ -413,7 +458,7 @@ def loop(args) -> None:
     new = not out.exists()
     f = open(out, "a", newline="")
     extra = ["condition", "signal", "threshold", "handbacks", "handback_steps", "recover_steps", "success_try",
-             "model_seconds", "members", "samples"]
+             "model_seconds", "members", "samples", "agent_actions", "llm_seconds"]
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
     if new:
         w.writeheader()
@@ -434,6 +479,10 @@ def loop(args) -> None:
             sig.reset(task, instr, env, {}, seed)
             t, success, hbs, rec_steps, tries, t0, model_s = 0, False, [], 0, 0, time.time(), 0.0
             th = thr.get(task, thr.get("pooled")) if thr else None
+            agent = AgentCaller(agent_dir / f"{task}_{seed}_calls.jsonl") if agent_dir else None
+            if agent_dir:
+                agent_dir.mkdir(parents=True, exist_ok=True)
+            acts = []
             while t < H and not success:
                 tries += 1
                 check = None
@@ -448,19 +497,33 @@ def loop(args) -> None:
                 if success or r["reason"] not in ("stuck", "unsure"):
                     break
                 hbs.append(f"{r['reason']}@{t}")
-                # the caller's move: scripted recovery, then the same command again
+                # the caller's move: scripted recovery (or the agent's choice), then the same command again
+                move = args.condition
+                if agent is not None:
+                    p = np.array([x["eef"] for x in check.recs])
+                    moved = 100 * float(np.linalg.norm(p[-1] - p[max(0, len(p) - 6)]))
+                    why = ("the hand has barely moved for 2 s" if r["reason"] == "stuck"
+                           else "its successive action plans disagree")
+                    grip = f"finger opening {100 * check.recs[-1]['grip']:.1f} cm (about 8 cm is fully open)"
+                    a = agent(cmd["text"], r["reason"], why, t / 20, H / 20, moved, grip, "; ".join(acts), r["images"])
+                    acts.append(a)
+                    if a == "stop":
+                        break
+                    move = {"retry_here": "here", "retry_home": "home", "retry_backoff": "lift"}[a]
                 goal = home.copy()
-                if args.condition == "lift":           # back off: up 8 cm and toward the robot 5 cm, same rotation
+                if move == "lift":                     # back off: up 8 cm and toward the robot 5 cm, same rotation
                     goal = sim.state16(obs)[7:14].copy()
                     goal[0:3] += np.array([-0.05, 0.0, 0.08])
-                if args.condition in ("home", "lift"):
+                if move in ("home", "lift"):
                     obs, k, success = recover(env, obs, goal, min(args.recover_budget, H - t))
                     t += k
                     rec_steps += k
+            ch = agent.chat if agent else None
             row = dict(task=task, episode=i, seed=seed, success=int(success), seconds=round(time.time() - t0, 2),
-                       llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit,
+                       llm_calls=ch.n if ch else 0, input_tokens=ch.prompt_tokens if ch else 0,
+                       output_tokens=ch.completion_tokens if ch else 0, cost_usd=0, code_commit=commit,
                        checkpoint_step=step, format=runner.format, run_id=run_id, steps=t, instruction=cmd["text"],
-                       condition=args.condition, signal=args.signal if thr else "", threshold=th if thr else "",
+                       condition=args.condition, agent_actions=" ".join(acts), llm_seconds=round(ch.seconds, 1) if ch else 0, signal=args.signal if thr else "", threshold=th if thr else "",
                        handbacks=len(hbs), handback_steps=" ".join(hbs), recover_steps=rec_steps,
                        success_try=tries if success else "", model_seconds=round(model_s, 2),
                        members=" ".join(Path(c).parent.name for c in args.members), samples=args.samples)
@@ -497,9 +560,10 @@ def main() -> None:
     an.add_argument("--json", default="")
     lp = sub.add_parser("loop")
     lp.add_argument("--ckpt", required=True)
-    lp.add_argument("--condition", default="fixed", choices=["fixed", "here", "home", "lift"],
+    lp.add_argument("--condition", default="fixed", choices=["fixed", "here", "home", "lift", "agent"],
                     help="fixed: one call for the whole horizon (baseline); here/home/lift: hand back on the "
-                         "signal, then re-command from where the hand is / after driving home / after backing off")
+                         "signal, then re-command from where the hand is / after driving home / after backing off; "
+                         "agent: Flash-Next via ycrc-llm (OPENAI_BASE_URL, OPENAI_API_KEY) picks the move")
     lp.add_argument("--signal", default="stall40")
     lp.add_argument("--rules", default="", help="analyze --json output: per-task thresholds")
     lp.add_argument("--t-min", type=int, default=48)
