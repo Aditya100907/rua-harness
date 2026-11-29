@@ -727,3 +727,38 @@ success labels from training kitchens (docs/explore_ideas.md, "What to try next"
 | R2 mfx_r2_const 5k (warmup 2000 + constant lr) | 0/50 | 0/50 | 4/50 | 4/150 | 0.176 | 0.875 |
 | R2f mfx_r2f_frozen 5k (R2 + frozen public DINOv3) | 0/50 | 0/50 | 0/50 | 0/150 | 0.231 | 1.060 |
 - R1 (warmup only) is not yet run, so R2 at 5k is compared with R0 here (two changes). Neither moves success off zero. Freezing the public DINOv3 tower from scratch does not help (it held Xiatao's trained head in place, but his tower is pi0.5-distilled, not public). R3 5k and the 10k to 20k checkpoints pending.
+
+### Sun Nov 29 14:21 Navigation with a goal: classical base controller and a goal-pose command for DEM (followups item 7)
+Context: DEM scores 0/100 on NavigateKitchen because the sentence carries no goal; a 5-number goal-pose net with no images reaches 14/20 (12:35 entry). Two arms, both commanded with the goal from the simulator (an oracle command, as policy/commands_gt.py gives perfect points; grading via env._check_success only).
+
+**Classical arm (policy/nav_controller.py, behind run_skill-style `navigate(env, target=xyz | goal_pose=(x, y, yaw))`).** Odometry = the robot's own base pose from the state vector. Three things the first version got wrong, found on dev seeds 1000-1019 on the Mac:
+- The base has a deadband: base commands below about 0.3 barely move it (measured: about 0.2 to 0.3 forward and sideways for 100 steps moved 2.5 cm). A plain P-controller crawls once within about 15 cm of a waypoint. Fix: a speed floor of 0.5 (yaw 0.3) outside a 4 cm tolerance.
+- Without a map the straight line runs into the island or the fixture the robot starts at. Added A* on a 5 cm occupancy grid built from fixture footprints (exterior sites, or position + size + yaw for boxes and panel cabinets; fixtures whose bottom is above 1 m, such as wall cabinets, do not block), inflated 0.55 m. The map comes from the simulator's model: a stand-in for a SLAM map, no object or goal information.
+- The base's collision box (0.7 x 0.5 m) is centred 0.2 m behind the base origin; planning for the origin let the rear clip the island. The planner now plans for the footprint centre, and the robot first backs straight out 0.3 m (as the demos do).
+
+| NavigateKitchen, 100 episodes each | seeds 1000-1099 | held-out seeds 2000-2099 | median steps (successes) |
+|---|---|---|---|
+| DEM sentence, fs_mse_sentence_all18 300k (earlier) | 0/100 | | |
+| goal-pose net, 5 numbers, no images (earlier, 20 eps) | 14/20 | | |
+| P-controller, goal pose, no map | 82/100 [73, 88] | 78/100 [69, 85] | 73 |
+| P-controller + A* map, goal pose | **100/100 [96, 100]** | **100/100 [96, 100]** | 95 |
+| P-controller + A* map, point only (0.6 m ahead of the goal pose; heading = facing the point from the arrival direction) | 13/100 | | 63 |
+Intervals Wilson 95%. Successes end just inside the check (0.19-0.20 m, cos 0.980-1.0) because the controller stops on the success signal, as run_skill does. The plain controller's misses stall 0.7 to 2.4 m away against furniture. The point-only misses end 0.17 to 0.23 m from the goal with the wrong heading: a point does not fix which way to face, and the check needs heading within 11 deg. Tuning used seeds 1000-1019; the held-out seeds 2000-2099 give the same 100/100.
+
+**Inside a composite (policy/nav_segment.py, DeliverStraw, demo episodes 0-49).** Restore the demo's simulator state at the first frame of its NavigateKitchen segment ("navigate to the cup on the dining counter", straw in hand), run one navigation method for up to 1.5 x the demo's segment length, then the remaining subtask ("place the straw in the glass cup") with the sentence policy. Reached = base within 0.2 m and cos >= 0.98 of the demo's end-of-segment pose.
+| navigation method | reached | composite success | notes |
+|---|---|---|---|
+| demo's recorded actions (replay) | 49/50 | 0/50 | the hand-off restore is sound |
+| DEM sentence policy | 0/50 | 0/50 | ends 1.4 to 2.7 m off, often facing away (cos down to -0.99) |
+| controller + A* map, demo end pose (oracle pose) | 30/50 | 0/50 | 9 misses stop 0.24 to 0.6 m short at the time limit, 11 blocked 1 to 4.6 m off |
+| controller + A* map, glass cup position (oracle point), standoff 0.45 m | 0/50 | 0/50 | ends 1.0 to 1.5 m off with heading error about 180 deg: on the wrong side of the dining counter |
+- The place step fails after every method, even after the demo's own navigation (0/50): the sentence policy cannot put the straw in the cup from there. So composite success cannot show a navigation gain on DeliverStraw yet; "reached" is the measure.
+- A pointed 3D target is not enough for navigation: it fixes where, not from which side. The command needs an approach direction (the side the agent sees free floor on, or a surface normal from depth), or the goal pose itself.
+- 21 of 50 controller runs end with the straw not moved from where navigation started (labeler "lifted=0"), against 3 of 50 in replay: the straw may slip while the base drives; not checked further.
+
+**Learned arm (format sentence_goal; policy/variants.py GoalDataset, PointDEM).** The stock sentence plus one token: goal base pose in the current robot frame (dx, dy, sin and cos of the heading error, distance) through the same Fourier + MLP encoder as the point tokens. Training goal = the demo's final base pose (2 cm and 3 deg noise); test goal = env.target_pos / target_ori (eval.py) or command["goal_world"] (run_skill). Only NavigateKitchen carries a goal; the token is masked for the other 17 tasks, so their conditioning is exactly the sentence model's (unit test: a masked token leaves the output unchanged). Smoke tests: 3-step fine-tune from fs_mse_sentence_all18 300k on Bouchet (format saved, encoder fresh), eval path and nav_segment --nav goal on that checkpoint (job 35081077). The 30k fine-tune `nav_goal_all18` (all 18 tasks, init from 300k, mse, left + wrist) is queued in pool S; **not trained yet**: all 8 scavenge GPU jobs are pending (ReqNodeNotAvail), and the pool's cap counts pending jobs. The watcher will score the final checkpoint on all 18 tasks, 100 episodes each (NavigateKitchen and the regression check).
+
+**Composite agent.** `policy/commander/composite_agent.py --nav-controller 0.45` sends the agent's NavigateKitchen calls to the planned controller (target: the pointer's 3D point for the agent's target name with --pointer, else the task's navigation object, logged as oracle). Not run with the LLM: in the 20 DeliverStraw agent episodes so far the drawer never opens, so navigation is never reached, and the segment test above shows that even with navigation done the place step fails.
+
+**Means.** Navigation is solved by a goal pose plus a map, not by the policy: a classical controller does 100/100 with the oracle pose. What the agent must supply is a pose (or a point plus an approach side), not a point alone (13/100, and 0/50 on DeliverStraw). For composites, DeliverStraw is limited by the drawer and by the final place, not by navigation.
+**Not run:** the sentence_goal training and its scores; controller with the agent's own pointed target (needs the pointer to name a fixture or counter side); the composite agent with --nav-controller.
