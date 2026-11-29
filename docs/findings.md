@@ -50,6 +50,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 29 05:25, swapped twins) With identical copies, points_2d goes where the point says (91% of committed episodes, on or off the demo path); sentence policies go where demos went (twin 112/300 vs target 10/300 when the twin sits on the path), and a spatial word does not help. In the system, when the agent must pick one of several look-alike objects, the command must carry a point; text alone selects by habit. Remaining gap: half of episodes reach neither copy, and off-path success is low (12/150), so reaching, not choosing, is the bottleneck.
 
+- (Track B, Nov 29 05:50, P-3 probe) The drawn dot is linearly readable from the vision tokens of every checkpoint, even the sentence one (R^2 0.77 to 0.97), and moving it to an identical twin bends the points policy's first action chunk toward it in 91 to 93% of held-out frames (sentence 57 to 67%): in the system the policy already sees and uses the agent's point when the name does not decide, so effort goes to training signal for name-point conflicts and to the agent's pointing accuracy, not to making the mark more visible.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
