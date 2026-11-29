@@ -65,6 +65,29 @@ def dataset_env_meta(ds_dir: Path) -> dict:
         return json.load(f)["env_args"]
 
 
+SEEN, UNSEEN = list(range(1, 11)), list(range(11, 61))   # target-split ids, pretrain-split ids
+
+
+def scene_factor_kwargs(name: str) -> dict:
+    """Kitchen kwargs that change one factor of the target split at a time.
+
+    The target split pairs layout i with style i (i = 1..10) and uses target object instances.
+    new_layout: layouts 11-60, styles 1-10. new_style: layouts 1-10, styles 11-60 (a style picks textures
+    and fixture models). new_objects: target kitchens, pretrain object instances. offdiag: layouts and
+    styles 1-10 but never paired as in training. all_new: layouts and styles 11-60, pretrain objects.
+    """
+    pairs = {"new_layout": [(l, s) for l in UNSEEN for s in SEEN],
+             "new_style": [(l, s) for l in SEEN for s in UNSEEN],
+             "offdiag": [(l, s) for l in SEEN for s in SEEN if l != s],
+             "new_objects": [(i, i) for i in SEEN],
+             "all_new": [(l, s) for l in UNSEEN for s in UNSEEN],
+             "target": [(i, i) for i in SEEN]}
+    if name not in pairs:
+        raise ValueError(f"RUA_SCENES={name}: one of {sorted(pairs)}")
+    objs = "pretrain" if name in ("new_objects", "all_new") else "target"
+    return dict(layout_and_style_ids=pairs[name], layout_ids=None, style_ids=None, obj_instance_split=objs)
+
+
 def make_env(ds_dir: Path, cams: list[str] | None = None, size: int = 256, depth: bool = False,
              seed: int | None = None, render: bool = True):
     """robosuite env with the dataset's own kwargs. `cams` None means no rendering at all."""
@@ -80,10 +103,10 @@ def make_env(ds_dir: Path, cams: list[str] | None = None, size: int = 256, depth
         # PROPOSALS A1d: RoboCasa's pretrain kitchens and objects (robocasa/utils/env_utils.py split="pretrain"),
         # layouts and styles the target-split demos never show. Default (unset): the dataset's own target split.
         kw.update(obj_instance_split="pretrain", layout_ids=-2, style_ids=-2, layout_and_style_ids=None)
-    if os.environ.get("RUA_SPLIT") == "pretrain":
-        # PROPOSALS A1d: RoboCasa's pretrain kitchens and objects (robocasa/utils/env_utils.py split="pretrain"),
-        # layouts and styles the target-split demos never show. Default (unset): the dataset's own target split.
-        kw.update(obj_instance_split="pretrain", layout_ids=-2, style_ids=-2, layout_and_style_ids=None)
+    scenes = os.environ.get("RUA_SCENES", "")
+    if scenes:
+        # unseen-kitchen factor analysis (docs/research_journal.md): one factor new at a time
+        kw.update(scene_factor_kwargs(scenes))
     if cams and render:
         names = [CAMERAS.get(c, c) for c in cams]
         kw.update(has_offscreen_renderer=True, use_camera_obs=True, camera_names=names,
