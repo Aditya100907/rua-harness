@@ -208,3 +208,29 @@ sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_a
 sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000 1001 1002 1003 1004 1005 1006" policy/slurm/hexashell_bench_agent_plus_policy.sh
 sbatch policy/slurm/hexashell_bench_agent_plus_policy.sh   # all 3 tasks, 1000-1009; skips finished seeds
 ```
+
+## Our 7 agent-plus-policy episodes: failure analysis (Sun Nov 29)
+
+Condition (c), OpenDrawer, pretrain split, seeds 1000-1006 (William's 7), Qwen3.8-Flash-Next (reasoning high, 8192 max tokens per reply, 40 replies), 18-task sentence policy at 300k behind run_skill, prompt v2. Records: `$PROJ/apollo-lab/HexaShell_bench/results/agent_plus_policy_pretrain/sentence_all18_300k/OpenDrawer_s100{0..6}-*/` (result.json, events.jsonl, cells.jsonl). CSV: `results/2026-11-28_agent_plus_policy_hexashell_pretrain_sentence_all18_300k.csv`. Result: 0/7 [0, 35]. Same seeds: agent alone 0/7, policy alone 2/7 (1002, 1004).
+
+| Seed | End | Replies | Steps used | run_skill | Before run_skill (or instead) | LLM s / wall s | Tokens in / out |
+|---|---|---|---|---|---|---|---|
+| 1000 | step budget (episode_over) | 29 | 750 | at step 227, 400 steps, cap 20 s chosen by the agent | SAM 3 find, measure, 36 goto, 5 drive, 6 BLOCKED moves; arm homed just before | 1278 / 1339 | 470k / 71k |
+| 1001 | finish, no_budget | 30 | 740 | at step 600, 140 steps (7 s, all that was left) | manual grasp of a small round knob: shoulder joint limits from the front, closed empty 2.5 cm short from above; run_skill started from the grasp pose, not home | 275 / 326 | 589k / 42k |
+| 1002 | no_tool_call | 28 | 257 | never | 14 measure, 7 goto; the last 4 replies hit the 8192-token cap inside reasoning with no tool call (3 nudges used), so the loop ended with 493 steps left | 511 / 539 | 486k / 92k |
+| 1003 | finish, no_budget | 38 | 749 | at step 287, 400 steps, cap 20 s | staged approaches to the top-left handle BLOCKED against the counter overhang (5 BLOCKED); homed before run_skill; more manual tries after | 1079 / 1133 | 826k / 132k |
+| 1004 | turn_limit (40) | 40 | 475 | never | 45 goto, 9 drive, 13 to_pixel; run_skill named in its reasoning from reply 10 on | 1076 / 1111 | 816k / 130k |
+| 1005 | turn_limit (40) | 40 | 421 | never | 51 goto, 4 depth reads; run_skill named from reply 2 | 979 / 1012 | 784k / 123k |
+| 1006 | turn_limit (40) | 40 | 640 | never | 19 drive, 26 look (searching for the right drawer); run_skill named from reply 10 | 1041 / 1083 | 1,003k / 123k |
+
+What the model does before calling run_skill: it localizes the handle (SAM 3 `find`, `measure`, `to_world`), drives the base, and tries to grasp and pull the handle by hand with `goto` and `gripper`. Every episode logs BLOCKED moves (1 to 7), mostly joint limits or the arm pressing into the counter. It names run_skill in its reasoning early (replies 1 to 10 in all 7) but treats it as a fallback after manual tries fail.
+
+Why it runs out:
+- Reply limit, 3 of 7 (1004, 1005, 1006): 40 replies used with 110 to 329 steps left and no run_skill call.
+- Step budget, 3 of 7 (1000, 1001, 1003): manual moves spend 227 to 600 of 750 steps first. The agent then gives the policy 140 to 400 steps and sets short caps (7 to 20 s). Policy-alone runs get 600-step calls repeated to the end of the episode.
+- no_tool_call, 1 of 7 (1002): the model writes past the 8192-token reply cap while reasoning. Four truncated replies end the loop at step 257. Truncated replies also occur in 1000, 1003 and 1004.
+- When run_skill does run, the policy starts from a moved base, and once (1001) from a non-home arm pose. Training demos start from the reset pose. Policy alone succeeds on 1002 and 1004, where (c) never handed over.
+
+Cost: mean 35 replies, 711k input and 102k output tokens, 935 s wall per episode. 92 to 97% of wall time is model time (median 7 to 35 s per reply). Policy alone takes 81 s on average. No money spent (Yale-hosted model).
+
+Implication for Track A: with this prompt, adding run_skill does not change agent-alone behaviour, because the model does not use the skill early. Next fixes, in order: prompt v3 "skill first" (built, job 35034870), a fixed handover (home the arm and restore the start base pose before run_skill, give the policy at least 600 steps), and a higher per-reply token cap or lower reasoning effort to remove no_tool_call. Each is one change, run on the same 7 seeds, then all 30.
