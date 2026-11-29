@@ -966,3 +966,19 @@ Stage events summed over the 4 tasks in both tables: 3 with segment stats agains
 - What is left: homing hit the 100-step cap in 26 of 425 episodes and then succeeded once (1/26); 21 of those come from one hand-off (Microwave seed 1009, 34 cm and 78 deg off), which the controller does not undo in 100 steps. Without the capped episodes agent_home is 222/399 = 55.6%. The largest move (72 cm, 152 deg) recovers from 3/36 to 15/36, below start, so the long agent moves likely also disturb the scene (doors, objects) on the way, which homing cannot undo.
 - Homing cost: median 20 steps (1 s), ends 0.64 cm and 2.0 deg from the home pose.
 - **Not run:** a larger homing cap or a joint-space home (`robot.home()`-style) for the capped hand-off; hand-offs with the agent's base moves.
+
+## Sun Nov 29 16:30. Self-improvement round 1: training on the policy's own successes gives no gain (More avenues item 4; PROPOSALS file 70 B1)
+**What was run.** Checkpoint fs_mse_sentence 20k (3 smoke tasks, regression head, left + wrist, held-out-50 split). Collection (policy/self_collect.py, jobs 35070214 and 35075071, CPU): the eval loop on new seeds 5000+ (target kitchens, never the eval seeds 1000-1099), recording every step's left/right/wrist image (256 px, JPEG q95), 16-number state and the executed action. Collection success: OpenDrawer 299/600 (49.8%), TurnOnMicrowave 289/600 (48.2%), PickPlace 256/960 (26.7%). The first 200 successes per task (by seed) became virtual tasks `<Task>__self_r1` (137,323 frames; PickPlace 49,978, OpenDrawer 51,187, Microwave 36,158). Replay test: the saved actions, replayed from the same seed, succeed at the same step in 3 of 3 checked episodes.
+Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vision, warmup 250, cosine, seed 0, one change between them: **si_r1_self** = demos + own successes, uniform over frames, so 30.4% of frames are own rollouts (137k of 452k); **si_r1_democtrl** = demos only (same steps, so the gain is not just more steps). Scored by the watcher on seeds 1000-1099, 100 episodes per task.
+
+| Checkpoint | OpenDrawer | PickPlace | Microwave | All 3 |
+|---|---|---|---|---|
+| fs_mse_sentence 20k (Nov 27) | 46/100 | 26/100 | 43/100 | 115/300 = 38.3% [33.0, 43.9] |
+| si_r1_democtrl (+5k demos) | 52/100 | 29/100 | 56/100 | 137/300 = 45.7% [40.1, 51.3] |
+| si_r1_self (+5k demos + own) | 52/100 | 26/100 | 47/100 | 125/300 = 41.7% [36.2, 47.3] |
+
+- **Own successes do not help.** Against the control, self is -12 episodes (-4.0 points). Paired by seed: self wins 24 scenes the control loses, the control wins 36 the self run loses (sign test p about 0.15, so "no gain", not "harm"). Prediction (file 70 B1, +10 to 20 points on tasks above 5%): **not met** on any task (OpenDrawer 0, PickPlace -3, Microwave -9 vs control).
+- **The extra steps alone help**: the control gains 22 episodes over the 20k checkpoint (+7.3 points, mostly Microwave 43 to 56). The original run ended at lr 0 after cosine, so a short low-lr second pass is worth testing as its own change on other checkpoints.
+- Likely why: final training loss is lower with own data mixed in (0.104 vs 0.173 at step 5000), so the own rollouts are easy targets that repeat what the policy already does and dilute the human demos. Own successes add no scenes the policy cannot already solve.
+- One seed. Seed 1 of both runs queued (pool S: si_r1_self_s1, si_r1_democtrl_s1); the watcher scores them.
+- **Not run:** round 2, composite first stages, unseen kitchens (no signal to iterate on); hard-scene filtering (keep only successes on scenes where a second rollout fails); per-task mixing ratios; the 18-task checkpoint.
