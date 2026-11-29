@@ -104,3 +104,27 @@ Standing orders backlog item 6: LIBERO with the sentence format and the best poi
 **Evaluation.** `policy.libero.eval` builds the perfect command live after the 10 settle steps from simulator truth (grading-style ground truth as stand-in for a perfect agent, as in RoboCasa's perfect-command rows) and saves the first marked frame per task (`task<id>_marks.png`). With objective mse it samples with z0 = 0, as RoboCasa's PolicyRunner does.
 
 **Tests and queue (Nov 29).** Zero test: an untrained sentence checkpoint (`untrained_libero_sentence`, 1 step at learning rate 0, CPU) scores 0/15 on libero_spatial tasks 0 to 2 (5 episodes each, CPU, about 55 s per 220-step episode). The points_2d training path runs (1 CPU step, `untrained_libero_points_2d`). Labels: `$SCR/labels_libero/{libero_spatial,libero_object}.json`, 50 demos per task, grasp pixel spread 0 to 6 px within a task. Queued in pool B: `libero_sentence` then `libero_points_2d` (both suites in one model, 60k steps, batch 64, objective mse, seed 0). Not run yet: any trained LIBERO checkpoint.
+
+## Results: sentence vs points_2d (collected Sun Nov 29, 12:10)
+Both suites in one model per format, 60k steps planned, batch 64, objective mse, seed 0. Scored by the watcher on CPU nodes: 20 episodes per task at 20k and 40k, 50 (the benchmark's 50 init states) at the final checkpoint. Perfect commands (simulator truth) for points_2d. Wilson 95% intervals.
+
+| Run | Step | libero_spatial | libero_object |
+|---|---|---|---|
+| untrained (zero test) | 1 | 0/15 sentence, 0/6 points_2d | not run |
+| libero_sentence | 20k | 154/200 = 77.0 [70.7, 82.3] | 175/200 = 87.5 [82.2, 91.4] |
+| libero_sentence | 40k | 174/200 = 87.0 [81.6, 91.0] | 186/200 = 93.0 [88.6, 95.8] |
+| **libero_sentence** | **60k (final)** | **437/500 = 87.4 [84.2, 90.0]** | **463/500 = 92.6 [90.0, 94.6]** |
+| libero_points_2d | 20k | 185/200 = 92.5 [88.0, 95.4] | 187/200 = 93.5 [89.2, 96.2] |
+| libero_points_2d | 40k, 60k | training (31k at 12:05), scored automatically | |
+
+- At equal steps (20k), points_2d beats the sentence by 15.5 points on libero_spatial and 6 on libero_object. On spatial the gap sits in 3 tasks (20 episodes each, sentence vs points_2d): task 5 "black bowl on the ramekin" 7 vs 16, task 8 "black bowl next to the plate" 13 vs 18, task 9 "black bowl on the wooden cabinet" 7 vs 17. Every spatial scene has two identical bowls, and the sentence must pick one by a spatial phrase; the mark points at it. At 60k the sentence still trails on exactly those three (42, 33, 38 of 50; the other seven tasks 41 to 49).
+- points_2d at 20k is already at or above the sentence's 60k score on both suites. One seed each; a second seed is not queued.
+- Task 5 is also the task whose own demos replay worst (41/50, replay table above), so part of its gap may be contact noise, not command ambiguity.
+
+### Published LIBERO numbers (verified rows in docs/related_notes.md only)
+docs/related_notes.md has no verified number on the standard libero_spatial or libero_object suites for a DEM-like policy (small policy, trained from demos, language-conditioned). So no head-to-head row is claimed. What it does verify, all on other LIBERO variants:
+- GR00T 2 (App. G.2): on 45 LIBERO-PRO tasks, 448 episodes, a point-and-path-conditioned checkpoint goes from 69.6% (language-only checkpoint) to 85.0% with markers drawn, and 72.5% with nothing drawn. Same direction as ours (points over language with matched retraining), on a harder variant.
+- Direct Action-Head Injection 2606.27663 (LIBERO-PRO task perturbation): base 31.2, visual marker 40.3, text 42.5, 2D AdaLN 47.7, 3D AdaLN 77.5.
+- LangForce 2601.15197: LIBERO-Goal 97.4 (vs 9.8 vision only). Different suite (goal), not compared.
+- "Detecting Is Not Choosing" 2611.29553: on LIBERO-Spatial, 3.18 mm of point error removes 70% of the point gain. Relevant to the next test (point-error sweep on LIBERO).
+Commonly quoted standard-suite numbers (OpenVLA, Diffusion Policy, pi0 on libero_spatial / libero_object) are not in related_notes and are not cited here until checked against the papers.

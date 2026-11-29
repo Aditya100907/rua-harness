@@ -316,3 +316,10 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 
 ## Sun Nov 29 12:06: robust agent (plan, verify, retry, recover) on composites (helper)
 - 12:06 Wrote policy/commander/robust_agent.py (new module; composite_agent.py untouched): switches --plan, --verify, --retries N, --recover, --final-check, --done-check, --canon; atomic smoke tasks supported (seed 1000+i). --canon uses policy/commander/phrasebook.py: RoboCasa's own atomic training sentences (training_sentences.json), not to_sentence. 10 offline tests with a fake episode and scripted model pass. Commit b997f92. ycrc endpoint answers (12:00). Smoke job 35069817 (day, KettleBoiling + OpenDrawer, 1 episode each, full mode).
+
+## Sun Nov 29 12:07: Track A baselines (helper: LIBERO, DP, 18-task seeds, real arm)
+- 11:55 Aggregated results/parts on Bouchet (scratch script agg_trackA.py, read only). LIBERO sentence 60k: spatial 87.4, object 92.6; points_2d 20k: 92.5 / 93.5.
+- 11:58 DP check: losses, eval mode, chunking, clip fine; budget is the likely gap. Sentence seeds 1/2 far below seed 0 (surprise); configs and stats identical.
+- 12:03 Submitted 35069636 (day CPU, 3 tasks x 50): seed 0 100k rescored with current eval code.
+- 12:04 Appended to queue.txt, pool S: points_2d and kv_text 18-task seeds 1 and 2; dp_smoke_100k. Moved fsc_points_3d_dist_dn_mix B -> S.
+- 12:10 Docs: libero.md results, diffusion_policy.md results and diagnosis, sim_to_real.md section 3 (clean reruns: 0/150 at every noise level) and section 5 status, xiatao_questions_draft.md (not sent). Scavenge is congested (about 25 pending jobs), so S runs may wait.

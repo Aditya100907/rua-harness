@@ -631,3 +631,19 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 | fsc_points_2d s3 | test-time | current | 49 | 28 | 39 | 116/300 |
 - Code drift: 144 vs 157, one seed each, within noise; not the cause.
 - Test-time labels score below hindsight labels even on seeds that train normally (116 to 137 vs 144 to 157), mostly on the microwave (39 to 46 vs 52 to 60). Hindsight points (where the gripper actually was) look easier to learn from than object or part centres; test-time points are what an agent or pointer can give. s1's final is incomplete (pick-place 11 of 100 episodes); s4 is training. Not decided: which definition the paper's point format uses. Options: train on hindsight and accept a train/test gap, or train on test-time points with the larger mark (P-2 and the twin and gen_v2 runs use test-time labels and train normally).
+
+### Sun Nov 29 12:07 Track A baselines: LIBERO, Diffusion Policy, 18-task seeds (helper)
+**LIBERO (both suites in one model, seed 0, perfect commands for points):**
+| Run | Step | libero_spatial | libero_object |
+|---|---|---|---|
+| libero_sentence | 60k final, 50 per task | 437/500 = 87.4 [84.2, 90.0] | 463/500 = 92.6 [90.0, 94.6] |
+| libero_sentence | 20k, 20 per task | 154/200 = 77.0 | 175/200 = 87.5 |
+| libero_points_2d | 20k, 20 per task | 185/200 = 92.5 [88.0, 95.4] | 187/200 = 93.5 [89.2, 96.2] |
+- Means: on the suite where every scene has two identical bowls (spatial), the point beats the sentence by 15.5 at equal steps, and the whole gap is in the three tasks whose sentence names the bowl by a spatial phrase (ramekin, next to plate, wooden cabinet: 7, 13, 7 vs 16, 18, 17 of 20). Second benchmark agrees with the RoboCasa twin finding: points help where words are ambiguous. One seed each; libero_points_2d 40k/60k land automatically.
+- No verified standard-suite LIBERO number for a DEM-like policy exists in related_notes.md; the closest verified result is GR00T 2's LIBERO-PRO points-vs-language 69.6 -> 85.0. Details: docs/libero.md.
+
+**Diffusion Policy:** dp_smoke 3 seeds at 20k: 74/900 = 8.2% [6.6, 10.2]; dp_all18 300k: 230/1800 = 12.8% [11.3, 14.4] (DEM sentence seed 0: 51.2%). Checked loss curves, eval mode and center crop, 16/8 chunking, stage-1 stats and +-1 clip: no bug. Likely under-trained: about 4 epochs with from-scratch ResNets; dp_all18 sees 2.5x more samples per smoke task and scores 13% on them. Queued dp_smoke_100k (pool S), one change: 100k steps. Details: docs/diffusion_policy.md.
+
+**Surprise, 18-task sentence seeds:** seed 1 and 2 score far below seed 0 at the same checkpoints: 50k 25.0 / 17.9 vs 37.0; 100k 19.1 / 22.8 vs 40.8 (n=900 each, intervals do not overlap). Same args, same norm stats (identical md5), same eval seeds, instruction, z0 and determinism fix in the CSVs, and the windowed training losses match to within 0.01. The gap is broad (OpenCabinet 33 vs 10/15, TurnOnMicrowave 21 vs 0/1, PickPlaceToasterToCounter 40 vs 6/5 of 50 at 100k). Differences left: rua-harness code (seed 0 trained and scored at b180b55-dirty, seeds 1/2 at d0bc82c / 26c4445, scored at 407d3a2) and the seed itself. Test running: seed 0's 100k checkpoint rescored with the current eval code on those 3 tasks (job 35069636). If it reproduces 21/40/33, eval code is ruled out and the seed-0 row is the outlier or training code changed. Until settled, the 18-task sentence row is not reported as a 3-seed mean.
+
+**Queued (pool S):** fs_mse_points_2d_all18_seed1/2, fs_mse_kv_text_all18_seed1/2 (300k, same args as seed 0), dp_smoke_100k. fsc_points_3d_dist_dn_mix moved from B to S to start sooner.
