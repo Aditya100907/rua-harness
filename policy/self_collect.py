@@ -144,7 +144,9 @@ def build(raw: Path, task: str, tag: str, max_eps: int, data_base: Path | None =
           frames_base: Path | None = None) -> dict:
     """Write saved successes as the virtual task `<task>__self_<tag>`. Returns a summary."""
     name = paths.self_task_name(task, tag)
-    files = sorted((Path(raw) / task).glob("seed*.npz"))[:max_eps]
+    # raw/<task>/ or raw/<block>/<task>/ (self_collect_array.sbatch writes one folder per block), seed order
+    files = sorted(set(Path(raw).glob(f"{task}/seed*.npz")) | set(Path(raw).glob(f"*/{task}/seed*.npz")),
+                   key=lambda p: p.name)[:max_eps]
     if not files:
         raise SystemExit(f"no saved successes under {raw}/{task}")
     ds = paths.self_task_dir(name, data_base)
