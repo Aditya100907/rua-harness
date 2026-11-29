@@ -80,6 +80,11 @@ class PolicyRunner:
             self.policy.set_task(stats_task)
             return {"text": instruction}
         if self.format == "sentence":
+            if (cmd_opts or {}).get("sentence_rename") and env is not None:
+                # agent-wording test for sentence checkpoints: the sentence run_skill would send
+                # (to_sentence of the command with the given name), optionally canonicalized
+                from policy.commands_gt import perfect_command
+                instruction = perfect_command(env, task, rng=rng, **(cmd_opts or {}))["sentence"]
             if (cmd_opts or {}).get("drop") == "all":
                 instruction = ""                       # control: no command
             self.policy.set_instruction(instruction)
@@ -282,6 +287,10 @@ def main() -> None:
     ap.add_argument("--blank-images", action="store_true", help="control: the policy's camera images are zeroed")
     ap.add_argument("--depth-noise", default="", help="point-map formats: depth-noise level at test (policy/noise SWEEP)")
     ap.add_argument("--rename", default="", help="N4: call the object by this name (underscores become spaces)")
+    ap.add_argument("--canonicalize", action="store_true",
+                    help="map command names onto the task's training words first (policy/hexashell_tool/canon.py)")
+    ap.add_argument("--sentence-rename", action="store_true",
+                    help="sentence checkpoints: send to_sentence of the (renamed) command, as run_skill does")
     ap.add_argument("--name-swap", action="store_true",
                     help="referent test: name another object in the scene, keep the point on the true target")
     ap.add_argument("--no-determinism-fix", action="store_true",
@@ -421,6 +430,10 @@ def main() -> None:
                                             np.random.default_rng(seed + 991).random() < args.distractor_rate)
                 opts = dict(point_error_cm=args.point_error_cm, distractor=wrong, drop=args.drop,
                             rename=args.rename.replace("_", " "), name_swap=args.name_swap)
+                if args.canonicalize:
+                    opts["canonicalize"] = True
+                if args.sentence_rename:
+                    opts["sentence_rename"] = True
                 if args.twin_point:
                     opts["twin"] = True
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
@@ -446,7 +459,11 @@ def main() -> None:
                 mode = "name_swap" if args.name_swap else "blank_images" if args.blank_images else ("distractor" if wrong else "perfect") + (f"_rate{args.distractor_rate:g}" if args.distractor_rate else "") \
                     if (args.distractor or args.distractor_rate) else (f"drop_{args.drop}" if args.drop else
                                                              (f"rename" if args.rename else "perfect"))
-                extra_row.update(command_mode={"sentence": "sentence", "diffusion_policy": "task_onehot"}.get(runner.format, mode),
+                if args.canonicalize:
+                    mode += "_canon"
+                smode = "sentence" + ("_rename" if args.sentence_rename and args.rename else "") + \
+                    ("_canon" if args.sentence_rename and args.canonicalize else "")
+                extra_row.update(command_mode={"sentence": smode, "diffusion_policy": "task_onehot"}.get(runner.format, mode),
                                  point_error_cm=args.point_error_cm,
                                  min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                                  min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "")

@@ -83,7 +83,7 @@ class Service:
                 "tasks": sorted(r.stats["per_task"]), "objective": r.objective, "nfe": r.nfe, "z0": r.z0}
 
     def begin(self, task, skill, object=None, target=None, source=None, direction=None, instruction=None,
-              grasp_world=None, place_world=None) -> dict:
+              grasp_world=None, place_world=None, canonicalize=False, categories=None) -> dict:
         from rua_harness.command import Command, Ref, to_policy_text, to_sentence, validate
         from policy.data import task_quantiles
         from policy.hexashell_tool.tool import build_command
@@ -98,6 +98,9 @@ class Service:
             validate(cmd)
         except ValueError as exc:
             raise Refuse("ValueError", f"run_skill: {exc}") from None
+        if canonicalize:          # agent-wording fix (b), policy/hexashell_tool/canon.py
+            from policy.hexashell_tool.canon import canonicalize_command
+            cmd = canonicalize_command(cmd, str(task), categories)
         notes = []
         r.quant = task_quantiles(r.stats, stats_task(r.stats, str(task)))
         r.env = None

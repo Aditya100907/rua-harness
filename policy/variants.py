@@ -108,7 +108,7 @@ class CommandDataset:
 
     def __init__(self, base, fmt: str, labels_dir=None, point_noise_cm: float = 2.0, rot_noise_deg: float = 3.0,
                  name_dropout: float = 0.0, mark_radius: int = 4, mark_all_cams: bool = False,
-                 noise_per_episode: bool = False):
+                 noise_per_episode: bool = False, text_aug: float = 0.0):
         from pathlib import Path
         from policy import paths
         from policy.label_commands import load_labels
@@ -120,6 +120,10 @@ class CommandDataset:
         # PROPOSALS P-2: mark size, marks on every camera (incl. the wrist, projected with the per-frame camera
         # poses saved with the re-rendered depth), and point noise held fixed for the whole episode
         self.mark_radius, self.mark_all_cams, self.noise_per_episode = mark_radius, mark_all_cams, noise_per_episode
+        # paraphrase augmentation (policy/paraphrase.py): with this probability the text the policy reads is one
+        # of a fixed set of rewordings (names for kv_text formats, templates and names for the sentence format)
+        self.text_aug = text_aug
+        self._var: dict = {}
         ld = Path(labels_dir) if labels_dir else paths.frames_base().parent / "labels"
         self.labels = [{lb["episode"]: lb for lb in load_labels(t, ld)} for t in base.tasks]
         self.norm_stats, self.tables, self.tasks = base.norm_stats, base.tables, base.tasks
@@ -138,14 +142,40 @@ class CommandDataset:
             self._tm = twin_data.load_meta()
         return self._tm
 
+    def _text_variants(self, ti: int, ep: int) -> list[str]:
+        """The fixed rewordings of episode `ep`'s text (cached per distinct base text)."""
+        from policy.paraphrase import variants
+        lb = self.labels[ti][ep]
+        if self.fmt == "sentence":
+            lb = {**lb, "lang": self.tables[ti]["instr"][ep]}
+            key = ("s", lb["lang"], (lb["command"].get("object") or {}).get("name"),
+                   (lb["command"].get("target") or {}).get("name"))
+        else:
+            key = ("k", lb["kv_text"], lb.get("lang", ""))
+        if key not in self._var:
+            self._var[key] = variants(lb, "sentence" if self.fmt == "sentence" else "kv_text")
+        return self._var[key]
+
+    def _episodes(self):
+        for ti, d in enumerate(self.labels):
+            n = len(self.tables[ti]["instr"]) if self.fmt == "sentence" else None
+            for ep in d:
+                if n is None or ep < n:
+                    yield ti, ep
+
     def instructions(self):
         if self.fmt == "sentence":
-            return self.base.instructions()
+            texts = set(self.base.instructions())
+            if self.text_aug:
+                texts |= {v for ti, ep in self._episodes() for v in self._text_variants(ti, ep)}
+            return sorted(texts)
         if self.fmt == "sentence_spatial":    # spatial variants are encoded lazily by DEM's cache
             return self.base.instructions()
         texts = {lb["kv_text"] for d in self.labels for lb in d.values()}
         if self.name_dropout:
             texts |= {dropped_name_text(lb) for d in self.labels for lb in d.values()}
+        if self.text_aug:
+            texts |= {v for ti, ep in self._episodes() for v in self._text_variants(ti, ep)}
         return sorted(texts)
 
     def __getitem__(self, i: int) -> dict:
@@ -164,6 +194,12 @@ class CommandDataset:
             s["text"] = lb["kv_text"]
             if self.name_dropout and np.random.default_rng().random() < self.name_dropout:
                 s["text"] = dropped_name_text(lb)
+            elif self.text_aug:
+                from policy.paraphrase import augment
+                s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, np.random.default_rng())
+        elif self.text_aug:
+            from policy.paraphrase import augment
+            s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, np.random.default_rng())
         g = int(tb["starts"][ep]) + t
         state = tb["states"][g]
         rng = np.random.default_rng() if self.rng is None else self.rng
