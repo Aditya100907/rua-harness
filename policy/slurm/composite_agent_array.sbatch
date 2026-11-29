@@ -54,6 +54,7 @@ import csv, glob
 rows = []
 for f in sorted(glob.glob("$D/shard*.csv")):
     rows += list(csv.DictReader(open(f)))
+rows = list({int(r["episode"]): r for r in rows}.values())   # a requeued shard reruns its scenes: keep the last row
 rows.sort(key=lambda r: int(r["episode"]))
 out = "$REPO/results/$(date +%F)_agent_plus_policy_composite_${NOTE}_${TASK}.csv"
 if rows:
