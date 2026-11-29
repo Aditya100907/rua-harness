@@ -712,3 +712,10 @@ places end in that pose, and successes end the episode before the arm retreats. 
 160 steps) it ties a 400-step time cap (1/44 lost, 69% vs 68% of steps). This is the most surprising result of
 the explore round: held-out demo AUROC 0.995 told us nothing about rollouts. Next: train on rollout failures with
 success labels from training kitchens (docs/explore_ideas.md, "What to try next").
+
+## Nov 29, 14:00. A1d: the 18-task sentence policy alone on RoboCasa's pretrain kitchens
+- **Question (PROPOSALS A1d, research agent):** how much of the 51% target-split policy-alone score survives kitchens the demos never show? Prediction written before: 15-30%.
+- **What was run:** fs_mse_sentence_all18 ckpt 300k, our eval (policy/eval.py, CPU, day partition, array 35072952) with RUA_SPLIT=pretrain in policy/sim.make_env, which applies RoboCasa's own split="pretrain" arguments (obj_instance_split pretrain, layout_ids -2, style_ids -2: layouts and styles 11 to 60). 18 tasks x 50 episodes, seeds 1000-1049. Check before the run: OpenDrawer seeds 1000-1002 give layout/style (21,20), (31,55), (41,22) with the flag and (3,3), (10,10), (7,7) without; seed 1000 matches the HexaShell bench record. Every row's layout_id is in 11-60.
+- **Result:** 229/900 = 25.4% [22.7, 28.4] vs 921/1800 = 51.2% on target. Per-task numbers in docs/findings.md. Biggest drops: OpenCabinet 78% to 16%, TurnOnMicrowave 51% to 6%, TurnOnSinkFaucet 75% to 28%. Smallest: OpenStandMixerHead 88% to 58%, CloseToasterOvenDoor 61% to 54%. Prediction held.
+- **Bug hit:** the first array (35070200) crashed after one episode per shard: eval.py's new layout_id column (ef4a02f) held numpy int64, which broke the JSON progress line. Fixed (e11074c), resubmitted.
+- **Not run:** seeds other than 1000-1049; a points or kv_text checkpoint on pretrain kitchens; which factor (layout, style, objects) costs most (another helper's RUA_SCENES runs).
