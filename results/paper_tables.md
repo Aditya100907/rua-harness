@@ -227,14 +227,22 @@ Success % [Wilson 95% CI] (episodes); median grasp-point error in cm vs the perf
 
 | Checkpoint | Step | Commander | Drawer | Pick-place | Microwave |
 |---|---|---|---|---|---|
+| fs_mse_sentence | 20000 | Rules + SAM 3 (no LLM) | 48 [35, 61] (n=50), 5.7 cm | 26 [16, 40] (n=50), 3.8 cm | 52 [39, 65] (n=50), 3.7 cm |
+| fs_mse_sentence | 20000 | perfect (same seeds) | 48 [35, 61] (n=50) | 26 [16, 40] (n=50) | 50 [37, 63] (n=50) |
 | fs_mse_sentence | 20000 | Qwen3-VL-8B | 20 [6, 51] (n=10), 15.2 cm | 20 [6, 51] (n=10), 15.3 cm | 10 [2, 40] (n=10), 9.8 cm |
 | fs_mse_sentence | 20000 | perfect (same seeds) | 30 [11, 60] (n=10) | 30 [11, 60] (n=10) | 40 [17, 69] (n=10) |
+| fs_mse_kv_text | 20000 | Rules + SAM 3 (no LLM) | 56 [42, 69] (n=50), 5.7 cm | 36 [24, 50] (n=50), 3.8 cm | 36 [24, 50] (n=50), 3.7 cm |
+| fs_mse_kv_text | 20000 | perfect (same seeds) | 54 [40, 67] (n=50) | 38 [26, 52] (n=50) | 42 [29, 56] (n=50) |
+| fs_mse_points_2d | 20000 | Rules + SAM 3 (no LLM) | 50 [37, 63] (n=50), 5.7 cm | 22 [13, 35] (n=50), 3.8 cm | 48 [35, 61] (n=50), 3.7 cm |
+| fs_mse_points_2d | 20000 | perfect (same seeds) | 74 [60, 84] (n=50) | 30 [19, 44] (n=50) | 64 [50, 76] (n=50) |
 | fs_mse_points_2d | 20000 | Qwen3-VL-8B | 0 [0, 28] (n=10), 16.5 cm | 0 [0, 28] (n=10), 15.3 cm | 60 [31, 83] (n=10), 9.8 cm |
 | fs_mse_points_2d | 20000 | perfect (same seeds) | 70 [40, 89] (n=10) | 20 [6, 51] (n=10) | 80 [49, 94] (n=10) |
 | fs_mse_points_2d | 20000 | Qwen3-VL-8B + snap | 0 [0, 28] (n=10), 0.0 cm | 0 [0, 28] (n=10), 0.0 cm | - |
 | fs_mse_points_2d | 20000 | perfect (same seeds) | 70 [40, 89] (n=10) | 20 [6, 51] (n=10) | - |
 | fs_mse_points_2d | 20000 | Qwen3-VL-8B + snap (all fixture parts) | - | - | 80 [49, 94] (n=10), 0.0 cm |
 | fs_mse_points_2d | 20000 | perfect (same seeds) | - | - | 80 [49, 94] (n=10) |
+| fsc_points_2d | 20000 | Rules + SAM 3 (no LLM) | 38 [26, 52] (n=50), 5.7 cm | 10 [4, 21] (n=50), 3.8 cm | 30 [19, 44] (n=50), 3.7 cm |
+| fsc_points_2d | 20000 | perfect (same seeds) | 48 [35, 61] (n=50) | 10 [4, 21] (n=50) | 30 [19, 44] (n=50) |
 
 ## 18 tasks, all runs (one seed each, mean over tasks)
 
