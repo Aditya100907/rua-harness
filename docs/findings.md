@@ -48,6 +48,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 29 05:00) A word-only canonicalizer in run_skill (agent's object name mapped to the task's training names) restores points_2d drawer success to 37/50 for all three agent wordings (from 17, 21, 0). In the system, run_skill should canonicalize names for structured-text and point checkpoints; for sentence checkpoints it must keep the agent's side word ("left"/"right"), which canonicalizing strips (sentence recovers only to 10/50 of 24). Not yet run inside an agent episode.
 
+- (Track B, Nov 29 05:25, swapped twins) With identical copies, points_2d goes where the point says (91% of committed episodes, on or off the demo path); sentence policies go where demos went (twin 112/300 vs target 10/300 when the twin sits on the path), and a spatial word does not help. In the system, when the agent must pick one of several look-alike objects, the command must carry a point; text alone selects by habit. Remaining gap: half of episodes reach neither copy, and off-path success is low (12/150), so reaching, not choosing, is the bottleneck.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
