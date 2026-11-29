@@ -92,7 +92,7 @@ step worked and repeat or correct it if not. You have {turns} replies and {robot
 
 # reply format pieces for the full-system options (the default prompt above is unchanged without them)
 NAMES_FIELDS = (', "object": "<the thing the gripper acts on: the object to pick, or the door, drawer, button, '
-                'knob or handle>", "target": "<where the object goes (pick-and-place skills), else omit>", '
+                'knob or handle>", "target": "<where the object goes (pick-and-place skills) or where to drive (NavigateKitchen), else omit>", '
                 '"source": "<where the object is now (pick-and-place skills), else omit>", '
                 '"direction": "<on, off, in, out, up or down (turn, slide, press skills), else omit>"')
 SKILL_FIRST = ("\nRule: call a skill on your first reply, and use a skill for every step; the skills are the only "
@@ -148,6 +148,9 @@ def build_command(skill: str, reply: dict, canonicalize: bool, categories=None):
         return str(v).strip() if isinstance(v, (str, int, float)) and str(v).strip() else None
     obj, tgt, src, dirn = word("object"), word("target"), word("source"), word("direction")
     dirn = dirn.lower() if dirn and dirn.lower() in DIRECTIONS else None
+    if verb == "navigate" and not tgt:
+        tgt = obj          # a drive destination named as the object (before Nov 29 14:00 the template's
+                           # "dishwasher" filled it: the prompt said target was for pick-and-place only)
     c = Command(skill=verb,
                 object=Ref(obj or t["object"]) if "object" in take and (obj or t.get("object")) else None,
                 target=Ref(tgt or t["target"]) if "target" in take and (tgt or t.get("target")) else None,
