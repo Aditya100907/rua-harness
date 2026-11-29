@@ -231,6 +231,6 @@ Why it runs out:
 - no_tool_call, 1 of 7 (1002): the model writes past the 8192-token reply cap while reasoning. Four truncated replies end the loop at step 257. Truncated replies also occur in 1000, 1003 and 1004.
 - When run_skill does run, the policy starts from a moved base, and once (1001) from a non-home arm pose. Training demos start from the reset pose. Policy alone succeeds on 1002 and 1004, where (c) never handed over.
 
-Cost: mean 35 replies, 711k input and 102k output tokens, 935 s wall per episode. 92 to 97% of wall time is model time (median 7 to 35 s per reply). Policy alone takes 81 s on average. No money spent (Yale-hosted model).
+Cost: mean 35 replies, 711k input and 102k output tokens, 935 s wall per episode. 84 to 97% of wall time is model time (median 7 to 35 s per reply). Policy alone takes 81 s on average. No money spent (Yale-hosted model).
 
 Implication for Track A: with this prompt, adding run_skill does not change agent-alone behaviour, because the model does not use the skill early. Next fixes, in order: prompt v3 "skill first" (built, job 35034870), a fixed handover (home the arm and restore the start base pose before run_skill, give the policy at least 600 steps), and a higher per-reply token cap or lower reasoning effort to remove no_tool_call. Each is one change, run on the same 7 seeds, then all 30.
