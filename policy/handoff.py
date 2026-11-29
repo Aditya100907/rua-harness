@@ -147,6 +147,37 @@ def agent_offsets(root: Path) -> list[dict]:
     return out
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return 100 * max(0.0, c - h), 100 * min(1.0, c + h)
+
+
+def summarize(files: list[str]) -> None:
+    """Success per run, task and condition (episodes already successful at the restore point left out)."""
+    from collections import defaultdict
+    rows = [r for f in files for r in csv.DictReader(open(f))]
+    g = defaultdict(list)
+    for r in rows:
+        g[(r["run_id"], r["task"], r["condition"])].append(r)
+        g[(r["run_id"], "ALL", r["condition"])].append(r)
+    print("| run | task | condition | success | % [95% CI] | already done | median offset cm |")
+    print("|---|---|---|---|---|---|---|")
+    for (run, task, cond), rs in sorted(g.items()):
+        done = sum(int(r["already_success"]) for r in rs)
+        rs2 = [r for r in rs if r["already_success"] != "1"]
+        k, n = sum(int(r["success"]) for r in rs2), len(rs2)
+        lo, hi = wilson(k, n)
+        off = [float(r["pert_achieved_cm"]) for r in rs2 if r.get("pert_achieved_cm")]
+        print(f"| {run} | {task} | {cond} | {k}/{n} | {100 * k / max(n, 1):.1f} [{lo:.0f}, {hi:.0f}] | {done} | "
+              f"{np.median(off):.1f} |" if off else
+              f"| {run} | {task} | {cond} | {k}/{n} | {100 * k / max(n, 1):.1f} [{lo:.0f}, {hi:.0f}] | {done} | |")
+
+
 # ------------------------------------------------------------------ main
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "steps", "instruction",
@@ -157,6 +188,9 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
 
 def main(argv=None) -> None:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "summarize":
+        summarize(argv[1:])
+        return
     if argv and argv[0] == "agent-offsets":
         ap = argparse.ArgumentParser()
         ap.add_argument("--root", required=True)
