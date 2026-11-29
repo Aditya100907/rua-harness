@@ -108,7 +108,7 @@ class CommandDataset:
 
     def __init__(self, base, fmt: str, labels_dir=None, point_noise_cm: float = 2.0, rot_noise_deg: float = 3.0,
                  name_dropout: float = 0.0, mark_radius: int = 4, mark_all_cams: bool = False,
-                 noise_per_episode: bool = False, text_aug: float = 0.0):
+                 noise_per_episode: bool = False, text_aug: float = 0.0, name_noise: float = 0.0):
         from pathlib import Path
         from policy import paths
         from policy.label_commands import load_labels
@@ -123,6 +123,9 @@ class CommandDataset:
         # paraphrase augmentation (policy/paraphrase.py): with this probability the text the policy reads is one
         # of a fixed set of rewordings (names for kv_text formats, templates and names for the sentence format)
         self.text_aug = text_aug
+        # PROPOSALS P-5 (name-noise mirror): this share of pick-like training episodes name another object in
+        # the scene (the point stays on the true target). Chosen per episode, fixed. Training only.
+        self.name_noise = name_noise
         self._var: dict = {}
         ld = Path(labels_dir) if labels_dir else paths.frames_base().parent / "labels"
         self.labels = [{lb["episode"]: lb for lb in load_labels(t, ld)} for t in base.tasks]
@@ -156,6 +159,17 @@ class CommandDataset:
             self._var[key] = variants(lb, "sentence" if self.fmt == "sentence" else "kv_text")
         return self._var[key]
 
+    def _noisy_name(self, ti: int, ep: int):
+        """P-5: the wrong-name text for episode `ep` of task `ti` if it is one of the name-noise episodes, else
+        None. Same draw every call (seeded by task and episode), so the episode's name is wrong in every frame."""
+        from policy.paths import source_task
+        if not self.name_noise or not source_task(self.tasks[ti]).startswith(("PickPlace", "CoffeeSetupMug")):
+            return None
+        rng = np.random.default_rng([int(ti), int(ep), 5_005])
+        if rng.random() >= self.name_noise:
+            return None
+        return wrong_name_text(self.labels[ti][ep], rng)
+
     def _episodes(self):
         for ti, d in enumerate(self.labels):
             n = len(self.tables[ti]["instr"]) if self.fmt == "sentence" else None
@@ -174,6 +188,9 @@ class CommandDataset:
         texts = {lb["kv_text"] for d in self.labels for lb in d.values()}
         if self.name_dropout:
             texts |= {dropped_name_text(lb) for d in self.labels for lb in d.values()}
+        if self.name_noise:
+            texts |= {t for ti, d in enumerate(self.labels) for ep in d
+                      if (t := self._noisy_name(ti, ep)) is not None}
         if self.text_aug:
             texts |= {v for ti, ep in self._episodes() for v in self._text_variants(ti, ep)}
         return sorted(texts)
@@ -192,7 +209,10 @@ class CommandDataset:
                 s["text"] = spatial_sentence(s["text"], meta.get("category", lb.get("object_cat", "")), word)
         elif self.fmt != "sentence":
             s["text"] = lb["kv_text"]
-            if self.name_dropout and np.random.default_rng().random() < self.name_dropout:
+            noisy = self._noisy_name(ti, ep) if self.name_noise else None
+            if noisy is not None:
+                s["text"] = noisy
+            elif self.name_dropout and np.random.default_rng().random() < self.name_dropout:
                 s["text"] = dropped_name_text(lb)
             elif self.text_aug:
                 from policy.paraphrase import augment
@@ -289,6 +309,26 @@ def dropped_name_text(lb: dict) -> str:
     from rua_harness.command import Command, Ref, to_policy_text
     c = lb["command"]
     cmd = Command(skill=c["skill"], object=Ref("object") if c.get("object") else None,
+                  target=Ref(c["target"]["name"]) if c.get("target") else None,
+                  source=c.get("source"), direction=c.get("direction"))
+    return to_policy_text(cmd)
+
+
+def wrong_name_text(lb: dict, rng) -> str | None:
+    """The label's command text naming another object in the episode's scene (P-5 name noise). Candidates are the
+    scene's other objects as in the distractor test (not the target, not containers or plates), by category,
+    excluding the target's own category. None when the scene has no such object."""
+    from rua_harness.command import Command, Ref, to_policy_text
+    c = lb["command"]
+    if not c.get("object"):
+        return None
+    own = c["object"]["name"]
+    others = sorted({cat.replace("_", " ") for n, cat in (lb.get("objects") or {}).items()
+                     if n != "obj" and cat and not n.startswith(("container", "plate"))
+                     and cat.replace("_", " ") != own})
+    if not others:
+        return None
+    cmd = Command(skill=c["skill"], object=Ref(others[int(rng.integers(len(others)))]),
                   target=Ref(c["target"]["name"]) if c.get("target") else None,
                   source=c.get("source"), direction=c.get("direction"))
     return to_policy_text(cmd)

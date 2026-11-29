@@ -81,6 +81,9 @@ def parse_args(argv=None):
                          "mse = deterministic regression (evaluate with --z0 zero)")
     ap.add_argument("--name-dropout", type=float, default=0.0,
                     help="probability of replacing the object name with 'object' in the command text (point formats)")
+    ap.add_argument("--name-noise", type=float, default=0.0,
+                    help="P-5: share of pick-like training episodes whose command names another object in the scene "
+                         "(point kept on the true target; fixed per episode; never at test)")
     ap.add_argument("--text-aug", type=float, default=0.0,
                     help="probability the command text is a paraphrase (policy/paraphrase.py; agent-wording fix)")
     ap.add_argument("--mark-radius", type=int, default=4, help="points_2d mark radius in px (P-2: about 11)")
