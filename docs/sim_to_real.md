@@ -132,7 +132,7 @@ Marked **[fetched]** when I read a source on Nov 27, **[search]** when I saw it 
 - ZED depth is least reliable at object edges (flying pixels, removed by the confidence threshold) and on textureless areas: docs.stereolabs.com depth settings page **[fetched]**.
 - GAE (Liu et al., ICML 2026, arXiv 2510.03896) depth noise ablation 0 / 1 / 10 / 50 cm: success 0.57 / 0.49 / 0.33 / 0.21 with their action expert, 0.42 / 0.30 / 0.11 / 0.04 with IK. From our full-read notes of Nov 26; the notes do not state the exact noise form, so I assume i.i.d. Gaussian with that std.
 
-### Evaluation-time noise sweep (design, not run)
+### Evaluation-time noise sweep (design; first results in "Test-time noise sweep, first results" below)
 Goal: show how each command format degrades when the depth behind its 3D points is realistic. Training stays on clean depth unless a run says otherwise.
 
 | Level | What | Why |
@@ -154,6 +154,13 @@ Protocol:
 - Also report the 3D error of lifted command points against simulator truth per level, so success drops can be tied to point error.
 - Every run writes a CSV to `results/` with the noise level in a column, per `results/README.md`.
 - Optional second sweep: add calibration error (camera pose off by 1 cm and 1 deg, then 2 cm and 2 deg) on top of `d435`, since on a real robot extrinsic error is often as large as depth error.
+
+### Test-time noise sweep, first results (Nov 29)
+Run: `policy/slurm/noise_sweep.sh` (watcher step 2c for every final points_3d / points_3d_dist checkpoint), levels clean, d435, d435_x2, zed2, 50 episodes per task (seeds 1000 to 1049), 3 smoke tasks, perfect commands, CPU. Noise is drawn per episode seed, the same for every checkpoint. Only the policy's point-map input is noised (no agent in the loop). Success count of 50:
+
+NOISE_TABLE_PLACEHOLDER
+
+**Finding: each point-map policy works only at the depth quality it was trained on.** The clean-trained policy collapses with D435 noise, and the D435-trained ones collapse on clean depth. Both noise-trained runs keep their drawer score from d435 to d435_x2 (twice the disparity noise), so the Gaussian part of the noise matters little; what changes between clean and noisy input is mostly missing pixels (a quarter of the wrist view is below the D435's 0.195 m minimum range, plus shadows and edges), which the encoder sees as black. Open-loop check: docs/research_journal.md, Nov 29 05:00. Consequences: (1) a noise-trained checkpoint is now scored at its training noise by default (`policy/eval.py`); (2) `--depth-noise mix` (a per-image draw of clean, d435, d435_x2, zed2) is queued as fsc_points_3d_dist_dn_mix; (3) on the real robot, holes are the thing to match: hole filling or a hole mask channel may matter more than the noise level.
 
 ## 4. Lab facts to collect (for Xiatao)
 Questions to put to him, written as facts we need.
@@ -182,5 +189,17 @@ The real robot stays in scope whatever the point-map track scores in simulation.
 | 6 | Control bridge: our 12-number action (delta end-effector pose in the base frame, gripper, base and mode) mapped to the arm's own interface at 20 Hz, with step limits and an emergency stop | lab + policy side | the action convention is documented (section 1); no driver code | the arm tracks a scripted 10 cm square in delta mode within 1 cm |
 | 7 | A command source for the real run: perfect commands from a human click (the selection row) before any agent, then the agent | policy side | the commander and snap control exist in simulation | one task end to end with a human-clicked point |
 | 8 | Safety and supervision plan: workspace limits, speed limits, a person at the stop button, what counts as a stop | lab | not started | written and agreed with Xiatao |
+
+### Status Nov 29
+| # | Status Nov 29 | Next, for Dec 15 |
+|---|---|---|
+| 1 | Not asked yet; the request is in decisions_needed.md item 8 (only Adi can ask Xiatao) | Adi sends the questions this week |
+| 2 | Unchanged: XArm7Omron builds and moves; gripper state and start pose not matched | after item 1: map the real gripper's opening to the 2-number state, pick a tucked start pose, place cameras as on the rig, replay test |
+| 3 | None | after item 2: scripted demos in the stand-in (the oracle of `policy/scripted.py`) for 2 tasks, 200 each |
+| 4 | **Partly met.** Noise-trained point-map runs finished (20k): at d435 test noise, fsc_points_3d_dist_dn_d435 scores 36/50 drawer (clean-trained fs_mse_points_3d on clean depth: 23/50); but each policy fails off its training noise (table above). Clean reruns fsc_points_3d and fsc_points_3d_dist are training; their sweep runs automatically at 20k. Mixed-noise run queued. | the mixed-noise run must hold its drawer score across clean, d435, d435_x2 and zed2 within 10 points; then the same recipe for the real embodiment |
+| 5 | Simulator side verified; nothing real | after item 1: checkerboard intrinsics and AprilTag camera-to-base on the rig, lift test within 2 cm |
+| 6 | No driver code | after item 1: the bridge from our 12-number action to the arm's Cartesian stream, with step limits and stop; the 10 cm square test |
+| 7 | Simulator commander and snap control exist | a click tool on the real camera image that writes the same command dict |
+| 8 | Not started | written with Xiatao |
 
 **Critical path:** items 1, 3 and 6. Item 1 is a question for Xiatao this week; without it items 2, 3, 5 and 6 cannot start. If item 3 is not ready by Dec 8, the fallback is a fixed-base tabletop setup with the Panda simulator policy retrained in a matching fixed-base scene, and the first real run tests calibration and the control bridge with scripted motions only.
