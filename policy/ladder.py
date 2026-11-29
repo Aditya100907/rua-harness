@@ -27,6 +27,12 @@ Modes (one CSV row per episode):
   alone<k>  step k alone in the same scene: the effects of steps < k are set by privileged reset
           (door opened, faucet on; pick-place effects are not set), robot at its start pose. This is the
           denominator of the seam factor P(k | k-1 passed) / P(k alone).
+  gated_home  as gated, but before each later step (k >= 2) the arm is driven back to the pooled demo
+          frame-0 pose ("default" in policy/home_poses.json, gripper opened) by policy/homing.py with the
+          hand-off test's caps (100 motion steps, 1 cm / 0.05 rad, 5 still steps). Homing steps count
+          against the next step's budget. Step 1 is identical to gated (no homing before it). Per later step
+          the row records the homing cost, whether it hit the cap, and whether the previous step's check
+          still holds after homing (prev_kept).
 
 Start-state shift is recorded at the start of each step: base translation (m) and yaw (deg) from the
 episode start, end-effector offset in the base frame against its start value (m), gripper opening.
@@ -56,7 +62,10 @@ MAX_DIST = 1.0          # a later step's fixture must be within this many metres
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "steps", "instruction",
         "mode", "valid", "n_steps", "step_success", "step_ever", "step_steps", "fixtures", "fixture_dist",
-        "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason"]
+        "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
+        "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
+        "home_cap", "prev_kept"]
+HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
 
 
 def make_env(task: str, cams: list[str] | None, seed: int | None = None):
@@ -200,11 +209,51 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
     return bool(step.check(env)), ever, t, obs, ms
 
 
+def home_arm(env, obs: dict, max_steps: int = HOME_MAX_STEPS) -> tuple[dict, dict]:
+    """Drive the gripper to the pooled demo frame-0 pose, gripper open (policy/homing.py). Returns (obs, cost)."""
+    from policy import homing
+    box = {"obs": obs}
+
+    def _step(a12):
+        box["obs"] = env.step(sim.lerobot_to_env_action(a12))[0]
+        return True
+    hr = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
+                           max_steps=max_steps)
+    hr["home_cap"] = int(hr["home_move_steps"] >= max_steps)
+    return box["obs"], hr
+
+
+def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
+              homer=None):
+    """Run the steps in order; with `home`, home the arm before every step after the first.
+    Returns (obs, per-step dict of lists). `budget(task)`, `segment` and `homer` are injectable for tests."""
+    budget = budget or paths.horizon
+    segment = segment or run_segment
+    homer = homer or home_arm
+    obs0 = obs
+    r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept")}
+    ms = 0.0
+    for i, s in enumerate(todo):
+        used = 0
+        if home and i > 0:
+            obs, hr = homer(env, obs)
+            used = hr["home_steps"]
+            r["home"].append(hr)
+            r["prev_kept"].append(int(bool(todo[i - 1].check(env))))
+        r["sh"].append(shift(obs0, obs))
+        ok, ev, n, obs, m = segment(env, runner, s, obs, max(budget(s.task) - used, 1), gated)
+        r["succ"].append(int(ok)); r["ever"].append(int(ev)); r["nst"].append(n + used); ms += m
+        if gated and not ok:
+            break
+    r["ms"] = ms
+    return obs, r
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="")
     ap.add_argument("--chain", required=True, choices=sorted(CHAINS))
-    ap.add_argument("--mode", default="gated", help="gated | blind | alone1 | alone2 | alone3")
+    ap.add_argument("--mode", default="gated", help="gated | gated_home | blind | alone1 | alone2 | alone3")
     ap.add_argument("--n-steps", type=int, default=3)
     ap.add_argument("--seed0", type=int, default=2000)
     ap.add_argument("--episodes", type=int, default=70)
@@ -283,16 +332,15 @@ def main() -> None:
             pre_ok = all(s.check(env) for s in steps[:k] if s.pre is not None)
             row["invalid_reason"] = "" if pre_ok else "precondition not set"
         else:
-            todo, gated = steps, args.mode == "gated"
-        obs0 = obs
-        succ, ever, nst, sh = [], [], [], []
-        ms = 0.0
-        for s in todo:
-            sh.append(shift(obs0, obs))
-            ok, ev, n, obs, m = run_segment(env, runner, s, obs, paths.horizon(s.task), gated)
-            succ.append(int(ok)); ever.append(int(ev)); nst.append(n); ms += m
-            if gated and not ok:
-                break
+            todo, gated = steps, args.mode in ("gated", "gated_home")
+        row["fixture_base_xy"] = ";".join(
+            "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
+        obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode == "gated_home")
+        succ, ever, nst, sh, ms = r["succ"], r["ever"], r["nst"], r["sh"], r["ms"]
+        if r["home"]:
+            row.update({k: ",".join(str(h[k]) for h in r["home"]) for k in
+                        ("home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap")})
+            row["prev_kept"] = ",".join(map(str, r["prev_kept"]))
         row.update(success=int(len(succ) == len(todo) and all(succ)), steps=sum(nst),
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
                    step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),

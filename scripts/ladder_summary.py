@@ -3,7 +3,8 @@
     python scripts/ladder_summary.py results/parts/ladder_sentence_all18_300k [--n 50] [--merge]
 
 Scenes: per chain, the first N seeds that are valid in every cell present (validity depends on the seed only).
-Seam factor for step k: P(k passes | k-1 passed, gated) / P(k alone). With --merge, writes one CSV per chain
+Seam factor for step k: P(k passes | k-1 passed, gated) / P(k alone). With a gated_home cell, a second table
+gives the same with homing between steps, its cost and cap hits, and step-1 agreement with gated. With --merge, writes one CSV per chain
 and mode to results/<date>_policy_only_ladder_<note>_<chain>_<mode>.csv.
 """
 from __future__ import annotations
@@ -88,6 +89,45 @@ def main() -> None:
             print(f"| {k + 1} | {wilson(ak, an)} | {wilson(ok_k, len(reach))} | {seam:.2f} | {wilson(rung, len(gk))} "
                   f"| {wilson(b_at, len(bk))} | {wilson(sum(x[k] for x in b_prev_ok), len(b_prev_ok))} "
                   f"| {wilson(sum(x[k] for x in b_prev_no), len(b_prev_no)) if k else '-'} | {wilson(b_rung, len(bk))} |")
+        h = res.get("gated_home", [])
+        if h:
+            print("\ngated_home (arm homed before each later step) against gated, same scenes")
+            print("| step | alone | gated P(k given k-1 passed) | gated_home P(k given k-1 passed) | seam factor (home) "
+                  "| gated_home rung | homing steps median (p90, max) | from cm median | cap hits | previous step kept |")
+            print("|---|---|---|---|---|---|---|---|---|---|")
+            for k in range(ns):
+                hk = [ints(r["step_success"]) for r in h]
+                reach = [x for x in hk if len(x) > k]
+                ok_k = sum(x[k] for x in reach)
+                gk = [ints(r["step_success"]) for r in g]
+                greach = [x for x in gk if len(x) > k]
+                ak, an = alone[k]
+                seam = (ok_k / len(reach)) / (ak / an) if reach and an and ak else float("nan")
+                rung = sum(1 for x in hk if len(x) > k and all(x[:k + 1]))
+                cost = "-"
+                if k > 0:
+                    hs = sorted(ints(r["home_steps"])[k - 1] for r in h if len(ints(r["home_steps"])) >= k)
+                    fr = sorted(floats(r["home_from_cm"])[k - 1] for r in h if len(floats(r["home_from_cm"])) >= k)
+                    cap = sum(ints(r["home_cap"])[k - 1] for r in h if len(ints(r["home_cap"])) >= k)
+                    kept = sum(ints(r["prev_kept"])[k - 1] for r in h if len(ints(r["prev_kept"])) >= k)
+                    if hs:
+                        q = lambda xs, f: xs[min(len(xs) - 1, int(f * len(xs)))]
+                        cost = (f"{q(hs, .5)} ({q(hs, .9)}, {hs[-1]}) | {q(fr, .5):.0f} | {cap}/{len(hs)} "
+                                f"| {kept}/{len(hs)}")
+                    else:
+                        cost = "- | - | - | -"
+                else:
+                    cost = "- | - | - | -"
+                print(f"| {k + 1} | {wilson(ak, an)} | {wilson(sum(x[k] for x in greach), len(greach))} "
+                      f"| {wilson(ok_k, len(reach))} | {seam:.2f} | {wilson(rung, len(hk))} | {cost} |")
+            gs = {int(r["seed"]): ints(r["step_success"])[0] for r in g}
+            agree = sum(1 for r in h if gs.get(int(r["seed"])) == ints(r["step_success"])[0])
+            print(f"step 1 agreement gated vs gated_home (determinism check): {agree}/{len(h)}")
+            for k in range(1, ns):
+                ys = [r for r in h if len(ints(r["step_success"])) > k]
+                if ys:
+                    e = sum(floats(r["shift_eef_m"])[k] for r in ys) / len(ys)
+                    print(f"  step {k + 1} after homing (n={len(ys)}): mean eef offset from episode start {e:.3f} m")
         # start-state shift at the start of each later step (gated), split by that step's outcome
         print("\nstart-state shift at step start (gated, chains that reached the step): mean eef offset m / base m / yaw deg")
         for k in range(1, ns):
