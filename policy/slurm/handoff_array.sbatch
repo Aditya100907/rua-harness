@@ -23,7 +23,7 @@ if nvidia-smi -L > /dev/null 2>&1; then
 fi
 EPISODES=${EPISODES:-50}
 if [ "$CKPT" = replay ]; then CK="--replay"; else CK="--ckpt $CKPT"; fi
-D=$REPO/results/parts/${NOTE}_${TASK}
+D=$REPO/results/parts/handoff_${NOTE}_${TASK}   # own prefix: eval_array.sbatch uses parts/<NOTE>_<TASK> and clears it
 mkdir -p $D
 rm -f $D/shard*.csv
 echo "task $TASK note $NOTE ckpt $CKPT conds $CONDS on $(hostname)"
