@@ -54,6 +54,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track A real-robot, Nov 29 06:30, depth-noise sweep) A point-map policy works only at the depth quality it trained on: clean-trained points_3d 23/50 drawer on clean depth, 0/50 at D435 noise; D435-trained points_3d_dist 0/50 clean, 36/50 at D435, 37/50 at twice the noise, 1/50 with ZED 2 noise (50 episodes per cell, 3 smoke tasks in docs/sim_to_real.md section 3). For the system: the real-robot policy must be trained on the real sensor's failure pattern (mainly missing pixels), or on a mix of them; a single preset is not enough. Mixed-noise run queued.
 
+- (Track A, Nov 29 05:50) Xiatao's MeanFlow heads (8 tasks, pi0.5-distilled vision, mmBERT-small text) reproduce his 62.8% through our eval, below our regression model on the same 8 tasks (65.4%) and 0 on the 10 tasks they never saw (25.7% over 18). The system keeps our regression DEM as its policy; MeanFlow's failure here is a training problem, not inference.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
