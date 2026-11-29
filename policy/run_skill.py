@@ -43,7 +43,7 @@ def default_device() -> str:
 def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str = "", task: str | None = None,
               command: dict | None = None, max_steps: int | None = None, execute: int = 8,
               stop_on_success: bool = True, device: str | None = None, obs: dict | None = None,
-              on_step=None) -> dict:
+              on_step=None, stop_check=None) -> dict:
     """Run one skill. `task` picks the normalization stats (defaults to the env's class name).
 
     `command`: for formats other than `sentence`, a dict with `kv_text`, `grasp_world`,
@@ -73,6 +73,11 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
         tm = time.time()
         chunk = runner.act(obs)
         model_s += time.time() - tm
+        if stop_check is not None:
+            why = stop_check(obs, chunk, steps)
+            if why:
+                reason = why
+                break
         for a in sim.lerobot_to_env_action(chunk[:execute]):
             obs, _, _, _ = env.step(a)
             steps += 1
@@ -87,7 +92,7 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
         if success and stop_on_success:
             reason = "success_check"
             break
-    if max_steps is not None and steps >= max_steps and reason != "success_check":
+    if max_steps is not None and steps >= max_steps and reason in ("max_seconds", "max_steps"):
         reason = "max_steps"
     imgs = {c: sim.images(obs, [c])[0] for c in ("left", "right", "wrist")
             if f"{sim.CAMERAS[c]}_image" in obs}

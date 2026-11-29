@@ -339,6 +339,139 @@ def analyze(args) -> None:
         Path(args.json).write_text(json.dumps(res, indent=1))
 
 
+# ---------------------------------------------------------------- loop mode (policy-led hand-off)
+
+class HandBack:
+    """stop_check for run_skill: score this call's signals as `analyze` does; fire once the score is above
+    `thr` at a call-local time >= t_min. Returns "stuck" for the stall signal, "unsure" for the others."""
+
+    def __init__(self, signals: Signals, name: str, thr: float, t_min: int):
+        self.sig, self.name, self.thr, self.t_min = signals, name, thr, t_min
+        self.recs = []
+        self.sig.prev = None
+        self.fired_at = None
+
+    def __call__(self, obs, chunk, steps):
+        self.recs.append(self.sig.record(obs, steps, chunk))
+        if steps < self.t_min:
+            return None
+        ts, v = series({"signals": self.recs}, self.name)
+        if np.isfinite(v[-1]) and v[-1] > self.thr:
+            self.fired_at = steps
+            return "stuck" if self.name.startswith("stall") else "unsure"
+        return None
+
+
+def _lerobot(pos=(0, 0, 0), rot=(0, 0, 0), grip=-1.0) -> np.ndarray:
+    a = np.zeros(12)
+    a[4] = -1.0                 # arm mode (as in every demo)
+    a[5:8], a[8:11], a[11] = pos, rot, grip
+    return a
+
+
+def recover(env, obs, goal: np.ndarray, budget: int) -> tuple[dict, int, bool]:
+    """Scripted recovery move: open the gripper (8 steps), then drive the hand (state16[7:14], base frame) to
+    `goal` with a proportional controller. Real control steps, counted against the episode's time."""
+    from scipy.spatial.transform import Rotation as R
+    t, success = 0, False
+    for k in range(budget):
+        st = sim.state16(obs)
+        dp = goal[0:3] - st[7:10]
+        dr = (R.from_quat(goal[3:7]) * R.from_quat(st[10:14]).inv()).as_rotvec()
+        if k >= 8 and np.linalg.norm(dp) < 0.01 and np.linalg.norm(dr) < 0.05:
+            break
+        a = _lerobot() if k < 8 else _lerobot(np.clip(dp / 0.05 * 0.5, -0.4, 0.4), np.clip(dr / 0.5 * 0.5, -0.4, 0.4))
+        obs, _, _, _ = env.step(sim.lerobot_to_env_action(a))
+        t += 1
+        if env._check_success():              # grading only
+            success = True
+            break
+    return obs, t, success
+
+
+def load_rules(path: str, signal: str) -> dict:
+    """Per-task threshold for `signal` from an `analyze --json` file: the mean of the two folds' thresholds."""
+    res = json.loads(Path(path).read_text())
+    return {g: float(np.mean(r["rule"][signal]["thresholds"])) for g, r in res["groups"].items()
+            if r["rule"].get(signal)}
+
+
+def loop(args) -> None:
+    import os
+    import torch
+    from policy.run_skill import _runner as rs_runner, run_skill
+    from policy.eval import COLS
+    dev = args.device or "cpu"
+    runner = rs_runner(args.ckpt, dev)                     # the instance run_skill will use
+    members = [_runner(c, dev) for c in args.members]
+    thr = load_rules(args.rules, args.signal) if args.condition != "fixed" else {}
+    ck = Path(args.ckpt)
+    step, run_id = int(ck.stem.split("_")[-1]), ck.parent.name
+    commit = os.environ.get("UNSURE_COMMIT") or paths.code_commit()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = not out.exists()
+    f = open(out, "a", newline="")
+    extra = ["condition", "signal", "threshold", "handbacks", "handback_steps", "recover_steps", "success_try",
+             "model_seconds", "members", "samples"]
+    w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
+    if new:
+        w.writeheader()
+    for task in args.tasks:
+        ds = paths.task_dir(task)
+        H = args.horizon or paths.horizon(task)
+        env = sim.make_env(ds, cams=sorted(set(runner.cams) | {"left", "right"}), size=256)
+        for i in range(args.shard, args.episodes, args.nshards):
+            seed = args.seed0 + i
+            torch.manual_seed(seed)
+            env.rng = np.random.default_rng(seed)
+            obs = env.reset()
+            instr = env.get_ep_meta().get("lang", "")
+            cmd = runner.set_task(task, instr, env=env, cmd_opts={}, rng=np.random.default_rng(seed + 7))
+            command = dict(runner.cmd) if runner.cmd else None
+            home = sim.state16(obs)[7:14].copy()
+            sig = Signals(runner, args.execute, members, args.samples)
+            sig.reset(task, instr, env, {}, seed)
+            t, success, hbs, rec_steps, tries, t0, model_s = 0, False, [], 0, 0, time.time(), 0.0
+            th = thr.get(task, thr.get("pooled")) if thr else None
+            while t < H and not success:
+                tries += 1
+                check = None
+                if args.condition != "fixed" and len(hbs) < args.max_handbacks:
+                    check = HandBack(sig, args.signal, th, args.t_min)
+                r = run_skill(env, instr, max_seconds=1e9, checkpoint=args.ckpt, task=task, command=command,
+                              max_steps=H - t, execute=args.execute, device=dev, obs=obs, stop_check=check)
+                t += r["steps"]
+                obs = r["obs"]
+                model_s += r["model_seconds"]
+                success = r["grading_only"]["success"]
+                if success or r["reason"] not in ("stuck", "unsure"):
+                    break
+                hbs.append(f"{r['reason']}@{t}")
+                # the caller's move: scripted recovery, then the same command again
+                goal = home.copy()
+                if args.condition == "lift":           # back off: up 8 cm and toward the robot 5 cm, same rotation
+                    goal = sim.state16(obs)[7:14].copy()
+                    goal[0:3] += np.array([-0.05, 0.0, 0.08])
+                if args.condition in ("home", "lift"):
+                    obs, k, success = recover(env, obs, goal, min(args.recover_budget, H - t))
+                    t += k
+                    rec_steps += k
+            row = dict(task=task, episode=i, seed=seed, success=int(success), seconds=round(time.time() - t0, 2),
+                       llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit,
+                       checkpoint_step=step, format=runner.format, run_id=run_id, steps=t, instruction=cmd["text"],
+                       condition=args.condition, signal=args.signal if thr else "", threshold=th if thr else "",
+                       handbacks=len(hbs), handback_steps=" ".join(hbs), recover_steps=rec_steps,
+                       success_try=tries if success else "", model_seconds=round(model_s, 2),
+                       members=" ".join(Path(c).parent.name for c in args.members), samples=args.samples)
+            w.writerow(row)
+            f.flush()
+            print(json.dumps({k: row[k] for k in ("task", "seed", "condition", "success", "steps", "handback_steps")}),
+                  flush=True)
+        env.close()
+    f.close()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="mode", required=True)
@@ -362,8 +495,29 @@ def main() -> None:
     an.add_argument("--t-min", type=int, default=48)
     an.add_argument("--max-false", type=float, default=0.1)
     an.add_argument("--json", default="")
+    lp = sub.add_parser("loop")
+    lp.add_argument("--ckpt", required=True)
+    lp.add_argument("--condition", default="fixed", choices=["fixed", "here", "home", "lift"],
+                    help="fixed: one call for the whole horizon (baseline); here/home/lift: hand back on the "
+                         "signal, then re-command from where the hand is / after driving home / after backing off")
+    lp.add_argument("--signal", default="stall40")
+    lp.add_argument("--rules", default="", help="analyze --json output: per-task thresholds")
+    lp.add_argument("--t-min", type=int, default=48)
+    lp.add_argument("--max-handbacks", type=int, default=2)
+    lp.add_argument("--recover-budget", type=int, default=100)
+    lp.add_argument("--members", nargs="*", default=[])
+    lp.add_argument("--samples", type=int, default=0)
+    lp.add_argument("--tasks", nargs="+", default=paths.SMOKE_TASKS)
+    lp.add_argument("--episodes", type=int, default=50)
+    lp.add_argument("--seed0", type=int, default=1050)
+    lp.add_argument("--execute", type=int, default=8)
+    lp.add_argument("--horizon", type=int, default=0)
+    lp.add_argument("--shard", type=int, default=0)
+    lp.add_argument("--nshards", type=int, default=1)
+    lp.add_argument("--device", default=None)
+    lp.add_argument("--out", required=True)
     args = ap.parse_args()
-    {"log": log, "analyze": analyze}[args.mode](args)
+    {"log": log, "analyze": analyze, "loop": loop}[args.mode](args)
 
 
 if __name__ == "__main__":
