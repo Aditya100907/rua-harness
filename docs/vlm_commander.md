@@ -125,3 +125,34 @@ Output: `logs/vlm_flash_<job>.out`, `runs/vlm_smoke_flash_<job>.json`, `runs/vlm
 
 ### Measured
 
+
+## Agent strength (Nov 29)
+
+Question: how much of the format result survives when the commander gets weaker or stronger. Same commander
+(`open_model.py`, same system prompt, up to 6 calls, last 2 image sets in context), same seeds, three open models.
+
+| agent | where | settings |
+|---|---|---|
+| Qwen3-VL-8B-Instruct (weak point) | our vLLM 0.11, 1 GPU (`gpu`), bf16 | structured output (JSON schema), greedy, max 400 tokens |
+| Qwen3-VL-32B-Instruct | our vLLM 0.11, 1 x H100 (`gpu_h100`), bf16, at most 6 images per prompt, 16 sequences, util 0.95 | same as 8B |
+| Qwen3.8-Flash-Next (main commander) | Yale's hosted endpoint, `module load ycrc-llm` (free) | reasoning_effort high (as William's HexaShell runs), no structured output (JSON parsed from the reply text), max 8000 tokens, 3 retries on 5xx |
+
+Checkpoints (all 20k, seed 0): `fs_mse_sentence`, `fsc_points_2d_p2` (test-time labels, large mark on all cameras),
+`tw_points_2d` (twin-trained), plus `--snap` on both points checkpoints. 3 smoke tasks, 20 episodes each, seeds
+1000-1019. Batch: `scripts/vlm_strength_client.sh` (all units as a pool of P processes; inside the server job for
+the self-hosted models, as a `day` job for ycrc). Table: `python scripts/vlm_strength_summary.py`.
+
+Launch (as run on Nov 29):
+```
+CLIENT_CMD="AGENT=qwen3vl8b MODEL_ID=Qwen/Qwen3-VL-8B-Instruct P=12 bash $REPO/scripts/vlm_strength_client.sh" TAG=8bstr PORT=18402 \
+  sbatch -p gpu --gpus=1 -c 28 --mem=160G --time=05:00:00 policy/slurm/vlm_server.sbatch
+CLIENT_CMD="AGENT=qwen3vl32b MODEL_ID=Qwen/Qwen3-VL-32B-Instruct P=12 bash $REPO/scripts/vlm_strength_client.sh" TAG=32b PORT=18401 \
+  MODEL=Qwen/Qwen3-VL-32B-Instruct MM_LIMIT='{"image": 6}' GPU_UTIL=0.95 EXTRA="--max-num-seqs 16" \
+  sbatch -p gpu_h100 --gpus=1 -c 28 --mem=200G --time=06:00:00 policy/slurm/vlm_server.sbatch
+ENDPOINT=ycrc AGENT=flashycrc P=16 ARGS="--reasoning-effort high --no-schema --max-tokens 8000 --retries 3 --wall-limit 2400" \
+  sbatch -p day -c 32 --mem=192G --time=16:00:00 --wrap "bash scripts/vlm_strength_client.sh"
+```
+Inside a GPU job the policy runs on CPU (`CUDA_VISIBLE_DEVICES=` with `MUJOCO_EGL_DEVICE_ID=0`; an empty
+CUDA_VISIBLE_DEVICES alone breaks robosuite's EGL device choice).
+
+### Results
