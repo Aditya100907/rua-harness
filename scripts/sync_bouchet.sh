@@ -17,5 +17,5 @@ trap 'rm -f COMMIT' EXIT
 git rev-parse --short HEAD > COMMIT
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "$(cat COMMIT)-dirty" > COMMIT; fi
 if [ "$ON_BOUCHET" = 1 ]; then TARGET="$DEST/"; else TARGET="bouchet:$DEST/"; fi
-rsync -a ${SYNC_DRYRUN:+-n -i} --exclude .git --exclude __pycache__ --exclude paper/build ./ "$TARGET"
+rsync -a ${SYNC_DRYRUN:+-n -i} --exclude .git --exclude __pycache__ --exclude paper/build --exclude /results/ ./ "$TARGET"   # results are written on the cluster; never push them (a push overwrote results/parts on Nov 29)
 echo "${SYNC_DRYRUN:+dry run, nothing copied: }synced $(cat COMMIT) to $TARGET"
