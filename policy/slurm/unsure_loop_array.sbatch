@@ -6,7 +6,7 @@
 #SBATCH --partition=day,scavenge
 #SBATCH --requeue
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=64G
+#SBATCH --mem=128G
 #SBATCH --time=03:00:00
 #SBATCH --job-name=unsure_loop
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/unsure_loop_%A_%a.out
@@ -24,7 +24,7 @@ export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
 EPISODES=${EPISODES:-50}
 D=$REPO/results/parts/${NOTE}_${COND}_${TASK}
 mkdir -p $D
-rm -f $D/shard*.csv
+# a repeated job resumes: unsure.py loop skips seeds already in its shard CSV
 echo "cond $COND task $TASK note $NOTE ckpt $CKPT signal ${SIGNAL:-} rules ${RULES:-} on $(hostname) commit ${UNSURE_COMMIT:-}"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.unsure loop --ckpt $CKPT --condition $COND ${SIGNAL:+--signal $SIGNAL} ${RULES:+--rules $RULES} \
@@ -37,6 +37,7 @@ import csv, glob
 rows = []
 for f in sorted(glob.glob("$D/shard*.csv")):
     rows += list(csv.DictReader(open(f)))
+rows = list({(r["task"], r["episode"]): r for r in rows}.values())
 rows.sort(key=lambda r: int(r["episode"]))
 out = "$REPO/results/$(date +%F)_" + ("agent_plus_policy" if "$COND" == "agent" else "policy_only") + "_${NOTE}_${COND}_${TASK}.csv"
 if rows:
