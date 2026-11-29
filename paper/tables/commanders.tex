@@ -2,13 +2,21 @@
 \toprule
 Checkpoint & Commander & Drawer & Pick-place & Microwave \\
 \midrule
+fs\_mse\_sentence & Rules + SAM 3 (no LLM) & 48 & 26 & 52 \\
+fs\_mse\_sentence & perfect & 48 & 26 & 50 \\
 fs\_mse\_sentence & Qwen3-VL-8B & 20 & 20 & 10 \\
 fs\_mse\_sentence & perfect & 30 & 30 & 40 \\
+fs\_mse\_kv\_text & Rules + SAM 3 (no LLM) & 56 & 36 & 36 \\
+fs\_mse\_kv\_text & perfect & 54 & 38 & 42 \\
+fs\_mse\_points\_2d & Rules + SAM 3 (no LLM) & 50 & 22 & 48 \\
+fs\_mse\_points\_2d & perfect & 74 & 30 & 64 \\
 fs\_mse\_points\_2d & Qwen3-VL-8B & 0 & 0 & 60 \\
 fs\_mse\_points\_2d & perfect & 70 & 20 & 80 \\
 fs\_mse\_points\_2d & Qwen3-VL-8B + snap & 0 & 0 & - \\
 fs\_mse\_points\_2d & perfect & 70 & 20 & - \\
 fs\_mse\_points\_2d & Qwen3-VL-8B + snap (all fixture parts) & - & - & 80 \\
 fs\_mse\_points\_2d & perfect & - & - & 80 \\
+fsc\_points\_2d & Rules + SAM 3 (no LLM) & 38 & 10 & 30 \\
+fsc\_points\_2d & perfect & 48 & 10 & 30 \\
 \bottomrule
 \end{tabular}
