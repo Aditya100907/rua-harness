@@ -169,3 +169,6 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 ## Sun Nov 29 03:49 EST 2026 : swapped twin scenes session (subagent)
 - 03:46 Built evaluation-only swapped twin scenes: `twin_data.swap_state` exchanges the free-joint poses of obj_main and twin_main at reset (twin at the target's demo start pose, true target at the twin's off-path spot); `scene_checks` re-runs the frame-0 contact and pixel checks for both copies. `policy/eval.py --twin-swap` (implies twin scenes) adds swap_ok and pixel columns; command_mode prefix twin_swap_. Watcher: third twin eval (note *_twinswap, marker scored/<step>_twinswap); markers touched for the non-final tw_* steps so a restarted watcher does not backfill them. Commit b98ae90.
 - 03:49 Submitted swap-check over the 50 held-out scenes with 3 PNGs (35034975) and a 2-episode tw_sentence 20k smoke (35034976), both CPU day jobs.
+
+## Sun Nov 29 03:50:02 EST 2026 : P-3 linear probe session (subagent)
+- 03:50 Start: linear probes on vision tokens (stage 2, stage 3 left camera) and head blocks for fs_mse_points_2d 20k, fsc_points_2d_p2 (10k now; 20k when it lands), fs_mse_sentence 20k; dot at random pixel vs command point, twin target vs twin; output test (action change when only the dot moves). File: policy/probe_dot.py, CPU day jobs.
