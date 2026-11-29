@@ -113,8 +113,11 @@ def schema() -> dict:
 
 
 def server_url(url: str | None) -> str:
+    """Base URL without the /v1 suffix (an external OpenAI-compatible base URL such as ycrc-llm's
+    OPENAI_BASE_URL ends in /v1; Chat adds /v1/chat/completions itself)."""
     if url:
-        return url.rstrip("/")
+        url = url.rstrip("/")
+        return url[:-3] if url.endswith("/v1") else url
     line = ADDR_FILE.read_text().splitlines()[0].strip()
     return f"http://{line}"
 
@@ -144,21 +147,42 @@ def to_sim_pixel(uv, coords: str, sent: int):
 
 
 class Chat:
-    def __init__(self, url: str, model: str, max_tokens: int, timeout: int, log_path: Path):
+    """One OpenAI-compatible chat endpoint. Our vLLM server by default; for an external endpoint (Yale's hosted
+    model via `module load ycrc-llm`) pass its base URL, model id, `api_key` (sent as a Bearer token) and, if it
+    does not do structured output, `json_schema=None` (the reply is then parsed as text, see parse_json).
+    `extra`: more request fields (e.g. reasoning_effort). `retries`: on HTTP 5xx or a timeout, wait and retry."""
+
+    def __init__(self, url: str, model: str, max_tokens: int, timeout: int, log_path: Path, api_key: str = "",
+                 json_schema: dict | None | str = "default", extra: dict | None = None, retries: int = 0):
         self.url, self.model, self.max_tokens, self.timeout = url, model, max_tokens, timeout
         self.log_path = log_path
         self.n, self.prompt_tokens, self.completion_tokens, self.seconds = 0, 0, 0, 0.0
-        self.schema = schema()
+        self.schema = schema() if json_schema == "default" else json_schema
+        self.api_key, self.extra, self.retries = api_key, dict(extra or {}), retries
+
+    def _post(self, body: dict) -> dict:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        for k in range(self.retries + 1):
+            req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                         headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    return json.loads(r.read())
+            except Exception as e:
+                code = getattr(e, "code", None)
+                if k == self.retries or (code is not None and code < 500):
+                    raise
+                time.sleep(min(60, 10 * (k + 1)))
 
     def __call__(self, messages: list) -> str:
         body = {"model": self.model, "messages": messages, "temperature": 0.0, "max_tokens": self.max_tokens,
-                "seed": 0, "response_format": {"type": "json_schema",
-                                               "json_schema": {"name": "command", "schema": self.schema}}}
-        req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})
+                "seed": 0, **self.extra}
+        if self.schema is not None:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "command", "schema": self.schema}}
         t0 = time.time()
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            out = json.loads(r.read())
+        out = self._post(body)
         dt_s = time.time() - t0
         u = out.get("usage") or {}
         text = out["choices"][0]["message"]["content"] or ""
@@ -309,7 +333,9 @@ def main():
     ap.add_argument("--out", default=None, help="CSV (default results/<date>_agent_plus_policy_vlm_<note>.csv)")
     ap.add_argument("--epdir", default=None, help="episode folders (default runs/vlm_commander/<note>)")
     ap.add_argument("--url", default=None, help="server URL (default: read runs/vlm_server.txt)")
-    ap.add_argument("--model", default="vlm", help="served model name")
+    ap.add_argument("--model", default="vlm", help="served model name (Yale's hosted endpoint: Qwen3.8-Flash-Next)")
+    ap.add_argument("--api-key-env", default="", help="env var holding a Bearer key (ycrc-llm: OPENAI_API_KEY); "
+                    "--url $OPENAI_BASE_URL for its base URL")
     ap.add_argument("--model-id", default=os.environ.get("VLM_MODEL_ID", ""), help="for the CSV")
     ap.add_argument("--coords", default="norm1000", choices=list(COORDS))
     ap.add_argument("--img-size", type=int, default=512, help="images are upscaled to this before sending")
@@ -326,7 +352,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     root = Path(args.epdir) if args.epdir else paths.REPO.parent / "runs" / "vlm_commander" / args.note
     url = server_url(args.url)
-    chat_args = dict(url=url, model=args.model, max_tokens=args.max_tokens, timeout=600)
+    chat_args = dict(url=url, model=args.model, max_tokens=args.max_tokens, timeout=600,
+                     api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "")
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
