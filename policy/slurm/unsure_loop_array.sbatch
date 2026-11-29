@@ -18,7 +18,7 @@ fi
 C=($CONDS); T=($TASKS)
 COND=${C[$((SLURM_ARRAY_TASK_ID / ${#T[@]}))]}
 TASK=${T[$((SLURM_ARRAY_TASK_ID % ${#T[@]}))]}
-[ "$COND" = agent ] && module load ycrc-llm >/dev/null 2>&1
+[ "$COND" = agent ] && { module load ycrc-llm >/dev/null 2>&1; source $REPO/policy/slurm/llm_slots.sh; }
 NPROC=${NPROC:-8}
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
 EPISODES=${EPISODES:-50}

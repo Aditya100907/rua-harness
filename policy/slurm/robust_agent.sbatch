@@ -4,7 +4,9 @@
 #   COND=plan_verify_retry sbatch -p scavenge --requeue policy/slurm/robust_agent.sbatch
 # Env: COND (base | plan | plan_verify | plan_verify_retry | full), TASKS, EPISODES (20), PER (5), P (16),
 #      CKPT (18-task sentence 300k), NOTE (robust_<COND>), EXTRA (more robust_agent.py flags).
-# Output: results/<date>_agent_plus_policy_robust_<NOTE>.csv; shards in results/parts/robust_<NOTE>/.
+# Output: results/<date>_agent_plus_policy_robust_<NOTE><MERGE_TAG>.csv; shards in results/parts/robust_<NOTE>/.
+# Resume: a unit reruns only the episodes missing from its shard CSV or ending invalid_llm / llm_error; the merge
+# keeps the last row per (task, episode) and drops invalid ones that were rerun.
 #SBATCH --cpus-per-task=48
 #SBATCH --mem=300G
 #SBATCH --time=12:00:00
@@ -31,6 +33,7 @@ if nvidia-smi -L > /dev/null 2>&1; then    # scavenge may land on a GPU node wit
   echo "== GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
 fi
 module load ycrc-llm >/dev/null 2>&1
+source $REPO/policy/slurm/llm_slots.sh      # at most $LLM_SLOTS requests in flight across all our jobs (default 4)
 for i in $(seq 1 36); do      # the hosted endpoint has gone down for hours (Nov 29): wait up to 3 h
   curl -s -m 60 -o /dev/null -w '%{http_code}' $OPENAI_BASE_URL/models -H "Authorization: Bearer $OPENAI_API_KEY" | grep -q 200 && break
   echo "$(date '+%T') endpoint not answering, retry in 5 min"; sleep 300
@@ -48,17 +51,23 @@ run_unit() {
     --out $D/${t}_$a.csv --epdir $ROOT/runs/robust_agent/$NOTE > $D/${t}_$a.log 2>&1
   echo "$(date '+%T') done $t $a exit $?"
 }
-export -f run_unit; export CKPT PER EPISODES FLAGS EXTRA COND NOTE D ROOT
+export -f run_unit; export LLM_SLOTS_DIR LLM_SLOTS CKPT PER EPISODES FLAGS EXTRA COND NOTE D ROOT
 printf '%s\n' "${units[@]}" | xargs -P $P -I{} bash -c 'run_unit "$@"' _ {}
 python - <<PY
 import csv, glob
-rows = []
+last = {}
 for f in sorted(glob.glob("$D/*.csv")):
-    rows += list(csv.DictReader(open(f)))
-rows.sort(key=lambda r: (r["task"], int(r["episode"])))
-out = "$REPO/results/$(date +%F)_agent_plus_policy_robust_${NOTE}.csv"
+    for r in csv.DictReader(open(f)):
+        k = (r["task"], int(r["episode"]))
+        bad = r["agent_status"].startswith(("invalid_llm", "llm_error"))
+        if not bad or k not in last:   # a valid row replaces an earlier one; an invalid one never replaces
+            last[k] = r
+rows = sorted(last.values(), key=lambda r: (r["task"], int(r["episode"])))
+bad = sum(r["agent_status"].startswith(("invalid_llm", "llm_error")) for r in rows)
+out = "$REPO/results/$(date +%F)_agent_plus_policy_robust_${NOTE}${MERGE_TAG:-}.csv"
 if rows:
-    w = csv.DictWriter(open(out, "w", newline=""), fieldnames=list(rows[0]))
+    cols = max((list(r) for r in rows), key=len)
+    w = csv.DictWriter(open(out, "w", newline=""), fieldnames=cols, restval="")
     w.writeheader(); w.writerows(rows)
-print("EVAL_DONE", "$NOTE", sum(int(r["success"]) for r in rows), "/", len(rows), out)
+print("EVAL_DONE", "$NOTE", sum(int(r["success"]) for r in rows), "/", len(rows), "invalid_llm", bad, out)
 PY

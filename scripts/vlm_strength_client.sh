@@ -29,7 +29,7 @@ if nvidia-smi -L > /dev/null 2>&1; then
 fi
 EP_ARGS=(--url "$URL" --model-id "${MODEL_ID:-}")
 if [ "${ENDPOINT:-self}" = ycrc ]; then
-  module load ycrc-llm >/dev/null 2>&1
+  module load ycrc-llm >/dev/null 2>&1; source $REPO/policy/slurm/llm_slots.sh
   URL=$OPENAI_BASE_URL
   EP_ARGS=(--url "$URL" --model "${MODEL:-Qwen3.8-Flash-Next}" --model-id "${MODEL_ID:-Qwen3.8-Flash-Next (ycrc-llm)}"
            --api-key-env OPENAI_API_KEY --endpoint ycrc)
