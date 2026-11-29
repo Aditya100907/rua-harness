@@ -44,7 +44,17 @@ def parse_args(argv=None):
     ap.add_argument("--lr-head", type=float, default=1e-4)
     ap.add_argument("--lr-vision", type=float, default=5e-5)
     ap.add_argument("--weight-decay", type=float, default=1e-4)
-    ap.add_argument("--warmup", type=int, default=0)
+    ap.add_argument("--warmup", "--warmup-steps", dest="warmup", type=int, default=0,
+                    help="linear warmup over the first N optimizer steps")
+    ap.add_argument("--lr-schedule", default="cosine", choices=["cosine", "constant"],
+                    help="after warmup: cosine decay to 0 at --steps (DEM README), or hold each group at its "
+                         "base lr (--lr-head, --lr-vision); Xiatao, Nov 28: warmup 2000, end lr 1e-4")
+    ap.add_argument("--grad-accum", type=int, default=1,
+                    help="micro-batches per optimizer step (global batch = batch x accum x GPUs); "
+                         "same gradient as DDP over that many GPUs")
+    ap.add_argument("--time-sampler", default="logitnormal", choices=["logitnormal", "shift4"],
+                    help="MeanFlow / FM (r, t) sampler: DEM's logit-normal(-0.4, 1), or the noise-shifted alpha = 4 "
+                         "sampler (litreview 47, Sec. 4 items 2 and 9; policy/model.py shifted_sample_rt)")
     ap.add_argument("--freeze-vision", action="store_true")
     ap.add_argument("--save-every", type=int, default=2500)
     ap.add_argument("--log-every", type=int, default=20)
@@ -65,6 +75,8 @@ def parse_args(argv=None):
                          "mse = deterministic regression (evaluate with --z0 zero)")
     ap.add_argument("--name-dropout", type=float, default=0.0,
                     help="probability of replacing the object name with 'object' in the command text (point formats)")
+    ap.add_argument("--text-aug", type=float, default=0.0,
+                    help="probability the command text is a paraphrase (policy/paraphrase.py; agent-wording fix)")
     ap.add_argument("--mark-radius", type=int, default=4, help="points_2d mark radius in px (P-2: about 11)")
     ap.add_argument("--mark-all-cams", action="store_true",
                     help="points_2d: draw on every camera incl. the wrist (needs 3-camera depth renders, --depth-dir)")
@@ -83,9 +95,11 @@ def parse_args(argv=None):
     return a
 
 
-def lr_lambda(step: int, total: int, warmup: int) -> float:
+def lr_lambda(step: int, total: int, warmup: int, schedule: str = "cosine") -> float:
     if warmup and step < warmup:
         return (step + 1) / warmup
+    if schedule == "constant":
+        return 1.0
     p = (step - warmup) / max(1, total - warmup)
     return 0.5 * (1 + math.cos(math.pi * min(1.0, p)))
 
@@ -176,7 +190,7 @@ def main(argv=None) -> None:
     if not resuming and is_main:
         save_norm_stats(stats, out / "norm_stats.json")
     cfg = dict(vars(args), code_commit=paths.code_commit(), n_samples=len(ds), world_size=world,
-               global_batch=args.batch * world,
+               global_batch=args.batch * world * args.grad_accum,
                n_episodes=int(sum(len(t["lens"]) for t in ds.tables)), instructions=len(ds.instructions()))
     if is_main:
         (out / ("config_resume.json" if resuming else "config.json")).write_text(json.dumps(cfg, indent=1))
@@ -193,6 +207,8 @@ def main(argv=None) -> None:
             policy = build(args, stats, dev)     # same seed on every rank, so the weights start identical
         step = 0
     policy.train()
+    from policy.model import set_time_sampler
+    set_time_sampler(policy, getattr(args, "time_sampler", "logitnormal"))   # not saved in the ckpt: reapplied on resume
     if world > 1:
         torch.manual_seed(args.seed * 1000 + rank)   # different MeanFlow noise per rank
 
@@ -205,7 +221,9 @@ def main(argv=None) -> None:
             policy.cache_instruction(text, tok[0], mask[0])
     else:
         with torch.no_grad():
-            policy.encode_language(ds.instructions())
+            texts = ds.instructions()
+            for k in range(0, len(texts), 512):      # chunks: paraphrase sets reach thousands of strings
+                policy.encode_language(texts[k:k + 512])
 
     done_head = None
     groups = policy.parameter_groups(args.lr_head, args.lr_vision)
@@ -216,7 +234,7 @@ def main(argv=None) -> None:
             done_head.load_state_dict(torch.load(str(st["ckpt"]).replace(".pt", ".done.pt"), map_location=dev))
         groups.append({"params": list(done_head.parameters()), "lr": args.lr_head})
     opt = torch.optim.AdamW(groups, weight_decay=args.weight_decay, betas=(0.9, 0.95))
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: lr_lambda(s, args.steps, args.warmup))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: lr_lambda(s, args.steps, args.warmup, args.lr_schedule))
     if resuming:
         opt.load_state_dict(st["opt"])
         sched.load_state_dict(st["sched"])
@@ -250,6 +268,7 @@ def main(argv=None) -> None:
     losses, mses = [], []
     done = False
     epoch = 0
+    micro = 0
     while not done:
         if sampler is not None:
             sampler.set_epoch(epoch)
@@ -258,8 +277,16 @@ def main(argv=None) -> None:
         for batch in dl:
             data_t += time.time() - t_d
             loss, aux = forward_loss(policy, batch, dev, use_bf16, done_head=done_head, objective=args.objective)
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
+            if micro == 0:
+                opt.zero_grad(set_to_none=True)
+            (loss / args.grad_accum).backward()
+            micro += 1
+            losses.append(loss.item())
+            mses.append(float(aux.get("raw_mse", float("nan"))))
+            if micro < args.grad_accum:          # accumulate the next micro-batch first
+                t_d = time.time()
+                continue
+            micro = 0
             if world > 1:
                 for p_ in trainable:
                     if p_.grad is None:
@@ -271,8 +298,6 @@ def main(argv=None) -> None:
             sched.step()
             step += 1
             n_win += 1
-            losses.append(loss.item())
-            mses.append(float(aux.get("raw_mse", float("nan"))))
             if step % args.log_every == 0 or step == args.steps:
                 el = time.time() - t_win
                 mem = torch.cuda.max_memory_allocated() / 1e9 if dev.startswith("cuda") else 0
