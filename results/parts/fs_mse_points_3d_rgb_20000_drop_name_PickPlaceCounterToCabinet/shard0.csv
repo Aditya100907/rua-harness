@@ -1,0 +1,6 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,0,1000,0,201.67,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object object from counter to cabinet,34.45,,,drop_name,0.0,9.1,9.1,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,12,1012,0,199.48,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object object from counter to cabinet,36.37,,,drop_name,0.0,68.5,68.5,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,24,1024,0,195.62,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object object from counter to cabinet,34.39,,,drop_name,0.0,1.0,1.0,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,36,1036,0,204.74,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object object from counter to cabinet,33.94,,,drop_name,0.0,7.9,7.9,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,48,1048,0,189.09,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object object from counter to cabinet,31.02,,,drop_name,0.0,58.8,58.8,,5.4,mse,1,zero,1

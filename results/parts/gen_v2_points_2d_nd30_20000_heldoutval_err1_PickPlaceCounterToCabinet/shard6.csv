@@ -1,0 +1,4 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,6,1006,0,230.25,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object colander from counter to cabinet,31.59,,,perfect,1.0,28.4,27.9,154,5.8,mse,1,zero,1
+PickPlaceCounterToCabinet,18,1018,1,80.2,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,278,skill pick place object mayonnaise from counter to cabinet,11.37,,,perfect,1.0,1.3,0.7,309,6.6,mse,1,zero,1
+PickPlaceCounterToCabinet,30,1030,0,198.19,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object teapot from counter to cabinet,32.64,,,perfect,1.0,5.8,5.8,465,6.3,mse,1,zero,1

@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenCabinet,9,1009,1,327.59,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,524,Open the cabinet doors.,40.52,,,sentence,0.0,,,,5.2,mse,1,zero,1
+OpenCabinet,21,1021,1,117.43,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,227,Open the cabinet door.,15.97,,,sentence,0.0,,,,6.2,mse,1,zero,1
+OpenCabinet,33,1033,1,239.44,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,502,Open the cabinet doors.,35.06,,,sentence,0.0,,,,5.6,mse,1,zero,1
+OpenCabinet,45,1045,1,194.75,0,0,0,0,b180b55-dirty,250000,sentence,fs_mse_sentence_all18,425,Open the cabinet doors.,29.59,,,sentence,0.0,,,,6.1,mse,1,zero,1

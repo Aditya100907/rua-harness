@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,11,1011,0,173.22,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object bell pepper from counter to cabinet,33.33,,,perfect,0.0,3.8,3.8,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,23,1023,0,176.01,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object cup from counter to cabinet,33.54,,,perfect,0.0,4.4,4.4,,4.9,mse,1,zero,1
+PickPlaceCounterToCabinet,35,1035,0,193.11,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object spray from counter to cabinet,32.76,,,perfect,0.0,6.6,6.6,,4.2,mse,1,zero,1
+PickPlaceCounterToCabinet,47,1047,0,208.19,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object cake from counter to cabinet,33.14,,,perfect,0.0,2.5,2.5,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,59,1059,0,183.66,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object cheese grater from counter to cabinet,32.07,,,perfect,0.0,2.3,2.3,,4.5,mse,1,zero,1
+PickPlaceCounterToCabinet,71,1071,0,205.48,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object pizza cutter from counter to cabinet,32.46,,,perfect,0.0,4.6,4.6,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,83,1083,0,202.5,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object cake from counter to cabinet,32.34,,,perfect,0.0,3.9,3.9,,7.3,mse,1,zero,1
+PickPlaceCounterToCabinet,95,1095,0,187.07,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object condiment bottle from counter to cabinet,32.14,,,perfect,0.0,31.1,31.1,,6.2,mse,1,zero,1

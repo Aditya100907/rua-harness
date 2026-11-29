@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceDrawerToCounter,8,1008,1,94.86,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,296,skill pick place object measuring cup from drawer to counter,13.7,,,perfect,0.0,1.5,1.5,,5.7,mse,1,zero,1
+PickPlaceDrawerToCounter,20,1020,0,212.87,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill pick place object ladle from drawer to counter,34.03,,,perfect,0.0,57.2,57.2,,8.8,mse,1,zero,1
+PickPlaceDrawerToCounter,32,1032,0,214.86,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill pick place object wooden spoon from drawer to counter,34.59,,,perfect,0.0,68.9,68.9,,6.7,mse,1,zero,1
+PickPlaceDrawerToCounter,44,1044,0,207.92,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill pick place object measuring cup from drawer to counter,32.97,,,perfect,0.0,9.4,9.4,,5.4,mse,1,zero,1

@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 4, "success": 0, "steps": 750, "seconds": 210.01, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 66.2, "min_dist_true_cm": 66.2, "img_rowdiff0": 8.3}
+{"task": "OpenDrawer", "episode": 16, "success": 0, "steps": 750, "seconds": 229.46, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 65.5, "min_dist_true_cm": 65.5, "img_rowdiff0": 5.7}
+{"task": "OpenDrawer", "episode": 28, "success": 0, "steps": 750, "seconds": 200.69, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 13.3, "min_dist_true_cm": 13.3, "img_rowdiff0": 5.3}
+{"task": "OpenDrawer", "episode": 40, "success": 1, "steps": 256, "seconds": 62.1, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 4.8, "min_dist_true_cm": 4.8, "img_rowdiff0": 8.8}
+EVAL OpenDrawer: 1/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_3d_20000_err0cm_OpenDrawer/shard4.csv

@@ -1,0 +1,2 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,0,1000,0,214.6,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed1,750,skill pick place object coffee cup to cabinet,35.69,,,drop_source,0.0,39.7,39.7,,7.4,mse,1,zero,1

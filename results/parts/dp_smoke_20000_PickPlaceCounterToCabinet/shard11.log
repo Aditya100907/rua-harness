@@ -1,0 +1,21 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+WARNING:robosuite_logs:No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+WARNING:robosuite_logs:It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+WARNING:robosuite_logs:To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+WARNING:robosuite_logs:Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install.
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING:robosuite_logs:Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot.
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 11, "success": 0, "steps": 750, "seconds": 220.44, "instruction": "Pick the bell pepper from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.1}
+{"task": "PickPlaceCounterToCabinet", "episode": 23, "success": 0, "steps": 750, "seconds": 231.16, "instruction": "Pick the cup from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.9}
+{"task": "PickPlaceCounterToCabinet", "episode": 35, "success": 0, "steps": 750, "seconds": 236.83, "instruction": "Pick the spray from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.2}
+{"task": "PickPlaceCounterToCabinet", "episode": 47, "success": 0, "steps": 750, "seconds": 257.18, "instruction": "Pick the cake from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.9}
+{"task": "PickPlaceCounterToCabinet", "episode": 59, "success": 0, "steps": 750, "seconds": 231.21, "instruction": "Pick the cheese grater from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.5}
+{"task": "PickPlaceCounterToCabinet", "episode": 71, "success": 0, "steps": 750, "seconds": 256.47, "instruction": "Pick the pizza cutter from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.1}
+{"task": "PickPlaceCounterToCabinet", "episode": 83, "success": 0, "steps": 750, "seconds": 266.63, "instruction": "Pick the cake from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.3}
+{"task": "PickPlaceCounterToCabinet", "episode": 95, "success": 0, "steps": 750, "seconds": 250.33, "instruction": "Pick the condiment bottle from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.2}
+EVAL PickPlaceCounterToCabinet: 0/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/dp_smoke_20000_PickPlaceCounterToCabinet/shard11.csv

@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOffStove", "episode": 6, "success": 0, "steps": 750, "seconds": 193.72, "instruction": "skill turn object front left stove knob direction off", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 56.4, "min_dist_true_cm": 56.4, "img_rowdiff0": 6.1}
+{"task": "TurnOffStove", "episode": 18, "success": 0, "steps": 750, "seconds": 223.21, "instruction": "skill turn object front left stove knob direction off", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 13.5, "min_dist_true_cm": 13.5, "img_rowdiff0": 7.8}
+{"task": "TurnOffStove", "episode": 30, "success": 0, "steps": 750, "seconds": 191.14, "instruction": "skill turn object front left stove knob direction off", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.6, "min_dist_true_cm": 3.6, "img_rowdiff0": 6.9}
+{"task": "TurnOffStove", "episode": 42, "success": 0, "steps": 750, "seconds": 190.65, "instruction": "skill turn object front left stove knob direction off", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 17.3, "min_dist_true_cm": 17.3, "img_rowdiff0": 7.7}
+EVAL TurnOffStove: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_250000_TurnOffStove/shard6.csv

@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnElectricKettle,9,1009,1,48.38,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,176,skill press object kettle lever direction down,7.34,,,perfect,0.0,6.3,6.3,,5.7,mse,1,zero,1
+TurnOnElectricKettle,21,1021,1,63.98,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,242,skill press object kettle lever direction down,10.37,,,perfect,0.0,2.5,2.5,,4.5,mse,1,zero,1
+TurnOnElectricKettle,33,1033,1,44.32,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,155,skill press object kettle lever direction down,6.72,,,perfect,0.0,5.4,5.4,,7.6,mse,1,zero,1
+TurnOnElectricKettle,45,1045,1,45.02,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,165,skill press object kettle lever direction down,7.0,,,perfect,0.0,6.1,6.1,,5.9,mse,1,zero,1
+TurnOnElectricKettle,57,1057,1,53.54,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,182,skill press object kettle lever direction down,7.73,,,perfect,0.0,4.5,4.5,,5.8,mse,1,zero,1
+TurnOnElectricKettle,69,1069,1,39.24,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,143,skill press object kettle lever direction down,5.87,,,perfect,0.0,5.7,5.7,,7.6,mse,1,zero,1
+TurnOnElectricKettle,81,1081,1,43.93,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,166,skill press object kettle lever direction down,7.06,,,perfect,0.0,6.0,6.0,,8.9,mse,1,zero,1
+TurnOnElectricKettle,93,1093,1,27.07,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,93,skill press object kettle lever direction down,3.97,,,perfect,0.0,5.7,5.7,,5.9,mse,1,zero,1

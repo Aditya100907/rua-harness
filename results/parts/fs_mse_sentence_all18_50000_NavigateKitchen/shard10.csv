@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+NavigateKitchen,10,1010,0,143.0,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,450,Navigate to the range hood.,42.33,,,sentence,0.0,,,,5.3,mse,1,zero,1
+NavigateKitchen,22,1022,0,155.96,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,450,Navigate to the microwave.,39.11,,,sentence,0.0,,,,6.2,mse,1,zero,1
+NavigateKitchen,34,1034,0,139.72,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,39.7,,,sentence,0.0,,,,5.5,mse,1,zero,1
+NavigateKitchen,46,1046,0,130.97,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,37.13,,,sentence,0.0,,,,8.8,mse,1,zero,1

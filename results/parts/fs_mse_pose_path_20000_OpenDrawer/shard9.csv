@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,9,1009,1,94.81,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,264,skill open object drawer,20.21,,,demo_scene_473,,,,,6.6,mse,1,zero,1
+OpenDrawer,21,1021,0,208.83,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill open object drawer,57.88,,,demo_scene_485,,,,,5.7,mse,1,zero,1
+OpenDrawer,33,1033,1,71.84,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,222,skill open object drawer,17.47,,,demo_scene_497,,,,,5.8,mse,1,zero,1
+OpenDrawer,45,1045,0,187.62,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill open object drawer,58.47,,,demo_scene_509,,,,,6.0,mse,1,zero,1
+OpenDrawer,57,1057,0,199.74,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill open object drawer,58.44,,,demo_scene_471,,,,,5.7,mse,1,zero,1
+OpenDrawer,69,1069,1,64.2,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,221,skill open object drawer,17.33,,,demo_scene_483,,,,,6.7,mse,1,zero,1
+OpenDrawer,81,1081,0,172.3,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,750,skill open object drawer,57.26,,,demo_scene_495,,,,,7.0,mse,1,zero,1
+OpenDrawer,93,1093,1,50.38,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,218,skill open object drawer,16.15,,,demo_scene_507,,,,,6.0,mse,1,zero,1

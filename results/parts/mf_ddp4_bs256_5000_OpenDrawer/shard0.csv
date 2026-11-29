@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0
+OpenDrawer,0,1000,0,160.79,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the right drawer.,35.23,,,sentence,0.0,,,,5.8,meanflow,1,random
+OpenDrawer,12,1012,0,151.67,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the right drawer.,36.06,,,sentence,0.0,,,,4.5,meanflow,1,random
+OpenDrawer,24,1024,0,163.49,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the right drawer.,35.9,,,sentence,0.0,,,,5.4,meanflow,1,random
+OpenDrawer,36,1036,0,141.66,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the left drawer.,36.0,,,sentence,0.0,,,,6.2,meanflow,1,random
+OpenDrawer,48,1048,0,160.57,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the right drawer.,35.51,,,sentence,0.0,,,,8.3,meanflow,1,random
+OpenDrawer,60,1060,0,174.88,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the left drawer.,35.7,,,sentence,0.0,,,,7.1,meanflow,1,random
+OpenDrawer,72,1072,0,173.95,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the right drawer.,36.75,,,sentence,0.0,,,,6.9,meanflow,1,random
+OpenDrawer,84,1084,0,196.65,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the left drawer.,36.92,,,sentence,0.0,,,,5.7,meanflow,1,random
+OpenDrawer,96,1096,0,156.06,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Open the left drawer.,34.84,,,sentence,0.0,,,,4.7,meanflow,1,random

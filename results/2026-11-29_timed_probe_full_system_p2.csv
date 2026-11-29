@@ -1,0 +1,7 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,condition,robot_seconds,llm_seconds,policy_model_s,skill_wall_s,skill_steps,pointer_s,build_s,total_s,n_skill,agent_status,omp_threads,host
+PickPlaceCounterToCabinet,0,1000,0,0.8,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,68.2,69.05,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu
+PickPlaceCounterToCabinet,1,1001,0,0.4,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,8.66,9.08,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu
+OpenDrawer,0,1000,0,0.4,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,7.22,7.61,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu
+OpenDrawer,1,1001,0,0.4,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,8.08,8.5,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu
+TurnOnMicrowave,0,1000,0,0.3,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,6.99,7.36,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu
+TurnOnMicrowave,1,1001,0,0.4,0,0,0,0,8daf6c0,full_system_p2,0.0,0.0,0.0,0.0,0,0.0,8.35,8.72,0,llm_error: HTTPError: HTTP Error 404: Not Found,8,a1130u11n03.mghpcc.ycrc.yale.edu

@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "CloseToasterOvenDoor", "episode": 1, "success": 1, "steps": 247, "seconds": 104.34, "instruction": "Close the toaster oven door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.2}
+{"task": "CloseToasterOvenDoor", "episode": 13, "success": 1, "steps": 168, "seconds": 73.81, "instruction": "Close the toaster oven door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.1}
+{"task": "CloseToasterOvenDoor", "episode": 25, "success": 0, "steps": 450, "seconds": 214.26, "instruction": "Close the toaster oven door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.6}
+{"task": "CloseToasterOvenDoor", "episode": 37, "success": 1, "steps": 182, "seconds": 74.29, "instruction": "Close the toaster oven door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.5}
+{"task": "CloseToasterOvenDoor", "episode": 49, "success": 0, "steps": 450, "seconds": 174.08, "instruction": "Close the toaster oven door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.1}
+EVAL CloseToasterOvenDoor: 3/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_sentence_all18_200000_CloseToasterOvenDoor/shard1.csv

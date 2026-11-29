@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnMicrowave,8,1008,0,106.36,0,0,0,0,d0bc82c,15000,points_3d_dist,fsc_points_3d_dist_dn_d435,450,skill press object microwave start button,20.66,,,perfect,0.0,24.0,24.0,,4.8,mse,1,zero,1
+TurnOnMicrowave,20,1020,0,134.19,0,0,0,0,d0bc82c,15000,points_3d_dist,fsc_points_3d_dist_dn_d435,450,skill press object microwave start button,22.19,,,perfect,0.0,23.7,23.7,,3.5,mse,1,zero,1
+TurnOnMicrowave,32,1032,0,107.75,0,0,0,0,d0bc82c,15000,points_3d_dist,fsc_points_3d_dist_dn_d435,450,skill press object microwave start button,21.5,,,perfect,0.0,36.9,36.9,,5.3,mse,1,zero,1
+TurnOnMicrowave,44,1044,0,101.96,0,0,0,0,d0bc82c,15000,points_3d_dist,fsc_points_3d_dist_dn_d435,450,skill press object microwave start button,22.5,,,perfect,0.0,30.0,30.0,,6.3,mse,1,zero,1

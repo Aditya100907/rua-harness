@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,0,0,1,24.67,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,148,skill pick place object milk to basket,libero_object,6.94,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,1,1,1,22.41,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,134,skill pick place object milk to basket,libero_object,6.19,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,2,2,1,24.58,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,139,skill pick place object milk to basket,libero_object,6.73,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,3,3,1,23.32,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,138,skill pick place object milk to basket,libero_object,6.59,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,4,4,1,24.64,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,140,skill pick place object milk to basket,libero_object,6.91,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,5,5,1,33.06,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,196,skill pick place object milk to basket,libero_object,9.79,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,6,6,1,23.77,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,143,skill pick place object milk to basket,libero_object,6.57,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,7,7,1,24.98,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,140,skill pick place object milk to basket,libero_object,7.26,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,8,8,1,23.22,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,139,skill pick place object milk to basket,libero_object,6.51,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,9,9,1,23.44,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,138,skill pick place object milk to basket,libero_object,6.57,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,10,10,1,23.86,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,145,skill pick place object milk to basket,libero_object,6.4,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,11,11,1,22.92,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,129,skill pick place object milk to basket,libero_object,6.42,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,12,12,1,23.02,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,130,skill pick place object milk to basket,libero_object,6.24,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,13,13,1,22.7,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,137,skill pick place object milk to basket,libero_object,6.2,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,14,14,1,25.43,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,145,skill pick place object milk to basket,libero_object,7.01,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,15,15,1,20.41,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,123,skill pick place object milk to basket,libero_object,5.38,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,16,16,1,22.58,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,137,skill pick place object milk to basket,libero_object,6.12,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,17,17,1,29.89,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,181,skill pick place object milk to basket,libero_object,8.13,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,18,18,1,21.63,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,131,skill pick place object milk to basket,libero_object,5.81,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,19,19,1,20.93,0,0,0,0,9113b2d,20000,points_2d,libero_points_2d,126,skill pick place object milk to basket,libero_object,5.51,mse,zero

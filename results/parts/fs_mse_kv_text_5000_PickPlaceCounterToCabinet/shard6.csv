@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,6,1006,0,196.62,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text,750,skill pick place object bell pepper from counter to cabinet,34.56,,,perfect,0.0,5.1,5.1,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,18,1018,0,205.81,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text,750,skill pick place object cereal from counter to cabinet,34.05,,,perfect,0.0,7.1,7.1,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,30,1030,0,190.71,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text,750,skill pick place object cream cheese stick from counter to cabinet,32.83,,,perfect,0.0,4.3,4.3,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,42,1042,0,222.73,0,0,0,0,b180b55-dirty,5000,kv_text,fs_mse_kv_text,750,skill pick place object kebab skewer from counter to cabinet,34.42,,,perfect,0.0,5.2,5.2,,7.7,mse,1,zero,1

@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnMicrowave", "episode": 11, "success": 1, "steps": 174, "seconds": 39.5, "instruction": "Press the start button on the microwave (the closer one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.0}
+{"task": "TurnOnMicrowave", "episode": 23, "success": 1, "steps": 197, "seconds": 70.34, "instruction": "Press the start button on the microwave (the closer one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.8}
+{"task": "TurnOnMicrowave", "episode": 35, "success": 0, "steps": 450, "seconds": 116.82, "instruction": "Press the start button on the microwave (the right one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 3.6}
+{"task": "TurnOnMicrowave", "episode": 47, "success": 0, "steps": 450, "seconds": 114.52, "instruction": "Press the start button on the microwave (the right one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 3.8}
+{"task": "TurnOnMicrowave", "episode": 59, "success": 0, "steps": 450, "seconds": 129.83, "instruction": "Press the start button on the microwave (the farther one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.9}
+{"task": "TurnOnMicrowave", "episode": 71, "success": 0, "steps": 450, "seconds": 109.55, "instruction": "Press the start button on the microwave (the right one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 8.3}
+{"task": "TurnOnMicrowave", "episode": 83, "success": 1, "steps": 134, "seconds": 34.0, "instruction": "Press the start button on the microwave (the right one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.2}
+{"task": "TurnOnMicrowave", "episode": 95, "success": 1, "steps": 400, "seconds": 93.62, "instruction": "Press the start button on the microwave (the right one).", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.5}
+EVAL TurnOnMicrowave: 4/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/tw_sentence_spatial_seed1_20000_TurnOnMicrowave/shard11.csv

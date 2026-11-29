@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnMicrowave,7,1007,0,97.23,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the right one).,30.51,,,perfect,0.0,,,,6.2,mse,1,zero,1
+TurnOnMicrowave,19,1019,1,52.72,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,232,Press the start button on the microwave (the right one).,14.92,,,perfect,0.0,,,,4.8,mse,1,zero,1
+TurnOnMicrowave,31,1031,0,111.67,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the right one).,30.53,,,perfect,0.0,,,,3.6,mse,1,zero,1
+TurnOnMicrowave,43,1043,0,118.33,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the right one).,30.63,,,perfect,0.0,,,,5.3,mse,1,zero,1
+TurnOnMicrowave,55,1055,0,105.07,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the right one).,31.2,,,perfect,0.0,,,,5.3,mse,1,zero,1
+TurnOnMicrowave,67,1067,1,45.52,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,163,Press the start button on the microwave (the closer one).,11.37,,,perfect,0.0,,,,6.6,mse,1,zero,1
+TurnOnMicrowave,79,1079,0,101.58,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the right one).,30.29,,,perfect,0.0,,,,3.7,mse,1,zero,1
+TurnOnMicrowave,91,1091,0,105.1,0,0,0,0,d0bc82c,20000,sentence_spatial,tw_sentence_spatial_seed2,450,Press the start button on the microwave (the farther one).,26.86,,,perfect,0.0,,,,5.0,mse,1,zero,1

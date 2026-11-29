@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,11,1011,0,195.56,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object bell pepper from counter to cabinet,34.97,,,drop_point,0.0,9.3,9.3,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,23,1023,0,176.81,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object cup from counter to cabinet,35.92,,,drop_point,0.0,19.6,19.6,,4.9,mse,1,zero,1
+PickPlaceCounterToCabinet,35,1035,0,195.64,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object spray from counter to cabinet,36.47,,,drop_point,0.0,2.4,2.4,,4.2,mse,1,zero,1
+PickPlaceCounterToCabinet,47,1047,0,223.77,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object cake from counter to cabinet,35.23,,,drop_point,0.0,11.1,11.1,,5.9,mse,1,zero,1

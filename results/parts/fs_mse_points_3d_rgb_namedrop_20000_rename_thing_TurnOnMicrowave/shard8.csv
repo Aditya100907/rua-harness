@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnMicrowave,8,1008,1,66.5,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,265,skill press object thing,12.07,,,rename,0.0,2.8,2.8,,4.8,mse,1,zero,1
+TurnOnMicrowave,20,1020,0,133.01,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,450,skill press object thing,22.01,,,rename,0.0,2.0,2.0,,3.5,mse,1,zero,1
+TurnOnMicrowave,32,1032,0,114.45,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,450,skill press object thing,22.93,,,rename,0.0,3.2,3.2,,5.3,mse,1,zero,1
+TurnOnMicrowave,44,1044,1,32.16,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,142,skill press object thing,6.77,,,rename,0.0,2.1,2.1,,6.3,mse,1,zero,1

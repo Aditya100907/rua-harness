@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenCabinet,6,1006,0,266.35,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,44.47,,,perfect,0.0,3.6,3.6,,6.2,mse,1,zero,1
+OpenCabinet,18,1018,1,161.9,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,507,skill open object cabinet door,21.55,,,perfect,0.0,3.1,3.1,,5.9,mse,1,zero,1
+OpenCabinet,30,1030,0,263.09,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,1050,skill open object cabinet door,44.01,,,perfect,0.0,2.4,2.4,,5.6,mse,1,zero,1
+OpenCabinet,42,1042,1,79.74,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,250,skill open object cabinet door,10.64,,,perfect,0.0,4.0,4.0,,8.0,mse,1,zero,1

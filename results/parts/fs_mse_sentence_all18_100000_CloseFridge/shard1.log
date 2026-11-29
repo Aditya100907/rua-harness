@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "CloseFridge", "episode": 1, "success": 0, "steps": 900, "seconds": 247.24, "instruction": "Close the fridge doors.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.0}
+{"task": "CloseFridge", "episode": 13, "success": 1, "steps": 230, "seconds": 63.85, "instruction": "Close the fridge door.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.0}
+{"task": "CloseFridge", "episode": 25, "success": 0, "steps": 900, "seconds": 325.35, "instruction": "Close the fridge doors.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.0}
+{"task": "CloseFridge", "episode": 37, "success": 1, "steps": 456, "seconds": 128.74, "instruction": "Close the fridge doors.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.6}
+{"task": "CloseFridge", "episode": 49, "success": 0, "steps": 900, "seconds": 234.06, "instruction": "Close the fridge doors.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.9}
+EVAL CloseFridge: 2/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_sentence_all18_100000_CloseFridge/shard1.csv

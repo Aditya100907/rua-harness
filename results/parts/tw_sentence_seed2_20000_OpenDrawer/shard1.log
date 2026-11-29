@@ -1,0 +1,17 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 1, "success": 1, "steps": 233, "seconds": 55.39, "instruction": "Open the right drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 8.9}
+{"task": "OpenDrawer", "episode": 13, "success": 1, "steps": 222, "seconds": 52.54, "instruction": "Open the left drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.1}
+{"task": "OpenDrawer", "episode": 25, "success": 1, "steps": 251, "seconds": 63.96, "instruction": "Open the right drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.6}
+{"task": "OpenDrawer", "episode": 37, "success": 1, "steps": 348, "seconds": 111.38, "instruction": "Open the left drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.4}
+{"task": "OpenDrawer", "episode": 49, "success": 1, "steps": 251, "seconds": 56.97, "instruction": "Open the left drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.0}
+{"task": "OpenDrawer", "episode": 61, "success": 1, "steps": 195, "seconds": 69.34, "instruction": "Open the right drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.0}
+{"task": "OpenDrawer", "episode": 73, "success": 0, "steps": 750, "seconds": 180.43, "instruction": "Open the left drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.7}
+{"task": "OpenDrawer", "episode": 85, "success": 1, "steps": 311, "seconds": 92.61, "instruction": "Open the right drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 8.4}
+{"task": "OpenDrawer", "episode": 97, "success": 1, "steps": 202, "seconds": 50.09, "instruction": "Open the right drawer.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.0}
+EVAL OpenDrawer: 8/9 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/tw_sentence_seed2_20000_OpenDrawer/shard1.csv

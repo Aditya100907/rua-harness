@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+SlideDishwasherRack,4,1004,0,132.88,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Fully slide the top dishwasher rack out.,38.06,,,task_onehot,0.0,,,,7.1,diffusion,1,random,1
+SlideDishwasherRack,16,1016,0,147.07,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Fully slide the top dishwasher rack in.,37.75,,,task_onehot,0.0,,,,6.9,diffusion,1,random,1
+SlideDishwasherRack,28,1028,0,134.91,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Fully slide the top dishwasher rack in.,38.41,,,task_onehot,0.0,,,,7.8,diffusion,1,random,1
+SlideDishwasherRack,40,1040,0,119.18,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,450,Fully slide the top dishwasher rack in.,37.08,,,task_onehot,0.0,,,,11.5,diffusion,1,random,1

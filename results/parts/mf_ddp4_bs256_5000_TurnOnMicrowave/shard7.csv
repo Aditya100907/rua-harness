@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0
+TurnOnMicrowave,7,1007,0,83.73,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,20.71,,,sentence,0.0,,,,6.2,meanflow,1,random
+TurnOnMicrowave,19,1019,0,87.46,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,20.52,,,sentence,0.0,,,,4.8,meanflow,1,random
+TurnOnMicrowave,31,1031,0,97.3,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,18.91,,,sentence,0.0,,,,3.6,meanflow,1,random
+TurnOnMicrowave,43,1043,0,102.78,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,19.71,,,sentence,0.0,,,,5.3,meanflow,1,random
+TurnOnMicrowave,55,1055,0,89.49,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,21.23,,,sentence,0.0,,,,5.3,meanflow,1,random
+TurnOnMicrowave,67,1067,0,103.38,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,20.67,,,sentence,0.0,,,,6.6,meanflow,1,random
+TurnOnMicrowave,79,1079,0,87.08,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,19.21,,,sentence,0.0,,,,3.7,meanflow,1,random
+TurnOnMicrowave,91,1091,0,99.0,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,450,Press the start button on the microwave.,19.02,,,sentence,0.0,,,,5.0,meanflow,1,random

@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,8,1008,0,163.81,0,0,0,0,b180b55-dirty,10000,points_2d,fs_mse_points_2d_seed1,750,skill open object drawer,52.36,,,perfect,0.0,5.7,5.7,,7.4,mse,1,zero,1
+OpenDrawer,20,1020,1,41.68,0,0,0,0,b180b55-dirty,10000,points_2d,fs_mse_points_2d_seed1,159,skill open object drawer,10.68,,,perfect,0.0,2.4,2.4,,6.4,mse,1,zero,1
+OpenDrawer,32,1032,0,177.98,0,0,0,0,b180b55-dirty,10000,points_2d,fs_mse_points_2d_seed1,750,skill open object drawer,51.16,,,perfect,0.0,3.5,3.5,,6.3,mse,1,zero,1
+OpenDrawer,44,1044,1,45.09,0,0,0,0,b180b55-dirty,10000,points_2d,fs_mse_points_2d_seed1,208,skill open object drawer,13.79,,,perfect,0.0,4.0,4.0,,6.0,mse,1,zero,1

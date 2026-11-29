@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,289.22,0,0,0,0,d0bc82c,20000,points_2d,fs_mse_points_2d_namedrop,750,skill pick place object avocado from counter to cabinet,58.9,,,drop_point,0.0,0.7,0.7,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,193.36,0,0,0,0,d0bc82c,20000,points_2d,fs_mse_points_2d_namedrop,750,skill pick place object bell pepper from counter to cabinet,60.52,,,drop_point,0.0,0.7,0.7,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,212.07,0,0,0,0,d0bc82c,20000,points_2d,fs_mse_points_2d_namedrop,750,skill pick place object glass cup from counter to cabinet,58.33,,,drop_point,0.0,36.7,36.7,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,0,188.67,0,0,0,0,d0bc82c,20000,points_2d,fs_mse_points_2d_namedrop,750,skill pick place object tongs from counter to cabinet,53.89,,,drop_point,0.0,2.9,2.9,,5.1,mse,1,zero,1

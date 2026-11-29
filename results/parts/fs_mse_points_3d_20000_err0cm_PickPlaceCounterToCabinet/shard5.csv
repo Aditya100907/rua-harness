@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,1,89.04,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,224,skill pick place object avocado from counter to cabinet,10.4,,,perfect,0.0,2.8,2.8,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,176.81,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object bell pepper from counter to cabinet,36.85,,,perfect,0.0,18.1,18.1,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,205.66,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object glass cup from counter to cabinet,36.03,,,perfect,0.0,10.8,10.8,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,1,70.64,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,263,skill pick place object tongs from counter to cabinet,12.27,,,perfect,0.0,1.2,1.2,,5.1,mse,1,zero,1

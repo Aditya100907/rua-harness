@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceDrawerToCounter,2,1002,0,219.27,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,750,Pick the tongs from the drawer and place it on the counter.,35.12,,,sentence,0.0,,,,5.8,mse,1,zero,1
+PickPlaceDrawerToCounter,14,1014,1,75.5,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,259,Pick the tongs from the drawer and place it on the counter.,13.0,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceDrawerToCounter,26,1026,1,90.35,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,296,Pick the ladle from the drawer and place it on the counter.,14.35,,,sentence,0.0,,,,5.8,mse,1,zero,1
+PickPlaceDrawerToCounter,38,1038,1,115.52,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,438,Pick the whisk from the drawer and place it on the counter.,21.11,,,sentence,0.0,,,,5.6,mse,1,zero,1

@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 1, "success": 0, "steps": 750, "seconds": 190.62, "instruction": "skill pick place object ladle to cabinet", "command_mode": "drop_source", "point_error_cm": 0.0, "min_dist_cmd_cm": 13.1, "min_dist_true_cm": 13.1, "img_rowdiff0": 5.8}
+{"task": "PickPlaceCounterToCabinet", "episode": 13, "success": 0, "steps": 750, "seconds": 198.68, "instruction": "skill pick place object squash to cabinet", "command_mode": "drop_source", "point_error_cm": 0.0, "min_dist_cmd_cm": 32.4, "min_dist_true_cm": 32.4, "img_rowdiff0": 4.5}
+{"task": "PickPlaceCounterToCabinet", "episode": 25, "success": 0, "steps": 750, "seconds": 212.1, "instruction": "skill pick place object cheese grater to cabinet", "command_mode": "drop_source", "point_error_cm": 0.0, "min_dist_cmd_cm": 20.1, "min_dist_true_cm": 20.1, "img_rowdiff0": 5.2}
+{"task": "PickPlaceCounterToCabinet", "episode": 37, "success": 0, "steps": 750, "seconds": 205.17, "instruction": "skill pick place object pear to cabinet", "command_mode": "drop_source", "point_error_cm": 0.0, "min_dist_cmd_cm": 25.9, "min_dist_true_cm": 25.9, "img_rowdiff0": 5.6}
+{"task": "PickPlaceCounterToCabinet", "episode": 49, "success": 0, "steps": 750, "seconds": 176.74, "instruction": "skill pick place object wine to cabinet", "command_mode": "drop_source", "point_error_cm": 0.0, "min_dist_cmd_cm": 37.7, "min_dist_true_cm": 37.7, "img_rowdiff0": 6.6}
+EVAL PickPlaceCounterToCabinet: 0/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fsc_points_3d_dn_d435_20000_drop_source_PickPlaceCounterToCabinet/shard1.csv

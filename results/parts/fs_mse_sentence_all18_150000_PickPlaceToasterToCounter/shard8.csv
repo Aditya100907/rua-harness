@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceToasterToCounter,8,1008,0,245.03,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,600,Place the toasted item on a plate.,43.48,,,sentence,0.0,,,,7.2,mse,1,zero,1
+PickPlaceToasterToCounter,20,1020,1,153.1,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,290,Place the toasted item on a plate.,21.87,,,sentence,0.0,,,,6.4,mse,1,zero,1
+PickPlaceToasterToCounter,32,1032,1,137.26,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,279,Place the toasted item on a plate.,21.17,,,sentence,0.0,,,,5.5,mse,1,zero,1
+PickPlaceToasterToCounter,44,1044,0,259.53,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,600,Place the toasted item on a plate.,40.2,,,sentence,0.0,,,,6.0,mse,1,zero,1

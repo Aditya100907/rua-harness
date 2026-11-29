@@ -1,0 +1,11 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 4, "success": 1, "steps": 172, "seconds": 56.19, "instruction": "Pick the broccoli from the counter and place it in the cabinet.", "demo_episode": 136, "command_mode": "sentence", "point_error_cm": 3.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.4}
+{"task": "PickPlaceCounterToCabinet", "episode": 16, "success": 1, "steps": 305, "seconds": 73.07, "instruction": "Pick the fish from the counter and place it in the cabinet.", "demo_episode": 280, "command_mode": "sentence", "point_error_cm": 3.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.8}
+{"task": "PickPlaceCounterToCabinet", "episode": 28, "success": 1, "steps": 273, "seconds": 83.26, "instruction": "Pick the jug from the counter and place it in the cabinet.", "demo_episode": 433, "command_mode": "sentence", "point_error_cm": 3.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.4}
+EVAL PickPlaceCounterToCabinet: 3/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/gen_v2_sentence_20000_heldoutval_err3_PickPlaceCounterToCabinet/shard4.csv

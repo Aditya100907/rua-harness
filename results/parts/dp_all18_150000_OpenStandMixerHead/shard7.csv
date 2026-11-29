@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenStandMixerHead,7,1007,1,37.01,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,106,Open the stand mixer head.,18.17,,,task_onehot,0.0,,,,6.8,diffusion,1,random,1
+OpenStandMixerHead,19,1019,0,156.28,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,450,Open the stand mixer head.,77.19,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1
+OpenStandMixerHead,31,1031,0,172.46,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,450,Open the stand mixer head.,76.36,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1
+OpenStandMixerHead,43,1043,1,96.24,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,255,Open the stand mixer head.,42.67,,,task_onehot,0.0,,,,4.6,diffusion,1,random,1

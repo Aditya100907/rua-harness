@@ -1,0 +1,17 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 0, "success": 1, "steps": 216, "seconds": 65.82, "instruction": "skill open object drawer", "command_mode": "demo_scene_464", "img_rowdiff0": 6.0}
+{"task": "OpenDrawer", "episode": 12, "success": 0, "steps": 750, "seconds": 191.11, "instruction": "skill open object drawer", "command_mode": "demo_scene_476", "img_rowdiff0": 7.3}
+{"task": "OpenDrawer", "episode": 24, "success": 1, "steps": 258, "seconds": 64.17, "instruction": "skill open object drawer", "command_mode": "demo_scene_488", "img_rowdiff0": 7.0}
+{"task": "OpenDrawer", "episode": 36, "success": 1, "steps": 200, "seconds": 53.8, "instruction": "skill open object drawer", "command_mode": "demo_scene_500", "img_rowdiff0": 8.4}
+{"task": "OpenDrawer", "episode": 48, "success": 1, "steps": 227, "seconds": 66.92, "instruction": "skill open object drawer", "command_mode": "demo_scene_512", "img_rowdiff0": 6.3}
+{"task": "OpenDrawer", "episode": 60, "success": 1, "steps": 334, "seconds": 87.98, "instruction": "skill open object drawer", "command_mode": "demo_scene_474", "img_rowdiff0": 6.9}
+{"task": "OpenDrawer", "episode": 72, "success": 0, "steps": 750, "seconds": 211.75, "instruction": "skill open object drawer", "command_mode": "demo_scene_486", "img_rowdiff0": 5.4}
+{"task": "OpenDrawer", "episode": 84, "success": 1, "steps": 205, "seconds": 64.28, "instruction": "skill open object drawer", "command_mode": "demo_scene_498", "img_rowdiff0": 5.6}
+{"task": "OpenDrawer", "episode": 96, "success": 1, "steps": 263, "seconds": 70.93, "instruction": "skill open object drawer", "command_mode": "demo_scene_510", "img_rowdiff0": 7.1}
+EVAL OpenDrawer: 7/9 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_pose_path_20000_OpenDrawer/shard0.csv

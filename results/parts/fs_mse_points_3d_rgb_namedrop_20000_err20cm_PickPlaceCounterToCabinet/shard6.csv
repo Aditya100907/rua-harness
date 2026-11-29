@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,6,1006,0,185.18,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object bell pepper from counter to cabinet,33.6,,,perfect,20.0,52.0,34.5,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,18,1018,1,64.93,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,234,skill pick place object cereal from counter to cabinet,10.83,,,perfect,20.0,20.2,5.0,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,30,1030,1,63.68,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,246,skill pick place object cream cheese stick from counter to cabinet,10.93,,,perfect,20.0,20.0,2.9,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,42,1042,1,99.99,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,324,skill pick place object kebab skewer from counter to cabinet,14.82,,,perfect,20.0,17.1,0.9,,7.7,mse,1,zero,1

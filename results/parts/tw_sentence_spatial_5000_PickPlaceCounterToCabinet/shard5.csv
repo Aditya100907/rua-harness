@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,1,81.31,0,0,0,0,1eb5715,5000,sentence_spatial,tw_sentence_spatial,205,Pick the closer avocado from the counter and place it in the cabinet.,9.02,,,perfect,0.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,186.87,0,0,0,0,1eb5715,5000,sentence_spatial,tw_sentence_spatial,750,Pick the right bell pepper from the counter and place it in the cabinet.,34.05,,,perfect,0.0,,,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,200.71,0,0,0,0,1eb5715,5000,sentence_spatial,tw_sentence_spatial,750,Pick the closer glass cup from the counter and place it in the cabinet.,33.09,,,perfect,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,1,98.41,0,0,0,0,1eb5715,5000,sentence_spatial,tw_sentence_spatial,368,Pick the closer tongs from the counter and place it in the cabinet.,16.19,,,perfect,0.0,,,,5.1,mse,1,zero,1
