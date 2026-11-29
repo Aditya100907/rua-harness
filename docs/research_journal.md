@@ -680,3 +680,12 @@ Checkpoint: fs_mse_sentence_all18 300k (cameras left + wrist), 0/100 on Navigate
 | mfx_xia_hkd_r2_nodisp (dispersive 0) | 430/800 = 53.8% | 50.3 to 57.2 | 67, 56, 29, 56, 64, 51, 62, 45 |
 | mfx_xia_hkd_r2_frozen (vision frozen) | **462/800 = 57.8%** | 54.3 to 61.1 | 65, 61, 39, 59, 68, 58, 68, 44 |
 - **Means:** the simulator agrees with the loss probe. Frozen vision keeps his head exactly at its shipped level (57.8% both); fine-tuning the vision tower for 600 low-lr steps costs about 6 points (462 vs 411 of 800, a two-proportion z of about 2.6); removing the dispersive term recovers part of it at most (430/800, inside the noise of both). One seed each.
+
+## Sun Nov 29, 13:15. Explore idea 2: executing the whole 16-step chunk is free; replanning every 4 steps hurts
+fs_mse_sentence and fs_mse_points_2d 20k, 3 smoke tasks, 50 episodes each (seeds 1000-1049), --execute 4/8/12/16,
+CPU. Success sentence 38.0/41.3/38.7/40.0%, points_2d 45.3/57.3/52.0/55.3% (150 episodes per cell). Execute 16 vs 8
+paired: 13 vs 11 and 17 vs 14 flips, no difference; model ms per robot step 63 to 22 and 54 to 22. Execute 4 vs 8 on
+points_2d: 26 lost, 8 gained (sign test p = 0.003). Surprise: more closed-loop is worse, as in DEM's own ablation
+(replan every step 50.6 vs 55.6). Guess at why: each new chunk from a slightly different image can switch the
+mode (which approach path), and switching mid-motion wastes steps; longer commitment smooths that. Details and
+table in docs/explore_ideas.md.
