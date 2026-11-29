@@ -19,6 +19,8 @@ also both dots drawn on every camera as in training (output test only).
 Probes: ridge regression in dual form on the flattened features, centred; alpha chosen on a held-out-episode split
 of the probe train set; tested on the 50 held-out scenes per task (never in policy training).
   A   random-dot (u, v): R^2 and median pixel error; A_diff: the same on features minus the no-dot features
+  A_tok  (v2, v3 only) per-token linear dot detector shared over the grid, location = best token: token accuracy,
+      within one token, median pixel error (the flattened ridge needs many samples per grid cell; this does not)
   B   twin: is the dot on the target or on the twin (paired: does the target-dot sample score higher);
       baseline sees only the dot's pixel (u, v, u^2, v^2, uv)
   C   dot at the command point vs at a random pixel (same baseline)
@@ -77,6 +79,55 @@ def ridge_dual(Xtr, Ytr, Xte, groups, alphas=(1e-3, 1e-2, 1e-1, 1, 10, 100)):
     return (Xte @ Xtr.T).astype(np.float64) @ dual + ym, best
 
 
+def token_probe(Ftr, uv_tr, Fte, uv_te, groups, C, alphas=(1e-2, 1, 100, 1e4)):
+    """Per-token linear probe (weights shared over the 16 x 16 grid): ridge from each token's C features to
+    "this token holds the dot centre" (1) or not (0); the predicted location is the best-scoring token.
+    -> (median pixel error of the token centre, fraction with the right token, fraction within one token)."""
+    def toks(Fx):
+        return Fx.reshape(len(Fx), C, 256).transpose(0, 2, 1)          # [n, 256, C]
+
+    def target(uv):
+        cell = (np.clip(uv[:, 1] // 16, 0, 15) * 16 + np.clip(uv[:, 0] // 16, 0, 15)).astype(int)
+        y = np.zeros((len(uv), 256))
+        y[np.arange(len(uv)), cell] = 1.0
+        return y, cell
+
+    def gram(Fx, y, rows):
+        G, b, mu, n = np.zeros((C + 1, C + 1)), np.zeros(C + 1), None, 0
+        for i in range(0, len(rows), 256):
+            T = toks(Fx[rows[i:i + 256]]).astype(np.float64).reshape(-1, C)
+            T = np.c_[T, np.ones(len(T))]
+            G += T.T @ T
+            b += T.T @ y[rows[i:i + 256]].reshape(-1)
+        return G, b
+
+    def predict(w, Fx):
+        sc = np.concatenate([np.c_[toks(Fx[i:i + 256]).astype(np.float64).reshape(-1, C),
+                                   np.ones(min(256, len(Fx) - i) * 256)] @ w for i in range(0, len(Fx), 256)])
+        return sc.reshape(len(Fx), 256).argmax(1)
+
+    ytr, _ = target(uv_tr)
+    ug = np.unique(groups)
+    val_g = set(np.random.default_rng(0).choice(ug, max(1, len(ug) // 4), replace=False).tolist())
+    va = np.array([g in val_g for g in groups])
+    G, b = gram(Ftr, ytr, np.where(~va)[0])
+    _, cva = target(uv_tr[va])
+    best, best_acc = alphas[0], -1
+    for a in alphas:
+        w = np.linalg.solve(G + a * np.diag(np.r_[np.ones(C), 0]), b)
+        acc = np.mean(predict(w, Ftr[va]) == cva)
+        if acc > best_acc:
+            best, best_acc = a, acc
+    G, b = gram(Ftr, ytr, np.arange(len(Ftr)))
+    w = np.linalg.solve(G + best * np.diag(np.r_[np.ones(C), 0]), b)
+    pc = predict(w, Fte)
+    _, cte = target(uv_te)
+    ctr = np.stack([pc % 16 * 16 + 8, pc // 16 * 16 + 8], 1)
+    d_tok = np.maximum(np.abs(pc % 16 - cte % 16), np.abs(pc // 16 - cte // 16))
+    return dict(med_px=float(np.median(np.linalg.norm(ctr - uv_te, axis=1))), token_acc=float(np.mean(pc == cte)),
+                within1=float(np.mean(d_tok <= 1)), alpha=best)
+
+
 def r2(pred, y):
     y = np.asarray(y, np.float64)
     return float(np.mean(1 - ((pred - y) ** 2).sum(0) / ((y - y.mean(0)) ** 2).sum(0)))
@@ -131,6 +182,7 @@ def main():
     ap.add_argument("--rand-per-frame", type=int, default=3, help="random-dot samples per frame (probe A)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--analyze-only", action="store_true", help="reuse the features saved next to --out")
     a = ap.parse_args()
     torch.set_grad_enabled(False)
     t0 = time.time()
@@ -143,6 +195,17 @@ def main():
     from policy import twin_data
 
     ck = Path(a.ckpt)
+    cache = Path(a.out).with_suffix("")
+    cache = cache.parent / (cache.name + "_feats")
+    if a.analyze_only:
+        meta = json.loads((cache / "meta.json").read_text())
+        F = {k: np.load(cache / f"{k}.npy", mmap_mode="r") for k in LAYERS}
+        A_raw = np.load(cache / "actions.npy")
+        res = probes(meta, F, A_raw)
+        res.update(json.loads((cache / "info.json").read_text()))
+        Path(a.out).write_text(json.dumps(res, indent=1))
+        print("PROBE", json.dumps(res["summary"]), flush=True)
+        return
     cfg = json.loads((ck.parent / "config.json").read_text())
     stats = load_norm_stats(ck.parent / "norm_stats.json")
     fmt = cfg.get("format", "sentence")
@@ -275,20 +338,24 @@ def main():
                         im[0] = dots(im[0], q, p, r)
                         add(im, s["state"], text, dict(base, cond=cond, r=r, u=float(q[0]), v=float(q[1])))
                 if all_cams:     # as trained: both dots on every camera, projected with the saved camera poses
-                    r = int(cfg.get("mark_radius") or 4)
-                    for cond, gw in (("target_all", tgt_w), ("twin_all", twn_w)):
-                        im = imgs.copy()
-                        for k, c in enumerate(cams):
-                            Kc, Tc = pms.camera(src, src_ep, t, c, frame="world")
-                            uv = []
-                            for w in (gw, pl):
-                                if w is None:
-                                    uv.append(None)
-                                    continue
-                                (u, v), z = world_to_pixel(np.asarray(w), Kc, Tc)
-                                uv.append((u, v, z))
-                            im[k] = draw_points(im[k], uv, r=r)
-                        add(im, s["state"], text, dict(base, cond=cond, r=r, u=-1.0, v=-1.0))
+                    try:
+                        r = int(cfg.get("mark_radius") or 4)
+                        for cond, gw in (("target_all", tgt_w), ("twin_all", twn_w)):
+                            im = imgs.copy()
+                            for k, c in enumerate(cams):
+                                Kc, Tc = pms.camera(src, src_ep, t, c, frame="world")
+                                uv = []
+                                for w in (gw, pl):
+                                    if w is None:
+                                        uv.append(None)
+                                        continue
+                                    (u, v), z = world_to_pixel(np.asarray(w), Kc, Tc)
+                                    uv.append((u, v, z))
+                                im[k] = draw_points(im[k], uv, r=r)
+                            add(im, s["state"], text, dict(base, cond=cond, r=r, u=-1.0, v=-1.0))
+                    except Exception as e:      # camera poses missing: drop the all-camera conditions, keep the rest
+                        print("all-cams drawing failed, disabled:", repr(e), flush=True)
+                        all_cams = False
                 fid += 1
                 n_twin += 1
     flush()
@@ -302,10 +369,17 @@ def main():
         rows = [i for i, mm in enumerate(meta) if mm["task"] == task]
         if rows:
             A_raw[rows] = qa.unnormalize(A[rows])
+    info = dict(ckpt=str(ck), format=fmt, mark_radius=cfg.get("mark_radius") or 4, mark_all_cams=all_cams,
+                labels_dir=str(lab_dir), n_samples=len(meta), n_twin_frames=n_twin,
+                extract_seconds=round(time.time() - t0), feature_dims={k: int(v.shape[1]) for k, v in F.items()})
+    cache.mkdir(parents=True, exist_ok=True)       # features kept for re-analysis (scratch-sized: fp16)
+    for k, v in F.items():
+        np.save(cache / f"{k}.npy", v)
+    np.save(cache / "actions.npy", A_raw)
+    (cache / "meta.json").write_text(json.dumps(meta))
+    (cache / "info.json").write_text(json.dumps(info))
     res = probes(meta, F, A_raw)
-    res.update(ckpt=str(ck), format=fmt, mark_radius=cfg.get("mark_radius") or 4, mark_all_cams=all_cams,
-               labels_dir=str(lab_dir), n_samples=len(meta), n_twin_frames=n_twin, seconds=round(time.time() - t0),
-               feature_dims={k: int(v.shape[1]) for k, v in F.items()})
+    res.update(info, seconds=round(time.time() - t0))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1))
     np.savez_compressed(Path(a.out).with_suffix(".npz"), actions=A_raw,
@@ -316,7 +390,7 @@ def main():
 def probes(meta, F, A):
     import pandas as pd
     M = pd.DataFrame(meta)
-    M["g"] = M.task.astype("category").cat.codes * 100000 + M.ep    # scene id for the alpha split
+    M["g"] = M.task.astype("category").cat.codes.astype(np.int64) * 100000 + M.ep.astype(np.int64)    # scene id for the alpha split
 
     def idx(kind, cond, r=None, split=None):
         q = (M.kind == kind) & (M.cond == cond)
@@ -329,7 +403,7 @@ def probes(meta, F, A):
     def by_frame(df):
         return dict(zip(df.frame.values, df.index.values))
 
-    out = {"A": {}, "A_diff": {}, "B": {}, "C": {}, "output": {}}
+    out = {"A": {}, "A_diff": {}, "A_tok": {}, "B": {}, "C": {}, "output": {}}
     none = by_frame(idx("ord", "none"))
     for r in RADII:
         # A: random-dot location (and transfer to the command-point dot)
@@ -351,6 +425,9 @@ def probes(meta, F, A):
             pred, _ = ridge_dual(Xtr, ytr, Xte, tr.g.values)
             out["A_diff"].setdefault(L, {})[r] = dict(
                 r2=r2(pred, yte), med_px=float(np.median(np.linalg.norm(pred - yte, axis=1))))
+        for L, C in (("v2", 256), ("v3", 512)):
+            out["A_tok"].setdefault(L, {})[r] = token_probe(F[L][tr.index], tr[["u", "v"]].values, F[L][te.index],
+                                                           te[["u", "v"]].values, tr.g.values, C)
         # B: target vs twin; C: command point vs random pixel. Paired frames only.
         for key, kind, pos, neg in (("B", "twin", "target", "twin"), ("C", "ord", "cmd", "rand")):
             sel = M[(M.kind == kind) & M.cond.isin([pos, neg]) & (M.r == r)]
@@ -403,6 +480,7 @@ def probes(meta, F, A):
         for L in ("v3", "h8", "pixel_only"):
             summary[f"B_paired_{L}_r{r}"] = round(out["B"][r][L]["paired_acc"], 3)
         summary[f"C_acc_h8_r{r}"] = round(out["C"][r]["h8"]["acc"], 3)
+        summary[f"Atok_v3_within1_r{r}"] = round(out["A_tok"]["v3"][r]["within1"], 3)
     out["summary"] = summary
     return out
 
