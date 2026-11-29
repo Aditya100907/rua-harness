@@ -108,6 +108,10 @@ def parse_args(argv=None):
                     help="hand-off augmentation: Gaussian noise (std, cm) on the gripper position in the state input "
                          "(base frame), images and actions unchanged (policy/handoff.py)")
     ap.add_argument("--state-noise-frac", type=float, default=0.5, help="share of samples that get --state-noise-cm")
+    ap.add_argument("--self-tasks", nargs="*", default=[],
+                    help="also train on these self-collected tasks (<Task>__self_<tag>, policy/self_collect.py), "
+                         "normalized with their source task's statistics; needs --init-from. They are left out of "
+                         "config 'tasks', so the watcher scores only the real tasks")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
     if a.all_tasks:
@@ -200,12 +204,18 @@ def main(argv=None) -> None:
     stats = load_norm_stats(out / "norm_stats.json") if resuming else None
     if args.init_from and not resuming:
         stats = load_norm_stats(Path(args.init_from).parent / "norm_stats.json")
-        missing = [t for t in args.tasks if t not in stats["per_task"]]
+        missing = [t for t in args.tasks + [paths.source_task(t) for t in args.self_tasks]
+                   if t not in stats["per_task"]]
         if missing:
             raise ValueError(f"--init-from stats lack tasks {missing}")
+    if args.self_tasks:
+        if not args.init_from:
+            raise ValueError("--self-tasks needs --init-from (statistics must not be recomputed over own rollouts)")
+        for t in args.self_tasks:      # own rollouts share the source task's stage-1 quantiles
+            stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
     episodes = json.loads(Path(args.episodes_json).read_text()) if args.episodes_json else None
     from policy.model import wrap_dataset
-    ds = RoboCasaDataset(args.tasks, cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
+    ds = RoboCasaDataset(args.tasks + list(args.self_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
                          composite=args.composite_tasks, composite_holdout=args.composite_holdout)
     ds = wrap_dataset(ds, args)
@@ -215,6 +225,7 @@ def main(argv=None) -> None:
     cfg = dict(vars(args), code_commit=paths.code_commit(), n_samples=len(ds), world_size=world,
                global_batch=args.batch * world * args.grad_accum,
                n_episodes=int(sum(len(t["lens"]) for t in ds.tables if not t.get("composite"))),
+               n_self_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_self_task(t["task"]))),
                n_composite_segments=int(sum(len(t["lens"]) for t in ds.tables if t.get("composite"))), instructions=len(ds.instructions()))
     if is_main:
         (out / ("config_resume.json" if resuming else "config.json")).write_text(json.dumps(cfg, indent=1))
