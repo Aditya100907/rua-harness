@@ -13,7 +13,14 @@ source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/
 T=($TASKS)
 TASK=${T[$SLURM_ARRAY_TASK_ID]}
 NPROC=${NPROC:-12}
-export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2 HF_HUB_OFFLINE=1
+# scavenge can place a CPU job on a GPU node, where hardware EGL fails without a GPU allocation:
+# use mesa's software EGL device there (as policy/slurm/pointer_eval_array.sbatch)
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 EPISODES=${EPISODES:-50}
 if [ "$CKPT" = replay ]; then CK="--replay"; else CK="--ckpt $CKPT"; fi
 D=$REPO/results/parts/${NOTE}_${TASK}
@@ -32,6 +39,8 @@ for f in sorted(glob.glob("$D/shard*.csv")):
     rows += list(csv.DictReader(open(f)))
 rows.sort(key=lambda r: (r["condition"], int(r["episode"])))
 out = "$REPO/results/$(date +%F)_handoff_${NOTE}_${TASK}.csv"
+if not rows:
+    print("HANDOFF_EMPTY $TASK: no rows (see $D/shard*.log)")
 if rows:
     w = csv.DictWriter(open(out, "w", newline=""), fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 from collections import Counter
