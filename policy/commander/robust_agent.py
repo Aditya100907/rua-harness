@@ -39,7 +39,7 @@ import numpy as np
 
 from policy import paths, sim
 from policy.commander.composite_agent import CAMS, SKILLS, image_content, parse_json
-from policy.commander.open_model import Chat, server_url, strip_old_images
+from policy.commander.open_model import Chat, LLMUnavailable, is_invalid_llm, server_url, strip_old_images
 from policy.commander.phrasebook import canonical_sentence
 
 ATOMIC = set(SKILLS)
@@ -195,7 +195,7 @@ class Agent:
             return "out_of_time"
         if self.chat.n >= self.max_calls:
             return "max_calls"
-        if time.time() - self.t0 > self.wall_limit:
+        if time.time() - self.t0 - getattr(self.chat, "wait_seconds", 0.0) > self.wall_limit:   # slot waits, backoff excluded
             return "wall_limit"
         return None
 
@@ -396,7 +396,9 @@ class Agent:
     def go(self) -> str:
         try:
             self.status = self.run_plan() if self.plan_on else self.run_base()
-        except Exception as e:           # endpoint down or timeout: the episode ends, recorded as such
+        except LLMUnavailable as e:      # rate limit or outage outlasted the retries: not a result, rerun it
+            self.status = f"invalid_llm: {e}"[:200]
+        except Exception as e:           # any other endpoint error: the episode ends, recorded as such
             self.status = f"llm_error: {type(e).__name__}: {e}"[:200]
         return self.status
 
@@ -419,7 +421,8 @@ def run_episode(task, i, ckpt, epdir: Path, chat_args: dict, opts: dict, device:
     ep.env.close()
     return {"success": int(ep.success), "seconds": round(time.time() - agent.t0, 1), "llm_calls": chat.n,
             "input_tokens": chat.prompt_tokens, "output_tokens": chat.completion_tokens, "cost_usd": 0,
-            "llm_seconds": round(chat.seconds, 1), "robot_seconds": ep.steps / 20, "n_skill": len(ep.log),
+            "llm_seconds": round(chat.seconds, 1), "llm_retries": getattr(chat, "n_retry", 0),
+            "llm_wait_seconds": round(getattr(chat, "wait_seconds", 0.0), 1), "robot_seconds": ep.steps / 20, "n_skill": len(ep.log),
             "progress": final, "stages_done": done, "n_stages": n, "agent_status": status, "instruction": ep.lang,
             "skills": " | ".join(l["skill"] for l in ep.log), "sentences": " | ".join(l["sentence"] for l in ep.log),
             "agent_sentences": " | ".join(str(l.get("agent_sentence", "")) for l in ep.log),
@@ -433,7 +436,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "llm_seconds", "agent_status", "n_plan_steps", "n_verify", "n_yes", "n_no", "n_unparsed", "n_retry",
         "n_recover", "n_final", "n_final_no", "n_refused", "n_done_check", "n_steps_unverified", "model",
         "img_size", "max_calls", "max_skill_seconds", "horizon", "instruction", "skills", "sentences",
-        "agent_sentences", "plan", "judgments", "chain"]
+        "agent_sentences", "plan", "judgments", "chain", "llm_retries", "llm_wait_seconds"]
 
 
 def main():
@@ -459,7 +462,9 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=8000)
     ap.add_argument("--keep-images", type=int, default=2)
     ap.add_argument("--wall-limit", type=float, default=3600)
-    ap.add_argument("--http-retries", type=int, default=3)
+    ap.add_argument("--http-retries", type=int, default=50, help="max HTTP retries (429/5xx/timeout, backoff "
+                    "with jitter); then the episode is invalid_llm")
+    ap.add_argument("--retry-budget", type=float, default=600.0, help="seconds of backoff before invalid_llm")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--canon", action="store_true")
     ap.add_argument("--plan", action="store_true")
@@ -484,15 +489,22 @@ def main():
     extra = {"reasoning_effort": args.reasoning_effort} if args.reasoning_effort else {}
     chat_args = dict(url=server_url(args.url), model=args.model, max_tokens=args.max_tokens, timeout=600,
                      api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "",
-                     json_schema=None, extra=extra, retries=args.http_retries)
+                     json_schema=None, extra=extra, retries=args.http_retries,
+                     retry_budget_s=args.retry_budget)
     opts = dict(img_size=args.img_size, max_calls=args.max_calls, max_skill_s=args.max_skill_seconds,
                 wall_limit=args.wall_limit, keep_images=args.keep_images, canon=args.canon, plan=args.plan,
                 verify=args.verify, retries=args.retries, recover=args.recover, final_check=args.final_check,
                 final_rounds=args.final_rounds, done_check=args.done_check)
     done_keys = set()
-    if out.exists():                    # resume after a preemption: skip finished episodes
-        done_keys = {(r["task"], int(r["episode"])) for r in csv.DictReader(open(out))}
-    new = not out.exists()
+    if out.exists() and out.stat().st_size:   # resume: skip finished episodes, rerun invalid_llm / llm_error ones
+        old = list(csv.DictReader(open(out)))
+        done_keys = {(r["task"], int(r["episode"])) for r in old if not is_invalid_llm(r.get("agent_status", ""))}
+        if list(old[0].keys() if old else []) != COLS:   # a shard from before new columns: same rows, new header
+            with open(out, "w", newline="") as g:
+                ww = csv.DictWriter(g, fieldnames=COLS, extrasaction="ignore")
+                ww.writeheader()
+                ww.writerows(old)
+    new = not out.exists() or out.stat().st_size == 0
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
     if new:

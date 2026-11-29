@@ -163,45 +163,92 @@ def parse_json(text: str):
     return None
 
 
+class LLMUnavailable(RuntimeError):
+    """The endpoint kept answering 429 / 5xx / timing out for the whole retry budget. Not an agent failure: the
+    episode is recorded with agent_status "invalid_llm: ...", summaries drop it, and resume reruns it."""
+
+
+def is_invalid_llm(status: str) -> bool:
+    """An episode the endpoint cut short (rate limit or outage), never a result. Covers the old "llm_error" label."""
+    return str(status or "").startswith(("invalid_llm", "llm_error"))
+
+
 class Chat:
     """One OpenAI-compatible chat endpoint. Our vLLM server by default; for an external endpoint (Yale's hosted
     model via `module load ycrc-llm`) pass its base URL, model id, `api_key` (sent as a Bearer token) and, if it
     does not do structured output, `json_schema=None` (the reply is then parsed as text, see parse_json).
-    `extra`: more request fields (e.g. reasoning_effort). `retries`: on HTTP 5xx, 429 or a timeout, wait and retry."""
+    `extra`: more request fields (e.g. reasoning_effort).
+    Retries: HTTP 429, 5xx, timeouts and connection errors are retried with exponential backoff and full jitter
+    (wait drawn from [0.5, 1] x min(backoff_cap, backoff_start x 2^k)), at most `retries` times and until
+    `retry_budget_s` seconds of waiting are spent; then LLMUnavailable. Other 4xx raise at once. Each retry is
+    printed to stderr. `slots` (llm_slots.Slots; default from $LLM_SLOTS_DIR) caps concurrent requests across
+    the cluster; the slot is held only while a request is in flight. Seconds spent waiting for a slot or in
+    backoff go to `wait_seconds` (not `seconds`), so agents can leave them out of their wall-clock limits."""
 
     def __init__(self, url: str, model: str, max_tokens: int, timeout: int, log_path: Path, api_key: str = "",
-                 json_schema: dict | None | str = "default", extra: dict | None = None, retries: int = 0):
+                 json_schema: dict | None | str = "default", extra: dict | None = None, retries: int = 50,
+                 retry_budget_s: float = 600.0, backoff_start: float = 5.0, backoff_cap: float = 120.0,
+                 slots="env"):
         self.url, self.model, self.max_tokens, self.timeout = url, model, max_tokens, timeout
         self.log_path = log_path
         self.n, self.prompt_tokens, self.completion_tokens, self.seconds = 0, 0, 0, 0.0
         self.schema = schema() if json_schema == "default" else json_schema
         self.api_key, self.extra, self.retries = api_key, dict(extra or {}), retries
+        self.retry_budget_s, self.backoff_start, self.backoff_cap = retry_budget_s, backoff_start, backoff_cap
+        if slots == "env":
+            from policy.commander.llm_slots import from_env
+            slots = from_env()
+        self.slots = slots
+        self.n_retry, self.wait_seconds, self.slot_wait_seconds = 0, 0.0, 0.0
+
+    def _once(self, body: dict, headers: dict) -> dict:
+        req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers=headers)
+        if self.slots is not None:
+            w = self.slots.acquire()
+            self.slot_wait_seconds += w
+            self.wait_seconds += w
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return json.loads(r.read())
+        finally:
+            if self.slots is not None:
+                self.slots.release()
 
     def _post(self, body: dict) -> dict:
+        import random
+        import sys
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
-        for k in range(self.retries + 1):
-            req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
-                                         headers=headers)
+        waited, k = 0.0, 0
+        while True:
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    return json.loads(r.read())
+                return self._once(body, headers)
             except Exception as e:
                 code = getattr(e, "code", None)
-                # 429 (rate limit; Yale's endpoint under ~50 parallel clients, Nov 29) is retried like a 5xx
-                if k == self.retries or (code is not None and code < 500 and code != 429):
-                    raise
-                time.sleep(min(120, (30 if code == 429 else 10) * (k + 1)))
+                if code is not None and code < 500 and code != 429:
+                    raise                      # a bad request: retrying will not help
+                why = f"HTTP {code}" if code is not None else f"{type(e).__name__}: {e}"[:120]
+                wait = random.uniform(0.5, 1.0) * min(self.backoff_cap, self.backoff_start * 2 ** k)
+                if k >= self.retries or waited + wait > self.retry_budget_s:
+                    raise LLMUnavailable(f"{why} after {k} retries and {waited:.0f} s of backoff") from e
+                k += 1
+                self.n_retry += 1
+                print(f"[chat] {time.strftime('%T')} {why}: retry {k} in {wait:.1f} s "
+                      f"(backoff so far {waited:.0f} s)", file=sys.stderr, flush=True)
+                time.sleep(wait)
+                waited += wait
+                self.wait_seconds += wait
 
     def __call__(self, messages: list) -> str:
         body = {"model": self.model, "messages": messages, "temperature": 0.0, "max_tokens": self.max_tokens,
                 "seed": 0, **self.extra}
         if self.schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "command", "schema": self.schema}}
-        t0 = time.time()
+        t0, w0 = time.time(), self.wait_seconds
         out = self._post(body)
-        dt_s = time.time() - t0
+        dt_s = time.time() - t0 - (self.wait_seconds - w0)
         u = out.get("usage") or {}
         msg = out["choices"][0]["message"]
         text = msg.get("content") or ""
@@ -292,12 +339,15 @@ def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, c
                  + image_content(ep, img_size)}]
     status, commands = "max_calls", []
     while chat.n < max_calls:
-        if time.time() - t0 > wall_limit:
+        if time.time() - t0 - chat.wait_seconds > wall_limit:   # slot waits and backoff do not count
             status = "wall_limit"
             break
         try:
             text = chat(messages)
-        except Exception as e:   # server down or timeout: the episode ends, recorded as such
+        except LLMUnavailable as e:   # rate limit or outage outlasted the retries: not a result, rerun it
+            status = f"invalid_llm: {e}"[:200]
+            break
+        except Exception as e:   # any other endpoint error: the episode ends, recorded as such
             status = f"llm_error: {type(e).__name__}: {e}"[:200]
             break
         messages.append({"role": "assistant", "content": text})
@@ -335,7 +385,8 @@ def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, c
     p = [l["place_err_cm"] for l in fin["log"] if "place_err_cm" in l]
     return {"success": fin["success"], "seconds": round(time.time() - t0, 1), "llm_calls": chat.n,
             "input_tokens": chat.prompt_tokens, "output_tokens": chat.completion_tokens, "cost_usd": 0,
-            "llm_seconds": round(chat.seconds, 1), "robot_seconds": fin["robot_seconds"], "n_skill": fin["n_skill"],
+            "llm_seconds": round(chat.seconds, 1), "llm_retries": chat.n_retry,
+            "llm_wait_seconds": round(chat.wait_seconds, 1), "robot_seconds": fin["robot_seconds"], "n_skill": fin["n_skill"],
             "grasp_err_cm": g[0] if g else "", "place_err_cm": p[0] if p else "",
             "grasp_err_cm_all": ";".join(map(str, g)), "place_err_cm_all": ";".join(map(str, p)),
             "agent_status": status, "instruction": fin["lang"], "snap": int(snap), "pointer": Path(pointer).parent.name if pointer else "",
@@ -349,7 +400,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "grasp_err_cm",
         "place_err_cm", "llm_seconds", "grasp_err_cm_all", "place_err_cm_all", "agent_status", "model", "coords",
         "img_size", "instruction", "sent_text", "sentence", "snap", "snapped_to_target", "pointer", "reasoning",
-        "endpoint", "canonicalize", "demo_episode"]
+        "endpoint", "canonicalize", "demo_episode", "llm_retries", "llm_wait_seconds"]
 
 
 def main():
@@ -373,7 +424,9 @@ def main():
                     "William's HexaShell runs: high)")
     ap.add_argument("--chat-extra", default="", help="JSON object of more request fields, e.g. "
                     "'{\"chat_template_kwargs\": {\"enable_thinking\": true}}'")
-    ap.add_argument("--retries", type=int, default=0, help="retries on HTTP 5xx or timeout")
+    ap.add_argument("--retries", type=int, default=50, help="max retries on HTTP 429, 5xx or timeout (exponential "
+                    "backoff with jitter, at most --retry-budget seconds of waiting; then the episode is invalid_llm)")
+    ap.add_argument("--retry-budget", type=float, default=600.0)
     ap.add_argument("--endpoint", default="self", help="for the CSV: self (our vLLM server) or ycrc")
     ap.add_argument("--model-id", default=os.environ.get("VLM_MODEL_ID", ""), help="for the CSV")
     ap.add_argument("--coords", default="norm1000", choices=list(COORDS))
@@ -404,7 +457,8 @@ def main():
         extra["reasoning_effort"] = args.reasoning_effort
     chat_args = dict(url=url, model=args.model, max_tokens=args.max_tokens, timeout=600,
                      api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "",
-                     json_schema=None if args.no_schema else "default", extra=extra, retries=args.retries)
+                     json_schema=None if args.no_schema else "default", extra=extra, retries=args.retries,
+                     retry_budget_s=args.retry_budget)
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")

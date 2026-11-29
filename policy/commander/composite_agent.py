@@ -46,7 +46,7 @@ import time
 from pathlib import Path
 
 from policy import paths, sim
-from policy.commander.open_model import Chat, png_b64, server_url, strip_old_images
+from policy.commander.open_model import Chat, LLMUnavailable, png_b64, server_url, strip_old_images
 
 CAMS = ("left", "right", "wrist")
 
@@ -300,12 +300,15 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
                  + image_content(ep.images(), img_size)}]
     status = "max_calls"
     while chat.n < max_calls:
-        if time.time() - t0 > wall_limit:
+        if time.time() - t0 - chat.wait_seconds > wall_limit:   # slot waits and backoff do not count
             status = "wall_limit"
             break
         try:
             text = chat(messages)
-        except Exception as e:      # endpoint down or timeout: the episode ends, recorded as such
+        except LLMUnavailable as e:  # rate limit or outage outlasted the retries: not a result, rerun it
+            status = f"invalid_llm: {e}"[:200]
+            break
+        except Exception as e:      # any other endpoint error: the episode ends, recorded as such
             status = f"llm_error: {type(e).__name__}: {e}"[:200]
             break
         messages.append({"role": "assistant", "content": text})
@@ -412,7 +415,8 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=1500)
     ap.add_argument("--keep-images", type=int, default=2)
     ap.add_argument("--wall-limit", type=float, default=3600)
-    ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--retries", type=int, default=50, help="max HTTP retries (429/5xx/timeout, backoff with jitter)")
+    ap.add_argument("--retry-budget", type=float, default=600.0, help="seconds of backoff before invalid_llm")
     ap.add_argument("--device", default="cpu", help="policy device (cpu: the GPU, if any, belongs to the LLM server)")
     ap.add_argument("--skill-first", action="store_true", help="prompt rule: a skill on the first reply and every step")
     ap.add_argument("--default-time", action="store_true", help="no agent max_seconds; each skill gets its atomic "
@@ -436,7 +440,8 @@ def main():
     extra = {"reasoning_effort": args.reasoning_effort} if args.reasoning_effort else {}
     chat_args = dict(url=server_url(args.url), model=args.model, max_tokens=args.max_tokens, timeout=600,
                      api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "",
-                     json_schema=None if args.no_schema else JSON_SCHEMA, extra=extra, retries=args.retries)
+                     json_schema=None if args.no_schema else JSON_SCHEMA, extra=extra, retries=args.retries,
+                     retry_budget_s=args.retry_budget)
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
