@@ -542,3 +542,24 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 | Unseen objects (split v2 val): cabinet / stove / sink | 3.5 / 2.8 / 2.6 cm | 94 / 100 / 100% | 15.0 / 12.5 / 16.9 cm | 35 / 30 / 22 |
 | Unseen objects, all | 2.8 cm | 98% | 15.4 cm | 87 |
 - Words as structured text (kv_text); with the object name only, unseen 2.9 cm / 93%. Qwen3-VL-8B points 10 to 16 cm off; the policy tolerates about 10 cm. Policy scoring with these points (fsc_points_2d and fs_mse_points_2d 20k, 50 eps per smoke task): jobs 35045034-5. Details in docs/pointing_model.md and $PROJ/checkpoints/pointer_v1/eval_heldout.json.
+
+### Sun Nov 29 07:03 Rule-based commander, no LLM (control for the agent rows)
+- **What:** policy/commander/rules.py. Rules turn RoboCasa's instruction into the structured command with the ATOMIC_SEEN template and the instruction's words (pick-place object, source, target from the sentence; drawer side kept for pointing, not put in the text). The point: SAM 3 text prompt on the left camera at 256 at reset ("drawer handle"/"handle"; "control panel"/"keypad" plus "button" for the microwave; the object name, else "object on counter"; "cabinet"/"upper cabinet" for the target), mask centroid moved onto the mask, lifted with depth. Selection rules and their base-frame priors were tuned on seeds 2000-2019 and frozen before the test seeds. Sentence checkpoints get the instruction verbatim; kv_text gets to_policy_text. One skill per episode with the full horizon, policy on CPU. 50 seeds (1000-1049) per smoke task, 20k checkpoints, seed 0. SAM 3 ran once over the 210 saved reset frames (gpu_devel job 35035133, 1 min 39 s); every episode's reset frame matched the saved one (mean pixel difference 0.0).
+- **Pointing (grading only, test seeds):** grasp error median drawer 5.6 cm (54% within 10 cm; misses are mostly right-side drawers hidden by the arm or past the image edge), pick-place object 3.8 cm (78%), microwave start button 3.7 cm (72%). The cabinet target is 25 cm off (median): its interior is above the left camera's view. kv_text equalled the perfect command's text in 149 of 150 episodes (one pick-place object name differs).
+
+| Checkpoint | Commander | Drawer | Pick-place | Microwave | Total |
+|---|---|---|---|---|---|
+| fs_mse_sentence | rules + SAM 3 | 24/50 | 13/50 | 26/50 | 63/150 |
+| fs_mse_sentence | perfect (same seeds) | 24/50 | 13/50 | 25/50 | 62/150 |
+| fs_mse_kv_text | rules + SAM 3 | 28/50 | 18/50 | 18/50 | 64/150 |
+| fs_mse_kv_text | perfect | 27/50 | 19/50 | 21/50 | 67/150 |
+| fs_mse_points_2d | rules + SAM 3 | 25/50 | 11/50 | 24/50 | 60/150 |
+| fs_mse_points_2d | perfect | 37/50 | 15/50 | 32/50 | 84/150 |
+| fsc_points_2d (test-time labels) | rules + SAM 3 | 19/50 | 5/50 | 15/50 | 39/150 |
+| fsc_points_2d | perfect | 24/50 | 5/50 | 15/50 | 44/150 |
+| fs_mse_points_2d | Qwen3-VL-8B (pilot, n=10 per task) | 0/10 | 0/10 | 6/10 | 6/30 |
+| fs_mse_sentence | Qwen3-VL-8B (pilot) | 2/10 | 2/10 | 1/10 | 5/30 |
+
+- **By pointing error (fs_mse_points_2d):** drawer 23/27 within 10 cm vs 2/23 beyond; pick-place 11/39 vs 0/11; microwave 18/36 vs 6/14. Sentence on the same split: drawer 18/27 vs 6/23 (those episodes are also the harder right-side scenes, so part of the gap is the scene, not the point).
+- **Means:** the sentence and kv_text rows equal perfect commands within noise (the sentence row is a sanity check: the instruction is the training text). Points_2d drops from 84 to 60 of 150 and loses its lead over text; the loss tracks pointing error. A no-LLM commander beats the Qwen3-VL-8B pilot on every cell, because it keeps the training vocabulary and points from a mask, not from a VLM's coordinate guess. One seed, n=50 per cell; the 1-episode sentence microwave difference (26 vs 25) is rollout noise between the eval and Episode paths.
+- **Not run:** points_3d formats (fs_mse/fsc points_3d), seeds 1 and 2, the right camera, a second skill after failure.
