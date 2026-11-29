@@ -58,3 +58,23 @@ def test_canonicalize_command_keeps_points_and_builds_training_text():
     out = canonicalize_command(cmd, "OpenDrawer")
     assert to_policy_text(out) == "skill open object drawer" and out.object.point == [0.1, 0.2, 0.3]
     assert cmd.object.name == "left drawer handle"           # the input is not changed
+
+
+def test_training_sentence_keeps_agent_side_and_uses_training_phrasing():
+    from policy.hexashell_tool.canon import canonicalize_agent_command, training_sentence
+    from rua_harness.command import to_sentence
+    c = canonicalize_agent_command(Command(skill="open", object=Ref("right drawer handle")), "OpenDrawer")
+    assert training_sentence(c, "OpenDrawer", "right drawer handle") == "Open the right drawer."
+    assert training_sentence(c, "OpenDrawer", "drawer handle") == "Open the drawer."
+    m = canonicalize_agent_command(Command(skill="press", object=Ref("start button"), direction="on"),
+                                   "TurnOnMicrowave")
+    assert m.direction is None and to_policy_text(m) == "skill press object microwave start button"
+    assert training_sentence(m, "TurnOnMicrowave", "start button") == "Press the start button on the microwave."
+    p = canonicalize_agent_command(Command(skill="pick_place", object=Ref("red apple"), target=Ref("cupboard")),
+                                   "PickPlaceCounterToCabinet", ["apple", "bowl"])
+    assert to_sentence(p) == "Pick the apple from the counter and place it in the cabinet."
+    assert training_sentence(p, "PickPlaceCounterToCabinet", "red apple") == to_sentence(p)
+    # a direction the task's training text does have is kept
+    s = canonicalize_agent_command(Command(skill="turn", object=Ref("front left knob"), direction="off"),
+                                   "TurnOffStove")
+    assert s.direction == "off"

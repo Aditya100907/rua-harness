@@ -26,7 +26,8 @@ CAM_NAMES = {"left": "robot0_agentview_left", "right": "robot0_agentview_right",
 
 
 class Episode:
-    def __init__(self, task, seed, ckpt, epdir: Path, size=256, snap: bool = False, pointer: str | None = None):
+    def __init__(self, task, seed, ckpt, epdir: Path, size=256, snap: bool = False, pointer: str | None = None,
+                 canonicalize: bool = False):
         from simlib.truth import target_part
         from policy.run_skill import _runner, default_device
         self.task, self.seed, self.ckpt, self.dir = task, seed, ckpt, epdir
@@ -51,6 +52,14 @@ class Episode:
         if pointer:
             from policy.pointer import Pointer
             self.pointer = Pointer(pointer, device=default_device())
+        # agent-wording fix (policy/hexashell_tool/canon.py): the agent's names, source and direction mapped onto
+        # the task's training words before the text is built and before the pointing model reads them. Words
+        # only, plus the scene's object category list (episode metadata words, as in commands_gt), never positions.
+        self.canonicalize = canonicalize
+        self.categories = None
+        if canonicalize:
+            from policy.label_commands import ep_names
+            self.categories = list(ep_names(self.env.get_ep_meta())["objects"].values())
         self.t0 = time.time()
 
     def _save_images(self) -> dict:
@@ -121,19 +130,33 @@ class Episode:
             validate(c)
         except Exception as e:
             return {"error": f"bad command: {e}"}
+        canon, pcmd = None, cmd
+        if self.canonicalize:
+            from policy.hexashell_tool.canon import canonicalize_agent_command
+            c = canonicalize_agent_command(c, self.task, self.categories)
+            canon = {"object": c.object.name if c.object else None, "target": c.target.name if c.target else None,
+                     "source": c.source, "direction": c.direction}
+            pcmd = dict(cmd)                      # the pointing model reads the canonical names
+            for k in ("object", "target"):
+                if cmd.get(k):
+                    pcmd[k] = {**cmd[k], "name": canon[k]}
         g = self._lift(cmd.get("object"))
         p = self._lift(cmd.get("target"))
         snapped = None
         pointed = {}
         if self.pointer is not None:
-            g, p, pointed = self._point(cmd, g, p)
+            g, p, pointed = self._point(pcmd, g, p)
         if self.snap and g is not None and self.snap_candidates:
             names, pts = zip(*self.snap_candidates)
             k = int(np.argmin([np.linalg.norm(np.asarray(q) - g) for q in pts]))
             g, snapped = np.asarray(pts[k], dtype=np.float64), names[k]
         command = {"kv_text": to_policy_text(c), "grasp_world": g, "place_world": p,
                    "has": [g is not None, p is not None]}
-        sentence = cmd.get("sentence") or to_sentence(c)     # rule commander passes the instruction verbatim
+        sentence = cmd.get("sentence")                       # rule commander passes the instruction verbatim
+        if not sentence and self.canonicalize:
+            from policy.hexashell_tool.canon import training_sentence
+            sentence = training_sentence(c, self.task, (cmd.get("object") or {}).get("name"))
+        sentence = sentence or to_sentence(c)
         self.n_skill += 1
         r = run_skill(self.env, sentence, max_seconds=min(c.max_seconds, left / 20), checkpoint=self.ckpt,
                       task=self.task, command=command, obs=self.obs)
@@ -148,7 +171,7 @@ class Episode:
         if p is not None and self.part.dest_pos is not None:
             err["place_err_cm"] = round(100 * float(np.linalg.norm(p - np.asarray(self.part.dest_pos))), 1)
         self.log.append({"command": cmd, "sent_text": command["kv_text"], "sentence": sentence, "steps": r["steps"],
-                         "reason": r["reason"], "snapped_to": snapped, "pointer": pointed,
+                         "reason": r["reason"], "snapped_to": snapped, "pointer": pointed, "canonical": canon,
                          "snapped_to_target": (snapped == "TARGET") if snapped is not None else None, **err})
         imgs = self._save_images()
         return {"status": "skill stopped", "robot_seconds": r["robot_seconds"],

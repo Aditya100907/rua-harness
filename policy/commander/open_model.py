@@ -271,14 +271,15 @@ def check_command(cmd: dict, coords: str, sent: int) -> tuple[dict | None, str |
 
 
 def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, coords: str, img_size: int,
-                max_calls: int, wall_limit: float, keep_images: int, snap: bool = False, pointer: str = "") -> dict:
+                max_calls: int, wall_limit: float, keep_images: int, snap: bool = False, pointer: str = "",
+                canonicalize: bool = False) -> dict:
     from policy.commander.server import Episode
     from rua_harness.command import DIRECTIONS, SKILLS
     epdir.mkdir(parents=True, exist_ok=True)
     for f in ("calls.jsonl",):
         (epdir / f).unlink(missing_ok=True)
     chat = Chat(log_path=epdir / "calls.jsonl", **chat_args)
-    ep = Episode(task, seed, ckpt, epdir, snap=snap, pointer=pointer or None)
+    ep = Episode(task, seed, ckpt, epdir, snap=snap, pointer=pointer or None, canonicalize=canonicalize)
     t0 = time.time()
     ep.look({})
     sysmsg = SYSTEM.format(skills=", ".join(sorted(SKILLS)), directions=", ".join(DIRECTIONS),
@@ -336,6 +337,7 @@ def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, c
             "grasp_err_cm": g[0] if g else "", "place_err_cm": p[0] if p else "",
             "grasp_err_cm_all": ";".join(map(str, g)), "place_err_cm_all": ";".join(map(str, p)),
             "agent_status": status, "instruction": fin["lang"], "snap": int(snap), "pointer": Path(pointer).parent.name if pointer else "",
+            "canonicalize": int(canonicalize),
             "snapped_to_target": ";".join(str(l.get("snapped_to_target")) for l in fin["log"]),
             "sent_text": " | ".join(l["sent_text"] for l in fin["log"]),
             "sentence": " | ".join(l["sentence"] for l in fin["log"])}
@@ -345,7 +347,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "grasp_err_cm",
         "place_err_cm", "llm_seconds", "grasp_err_cm_all", "place_err_cm_all", "agent_status", "model", "coords",
         "img_size", "instruction", "sent_text", "sentence", "snap", "snapped_to_target", "pointer", "reasoning",
-        "endpoint"]
+        "endpoint", "canonicalize"]
 
 
 def main():
@@ -382,6 +384,10 @@ def main():
                     help="decode-first control: snap the agent's grasp point to the nearest plausible referent")
     ap.add_argument("--pointer", default="", help="pointing model checkpoint (policy/pointer.py): keep the agent's "
                     "words, take the points from the model (docs/pointing_model.md)")
+    ap.add_argument("--canonicalize", action="store_true", help="map the agent's names, source and direction onto "
+                    "the task's training words (policy/hexashell_tool/canon.py) before the text is built and the "
+                    "pointing model reads them; sentence checkpoints get a training-style sentence that keeps the "
+                    "agent's left/right")
     args = ap.parse_args()
     ck = Path(args.ckpt)
     fmt = json.loads((ck.parent / "config.json").read_text()).get("format", "sentence")
@@ -408,7 +414,7 @@ def main():
             torch.manual_seed(seed)
             r = run_episode(task, seed, str(ck), root / f"{task}_{seed}", chat_args, args.coords, args.img_size,
                             args.max_calls, args.wall_limit, args.keep_images, snap=args.snap,
-                            pointer=args.pointer)
+                            pointer=args.pointer, canonicalize=args.canonicalize)
             row = dict(task=task, episode=i, seed=seed, code_commit=commit, format=fmt,
                        checkpoint_step=ck.stem.split("_")[-1].lstrip("0") or "0", run_id=ck.parent.name,
                        model=args.model_id or args.model, coords=args.coords, img_size=args.img_size,
