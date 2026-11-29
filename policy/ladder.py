@@ -1,0 +1,309 @@
+"""Easy ladders: 1-, 2- and 3-step chains of atomic tasks the policy already does, in one kitchen scene.
+
+Standing orders, "Explore aggressively" item 5. Each chain starts from a stock RoboCasa atomic env whose
+scene holds every fixture the chain needs, so no step needs navigation:
+
+  cab   base PickPlaceCounterToCabinet, its cabinet door closed after reset:
+        OpenCabinet (that cabinet) -> PickPlaceCounterToCabinet -> OpenDrawer (nearest top drawer)
+  sink  base PickPlaceSinkToCounter, faucet off after reset:
+        TurnOnSinkFaucet -> PickPlaceSinkToCounter -> OpenCabinet (nearest door cabinet)
+  fix   base TurnOnSinkFaucet (no grasps):
+        TurnOnSinkFaucet -> OpenCabinet (nearest door cabinet) -> OpenDrawer (nearest top drawer)
+
+Each step k gets its atomic task's sentence (built with the stock env's template for that fixture), the
+atomic task's normalization statistics, and the atomic task's horizon as its time budget. The step's
+success check is the stock check of that atomic task evaluated on the chosen fixture (privileged state,
+grading and the scripted commander only):
+  OpenCabinet  fixture.is_open (stock ManipulateDoor)
+  OpenDrawer   every drawer joint >= 0.95 open (stock ManipulateDrawer)
+  TurnOnSinkFaucet  sink water_on
+  PickPlace*   the base env's own _check_success (the base env is that task)
+
+Modes (one CSV row per episode):
+  gated   scripted commander: step k+1's sentence is sent the moment step k's check passes; the chain
+          stops at the first step that does not pass within its budget.
+  blind   every step runs its full budget regardless, then the next sentence is sent. A step counts if
+          its check holds at the end of its segment (`ever` records any time during it).
+  alone<k>  step k alone in the same scene: the effects of steps < k are set by privileged reset
+          (door opened, faucet on; pick-place effects are not set), robot at its start pose. This is the
+          denominator of the seam factor P(k | k-1 passed) / P(k alone).
+
+Start-state shift is recorded at the start of each step: base translation (m) and yaw (deg) from the
+episode start, end-effector offset in the base frame against its start value (m), gripper opening.
+
+    python -m policy.ladder --ckpt CKPT --chain cab --mode gated --seed0 2000 --episodes 70 --out x.csv
+    python -m policy.ladder --probe --chain cab --episodes 20      # scene validity and distances, no policy
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from policy import paths, sim
+
+CHAINS = {
+    "cab": ("PickPlaceCounterToCabinet", ["OpenCabinet", "PickPlaceCounterToCabinet", "OpenDrawer"]),
+    "sink": ("PickPlaceSinkToCounter", ["TurnOnSinkFaucet", "PickPlaceSinkToCounter", "OpenCabinet"]),
+    "fix": ("TurnOnSinkFaucet", ["TurnOnSinkFaucet", "OpenCabinet", "OpenDrawer"]),
+}
+MAX_DIST = 1.0          # a later step's fixture must be within this many metres of the robot base (else scene invalid)
+COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
+        "code_commit", "checkpoint_step", "format", "run_id", "steps", "instruction",
+        "mode", "valid", "n_steps", "step_success", "step_ever", "step_steps", "fixtures", "fixture_dist",
+        "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason"]
+
+
+def make_env(task: str, cams: list[str] | None, seed: int | None = None):
+    """The base task's env with its dataset's own kwargs (as policy.sim.make_env)."""
+    return sim.make_env(paths.task_dir(task), cams=cams, size=256, seed=seed, render=bool(cams))
+
+
+def _base_pose(obs: dict) -> tuple[np.ndarray, np.ndarray]:
+    return np.asarray(obs["robot0_base_pos"], float), np.asarray(obs["robot0_base_quat"], float)
+
+
+def _to_base(obs: dict, p: np.ndarray) -> np.ndarray:
+    from scipy.spatial.transform import Rotation as R
+    bp, bq = _base_pose(obs)
+    return R.from_quat(bq).inv().apply(np.asarray(p, float) - bp)
+
+
+def _fx_pos(fx) -> np.ndarray:
+    return np.asarray(fx.pos, float)
+
+
+def _nearest(env, obs, kind: str, exclude=()):
+    from robocasa.models.fixtures import FixtureType
+    from robocasa.models.fixtures.cabinets import Drawer, HingeCabinet, SingleCabinet
+    from robocasa.models.fixtures.fixture_utils import fixture_is_type
+    bp, _ = _base_pose(obs)
+    best, bd = None, 1e9
+    for name, fx in env.fixtures.items():
+        if fx in exclude:
+            continue
+        if kind == "drawer":
+            ok = isinstance(fx, Drawer) and fixture_is_type(fx, FixtureType.TOP_DRAWER)
+        else:
+            ok = isinstance(fx, (HingeCabinet, SingleCabinet)) and fixture_is_type(fx, FixtureType.CABINET_WITH_DOOR)
+        if not ok:
+            continue
+        d = float(np.linalg.norm((_fx_pos(fx) - bp)[:2]))
+        if d < bd:
+            best, bd = fx, d
+    return best, bd
+
+
+class Step:
+    def __init__(self, task: str, sentence: str, check, pre=None, fixture=None, dist=0.0):
+        self.task, self.sentence, self.check, self.pre, self.fixture, self.dist = task, sentence, check, pre, fixture, dist
+
+
+def door_sentence(fx) -> str:
+    from robocasa.models.fixtures.cabinets import HingeCabinet
+    return f"Open the {fx.nat_lang} {'doors' if isinstance(fx, HingeCabinet) else 'door'}."
+
+
+def drawer_sentence(env, obs, fx) -> str:
+    # stock ManipulateDrawer: robot placed beside the drawer, sentence names the drawer's side of the robot
+    return f"Open the {'left' if _to_base(obs, _fx_pos(fx))[1] > 0 else 'right'} drawer."
+
+
+def drawer_open(env, fx) -> bool:
+    return all(v >= 0.95 for v in fx.get_door_state(env=env).values())
+
+
+def build_chain(env, chain: str, obs: dict) -> tuple[list[Step] | None, str]:
+    """Resolve the chain's fixtures in the freshly reset scene and put it in its start state.
+    Returns (steps, "") or (None, reason) for a scene that cannot host the chain."""
+    from robocasa.models.fixtures.cabinets import HingeCabinet, SingleCabinet
+    base, tasks = CHAINS[chain]
+    steps: list[Step] = []
+    used = []
+    lang = env.get_ep_meta().get("lang", "")
+    for task in tasks:
+        if task == "OpenCabinet":
+            if chain == "cab":
+                fx, d = env.cab, float(np.linalg.norm((_fx_pos(env.cab) - _base_pose(obs)[0])[:2]))
+                if not isinstance(fx, (HingeCabinet, SingleCabinet)) or not fx.door_joint_names:
+                    return None, f"cab is {type(fx).__name__}"
+            else:
+                fx, d = _nearest(env, obs, "cabinet", used)
+            if fx is None or d > MAX_DIST:
+                return None, f"no door cabinet within {MAX_DIST} m ({d:.2f})"
+            fx.close_door(env=env)
+            steps.append(Step(task, door_sentence(fx), (lambda f: (lambda e: f.is_open(env=e)))(fx),
+                              (lambda f: (lambda e: f.open_door(env=e)))(fx), fx, d))
+        elif task == "OpenDrawer":
+            fx, d = _nearest(env, obs, "drawer", used)
+            if fx is None or d > MAX_DIST:
+                return None, f"no top drawer within {MAX_DIST} m ({d:.2f})"
+            fx.close_door(env=env)
+            steps.append(Step(task, drawer_sentence(env, obs, fx), (lambda f: (lambda e: drawer_open(e, f)))(fx),
+                              None, fx, d))
+        elif task == "TurnOnSinkFaucet":
+            sink = env.sink
+            sink.set_handle_state(mode="off", env=env, rng=np.random.default_rng(0))
+            steps.append(Step(task, "Turn on the sink faucet.",
+                              lambda e: bool(e.sink.get_handle_state(env=e)["water_on"]),
+                              lambda e: e.sink.set_handle_state(mode="on", env=e, rng=np.random.default_rng(1)),
+                              sink, float(np.linalg.norm((_fx_pos(sink) - _base_pose(obs)[0])[:2]))))
+        elif task == base:            # the base env's own pick-place task and sentence
+            steps.append(Step(task, lang, lambda e: bool(e._check_success()), None, None, 0.0))
+        else:
+            raise ValueError(task)
+        if steps[-1].fixture is not None:
+            used.append(steps[-1].fixture)
+    return steps, ""
+
+
+def refresh(env) -> dict:
+    env.sim.forward()
+    if hasattr(env, "update_state"):
+        env.update_state()
+    return env._get_observations(force_update=True)
+
+
+def shift(obs0: dict, obs: dict) -> tuple[float, float, float, float]:
+    from scipy.spatial.transform import Rotation as R
+    b0, q0 = _base_pose(obs0)
+    b, q = _base_pose(obs)
+    yaw = abs((R.from_quat(q0).inv() * R.from_quat(q)).as_euler("xyz", degrees=True)[2])
+    e0 = np.asarray(obs0["robot0_base_to_eef_pos"], float)
+    e = np.asarray(obs["robot0_base_to_eef_pos"], float)
+    g = float(np.abs(np.asarray(obs["robot0_gripper_qpos"], float)).sum())
+    return float(np.linalg.norm((b - b0)[:2])), float(yaw), float(np.linalg.norm(e - e0)), g
+
+
+def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
+    """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
+    runner.set_task(step.task, step.sentence)
+    t, ever, ms = 0, False, 0.0
+    while t < budget:
+        tm = time.time()
+        chunk = runner.act(obs)
+        ms += time.time() - tm
+        for a in sim.lerobot_to_env_action(chunk[:execute]):
+            obs, _, _, _ = env.step(a)
+            t += 1
+            if step.check(env):
+                ever = True
+                if gated:
+                    return True, True, t, obs, ms
+            if t >= budget:
+                break
+    return bool(step.check(env)), ever, t, obs, ms
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default="")
+    ap.add_argument("--chain", required=True, choices=sorted(CHAINS))
+    ap.add_argument("--mode", default="gated", help="gated | blind | alone1 | alone2 | alone3")
+    ap.add_argument("--n-steps", type=int, default=3)
+    ap.add_argument("--seed0", type=int, default=2000)
+    ap.add_argument("--episodes", type=int, default=70)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--note", default="")
+    ap.add_argument("--probe", action="store_true", help="scene validity, fixture distances and sentences only")
+    args = ap.parse_args()
+
+    import torch
+    base, tasks = CHAINS[args.chain]
+    tasks = tasks[:args.n_steps]
+    runner = None
+    if not args.probe:
+        from policy.eval import PolicyRunner
+        runner = PolicyRunner(args.ckpt, device=args.device)      # load before the env (Mac render note in run_skill)
+    env = make_env(base, None if args.probe else sorted(set(runner.cams) | {"left", "right"}))
+    step_ckpt = ""
+    if args.ckpt:
+        import re
+        m = re.search(r"ckpt_(\d+)", args.ckpt)
+        step_ckpt = str(int(m.group(1))) if m else ""
+    commit = paths.code_commit()
+    w, done = None, set()
+    if args.out and Path(args.out).exists():          # resume after a preemption: skip seeds already written
+        done = {int(r["seed"]) for r in csv.DictReader(open(args.out))}
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        new = not out.exists()
+        f = open(out, "a", newline="")
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+        if new:
+            w.writeheader()
+    for i in range(args.shard, args.episodes, args.nshards):
+        seed = args.seed0 + i
+        if seed in done:
+            continue
+        t0 = time.time()
+        torch.manual_seed(seed)
+        env.rng = np.random.default_rng(seed)
+        obs = env.reset()
+        steps, why = build_chain(env, args.chain, obs)
+        row = dict(task=f"ladder_{args.chain}", episode=i, seed=seed, llm_calls=0, input_tokens=0, output_tokens=0,
+                   cost_usd=0, code_commit=commit, checkpoint_step=step_ckpt, format=runner.format if runner else "",
+                   run_id=args.note or "ladder", mode=args.mode, n_steps=len(tasks), invalid_reason=why)
+        if steps is None:
+            row.update(valid=0, success=0, steps=0, seconds=round(time.time() - t0, 2))
+            print(json.dumps({k: row[k] for k in ("episode", "seed", "valid", "invalid_reason")}), flush=True)
+            if w:
+                w.writerow(row); f.flush()
+            continue
+        steps = steps[:len(tasks)]
+        obs = refresh(env)
+        row.update(valid=1, instruction=" | ".join(s.sentence for s in steps),
+                   fixtures=";".join(type(s.fixture).__name__ + ":" + s.fixture.name if s.fixture is not None else "-"
+                                     for s in steps),
+                   fixture_dist=";".join(f"{s.dist:.2f}" for s in steps))
+        if args.probe:
+            row.update(success=0, steps=0, seconds=round(time.time() - t0, 2),
+                       step_success=",".join(str(int(s.check(env))) for s in steps))
+            print(json.dumps({k: row.get(k) for k in ("episode", "seed", "instruction", "fixtures", "fixture_dist",
+                                                      "step_success")}), flush=True)
+            if w:
+                w.writerow(row); f.flush()
+            continue
+        if args.mode.startswith("alone"):
+            k = int(args.mode[5:]) - 1
+            for s in steps[:k]:
+                if s.pre is not None:
+                    s.pre(env)
+            obs = refresh(env)
+            todo, gated = [steps[k]], True
+            pre_ok = all(s.check(env) for s in steps[:k] if s.pre is not None)
+            row["invalid_reason"] = "" if pre_ok else "precondition not set"
+        else:
+            todo, gated = steps, args.mode == "gated"
+        obs0 = obs
+        succ, ever, nst, sh = [], [], [], []
+        ms = 0.0
+        for s in todo:
+            sh.append(shift(obs0, obs))
+            ok, ev, n, obs, m = run_segment(env, runner, s, obs, paths.horizon(s.task), gated)
+            succ.append(int(ok)); ever.append(int(ev)); nst.append(n); ms += m
+            if gated and not ok:
+                break
+        row.update(success=int(len(succ) == len(todo) and all(succ)), steps=sum(nst),
+                   seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
+                   step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),
+                   step_steps=",".join(map(str, nst)),
+                   shift_base_m=",".join(f"{x[0]:.3f}" for x in sh), shift_yaw_deg=",".join(f"{x[1]:.1f}" for x in sh),
+                   shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
+        print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",
+                                                  "shift_eef_m", "seconds")}), flush=True)
+        if w:
+            w.writerow(row); f.flush()
+
+
+if __name__ == "__main__":
+    main()
