@@ -132,7 +132,7 @@ The first agent-plus-policy episode (OpenDrawer seed 1000, pretrain) called `run
 | point prompt on an encoded picture | (in the line above) | median 0.16 s |
 | first call on a new picture (encode + text) | about 0.2 s | median 2.0 s |
 
-So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `seconds` (wall clock) in CPU runs therefore includes about (number of SAM 3 calls x 0.4 to 1.8 s) more than the same episode with SAM 3 on a GPU, plus slower software rendering. Compare `seconds` across GPU and CPU runs only with that in mind; success, LLM calls and tokens are not affected by the device. HexaShell's client timeout (30 s per call) is far above these times.
+So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `seconds` (wall clock) in CPU runs therefore includes about (number of SAM 3 calls x 0.4 to 1.8 s) more than the same episode with SAM 3 on a GPU, plus slower software rendering. Compare `seconds` across GPU and CPU runs only with that in mind; success, LLM calls and tokens are not affected by the device. HexaShell's client timeout (30 s per call) is far above these times on Emerald Rapids, Sapphire Rapids and Turin nodes. Not on Cascade Lake (Xeon 8268, no bf16 hardware): encodes took 23 to 50 s there (job 35069559, cancelled; its cut-off episode moved to `invalid_cut_off/`), so the CPU job requests only the newer CPU generations.
 
 **Patch.** `setup/patches/hexashell_sam3_cpu.patch` (services/sam3_server.py only), applied by `setup/patches/apply_hexashell_bench.sh` (idempotent). With `SAM3_DEVICE` unset the server runs on CUDA exactly as before.
 
