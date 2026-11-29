@@ -140,6 +140,19 @@ view: twin outlined magenta, moved target outlined green with a green cross); pe
 `docs/img/twin_swap/twin_swap_checks.jsonl`. Smoke: tw_sentence 20k, 2 episodes, CPU (job 35034976):
 0/2, went_to neither (452) and twin (453, gripper 1.9 cm from the twin).
 
+Results, final 20k checkpoints (Nov 29, research_journal "Swapped twin scenes"), went to target / twin
+/ neither out of 50:
+
+| Checkpoint | normal (point on target) | conflict (point on twin) | swap (point on moved target) |
+|---|---|---|---|
+| tw_sentence, seeds 0/1/2 | 20/1/29, 21/3/26, 22/1/27 | 18/1/31, 19/4/27, 22/1/27 | 0/19/31, 3/20/27, 1/20/29 |
+| tw_sentence_spatial, seeds 0/1/2 | 19/1/30, 19/1/30, 26/3/21 | 19/3/28, 16/1/33, 26/0/24 | 2/16/32, 3/12/35, 1/25/24 |
+| tw_points_2d, seeds 0/1/2 | 39/0/11, 30/0/20, 34/0/16 | 2/20/28, 3/11/36, 2/14/34 | 21/1/28, 13/2/35, 17/2/31 |
+
+Sentence policies go where the demos went (swap: twin 112/300, target 10/300). points_2d goes to the
+commanded copy on or off the path (swap: target 51/150, twin 5/150; 91% of episodes that reach a
+copy).
+
 The watcher scores swapped scenes as a third twin eval for every scored step of a twin-trained run
 (note `<run>_<step>_twinswap`, marker `scored/<step>_twinswap`).
 

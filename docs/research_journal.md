@@ -384,3 +384,26 @@ The sentence run_skill sends to_sentence(command), so the policy reads "Open the
 - The sentence policy needs the side word: losing it drops 24 to 10, and a wrong one or a new noun drops it to 1 to 7. Canonicalizing gets back to 10, not to 24, because the vocabulary name has no side. For sentence checkpoints the canonicalizer should keep a side word the agent gives, and the agent prompt should ask for it. Not built yet.
 - **Noise floor across nodes:** the same text "Open the drawer." gave 10/50 on four runs on a1114 nodes and 6/50 on one a1130 node. Trajectories differ by node type (CPU float math), so episodes are not reproducible across node types. Rows that differ by 4/50 or less are within this.
 - Points (fs_mse_points_2d): canonicalized rows are 37/50 for all three names (entry above). With an exact point, words do not need a side.
+
+### Sun Nov 29 05:20 Swapped twin scenes: points_2d follows the point off the demo path; sentence policies follow habit (final 20k checkpoints, 50 held-out twin scenes each, CPU)
+Swapped scene (`--twin-swap`, docs/twin_data.md): the twin stands at the target's demo start pose (on the path), the true target at the twin's off-path spot. The command names the category and points at the moved true target. A habit policy goes to the twin; a point follower goes off-path to the target. went_to = the copy the gripper came closer to, if within 5 cm, else neither. Conditions: normal = twin scene, point on target (`_twinL3`); conflict = point on the twin (`_twinpoint`); swap = point on the moved target (`_twinswap`).
+
+| Checkpoint | normal: success, T/W/N | conflict: success, T/W/N | swap: success, T/W/N |
+|---|---|---|---|
+| tw_sentence | 5, 20/1/29 | 9, 18/1/31 | 0, 0/19/31 |
+| tw_sentence_seed1 | 9, 21/3/26 | 9, 19/4/27 | 2, 3/20/27 |
+| tw_sentence_seed2 | 7, 22/1/27 | 7, 22/1/27 | 1, 1/20/29 |
+| tw_sentence_spatial | 7, 19/1/30 | 9, 19/3/28 | 1, 2/16/32 |
+| tw_sentence_spatial_seed1 | 11, 19/1/30 | 7, 16/1/33 | 0, 3/12/35 |
+| tw_sentence_spatial_seed2 | 11, 26/3/21 | 14, 26/0/24 | 0, 1/25/24 |
+| tw_points_2d | 26, 39/0/11 | 1, 2/20/28 | 6, 21/1/28 |
+| tw_points_2d_seed1 | 12, 30/0/20 | 0, 3/11/36 | 2, 13/2/35 |
+| tw_points_2d_seed2 | 12, 34/0/16 | 1, 2/14/34 | 4, 17/2/31 |
+
+(all out of 50; T/W/N = went to target / twin / neither)
+
+- **points_2d, 3 seeds pooled, swap:** went to the commanded (moved) target 51/150 = 34% [27, 42], to the on-path twin 5/150 = 3% [1, 8]. Of the episodes that reached a copy, 51/56 = 91% [81, 96] went to the commanded one. Conflict (point on the off-path twin): twin 45/150 = 30% [23, 38], target 7; of those that reached a copy, 45/52 = 87%. So points_2d goes where the point is in both directions, on and off the demo path.
+- **Sentence and sentence_spatial, 6 checkpoints pooled, swap:** target 10/300 = 3% [2, 6], twin 112/300 = 37% [32, 43]. In normal scenes the same checkpoints reach the target 127/300 and the twin 10/300. The 19 to 1 "preference" for the target on Nov 28 was the demo path, not the object: swap the positions and it flips to 1 to 11. The spatial word ("the left one") does not rescue it (6/150 target, 53/150 twin in swap).
+- Success in swap is low for every format (points_2d 12/150 = 8% [5, 13]; sentences 4/300) and below normal (points_2d 50/150): going off-path costs grasp and place success. "Neither" stays at about half for all formats in all conditions. The twin was moved more than 2 cm in 22 to 29 of 50 swap episodes for sentence checkpoints (they grab it) and 3 to 6 for points_2d.
+- Gate 1 reading (point followed in >= 50% of twin conflicts): counted over all episodes, points_2d is at 30% (conflict) and 34% (swap), below 50%, because about half the episodes reach neither copy. Counted over episodes that reach a copy, 87% and 91%. The gate's wording (all episodes or episodes that reach a copy) decides pass or fail; it belongs with the final-claim question.
+- Checks: frame-0 checks on all 50 swapped scenes (0 contacts; moved target >= 41 left pixels; twin at the start pose 0 left pixels in 5 scenes, seen by no camera in 2). On the 45 passing scenes the picture is the same (points_2d swap target 48/135, twin 5; sentences target 7/270, twin 110). Rows written by cluster code at fa816a5-dirty and 26c4445, both containing b98ae90's swap code (rsynced 03:49). Jobs 35035467 to 35035477 (submitted by the watcher's new third twin eval); smoke 35034976.
