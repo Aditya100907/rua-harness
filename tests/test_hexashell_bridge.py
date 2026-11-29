@@ -160,3 +160,26 @@ def test_service_over_socket():
     c.close()
     srv.close()
     shutil.rmtree(d, ignore_errors=True)
+
+
+def test_home_off_by_default_and_on_by_env(monkeypatch):
+    monkeypatch.delenv("RUA_SKILL_HOME", raising=False)
+    s = _Sim()
+    out = casa.run_on_casa(s, skill="open", object="drawer", max_seconds=1.0, policy=_Client())
+    assert s.steps == 20 and out["home"] is None and "home" not in out["policy"]
+
+    class _EnvQ(_Env):
+        def _get_observations(self, force_update=False):
+            o = super()._get_observations(force_update)
+            o["robot0_base_to_eef_quat"] = np.array([0.0, 0.0, 0.0, 1.0])
+            return o
+    monkeypatch.setenv("RUA_SKILL_HOME", "1")
+    monkeypatch.setenv("RUA_SKILL_HOME_STEPS", "30")
+    s = _Sim()
+    s.env = _EnvQ()
+    out = casa.run_on_casa(s, skill="open", object="drawer", max_seconds=1.0, policy=_Client())
+    h = out["home"]
+    assert h["home_move_steps"] == 30 and h["home_steps"] == 35 and out["policy"]["home"] == h   # the fake arm never moves
+    assert out["steps"] == 20 and s.steps == 55
+    a0 = psim.lerobot_to_env_action(np.r_[np.zeros(4), -1.0, np.zeros(7)])
+    assert np.allclose(s.actions[0][7:], a0[7:]) and s.actions[0][6] == -1.0      # base still, arm mode, gripper open
