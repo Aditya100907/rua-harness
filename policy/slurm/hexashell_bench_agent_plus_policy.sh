@@ -75,12 +75,31 @@ export HEXASHELL_ROBOCASA_ENV=$(cd "$(dirname "$ENVF")" && pwd)/$(basename "$ENV
 bash scripts/sam3_service.sh start "$GPU" 18300
 bash scripts/sam3_service.sh status 18300
 
+# The endpoint went down on Nov 29 (502 "upstream unavailable") and each episode then ended at step 0 with
+# end=gateway_error, which the skip test below would count as done. So: wait for the endpoint before each
+# episode (a /models request, no tokens), up to 2 h, and move a gateway_error record aside (not deleted).
+endpoint_up() {
+    local out
+    out=$(curl -s -m 20 -H "Authorization: Bearer ${OPENAI_API_KEY:-}" "$HEXASHELL_API_BASE/models")
+    [ -n "$out" ] && ! grep -q '"error"' <<< "$out"
+}
+wait_endpoint() {
+    local i
+    for i in $(seq 24); do
+        endpoint_up && return 0
+        echo "=== $(date '+%F %T') endpoint down, retry in 5 min ($i/24)"
+        sleep 300
+    done
+    return 1
+}
+
 run_one() {
     local task=$1 seed=$2
     if compgen -G "$OUT/${task}_s${seed}-*/result.json" > /dev/null; then
         echo "=== $(date '+%F %T') skip $task seed $seed"
         return 0
     fi
+    wait_endpoint || { echo "=== $(date '+%F %T') endpoint down for 2 h, stopping"; return 2; }
     echo "=== $(date '+%F %T') start $task seed $seed"
     if "$HEXASHELL_PYTHON" -m hexashell.benches.run \
         --bench robocasa --task "$task" --seed "$seed" --split pretrain --egl "$GPU" \
@@ -90,11 +109,19 @@ run_one() {
     else
         echo "=== $(date '+%F %T') FAILED $task seed $seed (continuing)"
     fi
+    local rec
+    for rec in "$OUT/${task}_s${seed}"-*/; do
+        if grep -q '"end": "gateway_error"' "$rec/result.json" 2>/dev/null; then
+            mkdir -p "$OUT/invalid_gateway_error"
+            mv "$rec" "$OUT/invalid_gateway_error/"
+            echo "=== $(date '+%F %T') gateway_error: moved $rec aside"
+        fi
+    done
 }
 
 for task in $TASKS; do
     for seed in $SEEDS; do
-        run_one "$task" "$seed"
+        run_one "$task" "$seed"; [ $? -eq 2 ] && break 2
     done
 done
 
