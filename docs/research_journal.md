@@ -903,3 +903,19 @@ Totals on the 4 tasks every condition ran (80 episodes, 0 successes everywhere, 
 - **Gate 3 still not met** (0 successes in every condition, now 6 agent conditions and 2 policy-alone budgets).
 - **Not run:** retries/verification (other helper); default time with a learned or checked step-done stop; agent alone on composites; seeds beyond one.
 - CSVs: results/2026-11-29_agent_plus_policy_composite_fullsys2_{sentence,points2d_ptr}_<task>.csv (valid); fullsys_* (invalid, see above); flash_ycrc_* (Flash plain). Table: `python scripts/composite_summary.py "label=glob" ...`.
+
+### Sun Nov 29 16:00 Per-subtask statistics at evaluation only, old 18-task checkpoint: no help, slightly worse (followups item 1a)
+fs_mse_sentence_all18 300k, scripted subtask sentences, demos 0-19, RUA_SEG_STATS=runs/segstats_all16.json (arrays 35083843 demo, 35083844 horizon; every chain row logged `per_subtask:<name>`). Compare with the policy-alone rows of the 06:40 table (atomic statistics, same scenes).
+
+| Task (20 demos) | Budget | Success | Stages reached, segment stats | Same, atomic stats (06:40) |
+|---|---|---|---|---|
+| StackBowlsCabinet | demo | 0/20 | smaller moved 1, others 0 | smaller moved 3 |
+| StackBowlsCabinet | horizon | 0/20 | smaller moved 1, larger moved 1 | smaller 3, larger 2, stacked 1 |
+| KettleBoiling | demo / horizon | 0/20, 0/20 | none | none / lifted 3 |
+| WashLettuce | demo / horizon | 0/20, 0/20 | none | lifted 1 / water on 1, lifted 2 |
+| DeliverStraw | demo / horizon | 0/20, 0/20 | none (drawer never open) | none |
+| PrepareCoffee | demo / horizon | 0/20, 0/20 | pressed 2 / pressed 1 | (demo not in table) / pressed 1 |
+
+Stage events summed over the 4 tasks in both tables: 3 with segment stats against 16 with atomic stats; 0 successes in 200 episodes either way.
+- **Means:** eval-only stats cannot test the dead-dim hypothesis. The old policy was trained to output stage-1 -1 on dims that were constant in the atomic task; segment stats unnormalize -1 to the segment minimum, which for base dims is often a full-speed command (e.g. base x -1.0 for PickPlaceCounterToStove, TurnOnSinkFaucet, PickPlaceCounterToSink; base x/y/yaw -0.86/-0.84/-0.63 for OpenDrawer). So the base drives at a constant speed instead of standing still, and the stage counts fall. The dead dims are not shown to be the cause of the composite failures by this run, and they are not ruled out either: only the fine-tune (`compft_sentence_all18_60k_segstats`, trained with the same statistics) tests it. `--seg-stats` now says it is a diagnostic only.
+- CSVs: results/2026-11-29_policy_only_segstats_eval300k_{demo,horizon}_<task>_s{0,5,10,15}.csv (40 files, 200 episodes).
