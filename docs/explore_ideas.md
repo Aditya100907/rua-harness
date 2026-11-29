@@ -64,3 +64,39 @@ scavenge arrays 35069357-64). Results: results/2026-11-29_policy_only_exh{4,8,12
   execute 16 (half the forward passes for free). In simulation the saving is small. Do not lower execute below
   8 as a robustness fix.
 - One training seed per checkpoint, 3 tasks. Not yet run: execute 16 on the 18-task checkpoints.
+
+## Idea 3: free failure signals from the policy's own outputs (hand back without the LLM)
+
+**Rationale.** A failed call wastes about three times the steps of a success (table above). Two signals cost
+nothing: (a) disagreement between consecutive action chunks over the 8 steps they share (litreview file 08:
+a dual-system paper calls its large model only when the small one's re-predictions disagree, 75% fewer large-model
+calls; file 61 T3 note lists chunk-overlap disagreement as a free, uncalibrated signal), and (b) the hand standing
+still (file 61 T2; GR00T 2's gripper-event triggers). If either flags failure early, run_skill can hand back to
+the agent sooner.
+
+**Setup.** `policy.eval --log-signals` (logging only, actions unchanged) on fs_mse_points_2d 20k, 3 smoke tasks,
+50 episodes each (seeds 1000-1049, array 35069751). Per chunk: RMS difference of the two chunks' shared 8
+actions (normalized units), hand position, gripper. Rules compared offline with `policy/explore_rules.py`; a rule
+that fires before the success step counts as a lost success. Output: results/explore/.
+
+**Result.** (83 of 150 succeeded in this run; 86 in the matching execute-8 run above, the usual run-to-run flips)
+
+| rule (hand back when ...) | successes lost | robot steps used vs. running to the horizon |
+|---|---|---|
+| time cap 300 steps | 8/83 | 60% |
+| time cap 400 steps | 2/83 | 71% |
+| hand still (< 1 cm) for 80 steps | 6/83 | 91% |
+| hand still for 120 steps | 4/83 | 95% |
+| chunk disagreement > 0.25 (mean of last 5 chunks, after step 160) | 11/83 | 74% |
+| chunk disagreement > 0.4 | 1/83 | 93% |
+| hand still 120 or cap 400 | 5/83 | 70% |
+
+- Neither free signal beats a plain 400-step cap. Disagreement does separate failures from successes when
+  averaged over the whole episode (AUROC 0.74 pooled, failures 0.17 vs successes 0.09), but mostly because failed
+  episodes run longer and wander; over the first 160 steps, when a decision would help, AUROC is 0.47 to 0.74 by
+  task. On pick-place, failures keep moving, so stall detection fires on few of them.
+- Stall detection is clean on the drawer (0 of 37 successes lost at 120 steps; fires on 7 of 13 failures) but
+  adds nothing over the cap once the cap is on.
+- For the system: put a per-task time limit in run_skill (from demo lengths: litreview file 61 T1). Do not build
+  on chunk disagreement for this regression policy. (A sampled policy, e.g. MeanFlow with noise, might give a
+  better disagreement signal; not tested.)
