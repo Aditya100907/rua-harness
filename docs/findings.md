@@ -67,6 +67,9 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 29 12:00) Training points at the object (what an agent or pointer gives) score 116 to 137/300 vs 144 to 157 for hindsight gripper points, on seeds that train normally; code drift is not the cause. In the system, the pointer should be trained to output the point the policy was trained on; if the policy is trained on hindsight gripper points, the pointer should predict those, not object centres.
 
+- (Track A, Nov 29 12:15, LIBERO) Second benchmark, seed 0, perfect commands: sentence 60k scores 87.4% spatial / 92.6% object (500 episodes each); points_2d at 20k already 92.5 / 93.5 (200 each) against the sentence's 77.0 / 87.5 at 20k. The spatial gap sits in the three tasks where the sentence must pick one of two identical bowls by a phrase. Track A: on a second simulator, a point is the command to send when the scene has look-alikes; the sentence catches up with more training except on those tasks.
+- (Track A, Nov 29 12:15, DP and seeds) DP final: 12.8% on 18 tasks at 300k (230/1800) against 51.2% for DEM sentence; no configuration bug found, budget the likely cause, dp_smoke_100k queued. 18-task sentence seeds 1 and 2 score 15 to 22 points below seed 0 at 50k and 100k with identical settings; under check (rescoring seed 0 with current eval code). Track A: the 18-task sentence row is not a 3-seed number yet.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
