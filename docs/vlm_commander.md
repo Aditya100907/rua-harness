@@ -126,6 +126,14 @@ Output: `logs/vlm_flash_<job>.out`, `runs/vlm_smoke_flash_<job>.json`, `runs/vlm
 ### Measured
 
 
+## Sharing Yale's endpoint (rate limits, Nov 29)
+Yale's hosted Flash-Next (`module load ycrc-llm`) is shared with William's HexaShell baseline. 40 of our jobs at once got HTTP 429 (Too Many Requests) on 29 to 46% of episodes, which voided the first robustness ablation. Two rules now hold for every client:
+
+1. **Backoff, never a result.** `open_model.Chat` retries HTTP 429, 5xx, timeouts and connection errors with exponential backoff and full jitter: wait `uniform(0.5, 1) x min(120, 5 x 2^k)` s, each retry printed to stderr (`[chat] ... retry k in s`), up to 50 retries and 600 s of waiting. If the endpoint still fails, Chat raises `LLMUnavailable` and the episode's `agent_status` is `invalid_llm: ...`. Such an episode is not an agent failure: `is_invalid_llm()` (also true for the older `llm_error` label) drops it from summaries, and resume reruns it. Other 4xx errors raise at once. Backoff and slot waits go to `llm_wait_seconds`, are left out of `llm_seconds`, and do not count against the agent's wall-clock limit. CSV columns `llm_retries`, `llm_wait_seconds`.
+2. **At most 4 requests in flight across all our jobs.** A lock-directory semaphore on shared storage, `$ROOT/runs/ycrc_slots/slot0..slot3` (`policy/commander/llm_slots.py`). A client takes a slot with `mkdir` (atomic on NFS), writes `owner` (host, pid, job, time), and removes the directory when its request returns. A slot whose owner file is older than 15 min is broken (renamed away, then removed); requests time out at 10 min. Chat holds a slot only while one HTTP request is in flight, so many simulator processes can run while at most 4 requests reach the endpoint.
+
+Job scripts: `source $REPO/policy/slurm/llm_slots.sh` right after `module load ycrc-llm`. It exports `LLM_SLOTS_DIR` and `LLM_SLOTS` (default 4; override per job only with reason) and sets an EXIT trap that removes slots this job still owns. Wired into `robust_agent.sbatch`, `composite_agent_array.sbatch` (composite and full-system runs), `unsure_loop_array.sbatch`, `timed_probe.sh`, `scripts/vlm_strength_client.sh`. Clients we cannot wrap per request (HexaShell) can call `llm_slot_hold` in the job script to hold one slot for the whole job (heartbeat every 60 s); `hexashell_bench_agent_plus_policy.sh` does not yet. Check who holds slots: `cat $ROOT/runs/ycrc_slots/slot*/owner`.
+
 ## Agent strength (Nov 29)
 
 Question: how much of the format result survives when the commander gets weaker or stronger. Same commander
