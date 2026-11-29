@@ -112,8 +112,10 @@ def episode_states16(ds: Path, ep: int) -> np.ndarray:
 # ---------------------------------------------------------------- rendering
 
 def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
-                     check_rgb: bool = False) -> dict:
-    """Render every frame of one demo. Returns the arrays to save (see the module docstring)."""
+                     check_rgb: bool = False, poses_only: bool = False) -> dict:
+    """Render every frame of one demo. Returns the arrays to save (see the module docstring).
+    poses_only: no rendering; camera poses and intrinsics only, depth stored as all-invalid (0). Enough for
+    points_2d --mark-all-cams (PointMapStore.camera), about 4x cheaper; never use such a folder for point maps."""
     t0 = time.time()
     states, _, _ = sim.episode_extras(ds, ep)
     T = len(states)
@@ -132,10 +134,12 @@ def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
         s.set_state_from_flattened(states[t])
         s.forward()
         for c in cams:
+            poses[c][t] = C.camera_T(s, names[c])
+            if poses_only:
+                continue
             rgb, d = s.render(camera_name=names[c], height=size, width=size, depth=True)
             depth = C.flip_rows(C.metric_depth(d, near, far))
             mm[c][t] = depth_to_mm(depth)
-            poses[c][t] = C.camera_T(s, names[c])
             if check_rgb:
                 rgbs[c][t] = C.flip_rows(rgb)
     t_render = time.time() - t0 - t_reset
@@ -158,6 +162,7 @@ def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
             mae = np.full(T, np.nan, np.float32)
             mae[:n] = np.abs(vid[:n].astype(np.int16) - rgbs[c][:n].astype(np.int16)).mean(axis=(1, 2, 3))
             out[f"rgb_mae_{c}"] = mae
+    out["poses_only"] = np.bool_(poses_only)
     out["seconds_reset_render_total"] = np.array([t_reset, t_render, time.time() - t0])
     return out
 
@@ -171,24 +176,27 @@ def save_episode(path: Path, arrays: dict) -> int:
 
 
 def run(task: str, episodes: list[int], cams: list[str], out_base: Path, size: int = 256,
-        check_rgb_every: int = 0, force: bool = False) -> list[dict]:
+        check_rgb_every: int = 0, force: bool = False, poses_only: bool = False,
+        keep: set | None = None) -> list[dict]:
     """Render `episodes`, skipping ones already on disk. Compares RGB with the dataset video on
     episodes whose index is a multiple of `check_rgb_every` (0 = never). Appends one JSON row per
     episode to <out>/<task>/rerender_log.jsonl."""
     ds = paths.task_dir(task)
     todo = [e for e in episodes if force or not episode_file(out_base, task, e).exists()]
+    if keep is not None:
+        todo = [e for e in todo if e in keep]
     print(f"{task}: {len(episodes) - len(todo)} done already, {len(todo)} to render", flush=True)
     if not todo:
         return []
     t0 = time.time()
-    env = sim.make_env(ds, cams=cams, size=size, depth=True)
+    env = sim.make_env(ds, cams=None) if poses_only else sim.make_env(ds, cams=cams, size=size, depth=True)
     print(f"env built in {time.time() - t0:.1f}s", flush=True)
     rows = []
     for ep in todo:
         t1 = time.time()
         try:
             check = bool(check_rgb_every) and ep % check_rgb_every == 0
-            arrays = rerender_episode(env, ds, ep, cams, size, check)
+            arrays = rerender_episode(env, ds, ep, cams, size, check and not poses_only, poses_only)
         except Exception as e:     # a bad episode must not kill the whole chunk
             print(f"{task} ep {ep}: FAILED {type(e).__name__}: {e}", flush=True)
             rows.append({"task": task, "episode": ep, "error": str(e)})
@@ -354,6 +362,8 @@ def main() -> None:
     ap.add_argument("--check-rgb", action="store_true", help="compare every episode with the dataset video")
     ap.add_argument("--check-rgb-every", type=int, default=0, help="compare episodes with index %% k == 0")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--poses-only", action="store_true", help="camera poses only, no depth (for --mark-all-cams)")
+    ap.add_argument("--episodes-json", default=None, help="only episodes listed for this task in this file")
     args = ap.parse_args()
     n = len(episode_lengths(paths.task_dir(args.task)))
     if args.episodes:
@@ -367,7 +377,10 @@ def main() -> None:
         print(f"{args.task}: no episodes in this range (task has {n}), nothing to do", flush=True)
         return
     every = 1 if args.check_rgb else args.check_rgb_every
-    rows = run(args.task, eps, args.cams, out, args.size, every, args.force)
+    keep = None
+    if args.episodes_json:
+        keep = set(json.load(open(args.episodes_json)).get(args.task, []))
+    rows = run(args.task, eps, args.cams, out, args.size, every, args.force, args.poses_only, keep)
     bad = [r for r in rows if "error" in r]
     print(f"done: {len(rows) - len(bad)} rendered, {len(bad)} failed", flush=True)
 

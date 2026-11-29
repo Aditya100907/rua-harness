@@ -16,6 +16,17 @@ Limits: --max-calls model replies, the composite's RoboCasa horizon of robot tim
 Grading only (never shown to the model): env._check_success() at every step (the skill also stops on it),
 and policy.composite.progress() after each skill. One CSV row per episode (results/README.md columns plus
 progress, stages_done, robot_seconds, n_skill, sentences); per-call log in EPDIR/calls.jsonl.
+
+Full-system options (Nov 29, STANDING_ORDERS "Explore aggressively" item 4), each off by default:
+  --skill-first     one more prompt rule: call a skill on the first reply and run a skill for every step.
+  --default-time    the agent sends no max_seconds; each skill runs for its atomic task's RoboCasa horizon
+                    (450 to 1050 steps, never below that task's demo length), capped by the robot time left.
+  --canonicalize    the agent also names the object, target, source and direction; policy/hexashell_tool/canon.py
+                    maps them onto the chosen skill's training words (pick objects: the scene's category list,
+                    words only). Sentence checkpoints get a training-style sentence; other formats get
+                    to_policy_text of the canonical command.
+  --pointer CKPT    pointing model (policy/pointer.py): grasp and place points from the images and the (canonical)
+                    names, lifted with depth. Needed for points checkpoints.
 """
 from __future__ import annotations
 
@@ -72,6 +83,32 @@ or, when the job is finished:
 One skill does one short step (pick up an object, place it somewhere, open or close something, press, turn, \
 drive). Name the objects and places as the job does. After each skill you get new images: check whether the \
 step worked and repeat or correct it if not. You have {turns} replies and {robot_s:.0f} robot seconds in total."""
+
+# reply format pieces for the full-system options (the default prompt above is unchanged without them)
+NAMES_FIELDS = (', "object": "<the thing the gripper acts on: the object to pick, or the door, drawer, button, '
+                'knob or handle>", "target": "<where the object goes (pick-and-place skills), else omit>", '
+                '"source": "<where the object is now (pick-and-place skills), else omit>", '
+                '"direction": "<on, off, in, out, up or down (turn, slide, press skills), else omit>"')
+SKILL_FIRST = ("\nRule: call a skill on your first reply, and use a skill for every step; the skills are the only "
+               "way to move the robot.")
+DEFAULT_TIME = "\nEach skill runs for its own default time; you do not set it."
+
+
+def system_prompt(max_s: int, turns: int, robot_s: float, names: bool = False, skill_first: bool = False,
+                  default_time: bool = False) -> str:
+    s = SYSTEM.format(skills="\n".join(f"  {k}: {v}" for k, v in SKILLS.items()), max_s=max_s, turns=turns,
+                      robot_s=robot_s)
+    if default_time:
+        s = s.replace(f', \\\n"max_seconds": <robot seconds for this skill, 5 to {max_s}>', "")
+        s = s.replace(f', "max_seconds": <robot seconds for this skill, 5 to {max_s}>', "")
+    if names:
+        s = s.replace('e.g. pick up the cup from the counter>"', 'e.g. pick up the cup from the counter>"' + NAMES_FIELDS)
+    if default_time:
+        s += DEFAULT_TIME
+    if skill_first:
+        s += SKILL_FIRST
+    return s
+
 
 JSON_SCHEMA = {
     "type": "object",

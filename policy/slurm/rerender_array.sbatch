@@ -6,6 +6,8 @@
 #   TASKS="OpenDrawer" sbatch --array=0-11 policy/slurm/rerender_array.sbatch    # one task
 # Output: $SCR/depth/<task>/episode_NNNNNN.npz plus rerender_log.jsonl. Episodes already on disk
 # are skipped, so resubmitting the same array resumes. Afterwards run depth_spotcheck.sbatch.
+# Camera poses only (for points_2d --mark-all-cams on new tasks, no depth; Nov 29):
+#   RUA_DEPTH_OUT=$SCR/poses3 CAMS="left wrist" REARGS="--poses-only --episodes-json <train json>" sbatch ...
 #
 # Rendering: day nodes have no GPU. MUJOCO_GL=egl (set in common.sh) still works there through
 # Mesa's EGL (llvmpipe software renderer): checked on the login node, which also has no GPU
@@ -38,4 +40,4 @@ print("GL renderer:", GL.glGetString(GL.GL_RENDERER).decode(), flush=True)
 PY
 # the first episode of every chunk is compared with the dataset video (RGB mean abs error)
 python -m policy.rerender --task $TASK --chunk $C --chunk-size $CHUNK --cams $CAMS \
-  --check-rgb-every $CHUNK --out $RUA_DEPTH
+  --check-rgb-every $CHUNK --out $RUA_DEPTH ${REARGS:-}
