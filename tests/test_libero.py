@@ -51,3 +51,29 @@ def test_quat2axisangle():
     rv = np.array([0.3, -0.2, 0.5])
     np.testing.assert_allclose(quat2axisangle(R.from_rotvec(rv).as_quat()), rv, atol=1e-9)
     assert np.allclose(quat2axisangle(np.array([0, 0, 0, 1.0])), 0)
+
+
+def test_libero_points_2d(tmp_path):
+    """points_2d: kv_text replaces the sentence, a mark lands on agentview at the labelled pixel, wrist untouched."""
+    from policy.libero import points
+    from policy.libero.data import LiberoDataset
+    key = _fake_suite(tmp_path)
+    assert points.human("akita_black_bowl_1") == "akita black bowl"
+    assert points.human("basket_1_contain_region") == "basket"
+    assert points.kv_text("alphabet_soup_1", "basket_1_contain_region") == "skill pick place object alphabet soup to basket"
+    # camera at the origin looking down +z (OpenCV axes): a point on the axis projects to the image centre
+    K = np.array([[200.0, 0, 128], [0, 200.0, 128], [0, 0, 1]])
+    u, v, z = points.world_to_pixel([0, 0, 2.0], K, np.eye(4))
+    assert (u, v, z) == (127.5, 127.5, 2.0)
+    cmd = {"kv_text": "skill pick place object bowl to plate", "uv": [[100.0, 150.0, 1.0], [200.0, 60.0, 1.0]],
+           "size": 256}
+    lab = tmp_path / "labels"
+    lab.mkdir()
+    (lab / "libero_fake.json").write_text(json.dumps({key: {str(e): cmd for e in range(3)}}))
+    ds = LiberoDataset([key], root=tmp_path, fmt="points_2d", labels_dir=str(lab))
+    assert ds.instructions() == [cmd["kv_text"]]
+    s, plain = ds[0], LiberoDataset([key], root=tmp_path)[0]
+    assert s["text"] == cmd["kv_text"]
+    assert tuple(s["images"][0, 150, 100]) == (0, 255, 0) and tuple(s["images"][0, 60, 200]) == (255, 0, 0)
+    assert (s["images"][1] == plain["images"][1]).all()          # wrist: no marks
+    assert (s["images"][0] != plain["images"][0]).any(axis=-1).sum() < 200   # only the two small marks

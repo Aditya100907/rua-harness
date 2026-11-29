@@ -1,4 +1,4 @@
-"""Train stock DEM (sentence format) on LIBERO demos, reusing `policy.train` unchanged.
+"""Train DEM (sentence or points_2d format) on LIBERO demos, reusing `policy.train` unchanged.
 
 `policy.train.main` is run with two substitutions: the dataset is `LiberoDataset` (agentview + wrist,
 8-number state, 7-number action) and the policy is built with `DEMConfig(action_dim=7, proprio_dim=8)`.
@@ -16,25 +16,38 @@ import sys
 from policy.libero import sim
 
 
-def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False):
+def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
+                  dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5):
+    """Same as policy.model.build_policy, with LIBERO's action and state sizes. points_2d is plain DEM
+    (only the inputs change: kv_text and marks on the agentview image)."""
     from dem import DEM, DEMConfig
-    if fmt != "sentence":
-        raise ValueError("LIBERO training supports only the sentence format so far")
+    if fmt not in ("sentence", "points_2d"):
+        raise ValueError("LIBERO training supports the sentence and points_2d formats")
     return DEM(DEMConfig(action_dim=sim.ACTION_DIM, proprio_dim=sim.STATE_DIM, chunk=16, num_cameras=cams,
                          freeze_vision=freeze_vision, vision_pretrained=not offline,
-                         language_pretrained=not offline))
+                         language_pretrained=not offline, dispersive_weight=dispersive_weight,
+                         ratio_r_eq_t=ratio_r_eq_t))
 
 
-def _dataset(tasks, cams=sim.DEFAULT_CAMS, norm_stats=None, episodes=None, use_video=False):
+_FMT: dict = {}
+
+
+def _dataset(tasks, cams=sim.DEFAULT_CAMS, norm_stats=None, episodes=None, use_video=False, **_):
     from policy.libero.data import LiberoDataset
-    return LiberoDataset(tasks, cams=tuple(cams), norm_stats=norm_stats, episodes=episodes)
+    return LiberoDataset(tasks, cams=tuple(cams), norm_stats=norm_stats, episodes=episodes, **_FMT)
 
 
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("--suites", nargs="+", default=["libero_spatial"])
+    ap.add_argument("--libero-labels", default=None, help="points_2d labels folder (policy.libero.label_points)")
     a, rest = ap.parse_known_args(argv)
+    fp = argparse.ArgumentParser(add_help=False)
+    fp.add_argument("--format", default="sentence")
+    fp.add_argument("--mark-radius", type=int, default=4)
+    fa, _ = fp.parse_known_args(rest)       # also passed on to policy.train (it records them in config.json)
+    _FMT.update(fmt=fa.format, labels_dir=a.libero_labels, mark_radius=fa.mark_radius)
     from policy.libero.data import suite_tasks
     tasks = [t for s in a.suites for t in suite_tasks(s)]
     if not tasks:
@@ -44,6 +57,7 @@ def main(argv=None) -> None:
     import policy.model
     import policy.train
     policy.model.build_policy = _build_policy
+    policy.model.wrap_dataset = lambda ds, args: ds      # LiberoDataset builds the command itself
     policy.train.RoboCasaDataset = _dataset
     print(f"LIBERO training on {len(tasks)} tasks from {a.suites}", flush=True)
     policy.train.main(["--tasks", *tasks, *rest])
