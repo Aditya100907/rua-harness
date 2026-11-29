@@ -294,6 +294,9 @@ def main() -> None:
                          "on by default for the task PickPlaceCounterToCabinetTwin)")
     ap.add_argument("--twin-point", action="store_true",
                     help="twin scenes: the command's grasp point is on the twin (counterfactual command)")
+    ap.add_argument("--twin-swap", action="store_true",
+                    help="swapped twin scenes (evaluation only): the twin at the target's demo start pose, the "
+                         "true target moved to the twin's off-path spot; the command points at the moved target")
     args = ap.parse_args()
     if args.no_determinism_fix:
         import os as _os
@@ -321,7 +324,8 @@ def main() -> None:
                                        "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0",
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
-                          if (args.twin or args.twin_point or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else []),
+                          if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
+                       + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()
@@ -386,7 +390,7 @@ def main() -> None:
                                 reset_obs=obs0, record=args.save_traj)
                 extra_row.update(command_mode=f"demo_scene_{ep}" + ("_TRAINED" if ep in train_eps else ""))
             else:
-                twin = args.twin or args.twin_point or task in paths.VIRTUAL_TASKS
+                twin = args.twin or args.twin_point or args.twin_swap or task in paths.VIRTUAL_TASKS
                 if twin and not args.demo_scenes:
                     raise SystemExit("twin scenes need --demo-scenes (e.g. runs/twin_heldout50.json)")
                 if args.demo_scenes:
@@ -397,7 +401,15 @@ def main() -> None:
                         from policy import twin_data
                         if not hasattr(runner, "_twin_meta"):
                             runner._twin_meta = twin_data.load_meta()
-                        obs0 = twin_data.reset_to_twin_episode(env, ds, eps[i], runner._twin_meta.get(eps[i]))
+                        obs0 = twin_data.reset_to_twin_episode(env, ds, eps[i], runner._twin_meta.get(eps[i]),
+                                                               swap=args.twin_swap)
+                        if args.twin_swap:
+                            sc = env.twin_swap_check
+                            extra_row.update(swap_ok=int(sc["ok"]), swap_target_px_left=sc["target_px_left"],
+                                             swap_twin_px_left=sc["twin_px_left"],
+                                             swap_contacts=sc["target_contacts"] + sc["twin_contacts"])
+                            if not sc["ok"]:
+                                print(f"WARNING swapped scene {eps[i]} failed a check: {sc}", flush=True)
                     else:
                         obs0 = sim.reset_to_episode(env, ds, eps[i])
                     extra_row["demo_episode"] = eps[i]
@@ -442,7 +454,8 @@ def main() -> None:
                     # which copy the gripper went to: the one it came closer to, if within 5 cm (as the N2
                     # distractor test); the twin's live position, the target's position at reset
                     dt_, dw_ = min(track["true"] or [np.inf]), min(track["twin"] or [np.inf])
-                    extra_row.update(command_mode=("twin_point" if args.twin_point else "twin_perfect")
+                    extra_row.update(command_mode=("twin_swap_" if args.twin_swap else "")
+                                     + ("twin_point" if args.twin_point else "twin_perfect")
                                      + ("" if runner.format != "sentence" else "_sentence"),
                                      min_dist_twin_cm=round(100 * dw_, 1),
                                      went_to=("neither" if min(dt_, dw_) > 0.05 else "target" if dt_ < dw_ else "twin"),
