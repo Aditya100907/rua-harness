@@ -1,0 +1,8 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit
+OpenDrawer,0,1000,0,1338.6,29,469562,70650,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,1,1001,0,325.5,30,589421,41546,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,2,1002,0,539.0,28,485633,91607,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,3,1003,0,1133.2,38,826076,131730,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,4,1004,0,1111.4,40,816351,129664,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,5,1005,0,1011.7,40,784244,123155,0,0a2099b-dirty rua-harness 4a2cb93
+OpenDrawer,6,1006,0,1082.5,40,1002791,122631,0,0a2099b-dirty rua-harness 4a2cb93
