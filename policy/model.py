@@ -6,6 +6,8 @@
   points_3d      kv_text plus the two 3D points as 2 extra context tokens (small MLP), point-map input
   points_3d_rgb  as points_3d but with color images (separates the effect of points and of the image input)
   pose_path      kv_text plus a short future gripper-pose path as extra tokens, point-map input
+  sentence_goal  the sentence plus one goal-pose token (base goal in the robot frame) for NavigateKitchen,
+                 masked out for every other task (policy/variants.py GoalDataset)
 
 Only `sentence` needs nothing beyond the demos. The others need hindsight labels
 (policy/label_commands.py) and, for point maps, re-rendered depth.
@@ -15,7 +17,7 @@ from __future__ import annotations
 import torch
 
 FORMATS = ("sentence", "kv_text", "points_2d", "points_3d", "points_3d_rgb", "pose_path", "points_3d_dist",
-           "sentence_spatial")
+           "sentence_spatial", "sentence_goal")
 
 
 def build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
@@ -48,6 +50,9 @@ def load_policy(path, offline: bool = False, map_location="cpu"):
 def wrap_dataset(ds, args):
     if args.format == "sentence" and not getattr(args, "text_aug", 0.0):
         return ds
+    if args.format == "sentence_goal":
+        from policy.variants import GoalDataset
+        return GoalDataset(ds, point_noise_cm=args.point_noise_cm)
     from policy.variants import CommandDataset
     return CommandDataset(ds, args.format, labels_dir=args.labels_dir, point_noise_cm=args.point_noise_cm,
                           name_dropout=getattr(args, "name_dropout", 0.0),
