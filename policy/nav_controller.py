@@ -31,6 +31,11 @@ from policy import paths, sim
 from policy.variants import goal_features, yaw_of
 
 STANDOFF = 0.6
+BASE_CENTER_BACK = 0.2      # the base's collision box (0.7 x 0.5 m) is centred 0.2 m behind the base origin
+
+
+def footprint_center(xy, yaw: float) -> np.ndarray:
+    return np.asarray(xy, dtype=float)[:2] - BASE_CENTER_BACK * np.array([np.cos(yaw), np.sin(yaw)])
 
 
 def standoff_pose(target_xyz, robot_xy, standoff: float = STANDOFF, approach_yaw: float | None = None):
@@ -55,12 +60,20 @@ def occupancy(env, res: float = 0.05, inflate: float = 0.3, max_bottom: float = 
     from scipy.ndimage import binary_dilation
     polys = []
     for f in env.fixtures.values():
-        if type(f).__name__ in SKIP_FIXTURES or not hasattr(f, "get_ext_sites"):
+        if type(f).__name__ in SKIP_FIXTURES:
             continue
         try:
             p0, px, py, _ = [np.asarray(x, dtype=float) for x in f.get_ext_sites(relative=False)]
-        except Exception:
-            continue
+        except Exception:        # no exterior sites (Box, PanelCabinet): the box from position, size and yaw
+            try:
+                c, sz, rot = np.asarray(f.pos, float), np.asarray(f.size, float), float(getattr(f, "rot", 0.0))
+            except Exception:
+                continue
+            R2 = np.array([[np.cos(rot), -np.sin(rot)], [np.sin(rot), np.cos(rot)]])
+            ex, ey = R2 @ [sz[0], 0], R2 @ [0, sz[1]]
+            o = c[:2] - ex / 2 - ey / 2
+            p0 = np.r_[o, c[2] - sz[2] / 2]
+            px, py = np.r_[o + ex, p0[2]], np.r_[o + ey, p0[2]]
         if p0[2] > max_bottom:
             continue
         polys.append((p0[:2], px[:2] - p0[:2], py[:2] - p0[:2]))
@@ -81,7 +94,7 @@ def occupancy(env, res: float = 0.05, inflate: float = 0.3, max_bottom: float = 
     return binary_dilation(occ, structure=(xx ** 2 + yy ** 2) <= r * r), lo, res
 
 
-def plan_path(env, start_xy, goal_xy, res: float = 0.05, inflate: float = 0.45, clear: float = 0.6):
+def plan_path(env, start_xy, goal_xy, res: float = 0.05, inflate: float = 0.55, clear: float = 0.7):
     """A* on the occupancy grid (8-connected) from start to goal; cells within `clear` m of the start and the goal
     are free (the robot starts and ends next to furniture). Returns shortcut waypoints [k, 2] (world), ending at
     goal_xy, or None when there is no path."""
@@ -183,11 +196,23 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
     goal_pose = np.asarray(goal_pose, dtype=float)
     if gripper is None:                 # keep hold of whatever the gripper holds
         gripper = 1.0 if holding(st) else -1.0
+    steps = 0
     wps = None
-    if plan:
-        wps = plan_path(env, st[0:2], goal_pose[:2])
+    if plan:      # back straight out 0.3 m first (the robot starts facing a fixture), then plan from there
+        y0 = yaw_of(st[3:7])
+        back = st[0:2] - 0.3 * np.array([np.cos(y0), np.sin(y0)])
+        for _ in range(40):
+            if np.linalg.norm(sim.state16(obs)[0:2] - back) < 0.05:
+                break
+            obs, _, _, _ = env.step(sim.lerobot_to_env_action(base_command(sim.state16(obs), [back[0], back[1], y0],
+                                                                           gripper=gripper)))
+            steps += 1
+            if on_step is not None:
+                on_step(env, steps)
+        st = sim.state16(obs)
+        wps = plan_path(env, footprint_center(st[0:2], yaw_of(st[3:7])), footprint_center(goal_pose[:2], goal_pose[2]))
         wps = list(wps[:-1]) if wps is not None else []
-    steps, success, reason = 0, False, "max_steps"
+    success, reason = False, "max_steps"
     trail, escape, side, n_escape = [], [], 1.0, 0
     while steps < max_steps:
         st = sim.state16(obs)
@@ -198,11 +223,14 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
         if f[4] < pos_tol and abs(np.arctan2(f[2], f[3])) < yaw_tol:
             reason = "at_goal"
             break
-        if wps:
-            w = wps[0]
-            if np.linalg.norm(st[0:2] - w) < 0.15:
-                wps.pop(0)
-        sub = np.array([wps[0][0], wps[0][1], goal_pose[2]]) if wps else goal_pose
+        yaw = yaw_of(st[3:7])
+        if wps and np.linalg.norm(footprint_center(st[0:2], yaw) - wps[0]) < 0.15:
+            wps.pop(0)
+        if wps:      # waypoints are for the footprint centre: the origin's sub-goal at the current heading
+            o = wps[0] + BASE_CENTER_BACK * np.array([np.cos(yaw), np.sin(yaw)])
+            sub = np.array([o[0], o[1], goal_pose[2]])
+        else:
+            sub = goal_pose
         if unstick and not escape and len(trail) > 20 and f[4] > 0.3 and \
                 np.linalg.norm(trail[-1] - trail[-21]) < 0.02:
             n_escape += 1
