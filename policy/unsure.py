@@ -116,12 +116,15 @@ def log(args) -> None:
                        extrasaction="ignore")
     if new:
         w.writeheader()
+    done = {(e["task"], e["seed"]) for e in load([outdir])}          # resume: skip episodes already logged
     for task in args.tasks:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(runner.cams) | {"left", "right"}), size=256)
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
+            if (task, seed) in done:
+                continue
             torch.manual_seed(seed)
             env.rng = np.random.default_rng(seed)
             obs = env.reset()

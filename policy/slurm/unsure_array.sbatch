@@ -5,7 +5,7 @@
 #SBATCH --partition=day,scavenge
 #SBATCH --requeue
 #SBATCH --cpus-per-task=24
-#SBATCH --mem=120G
+#SBATCH --mem=160G
 #SBATCH --time=08:00:00
 #SBATCH --job-name=unsure
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/unsure_%A_%a.out
@@ -25,7 +25,7 @@ EPISODES=${EPISODES:-50}
 D=$REPO/results/parts/${NOTE}_${TASK}
 SIG=$ROOT/runs/unsure/${NOTE}
 mkdir -p $D $SIG
-rm -f $D/shard*.csv $SIG/signals_${TASK}_shard*.jsonl      # a requeued job starts clean
+# a requeued or repeated job resumes: unsure.py skips episodes already in $SIG (shard CSVs are appended, merge dedupes)
 echo "task $TASK note $NOTE ckpt $CKPT members ${MEMBERS:-} samples ${SAMPLES:-0} on $(hostname) commit ${UNSURE_COMMIT:-$(cat $REPO/COMMIT 2>/dev/null)}"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.unsure log --ckpt $CKPT ${MEMBERS:+--members $MEMBERS} --samples ${SAMPLES:-0} --device cpu \
@@ -38,7 +38,7 @@ import csv, glob
 rows = []
 for f in sorted(glob.glob("$D/shard*.csv")):
     rows += list(csv.DictReader(open(f)))
-rows = list({(r["task"], r["episode"]): r for r in rows}.values())
+rows = list({(r["task"], r["episode"]): r for r in rows}.values())     # dedupe
 rows.sort(key=lambda r: int(r["episode"]))
 out = "$REPO/results/$(date +%F)_policy_only_${NOTE}_${TASK}.csv"
 if rows:
