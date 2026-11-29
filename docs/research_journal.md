@@ -1099,3 +1099,12 @@ Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vi
 - Drawer and microwave: 92-100% of failures keep moving until the horizon (the hand is still for the second half in at most 3 per cell). The hand-motion rule does not separate causes for these tasks; video would be needed.
 - **Next:** score `fs_mse_sentence_imgaug` (color augmentation) on new_style and all_new when it finishes; if style is the cause it should close most of the 0.63. Then RoboCasa's generative textures. A point-map 18-task run would test the format result at scale.
 - **Not run:** seeds other than 1000-1049; a second training seed of any format; the 18-task point-map checkpoints in new kitchens; video review of drawer and microwave failures.
+
+## Nov 29, 18:00. Ladder at 15k to 20k: R2 keeps improving; R3 (shift4) diverges after about 12k
+| rung | 5k | 10k | 15k | 20k (100 per task) |
+|---|---|---|---|---|
+| R2 mfx_r2_const | 4/150 | 14/150 | 23/150 (Drawer 8, Micro 15, Pick 0) | pending |
+| R2f mfx_r2f_frozen | 0/150 | 2/150 | 4/150 | 15/300 (Drawer 5, Micro 10, Pick 0) |
+| R3 mfx_r3_shift4 | 9/150 | 23/150 (Drawer 16) | **4/150** | pending |
+- **Train curves (raw_mse median per 1k steps):** R2 1.17 (1k), 1.49 (5k), 0.71 (10k), 0.70 (15k), 0.39 (20k): falling once the constant lr has run a few thousand steps. R3 1.17, 2.41, 1.72 (10k), then 11.7 (13k), 61 (14k), 111 (18k): the loss blows up and success falls from 23 to 4 of 150. The one-demo run with shift4 (mfx_of_r3) blew up the same way at about 5k (raw_mse mean 4,138), while the R2-sampler one-demo run did not (0.24).
+- **Means:** the shift4 sampler speeds learning early (best 10k score of any MeanFlow run here) but makes MeanFlow unstable at constant lr 1e-4 with our clip 1.0. File 47 Sec. 4 item 9 anticipates this ("if raw_mse spikes, switch to the iMF target or a Pseudo-Huber loss"). Not tried yet. No validation loss exists: R0 trained on all demos, so every rung does too; the open-loop and probe numbers are on training frames.
