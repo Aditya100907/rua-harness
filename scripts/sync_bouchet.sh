@@ -11,6 +11,9 @@ if [ "$ON_BOUCHET" = 1 ] && [ "$(cd "$DEST" && pwd -P)" = "$(pwd -P)" ]; then
   echo "this checkout is the jobs' folder ($DEST); nothing to sync (commit $(git rev-parse --short HEAD))"
   exit 0
 fi
+# COMMIT is only for the copy on Bouchet: remove it here after the copy, or local runs read a stale commit
+# from it (paths.code_commit prefers COMMIT over git; before Nov 29 Mac runs recorded the last synced commit)
+trap 'rm -f COMMIT' EXIT
 git rev-parse --short HEAD > COMMIT
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "$(cat COMMIT)-dirty" > COMMIT; fi
 if [ "$ON_BOUCHET" = 1 ]; then TARGET="$DEST/"; else TARGET="bouchet:$DEST/"; fi
