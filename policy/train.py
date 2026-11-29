@@ -203,6 +203,12 @@ def main(argv=None) -> None:
     else:
         if args.init_from:
             policy = init_from(args, dev)
+            # the loaded config carries DEM's defaults; honor the command line (Nov 29, Xiatao-weights test)
+            policy.objective.disp_w = policy.config.dispersive_weight = args.dispersive_weight
+            if args.freeze_vision:
+                policy.config.freeze_vision = True
+                for p_ in policy.vision.parameters():
+                    p_.requires_grad_(False)
         else:
             policy = build(args, stats, dev)     # same seed on every rank, so the weights start identical
         step = 0
