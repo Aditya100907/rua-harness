@@ -937,3 +937,32 @@ Stage events summed over the 4 tasks in both tables: 3 with segment stats agains
 
 - Homing ends 0.6 to 0.9 cm and about 2 deg from the home pose (median). It hits the 100-step cap in 11 of 150 agent episodes (Microwave hand-offs with the wrist turned 78 to 152 deg) and 1 pert0 episode; even those mostly recover (Microwave agent 2/50 to 23/50).
 - **Means:** homing removes the off-path gap. Both perturbed starts return to the clean-start level (44.0% each against 48.0% from the demo's frame 0, 44.0% from frame 0 plus homing); start_home vs start is not a significant change (p = 0.34). The cost is about 1 s of robot time (7 to 21 steps at 20 Hz). For the system: run_skill should home the arm before the policy when the arm is off its start pose; the agent need not be told.
+
+**18 tasks, fs_mse_sentence_all18 300k, agent hand-off poses, last 25 demos per task (training scenes), 450 paired episodes** (job 35085438, code e6a1f34). The 9 recorded hand-offs come from the smoke tasks; tasks without their own use all 9 in turn.
+
+| task | agent | agent_home | lost / gained |
+|---|---|---|---|
+| CloseBlenderLid | 1/25 | 0/25 | 1 / 0 |
+| CloseFridge | 17/25 | 19/25 | 3 / 5 |
+| CloseToasterOvenDoor | 8/25 | 14/25 | 1 / 7 |
+| CoffeeSetupMug | 7/25 | 9/25 | 5 / 7 |
+| NavigateKitchen | 0/25 | 1/25 | 0 / 1 |
+| OpenCabinet | 16/25 | 20/25 | 2 / 6 |
+| OpenDrawer | 17/25 | 24/25 | 1 / 8 |
+| OpenStandMixerHead | 9/25 | 9/25 | 4 / 4 |
+| PickPlaceCounterToCabinet | 12/25 | 11/25 | 4 / 3 |
+| PickPlaceCounterToStove | 5/25 | 5/25 | 2 / 2 |
+| PickPlaceDrawerToCounter | 7/25 | 11/25 | 5 / 9 |
+| PickPlaceSinkToCounter | 9/25 | 16/25 | 1 / 8 |
+| PickPlaceToasterToCounter | 9/25 | 17/25 | 0 / 8 |
+| SlideDishwasherRack | 10/25 | 20/25 | 1 / 11 |
+| TurnOffStove | 4/25 | 9/25 | 2 / 7 |
+| TurnOnElectricKettle | 10/25 | 16/25 | 3 / 9 |
+| TurnOnMicrowave | 0/25 | 5/25 | 0 / 5 |
+| TurnOnSinkFaucet | 15/25 | 17/25 | 4 / 6 |
+| all 18 | 156/450 = 34.7 [30, 39] | 223/450 = 49.6 [45, 54] | 39 / 106 (p = 2.4e-8) |
+
+- Against the clean start from the 15:00 run (17 tasks without CloseBlenderLid, same demos and seeds): start 271/425 = 63.8%, agent 155/425 = 36.5%, agent_home 223/425 = 52.5%. Homing recovers 16 of the 27 points lost, not all (agent_home vs start: 84 lost, 36 gained, p = 1.4e-5).
+- What is left: homing hit the 100-step cap in 26 of 425 episodes and then succeeded once (1/26); 21 of those come from one hand-off (Microwave seed 1009, 34 cm and 78 deg off), which the controller does not undo in 100 steps. Without the capped episodes agent_home is 222/399 = 55.6%. The largest move (72 cm, 152 deg) recovers from 3/36 to 15/36, below start, so the long agent moves likely also disturb the scene (doors, objects) on the way, which homing cannot undo.
+- Homing cost: median 20 steps (1 s), ends 0.64 cm and 2.0 deg from the home pose.
+- **Not run:** a larger homing cap or a joint-space home (`robot.home()`-style) for the capped hand-off; hand-offs with the agent's base moves.
