@@ -678,9 +678,15 @@ def scene_checks(env) -> dict:
 
 
 def twin_position(env) -> np.ndarray:
+    """World position of the twin. Raises KeyError in a scene with no twin (mj_name2id returns -1, and
+    body_xpos[-1] silently gave the last body's position: before Nov 29 the sentence_spatial eval added a
+    spatial word to stock scenes this way, docs/code_review_nov29.md)."""
     import mujoco
     m = env.sim.model._model
-    return np.asarray(env.sim.data.body_xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{TWIN}_main")])
+    bid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{TWIN}_main")
+    if bid < 0:
+        raise KeyError(f"no {TWIN}_main body in this scene")
+    return np.asarray(env.sim.data.body_xpos[bid])
 
 
 def swap_check(episodes: list[int], out: Path | None = None, png_dir: Path | None = None, n_png: int = 3) -> list:
