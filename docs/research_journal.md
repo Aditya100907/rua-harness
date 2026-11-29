@@ -569,3 +569,13 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 - **Train log:** raw_mse starts at 0.10 and stays 0.10 to 0.26 (two spikes to 0.6 and 1.3); total loss -0.80 to -0.78 (dispersive term included). No blow-up: our loss agrees with his model at the start.
 - **But the model gets worse** (same probe frames and draws as above): mf_loss 0.041 to **0.063** (about his btok level), FM error at t > 0.7 0.062 to 0.093, one-step error 0.276 to 0.301; OpenDrawer open-loop arm MAE 0.089 to **0.104** (150 frames; mean action 0.159). Simulator score of this checkpoint (watcher, 8 tasks) pending.
 - **Means:** even at a tiny learning rate our loop pulls a working MeanFlow head away from its optimum. Our training differs from his in at least: vision fine-tuned (his tokens were frozen), dispersive term 0.25 (his recipe unknown), and our rebuilt normalization. Queued one change each, first in the queue: mfx_xia_hkd_r2_frozen (--freeze-vision) and mfx_xia_hkd_r2_nodisp (--dispersive-weight 0). Code: train.py --init-from now honors those two flags (before, the loaded config's defaults won).
+
+## Nov 29, 07:44. Fine-tuning the vision tower is what damages Xiatao's head (mfx_xia_hkd_r2_frozen)
+- **Tested:** the same 600 steps as mfx_xia_hkd_r2 with one change, --freeze-vision (his heads were trained on frozen tokens).
+| 600 steps from hkd | mf_loss | FM err t > 0.7 | one-step err | OpenDrawer open-loop MAE |
+|---|---|---|---|---|
+| start (hkd as shipped) | 0.041 | 0.062 | 0.276 | 0.089 |
+| vision fine-tuned (our default) | 0.063 | 0.093 | 0.301 | 0.104 |
+| vision frozen | **0.0415** | 0.068 | 0.285 | **0.091** |
+- **Means:** with the vision tower frozen, our loop (same loss, sampler, dispersive 0.25, normalization) holds his model at its optimum; with the tower fine-tuned at lr up to 1.5e-5, it degrades within 600 steps. So our MeanFlow loss and data are compatible with a good model, and vision fine-tuning under MeanFlow is a live suspect for why our from-scratch runs fail (regression fine-tunes the same tower and works, so the interaction is specific to the generative objective). One probe, one seed, 256 frames; the dispersive-0 variant is still queued.
+- **Added rung:** mfx_r2f_frozen = R2 + --freeze-vision (public DINOv3, from scratch), queued after mfx_r2_const.
