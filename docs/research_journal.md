@@ -359,3 +359,15 @@ On clean depth both noise-trained checkpoints are no better than predicting the 
 **Verdict.** No bug in the evaluation code. The 0% is the score of a noise-trained policy on clean depth, a distribution shift the protocol caused by scoring on clean depth only. **Fix (commit 7278943):** `policy/eval.py` now scores a checkpoint at the depth noise it was trained with unless `--depth-noise` says otherwise (`clean` forces clean); every CSV row records the level in `depth_noise`. **Affected results:** every fsc_points_3d_dn_d435 and fsc_points_3d_dist_dn_d435 number before 05:00 Nov 29 (all steps, all Part N sweep modes) was measured on clean depth and stands only as "noise-trained, clean test". The rescore is the test-time noise sweep (next entry), whose d435 level is the matched condition. Not checked: whether the clean-trained runs show the reverse drop at d435 (same sweep).
 
 **What it changes for the real-robot track.** A point-map policy trained on one sensor's noise does not transfer to a cleaner (or different) depth source. The sweep across clean, d435, d435_x2 and zed2 measures how wide that window is; if it is narrow, training should mix noise levels (including clean) rather than use one preset.
+
+### Sun Nov 29 05:20 Agent wording fix (b): run_skill canonicalizer, no retraining (OpenDrawer, fs_mse_points_2d 20k, old labels, 50 episodes, seeds 1000-1049)
+| Name the agent wrote | as written (Nov 28) | canonicalized (--canonicalize) |
+|---|---|---|
+| "drawer" (training wording; err0 sweep) | 37/50 | - |
+| "drawer handle" | 17/50 | 37/50 |
+| "right drawer" | 21/50 | 37/50 |
+| "left drawer handle" | 0/50 | 37/50 |
+- The canonicalizer (policy/hexashell_tool/canon.py) maps all three onto "drawer", so the policy reads exactly its training text and the loss from wording is gone. The three canonicalized runs are identical episode by episode (determinism check); against the Nov 27 err0 run (older commit) 4 of 50 episodes differ, 2 each way.
+- It uses words only: the agent's name, the task's training names (ATOMIC_SEEN) and, for pick-and-place, the scene's object category list. It keeps the agent's word when nothing scores 0.5 ("bowl" on OpenDrawer stays "bowl").
+- Limit: on fixture tasks the vocabulary has one name, so this is close to "ignore the agent's word". That is the point for the structured text, but it throws away the side word; the point has to carry which drawer.
+- Option on RunSkillHost(canonicalize=True) and service begin(canonicalize=True), off by default. Not yet run inside an agent episode.
