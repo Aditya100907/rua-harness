@@ -16,6 +16,11 @@ tokens are appended to the language tokens (mask False when a point is absent).
 The DEM head itself is unchanged; it sees 32 + 2 language-stream tokens.
 Pose path: 8 future gripper poses (position + quaternion in the current base
 frame, every 8 frames = 0.4 s) become 8 such tokens.
+Navigation goal (format sentence_goal): the stock sentence plus one token for the goal base pose in the
+current robot frame (dx, dy, sin and cos of the heading error, distance). Only NavigateKitchen carries a goal;
+every other task's token is masked out, so its conditioning is the plain sentence model's. Training goal = the
+demo's final base pose; test goal = env.target_pos / target_ori (an oracle command, as commands_gt for points),
+or a pose the agent supplies through run_skill.
 """
 from __future__ import annotations
 
@@ -57,6 +62,75 @@ def pointmap_to_image(pm: np.ndarray) -> np.ndarray:
     x = np.nan_to_num((pm + PM_RANGE) / (2 * PM_RANGE), nan=0.0)
     return (np.clip(x, 0, 1) * 255).round().astype(np.uint8).transpose(1, 2, 0)
 TEXT_FORMATS = ("kv_text", "points_2d", "points_3d", "points_3d_rgb", "pose_path")
+GOAL_FORMATS = ("sentence_goal",)
+GOAL_TASKS = ("NavigateKitchen",)           # tasks whose command carries a base goal pose
+GOAL_DIM = 5
+
+
+def yaw_of(quat_xyzw) -> float:
+    """Heading of a z-axis rotation (the mobile base) from its quaternion."""
+    q = np.asarray(quat_xyzw)
+    return float(2 * np.arctan2(q[2], q[3]))
+
+
+def goal_features(pos, yaw, gpos, gyaw) -> np.ndarray:
+    """Goal base pose (gpos xy, gyaw) seen from the robot at (pos xy, yaw): dx, dy, sin and cos of the heading
+    error, distance. Robot frame: +x forward, +y left."""
+    d = np.asarray(gpos[:2], dtype=np.float64) - np.asarray(pos[:2], dtype=np.float64)
+    c, s = np.cos(-yaw), np.sin(-yaw)
+    dx, dy = c * d[0] - s * d[1], s * d[0] + c * d[1]
+    e = gyaw - yaw
+    return np.array([dx, dy, np.sin(e), np.cos(e), np.hypot(dx, dy)], np.float32)
+
+
+def goal_input(goal_world, state: np.ndarray | None) -> np.ndarray:
+    """[1, GOAL_DIM + 1] policy input: goal features from the 16-number state, plus a mask (1 = goal given).
+    goal_world = (x, y, yaw) in the world frame, or None (no goal: zeros, mask 0)."""
+    out = np.zeros((1, GOAL_DIM + 1), np.float32)
+    if goal_world is None or state is None:
+        return out
+    out[0, :GOAL_DIM] = goal_features(state[0:2], yaw_of(state[3:7]), goal_world[:2], float(goal_world[2]))
+    out[0, GOAL_DIM] = 1.0
+    return out
+
+
+class GoalDataset:
+    """Wraps RoboCasaDataset for sentence_goal: the stock sentence, plus s["points"] = goal_input of the demo's
+    final base pose (hindsight goal) for GOAL_TASKS, with noise; other tasks get the masked zero input."""
+
+    def __init__(self, base, point_noise_cm: float = 2.0, rot_noise_deg: float = 3.0):
+        from policy.paths import source_task
+        self.base, self.noise_m, self.rot_noise = base, point_noise_cm / 100.0, np.deg2rad(rot_noise_deg)
+        self.norm_stats, self.tables, self.tasks = base.norm_stats, base.tables, base.tasks
+        self.goal_task = [source_task(t) in GOAL_TASKS and not tb.get("composite")
+                          for t, tb in zip(base.tasks, base.tables)]
+
+    def __len__(self):
+        return len(self.base)
+
+    def instructions(self):
+        return self.base.instructions()
+
+    def sample_weights(self, *a, **k):
+        return self.base.sample_weights(*a, **k)
+
+    def goal_world(self, ti: int, ep: int) -> np.ndarray:
+        tb = self.tables[ti]
+        g = tb["states"][int(tb["starts"][ep]) + int(tb["lens"][ep]) - 1]
+        return np.array([g[0], g[1], yaw_of(g[3:7])])
+
+    def __getitem__(self, i: int) -> dict:
+        s = self.base[i]
+        ti, ep, t = s["task"], s["episode"], s["frame"]
+        if not self.goal_task[ti]:
+            s["points"] = goal_input(None, None)
+            return s
+        tb = self.tables[ti]
+        state = tb["states"][int(tb["starts"][ep]) + t]
+        rng = np.random.default_rng()
+        g = self.goal_world(ti, ep) + np.r_[rng.normal(0, self.noise_m, 2), rng.normal(0, self.rot_noise)]
+        s["points"] = goal_input(g, state)
+        return s
 
 
 def world_to_base(p_world: np.ndarray, state: np.ndarray) -> np.ndarray:
@@ -381,14 +455,16 @@ def _make_pointdem():
                 self.geo = GeoEncoder(3, 2, d)
             elif fmt == "pose_path":
                 self.geo = GeoEncoder(7, PATH_LEN, d)
+            elif fmt in GOAL_FORMATS:
+                self.geo = GeoEncoder(GOAL_DIM, 1, d)
             else:
                 raise ValueError(fmt)
             self._geo_cmd = None
 
         def _geo_tokens(self, points=None, path=None):
             if points is not None:
-                tok = self.geo(points[..., :3].float())
-                mask = points[..., 3] > 0.5
+                tok = self.geo(points[..., :-1].float())      # last column = mask ([2, 4] points, [1, 6] goal)
+                mask = points[..., -1] > 0.5
             else:
                 tok = self.geo(path.float())
                 mask = torch.ones(path.shape[:2], dtype=torch.bool, device=path.device)
