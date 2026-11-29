@@ -248,9 +248,16 @@ SWEEP = {
 }
 
 
+# Training mixture (Nov 29): a policy trained on one level fails on the others (docs/sim_to_real.md section 3),
+# so "mix" draws a level per image from these, uniformly.
+MIX = ("clean", "d435", "d435_x2", "zed2")
+
+
 def apply_level(level: str, depth: np.ndarray, rng: np.random.Generator,
                 rgb: np.ndarray | None = None, fx: float | None = None) -> np.ndarray:
-    """Apply one named sweep level to a clean depth image."""
+    """Apply one named sweep level to a clean depth image ("mix": a random level from MIX per call)."""
+    if level == "mix":
+        level = MIX[int(rng.integers(len(MIX)))]
     spec = SWEEP[level]
     if spec is None:
         return np.array(depth, dtype=np.float64, copy=True)
