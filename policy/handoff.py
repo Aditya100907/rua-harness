@@ -230,7 +230,8 @@ def main(argv=None) -> None:
     offs = json.loads(Path(args.agent_offsets).read_text()) if args.agent_offsets else []
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    new = not out.exists()
+    new = not out.exists() or out.stat().st_size == 0
+    done = set() if new else {(r["task"], r["condition"], int(r["episode"])) for r in csv.DictReader(open(out))}
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
     if new:
@@ -249,6 +250,8 @@ def main(argv=None) -> None:
             kind, frac = parse_condition(cond)
             n_ok = n_run = 0
             for i in range(args.shard, args.episodes, args.nshards):
+                if (task, cond, i) in done:          # resume: a rerun after a crash skips finished episodes
+                    continue
                 ep = eps[i % len(eps)]
                 seed = args.seed0 + i
                 torch.manual_seed(seed)

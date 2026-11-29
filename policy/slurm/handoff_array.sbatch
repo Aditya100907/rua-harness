@@ -4,8 +4,8 @@
 #     NOTE=handoff_x sbatch --array=0-2 policy/slurm/handoff_array.sbatch
 # CKPT=replay plays the demos' own actions from the restore point (replay test for mid-task restores).
 #SBATCH --partition=day
-#SBATCH --cpus-per-task=24
-#SBATCH --mem=64G
+#SBATCH --cpus-per-task=12
+#SBATCH --mem=96G
 #SBATCH --time=12:00:00
 #SBATCH --job-name=handoff
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/handoff_%A_%a.out
@@ -25,13 +25,22 @@ EPISODES=${EPISODES:-50}
 if [ "$CKPT" = replay ]; then CK="--replay"; else CK="--ckpt $CKPT"; fi
 D=$REPO/results/parts/handoff_${NOTE}_${TASK}   # own prefix: eval_array.sbatch uses parts/<NOTE>_<TASK> and clears it
 mkdir -p $D
-rm -f $D/shard*.csv
+[ -n "${RESUME:-}" ] || rm -f $D/shard*.csv     # RESUME=1: keep shard CSVs, finish missing episodes
 echo "task $TASK note $NOTE ckpt $CKPT conds $CONDS on $(hostname)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.handoff $CK --tasks $TASK --demo-scenes $SCENES --conditions $CONDS --episodes $EPISODES \
     --shard $s --nshards $NPROC --device cpu --out $D/shard$s.csv ${HANDOFF_ARGS:-} > $D/shard$s.log 2>&1 &
 done
 wait
+# retry pass: a shard that crashed (e.g. oneDNN "could not create a primitive" under memory pressure) runs again
+# alone; handoff.py skips the episodes already in its CSV
+for s in $(seq 0 $((NPROC-1))); do
+  if grep -q Traceback $D/shard$s.log; then
+    echo "retrying shard $s"; mv $D/shard$s.log $D/shard$s.failed$(date +%s).log
+    python -m policy.handoff $CK --tasks $TASK --demo-scenes $SCENES --conditions $CONDS --episodes $EPISODES \
+      --shard $s --nshards $NPROC --device cpu --out $D/shard$s.csv ${HANDOFF_ARGS:-} > $D/shard$s.log 2>&1
+  fi
+done
 python - <<PY
 import csv, glob
 rows = []
