@@ -23,6 +23,9 @@ export ENV=${ENV:-/nfs/roberts/project/pi_dr877/ak3288/envs/vllm030}
 # ships in the env's pip packages (matches torch cu130). Without it: "Could not find nvcc" (job 34975270, Nov 28).
 export CUDA_HOME=$ENV/lib/python3.12/site-packages/nvidia/cu13
 export PATH=$CUDA_HOME/bin:$PATH
+# FlashInfer all-reduce JIT-compiles a kernel whose CCCL headers do not match the pip CUDA 13 nvcc (jobs 34977520,
+# 35045048); the pass_config flag does not turn it off in vLLM 0.33. Use vLLM's standard all-reduce instead.
+export VLLM_ALLREDUCE_USE_FLASHINFER=0
 export FLASHINFER_WORKSPACE_BASE=/nfs/roberts/scratch/pi_dr877/ak3288/cache/flashinfer
 export MODEL=${MODEL:-Qwen/Qwen3.8-Flash-Next-FP8}
 export TP=${TP:-2}
