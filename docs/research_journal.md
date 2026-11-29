@@ -866,3 +866,40 @@ Change (decisions_log 14:45): `--composite-seg-stats` gives each composite subta
 
 ### Sun Nov 29 15:23 Agent robustness ablation: NOT VALID as a comparison (rate-limited)
 40 parallel CPU jobs called Yale's hosted Flash-Next endpoint at once; it answered HTTP 429 (Too Many Requests), and 46 to 73 of 160 episodes per condition ended on that error (base 73, plan 46, plan_verify 72, plan_verify_retry 69, full 55). What survives: composite tasks 0/100 in every condition (stage progress 2 to 3%); the agent's step judgments: "not done" was right 107/111 (composite, plan_verify) while "done" was wrong 5 of 7, so it catches failures but over-reports success. Atomic rows (base 18/60, full 20/60) are confounded by the errors. Rerun needed with at most a few concurrent endpoint clients and backoff on 429.
+
+### Sun Nov 29 15:30 Composite tasks, full system without retries: Flash-Next + skill first + default time limits + canonical words (+ pointer for points): 0/200
+- **What:** STANDING_ORDERS "Explore aggressively" item 4 on the composite tasks. policy/commander/composite_agent.py with `--skill-first` (prompt rule: a skill on the first reply and for every step), `--default-time` (the agent sets no time; each skill runs for its atomic task's RoboCasa horizon, 450 to 1050 steps, capped by robot time left; every demo segment in scenes 0-19 is shorter, max 461 steps), `--canonicalize` (the agent also names object, target, source, direction; canon.py maps them onto the chosen skill's training words; sentence checkpoints get a training-style sentence such as "Pick the bowl from the counter and place it in the cabinet."), and for the points checkpoint `--pointer pointer_v1` (grasp and place points from the images and the canonical names, lifted with depth). Commander: Qwen3.8-Flash-Next via Yale's ycrc-llm endpoint, reasoning_effort high, no structured output, max 8000 tokens, retries 8. Policies on CPU: (a) fs_mse_sentence_all18 300k, (b) fs_mse_points_2d_all18 300k (cams left + wrist). Scenes: demo episodes 0-19 of each target composite set (same as every earlier composite row). No retries/verification layer (the other helper's work). Jobs 35077668 and 35077669 (scavenge, 3 processes per task), code 5a4079b, 200 episodes, 0 LLM errors.
+- **Invalid first batch, kept for the record** (notes fullsys_*, jobs 35070172-3): (1) 25 of 200 episodes ended on HTTP 429 from the endpoint (50 clients at once; Chat retried only 5xx; now it retries 429 too, 8278704); (2) the reply format said "target" was for pick-and-place only, so for NavigateKitchen the skill template's "dishwasher" was sent ("Navigate to the dishwasher." while the agent wrote "drive to the sink"), in 43 of 200 episodes. Fixed (4272b07, test) and all 200 rerun. The first batch was also 0/200.
+
+| Task (20 scenes) | Condition | Success | Stages reached (episodes of 20) | LLM calls / ep | Tokens in / out per ep | Wall s / ep | Robot s / ep |
+|---|---|---|---|---|---|---|---|
+| StackBowlsCabinet | policy alone, demo / horizon | 0/20, 0/20 | smaller moved 3 / 3, larger moved 0 / 2, in cabinet 0, 0 / 0, 0, stacked 0 / 1 | 0 | 0 | 109 / 437 | 22 / 105 |
+| StackBowlsCabinet | 8B agent + sentence | 0/20 | smaller moved 4, larger 0, smaller in cab 4, larger in cab 0, stacked 0 | 5.3 | 12.7k / 0.39k | 164 | 83 |
+| StackBowlsCabinet | Flash-Next plain + sentence (40 s cap) | 0/20 | 6, 2, 2, 1, 0 | 4.5 | 10.5k / 1.1k | 456 | 103 |
+| StackBowlsCabinet | **full system, sentence** | 0/20 | 6, 1, **5**, 1, 0 | 3.1 | 7.0k / 0.73k | 669 | 103 |
+| StackBowlsCabinet | **full system, points_2d + pointer** | 0/20 | 5, **5**, 2, **2**, 0 | 3.0 | 6.9k / 0.84k | 777 | 105 |
+| KettleBoiling | policy alone, demo / horizon | 0/20, 0/20 | lifted 0 / 3, on burner 0, burner on 0 | 0 | 0 | 208 / 317 | 34 / 75 |
+| KettleBoiling | 8B agent + sentence | 0/20 | 0, 0, 0 | 5.0 | 11.3k / 0.32k | 119 | 58 |
+| KettleBoiling | Flash-Next plain + sentence | 0/20 | 1, 0, 0 | 3.6 | 8.1k / 0.69k | 332 | 74 |
+| KettleBoiling | full system, sentence | 0/20 | 0, 0, 0 | 3.0 | 6.8k / 0.52k | 355 | 75 |
+| KettleBoiling | full system, points_2d + pointer | 0/20 | 4, 0, 0 | 3.0 | 6.7k / 0.65k | 543 | 74 |
+| WashLettuce | policy alone, demo / horizon | 0/20, 0/20 | water on 0 / 1, lifted 1 / 2, under water 0, washed 0 | 0 | 0 | 185 / 472 | 32 / 82 |
+| WashLettuce | 8B agent + sentence | 0/20 | **water on 13**, lifted 1, 0, 0 | 6.7 | 16.1k / 0.40k | 148 | 72 |
+| WashLettuce | Flash-Next plain + sentence | 0/20 | 0, 1, 0, 0 | 5.5 | 13.1k / 1.3k | 377 | 80 |
+| WashLettuce | full system, sentence | 0/20 | 0, 0, 0, 0 | 3.1 | 6.6k / 0.91k | 421 | 80 |
+| WashLettuce | full system, points_2d + pointer | 0/20 | 0, 1, 0, 0 | 3.2 | 6.7k / 0.76k | 619 | 80 |
+| DeliverStraw | policy alone, demo / horizon | 0/20, 0/20 | drawer open 0, straw lifted 0, in cup 0 | 0 | 0 | 327 / 709 | 61 / 127 |
+| DeliverStraw | 8B / Flash plain + sentence | 0/20, 0/20 | 0, 0, 0 | 7.4 / 7.7 | 18.7k / 0.43k, 19.7k / 1.6k | 156 / 538 | 73 / 122 |
+| DeliverStraw | full system, sentence / points | 0/20, 0/20 | 0, 0, 0 | 4.0 / 4.0 | 9.4k / 1.3k, 9.3k / 1.2k | 613 / 540 | 122 / 122 |
+| PrepareCoffee | policy alone, horizon | 0/20 | lifted 0, placed 0, pressed 1 | 0 | 0 | 339 | 90 |
+| PrepareCoffee | full system, sentence | 0/20 | 0, 0, 0 | 3.2 | 7.2k / 1.3k | 448 | 87 |
+| PrepareCoffee | full system, points_2d + pointer | 0/20 | 1, 0, 2 | 3.1 | 7.1k / 0.95k | 474 | 90 |
+
+Totals on the 4 tasks every condition ran (80 episodes, 0 successes everywhere, [0, 5]): stages reached per episode, policy alone 0.05 (demo) and 0.15 (horizon); 8B agent 0.28; Flash plain 0.16; full system sentence 0.16, points 0.24. Episodes with at least one stage: 4, 10, 18, 9, 7, 14. Flash-Next plain (note flash_ycrc, job 35046758, code 031f3e0, default reasoning, 40 s cap) is an earlier run that was never written up; it is the reference for "same model, none of the full-system pieces". Wall seconds are CPU episodes with 15 in parallel per job, not a speed measure; LLM seconds per episode were 38 (sentence) and 32 (points).
+- **Why it fails:** every one of the 599 skills stopped on its time limit (`max_seconds`), none on success. With default times a skill takes 30 to 52 robot seconds, so an episode fits about 3 skills (3.0 per episode, 94 robot s of 75 to 127): 80 and 84 of 100 episodes ran out of robot time, against 9 to 21 of 80 for the 8B agent with its own short caps (5.3 to 7.4 skills). The skill has no done signal on a composite (it only stops on the whole task's success), so after a step finishes, or fails, it runs on for the rest of its default time. The default time limit removes the agent's chance to retry inside the horizon.
+- **Canonical words** changed what the policy read as intended (e.g. "pick up the larger blue bowl from the counter and place it in the open cabinet" became "Pick the bowl from the counter and place it in the cabinet."; kettle onto "pan on stove"), but the first pick-and-place still fails as before (kettle lifted 0/20 with the sentence policy; lettuce lifted 0 to 1/20).
+- **Pointer** confidence in composite kitchens is low (median visibility x peak 0.04 grasp, 0.016 place, against held-out atomic scenes where it was accurate): the points come from an image model trained on atomic scenes. Still, the points checkpoint lifts more objects (StackBowls larger bowl 5/20 vs 1/20; kettle 4/20 vs 0/20); single run, one seed each.
+- **Lost:** the 8B agent's faucet stage (13/20) does not appear with Flash-Next in any condition: Flash-Next starts WashLettuce with the pick-and-place (15 of 20 first skills), the 8B agent with the faucet.
+- **Gate 3 still not met** (0 successes in every condition, now 6 agent conditions and 2 policy-alone budgets).
+- **Not run:** retries/verification (other helper); default time with a learned or checked step-done stop; agent alone on composites; seeds beyond one.
+- CSVs: results/2026-11-29_agent_plus_policy_composite_fullsys2_{sentence,points2d_ptr}_<task>.csv (valid); fullsys_* (invalid, see above); flash_ycrc_* (Flash plain). Table: `python scripts/composite_summary.py "label=glob" ...`.
