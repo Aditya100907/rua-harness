@@ -246,7 +246,9 @@ def main():
                     help="robot time per segment: 1.5 x the demo segment, or the composite horizon split by segment")
     ap.add_argument("--seg-stats", default="",
                     help="JSON with per-subtask composite statistics to use when the checkpoint has none "
-                         "(scripts/composite_seg_stats.py --write); same as RUA_SEG_STATS")
+                         "(scripts/composite_seg_stats.py --write); same as RUA_SEG_STATS. Diagnostic only: on a checkpoint "
+                         "not trained with them, a dim that was constant in the atomic task (output -1) unnormalizes "
+                         "to the segment minimum, often a full-speed base command")
     args = ap.parse_args()
     from policy.run_skill import _runner, default_device
     runner = _runner(args.ckpt, default_device())       # policy before env (render corruption on the Mac)
