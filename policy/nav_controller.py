@@ -6,7 +6,8 @@ The command is a target in the world frame, as the agent would give it:
   * a goal base pose (x, y, yaw), driven to directly.
 Odometry is the robot's own base pose (the 16-number state, slots 0:7); no map, no images. The base is
 holonomic (action dims 0, 1 = forward and left velocity, 2 = yaw rate, measured: about 0.5 m/s and 1.2 rad/s
-per unit). A P-controller on the goal error in the robot frame, saturated at `vmax`, yaw at the same time.
+per unit; commands below about 0.3 barely move it). A P-controller on the goal error in the robot frame,
+saturated at `vmax` with a floor of `vmin` (deadband), yaw at the same time.
 
 Benchmark on NavigateKitchen (grading: env._check_success, never fed to the controller):
     python -m policy.nav_controller --mode pose --episodes 100      # goal = env.target_pos / target_ori
@@ -80,7 +81,7 @@ def occupancy(env, res: float = 0.05, inflate: float = 0.3, max_bottom: float = 
     return binary_dilation(occ, structure=(xx ** 2 + yy ** 2) <= r * r), lo, res
 
 
-def plan_path(env, start_xy, goal_xy, res: float = 0.05, inflate: float = 0.3, clear: float = 0.45):
+def plan_path(env, start_xy, goal_xy, res: float = 0.05, inflate: float = 0.45, clear: float = 0.6):
     """A* on the occupancy grid (8-connected) from start to goal; cells within `clear` m of the start and the goal
     are free (the robot starts and ends next to furniture). Returns shortcut waypoints [k, 2] (world), ending at
     goal_xy, or None when there is no path."""
@@ -141,7 +142,7 @@ def holding(state: np.ndarray) -> bool:
 
 
 def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0, vmax: float = 1.0,
-                 gripper: float = -1.0) -> np.ndarray:
+                 gripper: float = -1.0, vmin: float = 0.5, wmin: float = 0.3, tol: float = 0.04) -> np.ndarray:
     """12-number LeRobot action driving the base toward goal_pose (x, y, yaw); arm still, gripper held at
     `gripper` (-1 open, +1 closed)."""
     f = goal_features(state[0:2], yaw_of(state[3:7]), goal_pose[:2], float(goal_pose[2]))
@@ -149,7 +150,12 @@ def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0,
     n = np.linalg.norm(v)
     if n > vmax:
         v *= vmax / n
-    w = float(np.clip(kw * np.arctan2(f[2], f[3]), -vmax, vmax))
+    elif 0 < n < vmin and f[4] > tol:       # the base barely moves below about 0.3 (measured): keep a floor
+        v *= vmin / n
+    e = float(np.arctan2(f[2], f[3]))
+    w = float(np.clip(kw * e, -vmax, vmax))
+    if abs(w) < wmin and abs(e) > 0.02:
+        w = float(np.sign(e) * wmin)
     a = np.zeros(12)
     a[0], a[1], a[2] = v[0], v[1], w
     a[4], a[11] = 1.0, gripper         # base mode
