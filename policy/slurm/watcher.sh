@@ -191,7 +191,23 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     [ -f $fck ] && [ ! -f $d/scored/noise ] || continue
     j=$(bash $REPO/policy/slurm/noise_sweep.sh $fck 50) && touch $d/scored/noise && msg="$msg noise:$run:$j"
   done
-  fi   # end of steps 1, 2, 2b, 2c (skipped with QUEUE_ONLY=1, for tests)
+  # 2d. composite-piece runs (compft_*, followups item 1): the final checkpoint on the 5 gate composites, scripted
+  #     subtask sentences, demos 0-19 (never trained on), demo and horizon budgets, once. The checkpoint's own
+  #     norm_stats.json carries its per-subtask statistics when it was trained with --composite-seg-stats.
+  for d in $CK/compft_*/; do
+    [ -f $d/config.json ] || continue
+    run=$(basename $d)
+    want=$(python -c "import json;print(json.load(open('$d/config.json'))['steps'])")
+    fck=$(printf "%s/ckpt_%07d.pt" $d $want)
+    [ -f $fck ] && [ ! -f $d/scored/composite ] || continue
+    cj=""
+    for B in demo horizon; do
+      jx=$(CKPT=$fck NOTE=${run}_${want}_$B BUDGET=$B TASKS="StackBowlsCabinet KettleBoiling WashLettuce DeliverStraw PrepareCoffee" \
+           sbatch --parsable --job-name=comp_${run}_$B --array=0-4 $REPO/policy/slurm/composite_policy_array.sbatch) && cj="$cj,$jx"
+    done
+    mkdir -p $d/scored; touch $d/scored/composite; msg="$msg composite:$run:$cj"
+  done
+  fi   # end of steps 1, 2, 2b, 2c, 2d (skipped with QUEUE_ONLY=1, for tests)
   # 3. queue, with GPU pools (Adi, Nov 28): A = fast 3-task experiments (4), B = long runs (3),
   #    C = open model and HexaShell (1). Lines: "POOL | RUN | ARGS" or "RUN | ARGS" (pool from length).
   #    A pool may exceed its share only when the other pools have nothing queued.
