@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+PickPlaceCounterToStove,0,1000,1,23.48,0,0,0,0,f5a1b2e7-dirty,,,replay,113,Pick the tomato from the plate and place it in the pan.,mid50,0.5,476,257,128,472,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,1,1001,1,23.46,0,0,0,0,f5a1b2e7-dirty,,,replay,105,Pick the fish from the plate and place it in the pan.,mid50,0.5,477,241,120,480,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,2,1002,1,20.06,0,0,0,0,f5a1b2e7-dirty,,,replay,94,Pick the bell pepper from the plate and place it in the pan.,mid50,0.5,478,220,110,490,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,3,1003,1,30.83,0,0,0,0,f5a1b2e7-dirty,,,replay,146,Pick the garlic from the plate and place it in the pan.,mid50,0.5,479,322,160,440,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,4,1004,1,20.62,0,0,0,0,f5a1b2e7-dirty,,,replay,97,Pick the hotdog bun from the plate and place it in the pan.,mid50,0.5,480,226,112,488,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,5,1005,1,23.13,0,0,0,0,f5a1b2e7-dirty,,,replay,110,Pick the squash from the plate and place it in the pan.,mid50,0.5,481,251,125,475,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,6,1006,1,16.35,0,0,0,0,f5a1b2e7-dirty,,,replay,82,Pick the corn from the plate and place it in the pan.,mid50,0.5,482,196,98,502,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,7,1007,1,21.18,0,0,0,0,f5a1b2e7-dirty,,,replay,107,Pick the sweet potato from the plate and place it in the pan.,mid50,0.5,483,246,122,478,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,8,1008,0,30.43,0,0,0,0,f5a1b2e7-dirty,,,replay,166,Pick the carrot from the plate and place it in the pan.,mid50,0.5,484,331,165,435,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,9,1009,1,21.34,0,0,0,0,f5a1b2e7-dirty,,,replay,92,Pick the cream cheese stick from the plate and place it in the pan.,mid50,0.5,485,215,107,493,0,0.0,1,,,,,,,replay
+PickPlaceCounterToStove,0,1000,1,56.98,0,0,0,0,f5a1b2e7-dirty,,,replay,241,Pick the tomato from the plate and place it in the pan.,start,0.0,476,257,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,1,1001,1,56.97,0,0,0,0,f5a1b2e7-dirty,,,replay,225,Pick the fish from the plate and place it in the pan.,start,0.0,477,241,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,2,1002,1,47.1,0,0,0,0,f5a1b2e7-dirty,,,replay,205,Pick the bell pepper from the plate and place it in the pan.,start,0.0,478,220,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,3,1003,1,75.72,0,0,0,0,f5a1b2e7-dirty,,,replay,306,Pick the garlic from the plate and place it in the pan.,start,0.0,479,322,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,4,1004,1,49.18,0,0,0,0,f5a1b2e7-dirty,,,replay,211,Pick the hotdog bun from the plate and place it in the pan.,start,0.0,480,226,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,5,1005,1,52.86,0,0,0,0,f5a1b2e7-dirty,,,replay,235,Pick the squash from the plate and place it in the pan.,start,0.0,481,251,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,6,1006,1,38.14,0,0,0,0,f5a1b2e7-dirty,,,replay,180,Pick the corn from the plate and place it in the pan.,start,0.0,482,196,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,7,1007,1,46.45,0,0,0,0,f5a1b2e7-dirty,,,replay,230,Pick the sweet potato from the plate and place it in the pan.,start,0.0,483,246,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,8,1008,1,84.21,0,0,0,0,f5a1b2e7-dirty,,,replay,315,Pick the carrot from the plate and place it in the pan.,start,0.0,484,331,0,600,0,0.0,0,,,,,,,replay
+PickPlaceCounterToStove,9,1009,1,52.03,0,0,0,0,f5a1b2e7-dirty,,,replay,199,Pick the cream cheese stick from the plate and place it in the pan.,start,0.0,485,215,0,600,0,0.0,0,,,,,,,replay

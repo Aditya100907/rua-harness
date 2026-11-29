@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+TurnOnSinkFaucet,0,1000,1,18.72,0,0,0,0,24644bdf,,,replay,90,Turn on the sink faucet.,mid50,0.5,481,203,101,499,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,1,1001,0,21.95,0,0,0,0,24644bdf,,,replay,106,Turn on the sink faucet.,mid50,0.5,482,211,105,495,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,2,1002,1,21.13,0,0,0,0,24644bdf,,,replay,107,Turn on the sink faucet.,mid50,0.5,483,236,118,482,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,3,1003,1,18.67,0,0,0,0,24644bdf,,,replay,92,Turn on the sink faucet.,mid50,0.5,484,223,111,489,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,4,1004,1,24.97,0,0,0,0,24644bdf,,,replay,96,Turn on the sink faucet.,mid50,0.5,485,205,102,498,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,5,1005,1,24.27,0,0,0,0,24644bdf,,,replay,151,Turn on the sink faucet.,mid50,0.5,486,325,162,438,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,6,1006,1,20.49,0,0,0,0,24644bdf,,,replay,108,Turn on the sink faucet.,mid50,0.5,487,236,118,482,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,7,1007,0,24.66,0,0,0,0,24644bdf,,,replay,91,Turn on the sink faucet.,mid50,0.5,488,181,90,510,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,8,1008,0,26.44,0,0,0,0,24644bdf,,,replay,155,Turn on the sink faucet.,mid50,0.5,489,309,154,446,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,9,1009,1,25.05,0,0,0,0,24644bdf,,,replay,128,Turn on the sink faucet.,mid50,0.5,490,281,140,460,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,0,1000,1,42.29,0,0,0,0,24644bdf,,,replay,191,Turn on the sink faucet.,start,0.0,481,203,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,1,1001,0,48.41,0,0,0,0,24644bdf,,,replay,211,Turn on the sink faucet.,start,0.0,482,211,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,2,1002,1,48.79,0,0,0,0,24644bdf,,,replay,225,Turn on the sink faucet.,start,0.0,483,236,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,3,1003,1,46.0,0,0,0,0,24644bdf,,,replay,201,Turn on the sink faucet.,start,0.0,484,223,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,4,1004,1,53.92,0,0,0,0,24644bdf,,,replay,198,Turn on the sink faucet.,start,0.0,485,205,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,5,1005,1,57.03,0,0,0,0,24644bdf,,,replay,313,Turn on the sink faucet.,start,0.0,486,325,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,6,1006,1,45.54,0,0,0,0,24644bdf,,,replay,226,Turn on the sink faucet.,start,0.0,487,236,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,7,1007,0,56.06,0,0,0,0,24644bdf,,,replay,181,Turn on the sink faucet.,start,0.0,488,181,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,8,1008,1,58.08,0,0,0,0,24644bdf,,,replay,305,Turn on the sink faucet.,start,0.0,489,309,0,600,0,0.0,0,,,,,,,replay
+TurnOnSinkFaucet,9,1009,1,54.1,0,0,0,0,24644bdf,,,replay,268,Turn on the sink faucet.,start,0.0,490,281,0,600,0,0.0,0,,,,,,,replay

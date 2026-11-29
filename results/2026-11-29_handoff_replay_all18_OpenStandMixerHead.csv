@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+OpenStandMixerHead,0,1000,1,6.65,0,0,0,0,f5a1b2e7-dirty,,,replay,35,Open the stand mixer head.,mid50,0.5,477,101,50,400,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,1,1001,1,8.04,0,0,0,0,f5a1b2e7-dirty,,,replay,50,Open the stand mixer head.,mid50,0.5,478,130,64,386,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,2,1002,1,4.89,0,0,0,0,f5a1b2e7-dirty,,,replay,25,Open the stand mixer head.,mid50,0.5,479,81,40,410,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,3,1003,1,7.12,0,0,0,0,f5a1b2e7-dirty,,,replay,34,Open the stand mixer head.,mid50,0.5,480,100,50,400,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,4,1004,1,7.61,0,0,0,0,f5a1b2e7-dirty,,,replay,44,Open the stand mixer head.,mid50,0.5,481,118,58,392,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,5,1005,1,8.67,0,0,0,0,f5a1b2e7-dirty,,,replay,50,Open the stand mixer head.,mid50,0.5,482,132,66,384,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,6,1006,1,7.56,0,0,0,0,f5a1b2e7-dirty,,,replay,42,Open the stand mixer head.,mid50,0.5,483,114,56,394,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,7,1007,1,11.64,0,0,0,0,f5a1b2e7-dirty,,,replay,66,Open the stand mixer head.,mid50,0.5,484,171,85,365,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,8,1008,1,7.38,0,0,0,0,f5a1b2e7-dirty,,,replay,41,Open the stand mixer head.,mid50,0.5,485,109,54,396,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,9,1009,1,5.81,0,0,0,0,f5a1b2e7-dirty,,,replay,35,Open the stand mixer head.,mid50,0.5,486,109,54,396,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,0,1000,1,17.47,0,0,0,0,f5a1b2e7-dirty,,,replay,85,Open the stand mixer head.,start,0.0,477,101,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,1,1001,1,19.74,0,0,0,0,f5a1b2e7-dirty,,,replay,114,Open the stand mixer head.,start,0.0,478,130,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,2,1002,1,14.17,0,0,0,0,f5a1b2e7-dirty,,,replay,65,Open the stand mixer head.,start,0.0,479,81,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,3,1003,1,19.41,0,0,0,0,f5a1b2e7-dirty,,,replay,83,Open the stand mixer head.,start,0.0,480,100,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,4,1004,1,19.76,0,0,0,0,f5a1b2e7-dirty,,,replay,102,Open the stand mixer head.,start,0.0,481,118,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,5,1005,1,22.37,0,0,0,0,f5a1b2e7-dirty,,,replay,116,Open the stand mixer head.,start,0.0,482,132,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,6,1006,1,19.47,0,0,0,0,f5a1b2e7-dirty,,,replay,98,Open the stand mixer head.,start,0.0,483,114,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,7,1007,1,22.1,0,0,0,0,f5a1b2e7-dirty,,,replay,117,Open the stand mixer head.,start,0.0,484,171,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,8,1008,1,19.93,0,0,0,0,f5a1b2e7-dirty,,,replay,99,Open the stand mixer head.,start,0.0,485,109,0,450,0,0.0,0,,,,,,,replay
+OpenStandMixerHead,9,1009,1,15.99,0,0,0,0,f5a1b2e7-dirty,,,replay,89,Open the stand mixer head.,start,0.0,486,109,0,450,0,0.0,0,,,,,,,replay
