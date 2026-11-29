@@ -43,3 +43,12 @@ def test_handback_fires():
     hb = unsure.HandBack(FakeSig(), "stall40", -0.5, 48)
     out = [hb(None, None, t) for t in range(0, 80, 8)]
     assert out[:6] == [None] * 6 and out[6] == "stuck"
+
+
+def test_combo_and_cap_handback():
+    eps = [ep(s, 1, 150, 0.1) for s in range(10)] + [ep(s + 10, 0, 400, 0.5, moving=False) for s in range(10)]
+    r = unsure.twofold(eps, "dis+cap", 48, 0.1)
+    assert r["fail_fired"] == 10 and r["succ_lost"] == 0
+    hb = unsure.HandBack(None, "cap", 64, 48)
+    obs = {"robot0_eef_pos": [0, 0, 1]}
+    assert [hb(obs, None, t) for t in (56, 64)] == [None, "time"]
