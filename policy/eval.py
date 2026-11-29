@@ -144,7 +144,8 @@ class PolicyRunner:
             if lvl and lvl != "clean":
                 from policy.noise.depth_noise import apply_level
                 for name, view in v.items():
-                    noisy = apply_level(lvl, np.nan_to_num(view.depth, nan=0.0), np.random.default_rng(), fx=float(view.K[0, 0]))
+                    rng = getattr(self, "noise_rng", None) or np.random.default_rng()   # per-episode seed from main()
+                    noisy = apply_level(lvl, np.nan_to_num(view.depth, nan=0.0), rng, fx=float(view.K[0, 0]))
                     view.depth = np.where(noisy > 0, noisy, np.nan)
             st = sim.state16(obs)
             from scipy.spatial.transform import Rotation as R
@@ -318,7 +319,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "state_err0", "image_err0", "command_mode", "point_error_cm",
                                        "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0",
-                                       "objective", "nfe", "z0", "determinism_fix"]
+                                       "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else []),
                        extrasaction="ignore")
@@ -335,6 +336,8 @@ def main() -> None:
             seed = args.seed0 + i
             frames = [] if i < args.video else None
             torch.manual_seed(seed)              # policy noise is reproducible per episode seed
+            if runner is not None:               # depth noise too: every checkpoint sees the same noise per seed
+                runner.noise_rng = np.random.default_rng(seed + 31)
             extra_row = {}
             if args.wiring:
                 # demo i: reset to its saved state, check the obs pipeline against the recording,
@@ -456,7 +459,8 @@ def main() -> None:
                        model_seconds=r["model_seconds"],
                        objective=getattr(runner, "objective", ""), nfe=getattr(runner, "nfe", ""),
                        z0=getattr(runner, "z0", ""),
-                       determinism_fix=int(__import__("policy.determinism", fromlist=["x"]).enabled()), **extra_row)
+                       determinism_fix=int(__import__("policy.determinism", fromlist=["x"]).enabled()),
+                       depth_noise=args.depth_noise or "clean", **extra_row)
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "steps", "seconds", "instruction")}

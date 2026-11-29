@@ -136,7 +136,19 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     tasks=$(python -c "import json;print(' '.join(json.load(open('$d/config.json'))['tasks']))")
     j=$(TASKS="$tasks" bash $REPO/policy/slurm/sweeps.sh $fck 50) && touch $d/scored/sweeps && msg="$msg sweeps:$run:$j"
   done
-  fi   # end of steps 1, 2, 2b (skipped with QUEUE_ONLY=1, for tests)
+  # 2c. test-time depth-noise sweep (clean, d435, d435_x2, zed2) on the final checkpoint of every
+  #     point-map run on the 3 smoke tasks (real-robot track, docs/sim_to_real.md section 3), once
+  for d in $CK/*/; do
+    run=$(basename $d)
+    [ -f $d/config.json ] || continue
+    fmt=$(python -c "import json;print(json.load(open('$d/config.json')).get('format','sentence'))")
+    case $fmt in points_3d|points_3d_dist) ;; *) continue ;; esac
+    want=$(python -c "import json;print(json.load(open('$d/config.json'))['steps'])")
+    fck=$(printf "%s/ckpt_%07d.pt" $d $want)
+    [ -f $fck ] && [ ! -f $d/scored/noise ] || continue
+    j=$(bash $REPO/policy/slurm/noise_sweep.sh $fck 50) && touch $d/scored/noise && msg="$msg noise:$run:$j"
+  done
+  fi   # end of steps 1, 2, 2b, 2c (skipped with QUEUE_ONLY=1, for tests)
   # 3. queue, with GPU pools (Adi, Nov 28): A = fast 3-task experiments (4), B = long runs (3),
   #    C = open model and HexaShell (1). Lines: "POOL | RUN | ARGS" or "RUN | ARGS" (pool from length).
   #    A pool may exceed its share only when the other pools have nothing queued.
