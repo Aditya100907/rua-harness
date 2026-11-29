@@ -292,3 +292,8 @@ Perfect commands, 20k checkpoints. "Seen" is the ordinary 100-episode pick-place
 | (c) agent plus policy, same checkpoint, prompt v2 | 0/7 [0, 35] | 934.6 | 35.0 | 710,583 / 101,569 |
 - run_skill was called in 3 of 7 episodes (1000, 1001, 1003), each once, at steps 227, 600 and 287 of 750, with 400, 140 and 400 steps of policy time. Policy alone succeeds on 1002 and 1004, where (c) never called run_skill. Failure analysis: docs/system_benchmark.md, "Our 7 agent-plus-policy episodes".
 - Correction to the Nov 28 18:13 entry: on seed 1000 (prompt v2) run_skill started at step 227, not about 350 (the cell output reads 400 steps run, 123 left).
+
+## Nov 29, 03:54. MeanFlow ladder on Xiatao's recipe: launched (predictions written before any result)
+- **R0** (exists): mf_ddp4_bs256, MeanFlow, batch 256 (DDP 4x64), 5k steps, left + right, no warmup, cosine to 0. Final, 100 episodes per task: PickPlace 0/100, OpenDrawer 3/100, Microwave 1/100. raw_mse over 4k to 5k: mean 1.185.
+- **Rungs** (one change each, batch 256 = 64 x grad-accum 4 on one GPU; settings in docs/decisions_log.md): R1 mfx_r1_warm2k (+warmup 2000, 5k); R2 mfx_r2_const (+lr held after warmup, 20k); R3 mfx_r3_shift4 (+alpha = 4 time sampler, file 47 Sec. 4); R2w mfx_r2w_leftwrist (R2 with left + wrist). One-demo overfit: mfx_of_r2, mfx_of_r3. Scored by the watcher every 5k, 50 episodes per task (100 at the final step).
+- **Predictions:** R1 at 5k within 5 points of R0 on every task (warmup alone does not fix it; file 47 H6). R2 at 5k within 5 points of R1; R2 at 20k under 15% on every task. R3 beats R2 at 5k on OpenDrawer by at least 10 points and beats the mean action open-loop (file 47 H1). Overfit: R2 arm MAE about 0.09 (like overfit1_paper), R3 below 0.05.
