@@ -16,7 +16,9 @@ SB=$REPO/policy/slurm/train.sbatch
 [[ $RUN == libero_* ]] && SB=$REPO/policy/slurm/libero_train.sbatch
 # pointing model runs (name pointer_*): policy.pointer through pointer_train.sbatch (docs/pointing_model.md)
 [[ $RUN == pointer_* ]] && SB=$REPO/policy/slurm/pointer_train.sbatch
-if [ "${POOL:-}" = S ]; then
+if [ "${POOL:-}" = S ] && [ "$SB" != "$REPO/policy/slurm/train.sbatch" ]; then
+  echo "pool S takes policy.train runs only ($RUN uses $(basename $SB), which does not handle preemption)" >&2; exit 1
+elif [ "${POOL:-}" = S ]; then
   # pool S: scavenge, preemptible, any GPU with >= 40 GB (training takes about 28 GB; a5000 and rtx_5000_ada are
   # too small), 1 day (the partition's limit). --requeue: a preempted job is put back in the queue under the same
   # id and resumes from train_state.pt (train.sbatch, docs/cluster_notes.md).

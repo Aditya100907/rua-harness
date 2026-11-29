@@ -9,10 +9,15 @@
 #   5. appends one line to $ROOT/logs/watcher.log
 # Queue line format (one experiment per line, '#' comments allowed):
 #   RUN_NAME | train.py arguments
+#   POOL | RUN_NAME | train.py arguments      (POOL A, B, C on the regular partitions; S = scavenge, below)
+# Pool S (Nov 29): the scavenge partition, preemptible, on top of the regular GPU_CAP and capped by SCAVENGE_CAP.
+# Jobs go in with --requeue; a preempted job saves on SIGTERM, Slurm requeues it, and it resumes from
+# train_state.pt. A run that dies anyway is resubmitted to scavenge by step 1. policy.train runs only.
 # Score policy per run (config.json "tasks"): every 5k steps for a run on 3 tasks or fewer;
 # for bigger runs every 50k steps and the final one. Episodes: 50, or 100 for a run's final checkpoint.
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 GPU_CAP=${GPU_CAP:-8}
+SCAVENGE_CAP=${SCAVENGE_CAP:-8}   # GPUs on scavenge (pool S); the partition sets no per-user cap (Nov 29)
 JOB_CAP=${JOB_CAP:-12}
 EVAL_RESERVE=${EVAL_RESERVE:-0}   # scoring runs on CPU nodes now (YCRC cancels GPU jobs with 0% use)
 CK=$PROJ/checkpoints
@@ -21,11 +26,15 @@ QDONE=$ROOT/runs/queue_done.txt
 LOG=${WATCHER_LOG:-$ROOT/logs/watcher.log}
 touch $Q $QDONE
 
-gpus_in_use() {  # sum of GPUs requested by my running and pending jobs (a 4-GPU job counts 4)
+gpu_sum() {  # GPUs requested by my running and pending jobs (a 4-GPU job counts 4), $1 = partition filter
   # jobs pending on a dependency are not counted: they start only when the job they follow ends and frees its
   # GPU, so counting both double-counts that GPU and leaves one idle (Nov 29)
-  squeue -u $USER -h -t R,PD -O "reason:20,tres-per-job:40" | grep -v "^Dependency" | grep -oE "gpu(:[A-Za-z0-9_]+)?:[0-9]+" | awk -F: '{s+=$NF} END {print s+0}'  # typed requests (gpu:a40:1) too, Nov 28
+  squeue -u $USER -h -t R,PD -O "partition:20,reason:20,tres-per-job:40" | awk -v want="$1" \
+    '{ sc = ($1 == "scavenge") } (want == "scavenge" && sc) || (want != "scavenge" && !sc)' \
+    | awk '$2 != "Dependency"' | grep -oE "gpu(:[A-Za-z0-9_]+)?:[0-9]+" | awk -F: '{s+=$NF} END {print s+0}'  # typed requests (gpu:a40:1) too, Nov 28
 }
+gpus_in_use() { gpu_sum regular; }            # the regular 8-GPU cap; scavenge jobs do not count
+scavenge_in_use() { gpu_sum scavenge; }       # pool S
 jobs_in_use() { squeue -u $USER -h -r -t R -o "%P" | grep -c "^gpu"; }  # GPU jobs only; CPU arrays do not count
 job_exists() { squeue -u $USER -h -n "$1" | grep -q .; }
 
@@ -40,9 +49,9 @@ best_partition() {  # earliest predicted start among the partitions we train on
   echo ${best:-gpu_h100}
 }
 
-launch_train() {  # run args
-  if [ -n "${DRYRUN:-}" ]; then echo "dry-$1"; return; fi
-  bash $REPO/policy/slurm/launch_train.sh "$1" "$2"
+launch_train() {  # run args [pool]; pool S goes to scavenge
+  if [ -n "${DRYRUN:-}" ]; then echo "dry-$1${3:+-$3}"; return; fi
+  POOL=${3:-} bash $REPO/policy/slurm/launch_train.sh "$1" "$2"
 }
 
 cycle() {
@@ -63,7 +72,11 @@ cycle() {
     [ "$have" -ge "$want" ] && continue
     if [ "$have" -lt "$want" ] && ! job_exists $run; then
       args=$(cat $d/args.txt 2>/dev/null)
-      if [ -n "$args" ] && [ $(gpus_in_use) -lt $GPU_CAP ]; then
+      if [ "$(cat $d/pool.txt 2>/dev/null)" = S ]; then     # pool S runs go back to scavenge, under its own cap
+        if [ -n "$args" ] && [ $(scavenge_in_use) -lt $SCAVENGE_CAP ]; then
+          j=$(launch_train $run "$args" S); n_resub=$((n_resub+1)); msg="$msg resubS:$run@$have:$j"
+        fi
+      elif [ -n "$args" ] && [ $(gpus_in_use) -lt $GPU_CAP ]; then
         j=$(launch_train $run "$args"); n_resub=$((n_resub+1)); msg="$msg resub:$run@$have:$j"
       fi
     fi
@@ -190,6 +203,7 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
       nf=$(echo "$line" | awk -F'|' '{print NF}')
       if [ "$nf" -ge 3 ]; then pl=$(echo "$line" | cut -d'|' -f1 | xargs)
       else st=$(echo "$line" | grep -o -- '--steps [0-9]*' | awk '{print $2}'); pl=A; [ "${st:-0}" -gt 30000 ] && pl=B; fi
+      [ "$pl" = S ] && continue                    # pool S is launched below, on scavenge
       queued[$pl]=$(( ${queued[$pl]:-0} + 1 ))
     done
     declare -A share=([A]=4 [B]=3 [C]=1)
@@ -198,6 +212,7 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
         nf=$(echo "$line" | awk -F'|' '{print NF}')
         if [ "$nf" -ge 3 ]; then pl=$(echo "$line" | cut -d'|' -f1 | xargs)
         else st=$(echo "$line" | grep -o -- '--steps [0-9]*' | awk '{print $2}'); pl=A; [ "${st:-0}" -gt 30000 ] && pl=B; fi
+        [ "$pl" = S ] && continue
         if [ ${used[$pl]} -lt ${share[$pl]} ]; then pick="$line"; pickpool=$pl; break 2; fi
         if [ $want_borrow = 1 ]; then
           others=0; for o in A B C; do [ $o != $pl ] && [ ${used[$o]} -lt ${share[$o]} ] && [ ${queued[$o]} -gt 0 ] && others=1; done
@@ -215,9 +230,22 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     j=$(launch_train $run "$args"); echo "$(date +%F_%T) $j pool $pickpool $pick" >> $QDONE
     n_queue=$((n_queue+1)); msg="$msg queue:$run:$pickpool:$j"
   done
+  # 3b. pool S: "S | RUN | ARGS" lines on scavenge, while scavenge GPUs < SCAVENGE_CAP (not part of GPU_CAP)
+  while [ $(scavenge_in_use) -lt $SCAVENGE_CAP ]; do
+    pick=$(grep -v '^\s*#' $Q | grep -E '^\s*S\s*\|' | head -1)
+    [ -z "$pick" ] && break
+    run=$(echo "$pick" | cut -d'|' -f2 | xargs); args=$(echo "$pick" | cut -d'|' -f3- | xargs)
+    grep -vxF "$pick" $Q > $Q.tmp; mv $Q.tmp $Q
+    if [ -d $CK/$run ] || job_exists $run; then echo "$(date +%F_%T) SKIP exists $pick" >> $QDONE; continue; fi
+    if [[ $run == libero_* || $run == pointer_* ]]; then echo "$(date +%F_%T) SKIP pool S takes policy.train runs only $pick" >> $QDONE; continue; fi
+    mkdir -p $CK/$run; echo "$args" > $CK/$run/args.txt; echo S > $CK/$run/pool.txt
+    j=$(launch_train $run "$args" S); echo "$(date +%F_%T) $j pool S $pick" >> $QDONE
+    n_queue=$((n_queue+1)); msg="$msg queue:$run:S:$j"
+    [ -n "${DRYRUN:-}" ] && break                 # dry runs submit nothing, so the count never rises
+  done
   # 4. tables
   (cd $REPO && python scripts/make_tables.py > /dev/null 2>&1) || msg="$msg tables:FAILED"
-  echo "$(date +%F_%T) gpus=$(gpus_in_use)/$GPU_CAP jobs=$(jobs_in_use) resub=$n_resub eval=$n_eval queue=$n_queue qleft=$(grep -cv '^\s*#\|^\s*$' $Q)$msg" >> $LOG
+  echo "$(date +%F_%T) gpus=$(gpus_in_use)/$GPU_CAP scav=$(scavenge_in_use)/$SCAVENGE_CAP jobs=$(jobs_in_use) resub=$n_resub eval=$n_eval queue=$n_queue qleft=$(grep -cv '^\s*#\|^\s*$' $Q)$msg" >> $LOG
 }
 
 if [ -n "${SOURCE_ONLY:-}" ]; then return 0 2>/dev/null || exit 0; fi   # tests: define functions only

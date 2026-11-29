@@ -122,15 +122,76 @@ def load_task_table(task: str) -> dict:
             "states": np.concatenate(states), "actions": np.concatenate(actions), "instr": instr}
 
 
+def label_runs(lang: np.ndarray, name: np.ndarray, strings: dict) -> list[dict]:
+    """Per-frame subtask label ids -> runs [{lang, name, start, len}] (composite demos' annotation.human.subtask)."""
+    segs, start, n = [], 0, len(lang)
+    for t in range(1, n + 1):
+        if t == n or lang[t] != lang[start]:
+            segs.append({"lang": strings.get(int(lang[start]), ""), "name": strings.get(int(name[start]), ""),
+                         "start": start, "len": t - start})
+            start = t
+    return segs
+
+
+def keep_segment(sg: dict, min_len: int = 4) -> bool:
+    """Training segments: drop the closing "task complete" label (not a command, composite.py skips it too),
+    unlabeled runs and runs shorter than `min_len` frames."""
+    return bool(sg["lang"]) and "task complete" not in sg["lang"].lower() and sg["len"] >= min_len
+
+
+def load_composite_table(task: str, skip_episodes=range(20), min_len: int = 4) -> dict:
+    """A composite task as subtask segments. Same layout as `load_task_table`, except that its "episodes" are
+    subtask segments: `lens`/`starts` index segments inside the full per-frame arrays (so global frame indices
+    still match the task's frame store), `instr` is each segment's subtask instruction and `seg_task` the
+    atomic task whose stage-1 statistics normalize it (policy.composite.atomic_for, the same mapping the
+    composite evaluation uses). Episodes in `skip_episodes` (default 0-19, the composite evaluation scenes)
+    give no segments."""
+    import pandas as pd
+    from policy.composite import atomic_for
+    ds = paths.task_dir(task)
+    lens = episode_lengths(ds)
+    with open(ds / "meta" / "tasks.jsonl") as f:
+        strings = {d["task_index"]: d["task"] for d in map(json.loads, filter(str.strip, f))}
+    skip = set(int(e) for e in skip_episodes)
+    states, actions, s_len, s_start, instr, seg_task, seg_ep, names = [], [], [], [], [], [], [], []
+    g = 0
+    cols = ["observation.state", "action", "annotation.human.subtask", "annotation.human.subtask_name"]
+    for ep, n in enumerate(lens):
+        df = pd.read_parquet(next(ds.glob(f"data/*/episode_{ep:06d}.parquet")), columns=cols)
+        assert len(df) == n, f"{task} ep {ep}: parquet has {len(df)} rows, episodes.jsonl says {n}"
+        states.append(np.stack(df["observation.state"].to_list()))
+        actions.append(np.stack(df["action"].to_list()))
+        if ep not in skip:
+            for sg in label_runs(df[cols[2]].to_numpy(), df[cols[3]].to_numpy(), strings):
+                if keep_segment(sg, min_len):
+                    s_start.append(g + sg["start"]); s_len.append(sg["len"]); instr.append(sg["lang"])
+                    seg_task.append(atomic_for(sg["name"], sg["lang"])); seg_ep.append(ep); names.append(sg["name"])
+        g += n
+    return {"task": task, "dir": ds, "composite": True, "lens": np.asarray(s_len, np.int64),
+            "starts": np.asarray(s_start, np.int64), "states": np.concatenate(states),
+            "actions": np.concatenate(actions), "instr": instr, "seg_task": seg_task, "seg_episode": seg_ep,
+            "seg_name": names}
+
+
 class RoboCasaDataset:
-    """Map-style dataset over (task, episode, frame). Works as a torch Dataset."""
+    """Map-style dataset over (task, episode, frame). Works as a torch Dataset.
+
+    Composite tasks (`composite`) add one table per task whose "episodes" are subtask segments
+    (`load_composite_table`); they are normalized with their mapped atomic task's statistics and never
+    enter the statistics themselves."""
 
     def __init__(self, tasks: list[str], cams: tuple[str, ...] = ("left", "right"), chunk: int = CHUNK,
                  norm_stats: dict | None = None, frames_base: Path | None = None, episodes: dict | None = None,
-                 use_video: bool = False, clip: float = 0.0, quantiles: str = "recompute"):
-        """`episodes`: optional task -> list of episode ids to keep (for held-out splits)."""
+                 use_video: bool = False, clip: float = 0.0, quantiles: str = "recompute",
+                 composite: list[str] | None = None, composite_holdout: int = 20):
+        """`episodes`: optional task -> list of episode ids to keep (for held-out splits).
+        `composite`: composite task names; their episodes 0..composite_holdout-1 are left out."""
         self.tasks, self.cams, self.chunk = list(tasks), list(cams), chunk
         self.tables = [load_task_table(t) for t in self.tasks]
+        self.n_atomic = len(self.tables)
+        for t in composite or []:
+            self.tables.append(load_composite_table(t, skip_episodes=range(composite_holdout)))
+            self.tasks.append(t)
         def kept(tb):   # statistics only over the episodes this dataset trains on (held-out splits)
             keep = episodes.get(tb["task"]) if episodes else None
             if keep is None:
@@ -138,14 +199,21 @@ class RoboCasaDataset:
             rows = np.concatenate([np.arange(tb["starts"][e], tb["starts"][e] + tb["lens"][e]) for e in keep])
             return tb["states"][rows], tb["actions"][rows]
         self.clip = clip if not norm_stats else norm_stats.get("clip", 0.0)
-        self.norm_stats = norm_stats or norm_stats_from_arrays({t["task"]: kept(t) for t in self.tables}, clip,
-                                                                    quantiles)
-        self.quant = [task_quantiles(self.norm_stats, t) for t in self.tasks]
+        self.norm_stats = norm_stats or norm_stats_from_arrays(
+            {t["task"]: kept(t) for t in self.tables if not t.get("composite")}, clip, quantiles)
+        self.quant = [None if tb.get("composite") else task_quantiles(self.norm_stats, tb["task"])
+                      for tb in self.tables]
+        self._seg_quant: dict = {}
+        for tb in self.tables:
+            for at in set(tb.get("seg_task", [])):
+                if at not in self.norm_stats["per_task"]:
+                    raise ValueError(f"composite {tb['task']}: no statistics for mapped atomic task {at}")
+                self._seg_quant[at] = task_quantiles(self.norm_stats, at)
         self.frames_base, self.use_video = frames_base, use_video
         self._stores: dict = {}
         idx = []
         for ti, tb in enumerate(self.tables):
-            keep = episodes.get(tb["task"]) if episodes else None
+            keep = episodes.get(tb["task"]) if episodes and not tb.get("composite") else None
             for ep, n in enumerate(tb["lens"]):
                 if keep is not None and ep not in keep:
                     continue
@@ -155,6 +223,15 @@ class RoboCasaDataset:
 
     def __len__(self) -> int:
         return len(self.index)
+
+    def sample_weights(self, composite_frac: float) -> np.ndarray:
+        """Per-sample weights so that a fraction `composite_frac` of draws are composite-segment frames
+        (uniform within atomic frames and within composite frames)."""
+        comp = self.index[:, 0] >= self.n_atomic
+        nc, na = int(comp.sum()), int((~comp).sum())
+        if nc == 0 or na == 0:
+            return np.ones(len(self.index))
+        return np.where(comp, composite_frac / nc, (1 - composite_frac) / na)
 
     def instructions(self) -> list[str]:
         return sorted({s for tb in self.tables for s in tb["instr"]})
@@ -180,7 +257,7 @@ class RoboCasaDataset:
         steps = np.arange(t, t + self.chunk)
         mask = steps < n
         rows = g0 + np.minimum(steps, n - 1)
-        qs, qa = self.quant[ti]
+        qs, qa = self.quant[ti] or self._seg_quant[tb["seg_task"][ep]]
         st_n, ac_n = qs.normalize(tb["states"][g]), qa.normalize(tb["actions"][rows])
         c = getattr(self, "clip", 0)
         if c:
