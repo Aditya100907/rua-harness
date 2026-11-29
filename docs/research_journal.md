@@ -308,7 +308,7 @@ Question: fsc_points_2d (points_2d trained on labels_center, the test-time point
 
 **Checks that passed (no bug):**
 - Configs (config.json, args.txt): identical except labels_dir and code commit (d0bc82c vs b180b55-dirty). Same cams (left, wrist), mark radius 4, marks on left only, 2 cm point noise, quantiles, episodes json, norm_stats.json byte-identical, 108 instructions. The training-code diff since Nov 27 adds options whose defaults leave points_2d unchanged.
-- labels_center: same episodes as the hindsight labels (502, 514, 543); the merged file equals its 6 part files; kv_text unchanged (497/502 pick-place texts equal the perfect-command text, the rest differ only in wording of the object). CommandDataset reads labels_dir as given; the training jobs pass labels_center.
+- labels_center: same episodes as the hindsight labels (502, 514, 543); the merged file equals its 6 part files; kv_text unchanged (497/502 pick-place texts equal the perfect-command text; the other 5 read "jug wide opening" in training and "jug" at test, a small mismatch shared by both label sets). CommandDataset reads labels_dir as given; the training jobs pass labels_center.
 - Eval's perfect command on demo scenes equals the labels_center points: 13 demos (6 drawer, 6 pick-place, 1 microwave), largest difference 0.0005 cm, same text.
 - Demo-path check (150 demos per task, gripper position from the state vector): the gripper passes within 1.9 cm (drawer), 1.9 cm (pick-place grasp) and 1.4 cm (microwave) of the new points, median. So the new points are right. The old microwave points (gripper-close position) are on the path by construction but 19.7 cm median from the button, as found on Nov 28.
 
