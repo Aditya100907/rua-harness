@@ -167,7 +167,7 @@ class Chat:
     """One OpenAI-compatible chat endpoint. Our vLLM server by default; for an external endpoint (Yale's hosted
     model via `module load ycrc-llm`) pass its base URL, model id, `api_key` (sent as a Bearer token) and, if it
     does not do structured output, `json_schema=None` (the reply is then parsed as text, see parse_json).
-    `extra`: more request fields (e.g. reasoning_effort). `retries`: on HTTP 5xx or a timeout, wait and retry."""
+    `extra`: more request fields (e.g. reasoning_effort). `retries`: on HTTP 5xx, 429 or a timeout, wait and retry."""
 
     def __init__(self, url: str, model: str, max_tokens: int, timeout: int, log_path: Path, api_key: str = "",
                  json_schema: dict | None | str = "default", extra: dict | None = None, retries: int = 0):
@@ -189,9 +189,10 @@ class Chat:
                     return json.loads(r.read())
             except Exception as e:
                 code = getattr(e, "code", None)
-                if k == self.retries or (code is not None and code < 500):
+                # 429 (rate limit; Yale's endpoint under ~50 parallel clients, Nov 29) is retried like a 5xx
+                if k == self.retries or (code is not None and code < 500 and code != 429):
                     raise
-                time.sleep(min(60, 10 * (k + 1)))
+                time.sleep(min(120, (30 if code == 429 else 10) * (k + 1)))
 
     def __call__(self, messages: list) -> str:
         body = {"model": self.model, "messages": messages, "temperature": 0.0, "max_tokens": self.max_tokens,
