@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,8,1008,0,183.07,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object sponge from counter to cabinet,32.14,,,perfect,0.0,3.5,3.5,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,20,1020,1,52.6,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,195,skill pick place object kebab skewer from counter to cabinet,8.4,,,perfect,0.0,1.7,1.7,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,32,1032,0,244.04,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object shaker from counter to cabinet,33.21,,,perfect,0.0,1.1,1.1,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,44,1044,0,170.54,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object kiwi from counter to cabinet,33.54,,,perfect,0.0,21.4,21.4,,4.8,mse,1,zero,1
+PickPlaceCounterToCabinet,56,1056,0,277.96,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object cake from counter to cabinet,33.68,,,perfect,0.0,2.3,2.3,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,68,1068,1,54.09,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,212,skill pick place object squash from counter to cabinet,9.03,,,perfect,0.0,3.1,3.1,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,80,1080,0,199.77,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object peeler from counter to cabinet,31.52,,,perfect,0.0,6.3,6.3,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,92,1092,0,167.18,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,750,skill pick place object hot dog from counter to cabinet,31.19,,,perfect,0.0,84.9,84.9,,6.5,mse,1,zero,1

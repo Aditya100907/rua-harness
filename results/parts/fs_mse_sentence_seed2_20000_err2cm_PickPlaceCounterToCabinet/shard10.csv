@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,10,1010,1,93.16,0,0,0,0,ccf168c,20000,sentence,fs_mse_sentence_seed2,282,Pick the whisk from the counter and place it in the cabinet.,24.41,,,sentence,2.0,,,,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,22,1022,0,238.74,0,0,0,0,ccf168c,20000,sentence,fs_mse_sentence_seed2,750,Pick the croissant from the counter and place it in the cabinet.,60.26,,,sentence,2.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,34,1034,0,246.22,0,0,0,0,ccf168c,20000,sentence,fs_mse_sentence_seed2,750,Pick the wine from the counter and place it in the cabinet.,61.18,,,sentence,2.0,,,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,46,1046,0,245.68,0,0,0,0,ccf168c,20000,sentence,fs_mse_sentence_seed2,750,Pick the egg from the counter and place it in the cabinet.,56.37,,,sentence,2.0,,,,7.2,mse,1,zero,1

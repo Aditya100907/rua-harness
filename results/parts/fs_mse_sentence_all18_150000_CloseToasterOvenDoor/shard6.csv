@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+CloseToasterOvenDoor,6,1006,0,119.64,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,450,Close the toaster oven door.,20.42,,,sentence,0.0,,,,6.6,mse,1,zero,1
+CloseToasterOvenDoor,18,1018,0,128.56,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,450,Close the toaster oven door.,20.48,,,sentence,0.0,,,,7.2,mse,1,zero,1
+CloseToasterOvenDoor,30,1030,1,83.72,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,323,Close the toaster oven door.,14.67,,,sentence,0.0,,,,5.6,mse,1,zero,1
+CloseToasterOvenDoor,42,1042,1,59.95,0,0,0,0,b180b55-dirty,150000,sentence,fs_mse_sentence_all18,244,Close the toaster oven door.,10.42,,,sentence,0.0,,,,5.9,mse,1,zero,1

@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0
+PickPlaceCounterToCabinet,8,1008,0,164.49,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the sponge from the counter and place it in the cabinet.,32.77,,,sentence,0.0,,,,6.4,meanflow,1,random
+PickPlaceCounterToCabinet,20,1020,0,164.64,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the kebab skewer from the counter and place it in the cabinet.,33.42,,,sentence,0.0,,,,5.6,meanflow,1,random
+PickPlaceCounterToCabinet,32,1032,0,197.16,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the shaker from the counter and place it in the cabinet.,33.98,,,sentence,0.0,,,,5.4,meanflow,1,random
+PickPlaceCounterToCabinet,44,1044,0,151.92,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the spray from the counter and place it in the cabinet.,33.05,,,sentence,0.0,,,,7.4,meanflow,1,random
+PickPlaceCounterToCabinet,56,1056,0,236.34,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the cake from the counter and place it in the cabinet.,33.46,,,sentence,0.0,,,,5.6,meanflow,1,random
+PickPlaceCounterToCabinet,68,1068,0,149.95,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the rolling pin from the counter and place it in the cabinet.,32.95,,,sentence,0.0,,,,7.5,meanflow,1,random
+PickPlaceCounterToCabinet,80,1080,0,172.34,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the peeler from the counter and place it in the cabinet.,33.28,,,sentence,0.0,,,,5.4,meanflow,1,random
+PickPlaceCounterToCabinet,92,1092,0,161.93,0,0,0,0,b180b55-dirty,5000,sentence,mf_ddp4_bs256,750,Pick the hot dog from the counter and place it in the cabinet.,32.42,,,sentence,0.0,,,,6.5,meanflow,1,random

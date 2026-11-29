@@ -1,0 +1,4 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceSinkToCounter,6,1006,0,267.38,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,900,skill pick place object mushroom from sink to plate on counter,41.53,,,perfect,0.0,46.2,46.2,,8.7,mse,1,zero,1
+PickPlaceSinkToCounter,18,1018,0,270.82,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,900,skill pick place object milk from sink to plate on counter,43.09,,,perfect,0.0,5.9,5.9,,6.2,mse,1,zero,1
+PickPlaceSinkToCounter,30,1030,0,231.81,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,900,skill pick place object cucumber from sink to plate on counter,41.53,,,perfect,0.0,28.6,28.6,,9.2,mse,1,zero,1

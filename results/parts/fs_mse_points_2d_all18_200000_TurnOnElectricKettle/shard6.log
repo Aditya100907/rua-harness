@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnElectricKettle", "episode": 6, "success": 1, "steps": 131, "seconds": 35.52, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 7.3, "min_dist_true_cm": 7.3, "img_rowdiff0": 9.2}
+{"task": "TurnOnElectricKettle", "episode": 18, "success": 1, "steps": 155, "seconds": 47.53, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 2.1, "min_dist_true_cm": 2.1, "img_rowdiff0": 5.8}
+{"task": "TurnOnElectricKettle", "episode": 30, "success": 0, "steps": 450, "seconds": 113.14, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.3, "min_dist_true_cm": 0.3, "img_rowdiff0": 6.1}
+{"task": "TurnOnElectricKettle", "episode": 42, "success": 1, "steps": 107, "seconds": 31.01, "instruction": "skill press object kettle lever direction down", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 6.2, "min_dist_true_cm": 6.2, "img_rowdiff0": 5.4}
+EVAL TurnOnElectricKettle: 3/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_200000_TurnOnElectricKettle/shard6.csv

@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceDrawerToCounter,5,1005,0,296.88,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,750,Pick the rolling pin from the drawer and place it on the counter.,148.63,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
+PickPlaceDrawerToCounter,17,1017,0,315.77,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,750,Pick the rolling pin from the drawer and place it on the counter.,153.06,,,task_onehot,0.0,,,,5.6,diffusion,1,random,1
+PickPlaceDrawerToCounter,29,1029,0,330.72,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,750,Pick the pizza cutter from the drawer and place it on the counter.,153.64,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
+PickPlaceDrawerToCounter,41,1041,0,338.55,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,750,Pick the ladle from the drawer and place it on the counter.,150.1,,,task_onehot,0.0,,,,6.3,diffusion,1,random,1

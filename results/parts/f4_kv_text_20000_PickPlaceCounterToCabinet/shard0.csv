@@ -1,0 +1,18 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
+PickPlaceCounterToCabinet,0,1000,0,43.17,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object coffee cup from counter to cabinet,4.66,,,perfect,0.0,16.5,16.5,,7.2
+PickPlaceCounterToCabinet,6,1006,0,43.96,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object bell pepper from counter to cabinet,4.87,,,perfect,0.0,32.5,32.5,,6.0
+PickPlaceCounterToCabinet,12,1012,0,40.71,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object coffee cup from counter to cabinet,4.57,,,perfect,0.0,95.0,95.0,,5.2
+PickPlaceCounterToCabinet,18,1018,0,46.57,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object jug wide opening from counter to cabinet,4.56,,,perfect,0.0,20.2,20.2,,5.7
+PickPlaceCounterToCabinet,24,1024,0,42.62,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object egg from counter to cabinet,4.49,,,perfect,0.0,30.9,30.9,,6.0
+PickPlaceCounterToCabinet,30,1030,0,37.1,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object cream cheese stick from counter to cabinet,4.41,,,perfect,0.0,27.4,27.4,,5.1
+PickPlaceCounterToCabinet,36,1036,0,36.81,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object cake from counter to cabinet,4.33,,,perfect,0.0,18.6,18.6,,5.0
+PickPlaceCounterToCabinet,42,1042,0,40.56,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object kebab skewer from counter to cabinet,4.39,,,perfect,0.0,28.4,28.4,,7.3
+PickPlaceCounterToCabinet,48,1048,0,41.56,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object cheese from counter to cabinet,4.44,,,perfect,0.0,92.8,92.8,,5.2
+PickPlaceCounterToCabinet,54,1054,0,38.06,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object orange from counter to cabinet,4.44,,,perfect,0.0,20.8,20.8,,5.3
+PickPlaceCounterToCabinet,60,1060,0,29.75,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object mug from counter to cabinet,4.32,,,perfect,0.0,27.0,27.0,,7.0
+PickPlaceCounterToCabinet,66,1066,0,39.72,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object canned food from counter to cabinet,4.41,,,perfect,0.0,23.9,23.9,,7.9
+PickPlaceCounterToCabinet,72,1072,0,40.66,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object jar from counter to cabinet,4.48,,,perfect,0.0,34.0,34.0,,6.6
+PickPlaceCounterToCabinet,78,1078,0,40.09,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object bread from counter to cabinet,4.35,,,perfect,0.0,11.6,11.6,,4.9
+PickPlaceCounterToCabinet,84,1084,0,42.32,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object cheese grater from counter to cabinet,4.33,,,perfect,0.0,25.1,25.1,,6.0
+PickPlaceCounterToCabinet,90,1090,0,37.02,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object mug from counter to cabinet,4.47,,,perfect,0.0,49.2,49.2,,4.4
+PickPlaceCounterToCabinet,96,1096,0,41.38,0,0,0,0,b180b55-dirty,20000,kv_text,f4_kv_text,750,skill pick place object cheese grater from counter to cabinet,4.09,,,perfect,0.0,14.4,14.4,,5.2

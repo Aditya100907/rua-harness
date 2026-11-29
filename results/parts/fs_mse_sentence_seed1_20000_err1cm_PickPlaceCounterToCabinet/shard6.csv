@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,6,1006,0,199.94,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the bell pepper from the counter and place it in the cabinet.,33.54,,,sentence,1.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,18,1018,0,211.42,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the cereal from the counter and place it in the cabinet.,34.54,,,sentence,1.0,,,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,30,1030,0,195.49,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the cream cheese stick from the counter and place it in the cabinet.,33.44,,,sentence,1.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,42,1042,0,217.68,0,0,0,0,e92946c,20000,sentence,fs_mse_sentence_seed1,750,Pick the kebab skewer from the counter and place it in the cabinet.,32.17,,,sentence,1.0,,,,7.7,mse,1,zero,1

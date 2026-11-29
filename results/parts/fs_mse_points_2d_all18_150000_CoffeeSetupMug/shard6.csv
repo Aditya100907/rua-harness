@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+CoffeeSetupMug,6,1006,1,60.4,0,0,0,0,d0bc82c,150000,points_2d,fs_mse_points_2d_all18,218,skill insert object mug to coffee machine,10.99,,,perfect,0.0,4.9,4.9,,5.4,mse,1,zero,1
+CoffeeSetupMug,18,1018,0,182.37,0,0,0,0,d0bc82c,150000,points_2d,fs_mse_points_2d_all18,600,skill insert object mug to coffee machine,29.14,,,perfect,0.0,4.3,4.3,,5.9,mse,1,zero,1
+CoffeeSetupMug,30,1030,0,159.71,0,0,0,0,d0bc82c,150000,points_2d,fs_mse_points_2d_all18,600,skill insert object mug to coffee machine,30.31,,,perfect,0.0,3.2,3.2,,5.0,mse,1,zero,1
+CoffeeSetupMug,42,1042,1,73.28,0,0,0,0,d0bc82c,150000,points_2d,fs_mse_points_2d_all18,264,skill insert object mug to coffee machine,12.45,,,perfect,0.0,4.7,4.7,,7.9,mse,1,zero,1

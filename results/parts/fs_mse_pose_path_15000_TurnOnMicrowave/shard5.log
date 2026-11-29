@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnMicrowave", "episode": 5, "success": 0, "steps": 450, "seconds": 130.4, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_498", "img_rowdiff0": 3.8}
+{"task": "TurnOnMicrowave", "episode": 17, "success": 0, "steps": 450, "seconds": 124.87, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_510", "img_rowdiff0": 3.5}
+{"task": "TurnOnMicrowave", "episode": 29, "success": 1, "steps": 201, "seconds": 53.12, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_522", "img_rowdiff0": 4.3}
+{"task": "TurnOnMicrowave", "episode": 41, "success": 0, "steps": 450, "seconds": 126.97, "instruction": "skill press object microwave start button", "command_mode": "demo_scene_534", "img_rowdiff0": 6.2}
+EVAL TurnOnMicrowave: 1/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_pose_path_15000_TurnOnMicrowave/shard5.csv

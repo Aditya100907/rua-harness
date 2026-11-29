@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 9, "success": 0, "steps": 750, "seconds": 194.54, "instruction": "skill open object drawer", "command_mode": "name_swap", "point_error_cm": 0.0, "min_dist_cmd_cm": 7.6, "min_dist_true_cm": 7.6, "img_rowdiff0": 5.3}
+{"task": "OpenDrawer", "episode": 21, "success": 0, "steps": 750, "seconds": 177.7, "instruction": "skill open object drawer", "command_mode": "name_swap", "point_error_cm": 0.0, "min_dist_cmd_cm": 8.7, "min_dist_true_cm": 8.7, "img_rowdiff0": 5.2}
+{"task": "OpenDrawer", "episode": 33, "success": 0, "steps": 750, "seconds": 191.19, "instruction": "skill open object drawer", "command_mode": "name_swap", "point_error_cm": 0.0, "min_dist_cmd_cm": 8.0, "min_dist_true_cm": 8.0, "img_rowdiff0": 7.3}
+{"task": "OpenDrawer", "episode": 45, "success": 0, "steps": 750, "seconds": 185.41, "instruction": "skill open object drawer", "command_mode": "name_swap", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.9, "min_dist_true_cm": 9.9, "img_rowdiff0": 5.7}
+EVAL OpenDrawer: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fsc_points_3d_dn_d435_20000_name_swap_OpenDrawer/shard9.csv

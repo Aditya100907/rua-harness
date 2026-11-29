@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenStandMixerHead", "episode": 1, "success": 1, "steps": 102, "seconds": 25.5, "instruction": "Open the stand mixer head.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.0}
+{"task": "OpenStandMixerHead", "episode": 13, "success": 1, "steps": 101, "seconds": 24.51, "instruction": "Open the stand mixer head.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.3}
+{"task": "OpenStandMixerHead", "episode": 25, "success": 0, "steps": 450, "seconds": 115.19, "instruction": "Open the stand mixer head.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.5}
+{"task": "OpenStandMixerHead", "episode": 37, "success": 1, "steps": 77, "seconds": 17.8, "instruction": "Open the stand mixer head.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.7}
+{"task": "OpenStandMixerHead", "episode": 49, "success": 1, "steps": 95, "seconds": 23.82, "instruction": "Open the stand mixer head.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.4}
+EVAL OpenStandMixerHead: 4/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_sentence_all18_50000_OpenStandMixerHead/shard1.csv

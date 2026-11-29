@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnMicrowave", "episode": 6, "success": 1, "steps": 283, "seconds": 116.99, "instruction": "skill press object object", "command_mode": "drop_name", "point_error_cm": 0.0, "min_dist_cmd_cm": 1.8, "min_dist_true_cm": 1.8, "img_rowdiff0": 6.0}
+{"task": "TurnOnMicrowave", "episode": 18, "success": 1, "steps": 119, "seconds": 56.22, "instruction": "skill press object object", "command_mode": "drop_name", "point_error_cm": 0.0, "min_dist_cmd_cm": 1.6, "min_dist_true_cm": 1.6, "img_rowdiff0": 3.4}
+{"task": "TurnOnMicrowave", "episode": 30, "success": 0, "steps": 450, "seconds": 176.36, "instruction": "skill press object object", "command_mode": "drop_name", "point_error_cm": 0.0, "min_dist_cmd_cm": 19.8, "min_dist_true_cm": 19.8, "img_rowdiff0": 4.9}
+{"task": "TurnOnMicrowave", "episode": 42, "success": 0, "steps": 450, "seconds": 174.39, "instruction": "skill press object object", "command_mode": "drop_name", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.4, "min_dist_true_cm": 3.4, "img_rowdiff0": 7.1}
+EVAL TurnOnMicrowave: 2/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/tw_points_2d_20000_drop_name_TurnOnMicrowave/shard6.csv

@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToStove,2,1002,0,193.18,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the onion from the plate and place it in the pan.,38.72,,,sentence,0.0,,,,7.2,mse,1,zero,1
+PickPlaceCounterToStove,14,1014,0,148.58,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the squash from the plate and place it in the pan.,37.7,,,sentence,0.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToStove,26,1026,1,78.79,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,232,Pick the carrot from the plate and place it in the pan.,14.99,,,sentence,0.0,,,,7.2,mse,1,zero,1
+PickPlaceCounterToStove,38,1038,0,139.46,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cheese from the plate and place it in the pan.,38.83,,,sentence,0.0,,,,5.3,mse,1,zero,1
+PickPlaceCounterToStove,50,1050,0,137.54,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,39.01,,,sentence,0.0,,,,7.0,mse,1,zero,1
+PickPlaceCounterToStove,62,1062,0,154.05,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the sweet potato from the plate and place it in the pan.,39.34,,,sentence,0.0,,,,7.7,mse,1,zero,1
+PickPlaceCounterToStove,74,1074,1,54.35,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,203,Pick the egg from the plate and place it in the pan.,13.74,,,sentence,0.0,,,,6.0,mse,1,zero,1
+PickPlaceCounterToStove,86,1086,0,150.89,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the sweet potato from the plate and place it in the pan.,38.74,,,sentence,0.0,,,,7.7,mse,1,zero,1
+PickPlaceCounterToStove,98,1098,0,133.29,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the sweet potato from the plate and place it in the pan.,35.32,,,sentence,0.0,,,,6.1,mse,1,zero,1

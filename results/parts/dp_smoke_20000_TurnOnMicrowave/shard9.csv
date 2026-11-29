@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnMicrowave,9,1009,0,154.81,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,73.27,,,task_onehot,0.0,,,,7.8,diffusion,1,random,1
+TurnOnMicrowave,21,1021,0,153.37,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,73.69,,,task_onehot,0.0,,,,3.9,diffusion,1,random,1
+TurnOnMicrowave,33,1033,0,157.91,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,73.6,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1
+TurnOnMicrowave,45,1045,0,189.43,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,73.66,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1
+TurnOnMicrowave,57,1057,0,162.76,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,72.56,,,task_onehot,0.0,,,,3.5,diffusion,1,random,1
+TurnOnMicrowave,69,1069,0,155.53,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,73.37,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1
+TurnOnMicrowave,81,1081,1,64.2,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,156,Press the start button on the microwave.,25.06,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1
+TurnOnMicrowave,93,1093,0,154.01,0,0,0,0,d0bc82c,20000,diffusion_policy,dp_smoke,450,Press the start button on the microwave.,70.49,,,task_onehot,0.0,,,,3.6,diffusion,1,random,1

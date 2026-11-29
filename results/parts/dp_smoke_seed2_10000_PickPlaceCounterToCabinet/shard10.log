@@ -1,0 +1,17 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+WARNING:robosuite_logs:No private macro file found!
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+WARNING:robosuite_logs:It is recommended to use a private macro file
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+WARNING:robosuite_logs:To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+WARNING:robosuite_logs:Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install.
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING:robosuite_logs:Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot.
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 10, "success": 0, "steps": 750, "seconds": 256.74, "instruction": "Pick the whisk from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.7}
+{"task": "PickPlaceCounterToCabinet", "episode": 22, "success": 0, "steps": 750, "seconds": 267.98, "instruction": "Pick the croissant from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.9}
+{"task": "PickPlaceCounterToCabinet", "episode": 34, "success": 0, "steps": 750, "seconds": 262.26, "instruction": "Pick the wine from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.9}
+{"task": "PickPlaceCounterToCabinet", "episode": 46, "success": 0, "steps": 750, "seconds": 265.71, "instruction": "Pick the egg from the counter and place it in the cabinet.", "command_mode": "task_onehot", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 7.2}
+EVAL PickPlaceCounterToCabinet: 0/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/dp_smoke_seed2_10000_PickPlaceCounterToCabinet/shard10.csv

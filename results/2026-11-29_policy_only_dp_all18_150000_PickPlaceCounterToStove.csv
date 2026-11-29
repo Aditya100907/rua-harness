@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToStove,0,1000,0,197.58,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,96.63,,,task_onehot,0.0,,,,6.5,diffusion,1,random,1
+PickPlaceCounterToStove,1,1001,0,204.98,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the bell pepper from the plate and place it in the pan.,99.95,,,task_onehot,0.0,,,,8.6,diffusion,1,random,1
+PickPlaceCounterToStove,2,1002,0,248.11,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the onion from the plate and place it in the pan.,98.25,,,task_onehot,0.0,,,,7.2,diffusion,1,random,1
+PickPlaceCounterToStove,3,1003,0,206.7,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the lime from the plate and place it in the pan.,95.17,,,task_onehot,0.0,,,,5.3,diffusion,1,random,1
+PickPlaceCounterToStove,4,1004,0,219.1,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the lemon wedge from the plate and place it in the pan.,97.37,,,task_onehot,0.0,,,,6.9,diffusion,1,random,1
+PickPlaceCounterToStove,5,1005,0,226.57,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the onion from the plate and place it in the pan.,97.94,,,task_onehot,0.0,,,,8.1,diffusion,1,random,1
+PickPlaceCounterToStove,6,1006,0,208.02,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the sweet potato from the plate and place it in the pan.,99.64,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1
+PickPlaceCounterToStove,7,1007,0,199.74,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the eggplant from the plate and place it in the pan.,100.34,,,task_onehot,0.0,,,,6.4,diffusion,1,random,1
+PickPlaceCounterToStove,8,1008,0,231.7,0,0,0,0,d0bc82c,150000,diffusion_policy,dp_all18,600,Pick the garlic from the plate and place it in the pan.,102.31,,,task_onehot,0.0,,,,6.9,diffusion,1,random,1

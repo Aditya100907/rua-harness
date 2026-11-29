@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 0, "success": 0, "steps": 750, "seconds": 193.94, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 4.3, "min_dist_true_cm": 4.3, "img_rowdiff0": 5.8}
+{"task": "OpenDrawer", "episode": 12, "success": 0, "steps": 750, "seconds": 185.16, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 82.1, "min_dist_true_cm": 82.1, "img_rowdiff0": 4.5}
+{"task": "OpenDrawer", "episode": 24, "success": 1, "steps": 297, "seconds": 78.41, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.8, "min_dist_true_cm": 5.8, "img_rowdiff0": 5.4}
+{"task": "OpenDrawer", "episode": 36, "success": 0, "steps": 750, "seconds": 190.45, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 68.4, "min_dist_true_cm": 68.4, "img_rowdiff0": 6.2}
+{"task": "OpenDrawer", "episode": 48, "success": 0, "steps": 750, "seconds": 192.83, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 3.2, "min_dist_true_cm": 3.2, "img_rowdiff0": 8.3}
+{"task": "OpenDrawer", "episode": 60, "success": 0, "steps": 750, "seconds": 207.95, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.9, "min_dist_true_cm": 0.9, "img_rowdiff0": 7.1}

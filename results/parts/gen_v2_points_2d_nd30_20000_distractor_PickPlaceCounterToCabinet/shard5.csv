@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,273.54,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object avocado from counter to cabinet,55.94,,,distractor,0.0,55.1,35.6,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,178.57,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object bell pepper from counter to cabinet,54.51,,,distractor,0.0,1.3,20.6,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,197.6,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object glass cup from counter to cabinet,54.74,,,distractor,0.0,44.8,43.9,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,0,198.49,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30,750,skill pick place object tongs from counter to cabinet,53.69,,,distractor,0.0,72.0,31.6,,5.1,mse,1,zero,1

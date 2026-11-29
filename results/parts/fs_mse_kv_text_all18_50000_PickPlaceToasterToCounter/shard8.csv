@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceToasterToCounter,8,1008,1,90.88,0,0,0,0,31e8873,50000,kv_text,fs_mse_kv_text_all18,390,skill pick place object sandwich bread from toaster to plate on counter,17.39,,,perfect,0.0,3.0,3.0,,7.2,mse,1,zero,1
+PickPlaceToasterToCounter,20,1020,0,174.63,0,0,0,0,31e8873,50000,kv_text,fs_mse_kv_text_all18,600,skill pick place object sandwich bread from toaster to plate on counter,26.97,,,perfect,0.0,13.5,13.5,,6.4,mse,1,zero,1
+PickPlaceToasterToCounter,32,1032,0,160.4,0,0,0,0,31e8873,50000,kv_text,fs_mse_kv_text_all18,600,skill pick place object sandwich bread from toaster to plate on counter,27.25,,,perfect,0.0,41.5,41.5,,5.5,mse,1,zero,1
+PickPlaceToasterToCounter,44,1044,0,154.73,0,0,0,0,31e8873,50000,kv_text,fs_mse_kv_text_all18,600,skill pick place object sandwich bread from toaster to plate on counter,26.72,,,perfect,0.0,8.9,8.9,,6.0,mse,1,zero,1

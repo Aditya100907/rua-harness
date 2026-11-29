@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 7, "success": 1, "steps": 224, "seconds": 56.08, "instruction": "skill pick place object rolling pin from counter to cabinet", "command_mode": "demo_scene_459", "img_rowdiff0": 5.2}
+{"task": "PickPlaceCounterToCabinet", "episode": 19, "success": 1, "steps": 273, "seconds": 69.35, "instruction": "skill pick place object ketchup from counter to cabinet", "command_mode": "demo_scene_471", "img_rowdiff0": 5.7}
+{"task": "PickPlaceCounterToCabinet", "episode": 31, "success": 1, "steps": 221, "seconds": 64.45, "instruction": "skill pick place object carrot from counter to cabinet", "command_mode": "demo_scene_483", "img_rowdiff0": 4.2}
+{"task": "PickPlaceCounterToCabinet", "episode": 43, "success": 0, "steps": 750, "seconds": 195.46, "instruction": "skill pick place object juice from counter to cabinet", "command_mode": "demo_scene_495", "img_rowdiff0": 6.2}
+EVAL PickPlaceCounterToCabinet: 3/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_pose_path_10000_PickPlaceCounterToCabinet/shard7.csv

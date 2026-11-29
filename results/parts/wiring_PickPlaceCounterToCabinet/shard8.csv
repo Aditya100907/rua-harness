@@ -1,0 +1,2 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0
+PickPlaceCounterToCabinet,8,1008,1,6.79,0,0,0,0,b180b55-dirty,,sentence,wiring,167,Pick the apple from the counter and place it in the cabinet.,0.0,1.4901161193847656e-08,1.802703857421875

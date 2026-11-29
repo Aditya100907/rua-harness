@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+NavigateKitchen,7,1007,0,112.2,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,18.93,,,sentence,0.0,,,,6.5,mse,1,zero,1
+NavigateKitchen,19,1019,0,125.87,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster.,19.21,,,sentence,0.0,,,,6.0,mse,1,zero,1
+NavigateKitchen,31,1031,0,126.05,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster.,19.19,,,sentence,0.0,,,,5.8,mse,1,zero,1
+NavigateKitchen,43,1043,0,134.98,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,19.37,,,sentence,0.0,,,,6.0,mse,1,zero,1
+NavigateKitchen,55,1055,0,119.73,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the shelves.,18.86,,,sentence,0.0,,,,5.2,mse,1,zero,1
+NavigateKitchen,67,1067,0,120.92,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,19.16,,,sentence,0.0,,,,5.0,mse,1,zero,1
+NavigateKitchen,79,1079,0,116.91,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster.,19.77,,,sentence,0.0,,,,3.8,mse,1,zero,1
+NavigateKitchen,91,1091,0,142.22,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the range hood.,18.87,,,sentence,0.0,,,,4.9,mse,1,zero,1

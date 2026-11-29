@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+SlideDishwasherRack,4,1004,0,111.89,0,0,0,0,d0bc82c,250000,kv_text,fs_mse_kv_text_all18,450,skill slide object top dishwasher rack direction out,19.63,,,perfect,0.0,31.7,31.7,,7.1,mse,1,zero,1
+SlideDishwasherRack,16,1016,1,37.14,0,0,0,0,d0bc82c,250000,kv_text,fs_mse_kv_text_all18,130,skill slide object top dishwasher rack direction out,5.98,,,perfect,0.0,14.2,14.2,,6.9,mse,1,zero,1
+SlideDishwasherRack,28,1028,0,117.58,0,0,0,0,d0bc82c,250000,kv_text,fs_mse_kv_text_all18,450,skill slide object top dishwasher rack direction out,19.76,,,perfect,0.0,23.4,23.4,,7.8,mse,1,zero,1
+SlideDishwasherRack,40,1040,1,44.37,0,0,0,0,d0bc82c,250000,kv_text,fs_mse_kv_text_all18,187,skill slide object top dishwasher rack direction out,8.38,,,perfect,0.0,7.7,7.7,,11.5,mse,1,zero,1

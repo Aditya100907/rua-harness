@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnMicrowave,8,1008,1,22.86,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,85,Press the start button on the microwave.,6.88,,,sentence,0.0,,,,4.8,mse,1,zero,1
+TurnOnMicrowave,20,1020,0,129.91,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,450,Press the start button on the microwave.,34.91,,,sentence,0.0,,,,3.5,mse,1,zero,1
+TurnOnMicrowave,32,1032,0,118.47,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,450,Press the start button on the microwave.,34.5,,,sentence,0.0,,,,5.3,mse,1,zero,1
+TurnOnMicrowave,44,1044,1,29.1,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,119,Press the start button on the microwave.,9.14,,,sentence,0.0,,,,6.3,mse,1,zero,1
+TurnOnMicrowave,56,1056,1,59.64,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,201,Press the start button on the microwave.,15.92,,,sentence,0.0,,,,4.7,mse,1,zero,1
+TurnOnMicrowave,68,1068,1,48.66,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,191,Press the start button on the microwave.,14.93,,,sentence,0.0,,,,6.3,mse,1,zero,1
+TurnOnMicrowave,80,1080,1,33.96,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,113,Press the start button on the microwave.,8.88,,,sentence,0.0,,,,5.2,mse,1,zero,1
+TurnOnMicrowave,92,1092,0,112.02,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,450,Press the start button on the microwave.,33.73,,,sentence,0.0,,,,3.8,mse,1,zero,1

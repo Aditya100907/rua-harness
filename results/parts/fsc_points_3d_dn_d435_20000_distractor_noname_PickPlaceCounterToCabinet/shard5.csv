@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,5,1005,0,275.7,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object object from counter to cabinet,32.47,,,distractor,0.0,61.8,10.9,,5.3,mse,1,zero,1
+PickPlaceCounterToCabinet,17,1017,0,189.53,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object object from counter to cabinet,33.74,,,distractor,0.0,14.4,10.8,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,29,1029,0,201.13,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object object from counter to cabinet,32.69,,,distractor,0.0,44.7,37.8,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,41,1041,0,209.78,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object object from counter to cabinet,32.56,,,distractor,0.0,62.2,4.2,,5.1,mse,1,zero,1

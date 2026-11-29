@@ -1,0 +1,19 @@
+HTTP Error 429 thrown while requesting GET https://huggingface.co/api/models/chandar-lab/NeoBERT/tree/main/additional_chat_templates
+Rate limited. Waiting 9.0s before retry [Retry 1/5].
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "SlideDishwasherRack", "episode": 3, "success": 1, "steps": 132, "seconds": 31.31, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 8.1, "min_dist_true_cm": 8.1, "img_rowdiff0": 5.7}
+{"task": "SlideDishwasherRack", "episode": 15, "success": 0, "steps": 450, "seconds": 114.05, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.8, "min_dist_true_cm": 15.8, "img_rowdiff0": 8.0}
+{"task": "SlideDishwasherRack", "episode": 27, "success": 1, "steps": 149, "seconds": 43.58, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.2, "min_dist_true_cm": 15.2, "img_rowdiff0": 6.9}
+{"task": "SlideDishwasherRack", "episode": 39, "success": 0, "steps": 450, "seconds": 116.17, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 7.1, "min_dist_true_cm": 7.1, "img_rowdiff0": 7.6}
+{"task": "SlideDishwasherRack", "episode": 51, "success": 1, "steps": 334, "seconds": 75.99, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 17.1, "min_dist_true_cm": 17.1, "img_rowdiff0": 6.9}
+{"task": "SlideDishwasherRack", "episode": 63, "success": 1, "steps": 139, "seconds": 34.2, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 5.9, "min_dist_true_cm": 5.9, "img_rowdiff0": 8.5}
+{"task": "SlideDishwasherRack", "episode": 75, "success": 0, "steps": 450, "seconds": 123.46, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 28.8, "min_dist_true_cm": 28.8, "img_rowdiff0": 7.0}
+{"task": "SlideDishwasherRack", "episode": 87, "success": 1, "steps": 171, "seconds": 44.27, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 9.4, "min_dist_true_cm": 9.4, "img_rowdiff0": 6.6}
+{"task": "SlideDishwasherRack", "episode": 99, "success": 0, "steps": 450, "seconds": 104.81, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 23.2, "min_dist_true_cm": 23.2, "img_rowdiff0": 7.9}
+EVAL SlideDishwasherRack: 5/9 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_300000_SlideDishwasherRack/shard3.csv

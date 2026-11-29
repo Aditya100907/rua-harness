@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,7,1007,0,204.26,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,55.15,,,perfect,0.0,9.8,9.8,,5.8,mse,1,zero,1
+OpenDrawer,19,1019,0,199.29,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,57.72,,,perfect,0.0,4.9,4.9,,6.5,mse,1,zero,1
+OpenDrawer,31,1031,1,177.57,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,582,skill open object drawer,44.51,,,perfect,0.0,5.5,5.5,,6.3,mse,1,zero,1
+OpenDrawer,43,1043,0,232.79,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,58.04,,,perfect,0.0,9.5,9.5,,6.0,mse,1,zero,1
+OpenDrawer,55,1055,0,197.14,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,56.64,,,perfect,0.0,21.2,21.2,,5.0,mse,1,zero,1
+OpenDrawer,67,1067,1,69.18,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,268,skill open object drawer,20.06,,,perfect,0.0,3.8,3.8,,7.0,mse,1,zero,1
+OpenDrawer,79,1079,0,182.82,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,54.29,,,perfect,0.0,3.4,3.4,,4.6,mse,1,zero,1
+OpenDrawer,91,1091,0,181.21,0,0,0,0,b180b55-dirty,20000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill open object drawer,48.11,,,perfect,0.0,3.4,3.4,,5.2,mse,1,zero,1

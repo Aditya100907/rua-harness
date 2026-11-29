@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
+PickPlaceCounterToCabinet,1,1001,0,36.28,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object ladle from counter to cabinet,4.5,,,perfect,0.0,18.8,18.8,,5.5
+PickPlaceCounterToCabinet,7,1007,0,34.74,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object jar from counter to cabinet,4.33,,,perfect,0.0,30.9,30.9,,7.2
+PickPlaceCounterToCabinet,13,1013,0,35.52,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object squash from counter to cabinet,4.41,,,perfect,0.0,21.0,21.0,,4.3
+PickPlaceCounterToCabinet,19,1019,0,33.35,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object bread from counter to cabinet,4.12,,,perfect,0.0,26.4,26.4,,4.6
+PickPlaceCounterToCabinet,25,1025,0,34.77,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object cheese grater from counter to cabinet,4.28,,,perfect,0.0,13.7,13.7,,5.0
+PickPlaceCounterToCabinet,31,1031,0,42.11,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object squash from counter to cabinet,3.83,,,perfect,0.0,20.5,20.5,,7.2
+PickPlaceCounterToCabinet,37,1037,0,31.55,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object pear from counter to cabinet,4.2,,,perfect,0.0,8.8,8.8,,5.3
+PickPlaceCounterToCabinet,43,1043,0,43.28,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object mustard from counter to cabinet,3.85,,,perfect,0.0,11.9,11.9,,5.3
+PickPlaceCounterToCabinet,49,1049,0,34.13,0,0,0,0,b180b55-dirty,15000,kv_text,f4_kv_text,750,skill pick place object wine from counter to cabinet,2.91,,,perfect,0.0,29.0,29.0,,6.3

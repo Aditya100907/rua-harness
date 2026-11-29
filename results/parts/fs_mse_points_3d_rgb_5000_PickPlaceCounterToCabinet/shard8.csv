@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,8,1008,0,197.4,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object sponge from counter to cabinet,32.75,,,perfect,0.0,14.9,14.9,,6.4,mse,1,zero,1
+PickPlaceCounterToCabinet,20,1020,0,204.31,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object kebab skewer from counter to cabinet,33.63,,,perfect,0.0,5.4,5.4,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,32,1032,0,252.55,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object shaker from counter to cabinet,33.38,,,perfect,0.0,9.9,9.9,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,44,1044,0,177.81,0,0,0,0,b180b55-dirty,5000,points_3d_rgb,fs_mse_points_3d_rgb,750,skill pick place object kiwi from counter to cabinet,32.91,,,perfect,0.0,54.1,54.1,,4.8,mse,1,zero,1

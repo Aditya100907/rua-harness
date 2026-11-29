@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "SlideDishwasherRack", "episode": 5, "success": 1, "steps": 125, "seconds": 32.25, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 8.7, "min_dist_true_cm": 8.7, "img_rowdiff0": 6.3}
+{"task": "SlideDishwasherRack", "episode": 17, "success": 0, "steps": 450, "seconds": 110.36, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.8, "min_dist_true_cm": 15.8, "img_rowdiff0": 6.2}
+{"task": "SlideDishwasherRack", "episode": 29, "success": 1, "steps": 183, "seconds": 47.29, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 18.1, "min_dist_true_cm": 18.1, "img_rowdiff0": 8.1}
+{"task": "SlideDishwasherRack", "episode": 41, "success": 1, "steps": 139, "seconds": 36.73, "instruction": "skill slide object top dishwasher rack direction out", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 24.3, "min_dist_true_cm": 24.3, "img_rowdiff0": 5.9}
+EVAL SlideDishwasherRack: 3/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_150000_SlideDishwasherRack/shard5.csv

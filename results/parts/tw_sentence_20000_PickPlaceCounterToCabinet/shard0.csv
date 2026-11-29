@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,0,1000,0,259.96,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the coffee cup from the counter and place it in the cabinet.,68.05,,,sentence,0.0,,,,7.4,mse,1,zero,1
+PickPlaceCounterToCabinet,12,1012,0,223.76,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the coffee cup from the counter and place it in the cabinet.,66.31,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,24,1024,1,188.03,0,0,0,0,1eb5715,20000,sentence,tw_sentence,576,Pick the egg from the counter and place it in the cabinet.,51.5,,,sentence,0.0,,,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,36,1036,0,213.49,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the canned food from the counter and place it in the cabinet.,58.86,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,48,1048,0,194.32,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the cheese from the counter and place it in the cabinet.,55.52,,,sentence,0.0,,,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,60,1060,1,153.64,0,0,0,0,1eb5715,20000,sentence,tw_sentence,616,Pick the mug from the counter and place it in the cabinet.,45.77,,,sentence,0.0,,,,7.3,mse,1,zero,1
+PickPlaceCounterToCabinet,72,1072,0,235.79,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the jar from the counter and place it in the cabinet.,63.91,,,sentence,0.0,,,,7.0,mse,1,zero,1
+PickPlaceCounterToCabinet,84,1084,0,293.92,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the cheese grater from the counter and place it in the cabinet.,62.64,,,sentence,0.0,,,,6.3,mse,1,zero,1
+PickPlaceCounterToCabinet,96,1096,0,204.7,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the cheese grater from the counter and place it in the cabinet.,54.18,,,sentence,0.0,,,,5.4,mse,1,zero,1

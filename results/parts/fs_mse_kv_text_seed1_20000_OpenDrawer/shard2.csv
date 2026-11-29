@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+OpenDrawer,2,1002,1,59.04,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,203,skill open object drawer,10.38,,,perfect,0.0,3.3,3.3,,6.0,mse,1,zero,1
+OpenDrawer,14,1014,0,245.03,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill open object drawer,35.35,,,perfect,0.0,27.8,27.8,,4.6,mse,1,zero,1
+OpenDrawer,26,1026,0,213.77,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill open object drawer,35.86,,,perfect,0.0,3.9,3.9,,5.7,mse,1,zero,1
+OpenDrawer,38,1038,1,129.75,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,366,skill open object drawer,17.7,,,perfect,0.0,2.8,2.8,,5.8,mse,1,zero,1
+OpenDrawer,50,1050,0,184.64,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill open object drawer,35.73,,,perfect,0.0,4.8,4.8,,7.6,mse,1,zero,1
+OpenDrawer,62,1062,1,65.93,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,184,skill open object drawer,8.65,,,perfect,0.0,3.3,3.3,,6.5,mse,1,zero,1
+OpenDrawer,74,1074,0,216.01,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill open object drawer,34.48,,,perfect,0.0,4.0,4.0,,7.1,mse,1,zero,1
+OpenDrawer,86,1086,1,61.99,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,243,skill open object drawer,11.28,,,perfect,0.0,4.7,4.7,,7.0,mse,1,zero,1
+OpenDrawer,98,1098,0,202.01,0,0,0,0,b180b55-dirty,20000,kv_text,fs_mse_kv_text_seed1,750,skill open object drawer,34.2,,,perfect,0.0,36.0,36.0,,8.4,mse,1,zero,1

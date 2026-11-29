@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
+PickPlaceCounterToCabinet,4,1004,0,35.02,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the boxed food from the counter and place it in the cabinet.,4.62,,,sentence,0.0,,,,5.3
+PickPlaceCounterToCabinet,10,1010,0,43.6,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the whisk from the counter and place it in the cabinet.,4.06,,,sentence,0.0,,,,6.2
+PickPlaceCounterToCabinet,16,1016,0,41.11,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the donut from the counter and place it in the cabinet.,4.08,,,sentence,0.0,,,,5.9
+PickPlaceCounterToCabinet,22,1022,0,45.67,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the peeler from the counter and place it in the cabinet.,4.1,,,sentence,0.0,,,,5.4
+PickPlaceCounterToCabinet,28,1028,0,39.29,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the garlic from the counter and place it in the cabinet.,4.09,,,sentence,0.0,,,,6.2
+PickPlaceCounterToCabinet,34,1034,0,44.02,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the wine from the counter and place it in the cabinet.,4.27,,,sentence,0.0,,,,5.6
+PickPlaceCounterToCabinet,40,1040,0,30.65,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the mayonnaise from the counter and place it in the cabinet.,3.69,,,sentence,0.0,,,,4.4
+PickPlaceCounterToCabinet,46,1046,0,24.68,0,0,0,0,b180b55-dirty,5000,sentence,run1_smoke,750,Pick the egg from the counter and place it in the cabinet.,2.85,,,sentence,0.0,,,,6.9

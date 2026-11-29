@@ -1,0 +1,13 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "CloseBlenderLid", "episode": 1, "success": 0, "steps": 900, "seconds": 245.85, "instruction": "skill close object blender lid", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 1.6, "min_dist_true_cm": 1.6, "img_rowdiff0": 8.0}
+{"task": "CloseBlenderLid", "episode": 13, "success": 0, "steps": 900, "seconds": 250.62, "instruction": "skill close object blender lid", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.5, "min_dist_true_cm": 0.5, "img_rowdiff0": 4.6}
+{"task": "CloseBlenderLid", "episode": 25, "success": 0, "steps": 900, "seconds": 241.53, "instruction": "skill close object blender lid", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.9, "min_dist_true_cm": 0.9, "img_rowdiff0": 5.6}
+{"task": "CloseBlenderLid", "episode": 37, "success": 0, "steps": 900, "seconds": 262.6, "instruction": "skill close object blender lid", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 14.4, "min_dist_true_cm": 14.4, "img_rowdiff0": 6.3}
+{"task": "CloseBlenderLid", "episode": 49, "success": 0, "steps": 900, "seconds": 209.36, "instruction": "skill close object blender lid", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 0.8, "min_dist_true_cm": 0.8, "img_rowdiff0": 4.9}
+EVAL CloseBlenderLid: 0/5 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_2d_all18_150000_CloseBlenderLid/shard1.csv

@@ -1,0 +1,12 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "OpenDrawer", "episode": 11, "success": 0, "steps": 750, "seconds": 173.42, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 10.0, "min_dist_cmd_cm": 11.3, "min_dist_true_cm": 4.3, "img_rowdiff0": 4.3}
+{"task": "OpenDrawer", "episode": 23, "success": 0, "steps": 750, "seconds": 175.97, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 10.0, "min_dist_cmd_cm": 3.8, "min_dist_true_cm": 6.1, "img_rowdiff0": 6.9}
+{"task": "OpenDrawer", "episode": 35, "success": 0, "steps": 750, "seconds": 187.12, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 10.0, "min_dist_cmd_cm": 9.0, "min_dist_true_cm": 11.1, "img_rowdiff0": 4.6}
+{"task": "OpenDrawer", "episode": 47, "success": 1, "steps": 252, "seconds": 64.28, "instruction": "skill open object drawer", "command_mode": "perfect", "point_error_cm": 10.0, "min_dist_cmd_cm": 9.5, "min_dist_true_cm": 2.9, "img_rowdiff0": 5.4}
+EVAL OpenDrawer: 1/4 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_points_3d_rgb_20000_err10cm_OpenDrawer/shard11.csv

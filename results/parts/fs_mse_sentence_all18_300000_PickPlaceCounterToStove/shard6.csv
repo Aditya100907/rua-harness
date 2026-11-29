@@ -1,0 +1,9 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToStove,6,1006,0,146.26,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the sweet potato from the plate and place it in the pan.,38.31,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToStove,18,1018,0,155.33,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the garlic from the plate and place it in the pan.,38.61,,,sentence,0.0,,,,7.9,mse,1,zero,1
+PickPlaceCounterToStove,30,1030,0,133.61,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,38.19,,,sentence,0.0,,,,6.7,mse,1,zero,1
+PickPlaceCounterToStove,42,1042,1,67.11,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,268,Pick the tomato from the plate and place it in the pan.,17.43,,,sentence,0.0,,,,7.5,mse,1,zero,1
+PickPlaceCounterToStove,54,1054,0,141.73,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the potato from the plate and place it in the pan.,39.13,,,sentence,0.0,,,,5.6,mse,1,zero,1
+PickPlaceCounterToStove,66,1066,0,143.54,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cheese from the plate and place it in the pan.,39.49,,,sentence,0.0,,,,8.9,mse,1,zero,1
+PickPlaceCounterToStove,78,1078,0,158.22,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the mango from the plate and place it in the pan.,39.23,,,sentence,0.0,,,,8.1,mse,1,zero,1
+PickPlaceCounterToStove,90,1090,0,133.69,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the steak from the plate and place it in the pan.,38.1,,,sentence,0.0,,,,6.3,mse,1,zero,1

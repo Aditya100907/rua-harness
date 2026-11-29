@@ -1,0 +1,17 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "TurnOnSinkFaucet", "episode": 3, "success": 0, "steps": 600, "seconds": 211.35, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.5}
+{"task": "TurnOnSinkFaucet", "episode": 15, "success": 1, "steps": 186, "seconds": 46.4, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.0}
+{"task": "TurnOnSinkFaucet", "episode": 27, "success": 1, "steps": 197, "seconds": 54.55, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.7}
+{"task": "TurnOnSinkFaucet", "episode": 39, "success": 0, "steps": 600, "seconds": 149.43, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 9.1}
+{"task": "TurnOnSinkFaucet", "episode": 51, "success": 1, "steps": 233, "seconds": 53.79, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.5}
+{"task": "TurnOnSinkFaucet", "episode": 63, "success": 0, "steps": 600, "seconds": 157.44, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.8}
+{"task": "TurnOnSinkFaucet", "episode": 75, "success": 1, "steps": 213, "seconds": 57.58, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 5.8}
+{"task": "TurnOnSinkFaucet", "episode": 87, "success": 1, "steps": 241, "seconds": 58.1, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 6.4}
+{"task": "TurnOnSinkFaucet", "episode": 99, "success": 1, "steps": 186, "seconds": 48.54, "instruction": "Turn on the sink faucet.", "command_mode": "sentence", "point_error_cm": 0.0, "min_dist_cmd_cm": "", "min_dist_true_cm": "", "img_rowdiff0": 4.4}
+EVAL TurnOnSinkFaucet: 6/9 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_sentence_all18_300000_TurnOnSinkFaucet/shard3.csv

@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+TurnOnElectricKettle,5,1005,1,69.94,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,243,Press down the lever to turn on the electric kettle.,11.48,,,sentence,0.0,,,,6.5,mse,1,zero,1
+TurnOnElectricKettle,17,1017,1,38.15,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,134,Press down the lever to turn on the electric kettle.,6.42,,,sentence,0.0,,,,8.5,mse,1,zero,1
+TurnOnElectricKettle,29,1029,1,40.66,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,136,Press down the lever to turn on the electric kettle.,6.17,,,sentence,0.0,,,,7.6,mse,1,zero,1
+TurnOnElectricKettle,41,1041,1,29.27,0,0,0,0,b180b55-dirty,50000,sentence,fs_mse_sentence_all18,106,Press down the lever to turn on the electric kettle.,4.91,,,sentence,0.0,,,,6.1,mse,1,zero,1

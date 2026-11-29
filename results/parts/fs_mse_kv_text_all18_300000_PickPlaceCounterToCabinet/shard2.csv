@@ -1,0 +1,7 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,2,1002,0,260.28,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,750,skill pick place object bread from counter to cabinet,61.96,,,perfect,0.0,4.3,4.3,,5.5,mse,1,zero,1
+PickPlaceCounterToCabinet,14,1014,1,74.82,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,246,skill pick place object cake from counter to cabinet,20.52,,,perfect,0.0,0.6,0.6,,6.2,mse,1,zero,1
+PickPlaceCounterToCabinet,26,1026,0,223.57,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,750,skill pick place object cream cheese stick from counter to cabinet,60.94,,,perfect,0.0,9.1,9.1,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,38,1038,1,115.13,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,407,skill pick place object mustard from counter to cabinet,31.79,,,perfect,0.0,2.0,2.0,,5.6,mse,1,zero,1
+PickPlaceCounterToCabinet,50,1050,0,190.99,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,750,skill pick place object jug wide opening from counter to cabinet,57.66,,,perfect,0.0,4.6,4.6,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,62,1062,1,102.58,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,289,skill pick place object dish brush from counter to cabinet,24.45,,,perfect,0.0,5.3,5.3,,5.5,mse,1,zero,1

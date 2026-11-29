@@ -1,0 +1,16 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "CloseToasterOvenDoor", "episode": 8, "success": 0, "steps": 450, "seconds": 111.75, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 18.6, "min_dist_true_cm": 18.6, "img_rowdiff0": 4.8}
+{"task": "CloseToasterOvenDoor", "episode": 20, "success": 1, "steps": 351, "seconds": 105.53, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 14.5, "min_dist_true_cm": 14.5, "img_rowdiff0": 7.2}
+{"task": "CloseToasterOvenDoor", "episode": 32, "success": 1, "steps": 342, "seconds": 79.68, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 11.9, "min_dist_true_cm": 11.9, "img_rowdiff0": 6.1}
+{"task": "CloseToasterOvenDoor", "episode": 44, "success": 0, "steps": 450, "seconds": 110.17, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 19.2, "min_dist_true_cm": 19.2, "img_rowdiff0": 5.7}
+{"task": "CloseToasterOvenDoor", "episode": 56, "success": 0, "steps": 450, "seconds": 140.28, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 15.5, "min_dist_true_cm": 15.5, "img_rowdiff0": 6.1}
+{"task": "CloseToasterOvenDoor", "episode": 68, "success": 0, "steps": 450, "seconds": 118.36, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 17.7, "min_dist_true_cm": 17.7, "img_rowdiff0": 5.4}
+{"task": "CloseToasterOvenDoor", "episode": 80, "success": 1, "steps": 223, "seconds": 71.03, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 16.8, "min_dist_true_cm": 16.8, "img_rowdiff0": 6.5}
+{"task": "CloseToasterOvenDoor", "episode": 92, "success": 0, "steps": 450, "seconds": 110.21, "instruction": "skill close object toaster oven door", "command_mode": "perfect", "point_error_cm": 0.0, "min_dist_cmd_cm": 12.7, "min_dist_true_cm": 12.7, "img_rowdiff0": 7.5}
+EVAL CloseToasterOvenDoor: 3/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/fs_mse_kv_text_all18_300000_CloseToasterOvenDoor/shard8.csv

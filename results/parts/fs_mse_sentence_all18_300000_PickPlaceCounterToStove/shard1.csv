@@ -1,0 +1,10 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToStove,1,1001,0,133.1,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the bell pepper from the plate and place it in the pan.,38.49,,,sentence,0.0,,,,8.6,mse,1,zero,1
+PickPlaceCounterToStove,13,1013,0,138.17,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,38.23,,,sentence,0.0,,,,6.1,mse,1,zero,1
+PickPlaceCounterToStove,25,1025,0,159.07,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the garlic from the plate and place it in the pan.,37.91,,,sentence,0.0,,,,7.8,mse,1,zero,1
+PickPlaceCounterToStove,37,1037,0,134.48,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the corn from the plate and place it in the pan.,38.82,,,sentence,0.0,,,,6.7,mse,1,zero,1
+PickPlaceCounterToStove,49,1049,0,141.77,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the bell pepper from the plate and place it in the pan.,39.26,,,sentence,0.0,,,,8.7,mse,1,zero,1
+PickPlaceCounterToStove,61,1061,0,138.72,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the broccoli from the plate and place it in the pan.,38.72,,,sentence,0.0,,,,8.6,mse,1,zero,1
+PickPlaceCounterToStove,73,1073,1,75.45,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,315,Pick the cream cheese stick from the plate and place it in the pan.,21.0,,,sentence,0.0,,,,5.5,mse,1,zero,1
+PickPlaceCounterToStove,85,1085,0,144.09,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,38.81,,,sentence,0.0,,,,6.5,mse,1,zero,1
+PickPlaceCounterToStove,97,1097,0,125.0,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the hotdog bun from the plate and place it in the pan.,35.71,,,sentence,0.0,,,,8.3,mse,1,zero,1

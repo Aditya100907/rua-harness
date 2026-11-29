@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,4,1004,0,244.62,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object boxed food from counter to cabinet,33.23,,,perfect,2.0,29.0,30.1,,5.4,mse,1,zero,1
+PickPlaceCounterToCabinet,16,1016,0,282.12,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object donut from counter to cabinet,33.97,,,perfect,2.0,3.6,3.5,,6.1,mse,1,zero,1
+PickPlaceCounterToCabinet,28,1028,0,277.37,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object garlic from counter to cabinet,32.81,,,perfect,2.0,2.1,2.7,,6.5,mse,1,zero,1
+PickPlaceCounterToCabinet,40,1040,0,187.07,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,750,skill pick place object mayonnaise from counter to cabinet,33.47,,,perfect,2.0,7.0,8.9,,4.6,mse,1,zero,1

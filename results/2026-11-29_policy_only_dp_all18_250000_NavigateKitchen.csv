@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+NavigateKitchen,0,1000,0,155.76,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster oven.,68.13,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1,clean
+NavigateKitchen,1,1001,0,146.39,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the fridge.,68.84,,,task_onehot,0.0,,,,6.7,diffusion,1,random,1,clean
+NavigateKitchen,2,1002,0,181.42,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the coffee machine.,70.21,,,task_onehot,0.0,,,,3.9,diffusion,1,random,1,clean
+NavigateKitchen,3,1003,1,146.31,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,433,Navigate to the microwave.,66.89,,,task_onehot,0.0,,,,4.8,diffusion,1,random,1,clean
+NavigateKitchen,4,1004,0,154.2,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stand mixer.,69.67,,,task_onehot,0.0,,,,5.7,diffusion,1,random,1,clean
+NavigateKitchen,5,1005,0,155.33,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster oven.,68.86,,,task_onehot,0.0,,,,5.1,diffusion,1,random,1,clean
+NavigateKitchen,6,1006,0,155.29,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the dishwasher.,69.05,,,task_onehot,0.0,,,,3.9,diffusion,1,random,1,clean
+NavigateKitchen,7,1007,0,153.44,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the dishwasher.,70.36,,,task_onehot,0.0,,,,6.5,diffusion,1,random,1,clean
+NavigateKitchen,8,1008,0,151.99,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the sink.,71.42,,,task_onehot,0.0,,,,6.8,diffusion,1,random,1,clean
+NavigateKitchen,9,1009,0,158.84,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster.,68.74,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1,clean
+NavigateKitchen,10,1010,0,170.22,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the range hood.,72.64,,,task_onehot,0.0,,,,5.3,diffusion,1,random,1,clean
+NavigateKitchen,11,1011,0,138.74,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the dishwasher.,68.06,,,task_onehot,0.0,,,,6.8,diffusion,1,random,1,clean
+NavigateKitchen,12,1012,0,155.2,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stand mixer.,67.73,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1,clean
+NavigateKitchen,13,1013,0,149.42,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the oven.,68.36,,,task_onehot,0.0,,,,3.6,diffusion,1,random,1,clean
+NavigateKitchen,14,1014,0,160.35,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the shelves.,69.85,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1,clean
+NavigateKitchen,15,1015,0,159.8,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster oven.,67.97,,,task_onehot,0.0,,,,7.4,diffusion,1,random,1,clean
+NavigateKitchen,16,1016,0,170.87,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the microwave.,69.65,,,task_onehot,0.0,,,,4.7,diffusion,1,random,1,clean
+NavigateKitchen,17,1017,0,147.83,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stove.,68.29,,,task_onehot,0.0,,,,3.6,diffusion,1,random,1,clean
+NavigateKitchen,18,1018,0,158.79,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the oven.,68.65,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1,clean
+NavigateKitchen,19,1019,0,144.43,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster.,69.49,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1,clean
+NavigateKitchen,20,1020,0,163.05,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the dishwasher.,70.78,,,task_onehot,0.0,,,,2.7,diffusion,1,random,1,clean
+NavigateKitchen,21,1021,0,149.76,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the microwave.,68.39,,,task_onehot,0.0,,,,5.8,diffusion,1,random,1,clean
+NavigateKitchen,22,1022,0,168.61,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the microwave.,72.74,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1,clean
+NavigateKitchen,23,1023,0,146.86,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the sink.,68.73,,,task_onehot,0.0,,,,4.5,diffusion,1,random,1,clean
+NavigateKitchen,24,1024,0,152.05,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the sink.,68.16,,,task_onehot,0.0,,,,6.4,diffusion,1,random,1,clean
+NavigateKitchen,25,1025,0,151.6,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the shelves.,68.03,,,task_onehot,0.0,,,,4.8,diffusion,1,random,1,clean
+NavigateKitchen,26,1026,0,166.29,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the microwave.,68.79,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1,clean
+NavigateKitchen,27,1027,0,167.01,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stand mixer.,68.07,,,task_onehot,0.0,,,,6.3,diffusion,1,random,1,clean
+NavigateKitchen,28,1028,1,49.34,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,141,Navigate to the toaster.,21.78,,,task_onehot,0.0,,,,6.5,diffusion,1,random,1,clean
+NavigateKitchen,29,1029,0,155.82,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the fridge.,67.54,,,task_onehot,0.0,,,,7.0,diffusion,1,random,1,clean
+NavigateKitchen,30,1030,1,49.46,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,151,Navigate to the stand mixer.,22.47,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1,clean
+NavigateKitchen,31,1031,0,161.25,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster.,69.47,,,task_onehot,0.0,,,,5.8,diffusion,1,random,1,clean
+NavigateKitchen,32,1032,0,161.91,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the electric kettle.,70.53,,,task_onehot,0.0,,,,5.0,diffusion,1,random,1,clean
+NavigateKitchen,33,1033,0,154.75,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the electric kettle.,67.83,,,task_onehot,0.0,,,,7.1,diffusion,1,random,1,clean
+NavigateKitchen,34,1034,0,172.35,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the sink.,72.08,,,task_onehot,0.0,,,,5.5,diffusion,1,random,1,clean
+NavigateKitchen,35,1035,0,155.72,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the electric kettle.,67.18,,,task_onehot,0.0,,,,2.8,diffusion,1,random,1,clean
+NavigateKitchen,36,1036,0,138.11,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the oven.,65.84,,,task_onehot,0.0,,,,4.9,diffusion,1,random,1,clean
+NavigateKitchen,37,1037,0,136.65,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the sink.,66.59,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1,clean
+NavigateKitchen,38,1038,0,140.87,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the shelves.,65.39,,,task_onehot,0.0,,,,5.5,diffusion,1,random,1,clean
+NavigateKitchen,39,1039,0,145.81,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the fridge.,65.57,,,task_onehot,0.0,,,,8.8,diffusion,1,random,1,clean
+NavigateKitchen,40,1040,0,150.31,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the fridge.,68.4,,,task_onehot,0.0,,,,7.1,diffusion,1,random,1,clean
+NavigateKitchen,41,1041,0,158.82,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster.,66.62,,,task_onehot,0.0,,,,3.3,diffusion,1,random,1,clean
+NavigateKitchen,42,1042,0,151.81,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stand mixer.,67.37,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1,clean
+NavigateKitchen,43,1043,0,161.82,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stove.,67.64,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1,clean
+NavigateKitchen,44,1044,0,134.11,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the coffee machine.,67.6,,,task_onehot,0.0,,,,4.5,diffusion,1,random,1,clean
+NavigateKitchen,45,1045,0,146.08,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the toaster oven.,66.72,,,task_onehot,0.0,,,,4.1,diffusion,1,random,1,clean
+NavigateKitchen,46,1046,0,144.65,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the coffee machine.,67.96,,,task_onehot,0.0,,,,8.8,diffusion,1,random,1,clean
+NavigateKitchen,47,1047,1,62.76,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,188,Navigate to the dishwasher.,28.48,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1,clean
+NavigateKitchen,48,1048,0,149.32,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the microwave.,66.91,,,task_onehot,0.0,,,,7.7,diffusion,1,random,1,clean
+NavigateKitchen,49,1049,0,128.41,0,0,0,0,e54f68e-dirty,250000,diffusion_policy,dp_all18,450,Navigate to the stand mixer.,61.65,,,task_onehot,0.0,,,,6.8,diffusion,1,random,1,clean

@@ -1,0 +1,11 @@
+[robosuite WARNING] No private macro file found! (macros.py:57)
+[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
+[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
+[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
+[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
+WARNING: mimicgen environments not imported since mimicgen is not installed!
+{"task": "PickPlaceCounterToCabinet", "episode": 6, "success": 0, "steps": 750, "seconds": 238.51, "instruction": "skill pick place object colander from counter to cabinet", "demo_episode": 154, "command_mode": "perfect", "point_error_cm": 5.0, "min_dist_cmd_cm": 10.2, "min_dist_true_cm": 11.0, "img_rowdiff0": 5.8}
+{"task": "PickPlaceCounterToCabinet", "episode": 18, "success": 0, "steps": 750, "seconds": 226.41, "instruction": "skill pick place object mayonnaise from counter to cabinet", "demo_episode": 309, "command_mode": "perfect", "point_error_cm": 5.0, "min_dist_cmd_cm": 5.7, "min_dist_true_cm": 1.5, "img_rowdiff0": 6.6}
+{"task": "PickPlaceCounterToCabinet", "episode": 30, "success": 0, "steps": 750, "seconds": 195.87, "instruction": "skill pick place object teapot from counter to cabinet", "demo_episode": 465, "command_mode": "perfect", "point_error_cm": 5.0, "min_dist_cmd_cm": 6.4, "min_dist_true_cm": 3.4, "img_rowdiff0": 6.3}
+EVAL PickPlaceCounterToCabinet: 0/8 succeeded
+wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/gen_v2_points_2d_nd0_20000_heldoutval_err5_PickPlaceCounterToCabinet/shard6.csv

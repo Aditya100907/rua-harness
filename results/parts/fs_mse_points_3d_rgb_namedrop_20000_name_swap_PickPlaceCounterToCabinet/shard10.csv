@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
+PickPlaceCounterToCabinet,10,1010,1,101.33,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,341,skill pick place object water bottle from counter to cabinet,16.01,,,name_swap,0.0,5.2,5.2,,6.7,mse,1,zero,1
+PickPlaceCounterToCabinet,22,1022,1,82.03,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,260,skill pick place object baguette from counter to cabinet,12.37,,,name_swap,0.0,6.0,6.0,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,34,1034,1,79.97,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,260,skill pick place object waffle from counter to cabinet,12.52,,,name_swap,0.0,9.1,9.1,,5.9,mse,1,zero,1
+PickPlaceCounterToCabinet,46,1046,1,66.91,0,0,0,0,d0bc82c,20000,points_3d_rgb,fs_mse_points_3d_rgb_namedrop,231,skill pick place object carrot from counter to cabinet,10.89,,,name_swap,0.0,1.1,1.1,,7.2,mse,1,zero,1
