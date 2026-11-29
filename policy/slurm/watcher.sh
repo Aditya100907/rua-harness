@@ -138,6 +138,8 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     if [ $final -eq 1 ] && [[ $run == gen_* ]] && [ ! -f $d/scored/${step}_gen ]; then
       vt=$(python -c "import json;c=json.load(open('$d/config.json'));print(' '.join(t for t in json.load(open('$vj')) if t in c['tasks']))"); nv=$(echo $vt | wc -w)
       gj=""
+      # sentence checkpoints ignore point error and the structured-name drop (code review Nov 29): skip them
+      grep -q '"format": "sentence' $d/config.json && nv=0
       [ "$nv" -gt 0 ] && for mode in err1:--point-error-cm=1 err3:--point-error-cm=3 err5:--point-error-cm=5 noname:--drop=name noname_err3:"--drop=name --point-error-cm=3"; do
         tag=${mode%%:*}; ea=${mode#*:}
         jx=$(CKPT=$ck TASKS="$vt" EPISODES=$eps NOTE=${run}_${step}_heldoutval_$tag EVAL_ARGS="--demo-scenes $vj $ea" \
