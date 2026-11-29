@@ -74,6 +74,11 @@ is next, what needs me. Append a dated entry to the log in
 ~/Desktop/APOLLO-Lab/PROJECT_CONTEXT.md once a day. Reread that file before
 editing it and change only your own lines, since other sessions edit it too.
 
+## Evening pull request (Adi, Sun Nov 29, about 12:30)
+Each evening at the 9 pm report, open one pull request from the working branch into main (or update the open one):
+all tests pass first, main's edits are merged in (keep Adi's wording on conflicts), William's branch is not
+included, and the description summarizes what is in it. Never merge it. Keep working on a branch. First PR: #1.
+
 ## More avenues (Adi, Sun Nov 29, about 12:45), in parallel with the rest
 1. Unseen kitchens: why the policy drops from 73% to 40% on OpenDrawer (pretrain kitchens), and whether a point-map
    input, more kitchen variety, or augmentation fixes it.
