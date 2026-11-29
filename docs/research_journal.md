@@ -579,3 +579,10 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 | vision frozen | **0.0415** | 0.068 | 0.285 | **0.091** |
 - **Means:** with the vision tower frozen, our loop (same loss, sampler, dispersive 0.25, normalization) holds his model at its optimum; with the tower fine-tuned at lr up to 1.5e-5, it degrades within 600 steps. So our MeanFlow loss and data are compatible with a good model, and vision fine-tuning under MeanFlow is a live suspect for why our from-scratch runs fail (regression fine-tunes the same tower and works, so the interaction is specific to the generative objective). One probe, one seed, 256 frames; the dispersive-0 variant is still queued.
 - **Added rung:** mfx_r2f_frozen = R2 + --freeze-vision (public DINOv3, from scratch), queued after mfx_r2_const.
+
+### Sun Nov 29 08:05 Policy with points from the pointing model (pointer_v1; words from the perfect command; 20k checkpoints, 50 eps per task, seeds 1000-1049)
+| Checkpoint | Drawer | Pick-place | Microwave | Total | Perfect commands | Rules + SAM 3 |
+|---|---|---|---|---|---|---|
+| fs_mse_points_2d (uses the dot) | 33 | 15 | 32 | **80/150** | 84/150 | 60/150 |
+| fsc_points_2d (seed 0 ignores the dot) | 23 | 5 | 15 | 43/150 | 44/150 | 39/150 |
+- Grasp-point error at test, median: drawer 2.2, pick-place 3.7, microwave 0.5 cm. The pointer recovers 80 of the 84 perfect-command successes on the checkpoint that uses the dot (rules + SAM 3: 60; Qwen3-VL-8B pilot: 6/30). fsc_points_2d is flat across point sources, as expected for a checkpoint that ignores the dot.
