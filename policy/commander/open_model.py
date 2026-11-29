@@ -28,6 +28,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import time
 import urllib.request
 from pathlib import Path
@@ -146,6 +147,22 @@ def to_sim_pixel(uv, coords: str, sent: int):
     return [u, v]
 
 
+def parse_json(text: str):
+    """The JSON object in a reply: the whole text, else the last {...} span (tolerates <think> blocks and code
+    fences when structured output is off). None if there is none."""
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    for m in reversed(list(re.finditer(r"\{", text))):
+        try:
+            return json.loads(text[m.start():text.rindex("}") + 1])
+        except (json.JSONDecodeError, ValueError):
+            continue
+    return None
+
+
 class Chat:
     """One OpenAI-compatible chat endpoint. Our vLLM server by default; for an external endpoint (Yale's hosted
     model via `module load ycrc-llm`) pass its base URL, model id, `api_key` (sent as a Bearer token) and, if it
@@ -185,14 +202,18 @@ class Chat:
         out = self._post(body)
         dt_s = time.time() - t0
         u = out.get("usage") or {}
-        text = out["choices"][0]["message"]["content"] or ""
+        msg = out["choices"][0]["message"]
+        text = msg.get("content") or ""
+        reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        rtok = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
         self.n += 1
         self.prompt_tokens += int(u.get("prompt_tokens", 0))
         self.completion_tokens += int(u.get("completion_tokens", 0))
         self.seconds += dt_s
         with open(self.log_path, "a") as f:
             f.write(json.dumps({"call": self.n, "prompt_tokens": u.get("prompt_tokens"),
-                                "completion_tokens": u.get("completion_tokens"), "seconds": round(dt_s, 2),
+                                "completion_tokens": u.get("completion_tokens"), "reasoning_tokens": rtok,
+                                "reasoning_chars": len(reasoning), "seconds": round(dt_s, 2),
                                 "finish_reason": out["choices"][0].get("finish_reason"), "reply": text}) + "\n")
         return text
 
@@ -271,9 +292,8 @@ def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, c
             status = f"llm_error: {type(e).__name__}: {e}"[:200]
             break
         messages.append({"role": "assistant", "content": text})
-        try:
-            reply = json.loads(text)
-        except json.JSONDecodeError:
+        reply = parse_json(text)
+        if not isinstance(reply, dict):
             messages.append({"role": "user", "content": "That was not valid JSON. Reply with one JSON object."})
             continue
         if reply.get("action") == "done":
@@ -318,7 +338,8 @@ def run_episode(task: str, seed: int, ckpt: str, epdir: Path, chat_args: dict, c
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "grasp_err_cm",
         "place_err_cm", "llm_seconds", "grasp_err_cm_all", "place_err_cm_all", "agent_status", "model", "coords",
-        "img_size", "instruction", "sent_text", "sentence", "snap", "snapped_to_target", "pointer"]
+        "img_size", "instruction", "sent_text", "sentence", "snap", "snapped_to_target", "pointer", "reasoning",
+        "endpoint"]
 
 
 def main():
@@ -336,6 +357,14 @@ def main():
     ap.add_argument("--model", default="vlm", help="served model name (Yale's hosted endpoint: Qwen3.8-Flash-Next)")
     ap.add_argument("--api-key-env", default="", help="env var holding a Bearer key (ycrc-llm: OPENAI_API_KEY); "
                     "--url $OPENAI_BASE_URL for its base URL")
+    ap.add_argument("--no-schema", action="store_true", help="no structured output (endpoints without "
+                    "json_schema support); the JSON object is parsed from the reply text")
+    ap.add_argument("--reasoning-effort", default="", help="sent as reasoning_effort if set (ycrc-llm, as "
+                    "William's HexaShell runs: high)")
+    ap.add_argument("--chat-extra", default="", help="JSON object of more request fields, e.g. "
+                    "'{\"chat_template_kwargs\": {\"enable_thinking\": true}}'")
+    ap.add_argument("--retries", type=int, default=0, help="retries on HTTP 5xx or timeout")
+    ap.add_argument("--endpoint", default="self", help="for the CSV: self (our vLLM server) or ycrc")
     ap.add_argument("--model-id", default=os.environ.get("VLM_MODEL_ID", ""), help="for the CSV")
     ap.add_argument("--coords", default="norm1000", choices=list(COORDS))
     ap.add_argument("--img-size", type=int, default=512, help="images are upscaled to this before sending")
@@ -354,8 +383,12 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     root = Path(args.epdir) if args.epdir else paths.REPO.parent / "runs" / "vlm_commander" / args.note
     url = server_url(args.url)
+    extra = json.loads(args.chat_extra) if args.chat_extra else {}
+    if args.reasoning_effort:
+        extra["reasoning_effort"] = args.reasoning_effort
     chat_args = dict(url=url, model=args.model, max_tokens=args.max_tokens, timeout=600,
-                     api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "")
+                     api_key=os.environ.get(args.api_key_env, "") if args.api_key_env else "",
+                     json_schema=None if args.no_schema else "default", extra=extra, retries=args.retries)
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
@@ -372,7 +405,8 @@ def main():
                             pointer=args.pointer)
             row = dict(task=task, episode=i, seed=seed, code_commit=commit, format=fmt,
                        checkpoint_step=ck.stem.split("_")[-1].lstrip("0") or "0", run_id=ck.parent.name,
-                       model=args.model_id or args.model, coords=args.coords, img_size=args.img_size, **r)
+                       model=args.model_id or args.model, coords=args.coords, img_size=args.img_size,
+                       reasoning=json.dumps(extra, sort_keys=True) if extra else "", endpoint=args.endpoint, **r)
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "seed", "success", "seconds", "llm_calls", "input_tokens",

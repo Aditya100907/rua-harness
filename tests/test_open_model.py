@@ -31,3 +31,12 @@ def test_schema_and_strip():
                                                    for _ in range(3)]
     strip_old_images(msgs, 1)
     assert [any(p["type"] == "image_url" for p in m["content"]) for m in msgs[1:]] == [False, False, True]
+
+
+def test_parse_json_tolerates_think_and_fences():
+    from policy.commander.open_model import parse_json
+    assert parse_json('{"action": "done"}') == {"action": "done"}
+    assert parse_json('<think>maybe {x}</think>\n```json\n{"action": "done", "thought": "ok"}\n```') == \
+        {"action": "done", "thought": "ok"}
+    assert parse_json("no json here") is None
+    assert parse_json("") is None
