@@ -45,6 +45,10 @@ class LiberoPolicyRunner:
         assert (c.action_dim, c.proprio_dim) == (sim.ACTION_DIM, sim.STATE_DIM), \
             f"checkpoint has action/proprio dims {(c.action_dim, c.proprio_dim)}, LIBERO needs (7, 8)"
         self.quant = None
+        self.format = self.cfg.get("format", "sentence")
+        self.objective = self.cfg.get("objective", "meanflow")
+        self.z0 = "zero" if self.objective == "mse" else "random"   # regression: the action is -u(0)
+        self.env, self.cmd, self.mark_check = None, None, None
 
     def set_task(self, task: str, instruction: str) -> None:
         from policy.data import task_quantiles
@@ -57,11 +61,22 @@ class LiberoPolicyRunner:
         torch = self.torch
         from dem import preprocess_images
         qs, qa = self.quant
-        imgs = preprocess_images(sim.images(obs, self.cams), size=256, device=self.device)[None]
+        raw = sim.images(obs, self.cams)
+        if self.format == "points_2d":
+            from policy.libero import points
+            if self.cmd is None:        # first call of the episode, after the settle steps: perfect command
+                self.cmd = points.command(self.env, size=256)
+                self.policy.set_instruction(self.cmd["kv_text"])
+            raw = np.stack([points.mark(im, self.cmd, int(self.cfg.get("mark_radius", 4) or 4))
+                            if c == points.CAM else im for c, im in zip(self.cams, raw)])
+            if self.mark_check is None:
+                self.mark_check = raw[self.cams.index(points.CAM)]
+        imgs = preprocess_images(raw, size=256, device=self.device)[None]
         st = torch.as_tensor(qs.normalize(sim.state8(obs)), dtype=torch.float32, device=self.device)[None]
+        extra = {"z0": torch.zeros(1, 16, sim.ACTION_DIM, device=self.device)} if self.z0 == "zero" else {}
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.startswith("cuda")):
             vis = self.policy.encode_vision(imgs)
-            a = self.policy.act(None, st, vis_tokens=vis.float(), nfe=self.nfe)
+            a = self.policy.act(None, st, vis_tokens=vis.float(), nfe=self.nfe, **extra)
         return qa.unnormalize(a[0].float().cpu().numpy())        # [16, 7]
 
 
@@ -107,6 +122,8 @@ def main() -> None:
     ap.add_argument("--video", type=int, default=2)
     ap.add_argument("--note", default="")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--shard", type=int, default=0, help="run episodes shard, shard + nshards, ...")
+    ap.add_argument("--nshards", type=int, default=1)
     args = ap.parse_args()
     import torch
     dev = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -122,7 +139,9 @@ def main() -> None:
     commit = paths.code_commit()
     new = not out.exists()
     f = open(out, "a", newline="")
-    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds"], extrasaction="ignore")
+    if runner:
+        fmt = runner.format
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0"], extrasaction="ignore")
     if new:
         w.writeheader()
     tids = args.tasks if args.tasks is not None else list(range(sim.n_tasks(args.suite)))
@@ -134,7 +153,7 @@ def main() -> None:
         if runner:
             runner.set_task(key, info["language"])
         n_ok = 0
-        for i in range(args.episodes):
+        for i in range(args.shard, args.episodes, args.nshards):
             frames = [] if i < args.video else None
             torch.manual_seed(i)
             if args.wiring:
@@ -147,12 +166,21 @@ def main() -> None:
                                     len(acts) + 50, args.execute, frames, wait=0)
             else:
                 init = info["init_states"][i % len(info["init_states"])]
+                runner.env, runner.cmd = env, None          # points_2d: command from this episode's scene
                 r = run_episode(env, init, lambda o, t: runner.act(o), H, args.execute, frames)
+                if runner.mark_check is not None and i == 0:     # what the policy saw: check the marks by eye
+                    import imageio
+                    vd = out.with_suffix("")
+                    vd.mkdir(parents=True, exist_ok=True)
+                    imageio.imwrite(vd / f"task{tid:02d}_marks.png", runner.mark_check)
+                runner.mark_check = None
             n_ok += r["success"]
             row = dict(task=key, episode=i, seed=i, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
-                       format=fmt, run_id=run_id or "wiring", steps=r["steps"], instruction=info["language"],
-                       suite=args.suite, model_seconds=r["model_seconds"])
+                       format=fmt, run_id=run_id or "wiring", steps=r["steps"],
+                       instruction=(runner.cmd or {}).get("kv_text", info["language"]) if runner else info["language"],
+                       suite=args.suite, model_seconds=r["model_seconds"],
+                       objective=getattr(runner, "objective", ""), z0=getattr(runner, "z0", ""))
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "steps", "seconds")}), flush=True)
@@ -162,7 +190,7 @@ def main() -> None:
                 vd.mkdir(parents=True, exist_ok=True)
                 imageio.mimsave(vd / f"task{tid:02d}_ep{i:03d}_{'ok' if r['success'] else 'fail'}.mp4", frames, fps=20)
         env.close()
-        print(f"EVAL {key}: {n_ok}/{args.episodes} succeeded", flush=True)
+        print(f"EVAL {key}: {n_ok}/{len(range(args.shard, args.episodes, args.nshards))} succeeded", flush=True)
     f.close()
     print("wrote", out)
 

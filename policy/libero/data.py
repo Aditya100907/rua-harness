@@ -62,8 +62,15 @@ class LiberoDataset:
 
     def __init__(self, tasks: list[str], cams: tuple[str, ...] = sim.DEFAULT_CAMS, chunk: int = CHUNK,
                  norm_stats: dict | None = None, episodes: dict | None = None, root: Path | None = None,
-                 size: int = 256):
+                 size: int = 256, fmt: str = "sentence", labels_dir: str | None = None, mark_radius: int = 4):
         self.tasks, self.cams, self.chunk, self.size = list(tasks), list(cams), chunk, size
+        if fmt not in ("sentence", "points_2d"):
+            raise ValueError(f"LIBERO supports the sentence and points_2d formats, not {fmt!r}")
+        self.fmt, self.mark_radius = fmt, mark_radius
+        self.labels = None
+        if fmt == "points_2d":      # kv_text + marks on agentview (policy/libero/points.py)
+            from policy.libero.points import load_labels
+            self.labels = load_labels(self.tasks, labels_dir)
         self.tables = [load_task_table(t, root) for t in self.tasks]
 
         def kept(tb):
@@ -89,6 +96,8 @@ class LiberoDataset:
         return len(self.index)
 
     def instructions(self) -> list[str]:
+        if self.labels is not None:
+            return sorted({c["kv_text"] for d in self.labels.values() for c in d.values()})
         return sorted({s for tb in self.tables for s in tb["instr"]})
 
     def _file(self, ti: int):
@@ -110,10 +119,17 @@ class LiberoDataset:
         mask = steps < n
         rows = int(tb["starts"][ep]) + np.minimum(steps, n - 1)
         qs, qa = self.quant[ti]
-        return {"images": self._images(ti, ep, t),
+        images, text = self._images(ti, ep, t), tb["instr"][ep]
+        if self.labels is not None:
+            from policy.libero.points import CAM, mark
+            cmd = self.labels[self.tasks[ti]][ep]
+            text = cmd["kv_text"]
+            images = np.stack([mark(im, cmd, self.mark_radius) if c == CAM else im
+                               for c, im in zip(self.cams, images)])
+        return {"images": images,
                 "state": qs.normalize(tb["states"][g]).astype(np.float32),
                 "actions": qa.normalize(tb["actions"][rows]).astype(np.float32),
-                "mask": mask, "text": tb["instr"][ep], "task": ti, "episode": ep, "frame": t,
+                "mask": mask, "text": text, "task": ti, "episode": ep, "frame": t,
                 "progress": np.float32(t / max(1, n - 1))}
 
     def raw(self, i: int) -> dict:
