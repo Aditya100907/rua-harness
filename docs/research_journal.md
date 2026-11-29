@@ -467,3 +467,20 @@ Run: `policy/slurm/noise_sweep.sh` (jobs 35034971, 35034972, 35034973; CPU, day)
 - Not run: the clean fsc reruns (training, at about 6k of 20k at 03:30; the watcher sweeps them at 20k), gauss levels, calibration error.
 
 **Next:** fsc_points_3d_dist_dn_mix (queued, pool B; `--depth-noise mix` draws clean, d435, d435_x2 or zed2 per image) must hold its drawer score across all four levels. Possible later changes, one at a time: a validity-mask channel instead of black holes; hole filling at train and test.
+
+## Sun Nov 29, about 06:00. Xiatao's shared DEM weights, converted and scored
+Files: his public Drive folder (9 files, 1.79 GB; `docs/xiatao_weights.md`). Two trained MeanFlow heads (new100m, mmBERT-small text) on **8 RoboCasa tasks**, a vision tower distilled from pi0.5-RoboCasa-H50, a distilled mmBERT (not used by the heads), **no norm.pt**. Converted with `policy.research_ckpt --lang mmbert`, z-score stage rebuilt from our data (`scripts/xiatao_prep.py`). Open-loop: left + wrist beats right + wrist on all 3 trained tasks checked (fridge 0.101 vs 0.200), so his "agentview" is our left camera. Scored on CPU, seeds 1000+, split target (jobs 35035904 to 35035908):
+
+| run | his 8 tasks | all 18 |
+|---|---|---|
+| zero test (untrained) | | 0/60 [0.0, 6.0] |
+| hkd, execute 8 | 231/400 = 57.8% [52.9, 62.5] | 231/900 = 25.7% [22.9, 28.6] |
+| hkd, execute 5 (his protocol) | 251/400 = 62.8% [57.9, 67.3] (his: 150/240 = 62.5%) | |
+| btok, execute 5 | 250/400 = 62.5% [57.7, 67.1] (his: 134/240 = 55.8%) | |
+| ours fs_mse_sentence_all18 300k | 523/800 = 65.4% [62.0, 68.6] | 921/1800 = 51.2% [48.9, 53.5] (paper 55.6%) |
+
+- Conversion reproduces his number (62.8 vs 62.5%), so the pipeline runs a MeanFlow checkpoint correctly. Our MeanFlow failures are in training, not in inference or eval.
+- 0/50 on each of the 10 tasks he did not train on: expected. Smoke: OpenDrawer 56/100, TurnOnMicrowave 52/100, PickPlaceCounterToCabinet 0/100.
+- Not the paper's 18-task policy, and not better than our regression model on his own 8 tasks (57.8 vs 65.4% at execute 8). One eval seed each.
+
+**Next:** fine-tuning from these weights (backlog 8) would need mmBERT text in our formats; low priority unless MeanFlow is needed.
