@@ -207,6 +207,7 @@ class PolicyRunner:
         st = torch.as_tensor(sn, dtype=torch.float32, device=self.device)[None]
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.startswith("cuda")):
             vis = self.policy.encode_vision(imgs)
+        self._last_vis, self._last_sn = vis, sn          # read by the progress monitor (--monitor)
         if extra is None and self.format == "pose_path":
             extra = {"path": torch.as_tensor(self.demo_path(obs), device=self.device)[None]}
         if extra is None and self.format in ("points_3d", "points_3d_rgb"):
@@ -297,6 +298,10 @@ def main() -> None:
                     help="referent test: name another object in the scene, keep the point on the true target")
     ap.add_argument("--no-determinism-fix", action="store_true",
                     help="run without HexaShell's counter-region determinism fix (policy/determinism.py)")
+    ap.add_argument("--log-signals", action="store_true",
+                    help="write per-chunk signals (chunk overlap disagreement, hand position, gripper, monitor "
+                         "progress) to <outdir>/signals_<task>_shard<k>.jsonl; actions unchanged")
+    ap.add_argument("--monitor", default="", help="progress head from policy/done_head.py (logged, not acted on)")
     ap.add_argument("--z0", default="random", choices=["random", "zero"], help="sampling noise")
     ap.add_argument("--nfe", type=int, default=1, help="MeanFlow steps per action chunk")
     ap.add_argument("--demo-scenes", default="", help="JSON task -> demo episode ids: replay those initial scenes")
@@ -343,6 +348,12 @@ def main() -> None:
     if new:
         w.writeheader()
     cams = runner.cams if runner else ["left", "right"]
+    monitor = None
+    if args.monitor:
+        from policy.done_head import Monitor
+        monitor = Monitor(args.monitor)
+        if runner is not None and Path(monitor.ckpt).parent.name != Path(args.ckpt).parent.name:
+            raise SystemExit(f"monitor was fit on {monitor.ckpt}, not this checkpoint's run")
     for task in args.tasks:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
@@ -458,8 +469,38 @@ def main() -> None:
                         track["cmd"].append(np.linalg.norm(e - g_cmd))
                     if g_true is not None:
                         track["true"].append(np.linalg.norm(e - g_true))
-                r = run_episode(env, task, seed, lambda o, t: runner.act(o), H, execute=args.execute,
-                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step)
+                sig, holder = [], {"prev": None, "last": obs0}
+
+                def act_logged(o, t):
+                    ch = runner.act(o)
+                    if args.log_signals:
+                        cn = runner.quant[1].normalize(np.asarray(ch))
+                        rec = {"t": int(t), "eef": np.round(np.asarray(o["robot0_eef_pos"]), 4).tolist(),
+                               "grip": round(float(np.abs(np.asarray(o.get("robot0_gripper_qpos", [0.0]))).sum()), 4)}
+                        k = len(cn) - args.execute
+                        if holder["prev"] is not None and k > 0:
+                            rec["dis"] = round(float(np.sqrt(((holder["prev"][args.execute:] - cn[:k]) ** 2).mean())), 4)
+                        if monitor is not None:
+                            rec["prog"] = round(monitor.progress(runner._last_vis, runner._last_sn, task), 4)
+                        holder["prev"] = cn
+                        sig.append(rec)
+                    return ch
+
+                def on_step_l(o):
+                    holder["last"] = o
+                    on_step(o)
+                r = run_episode(env, task, seed, act_logged, H, execute=args.execute,
+                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l)
+                if args.log_signals:
+                    fin = {}
+                    if monitor is not None:          # the state the episode ended in (success or horizon)
+                        runner.act(holder["last"])
+                        fin["prog_final"] = round(monitor.progress(runner._last_vis, runner._last_sn, task), 4)
+                    sp = outdir / f"signals_{task}_shard{args.shard}.jsonl"
+                    sp.parent.mkdir(parents=True, exist_ok=True)
+                    with open(sp, "a") as fh:
+                        fh.write(json.dumps({"task": task, "seed": seed, "success": r["success"], "steps": r["steps"],
+                                             "execute": args.execute, **fin, "signals": sig}) + "\n")
                 mode = "name_swap" if args.name_swap else "blank_images" if args.blank_images else ("distractor" if wrong else "perfect") + (f"_rate{args.distractor_rate:g}" if args.distractor_rate else "") \
                     if (args.distractor or args.distractor_rate) else (f"drop_{args.drop}" if args.drop else
                                                              (f"rename" if args.rename else "perfect"))
