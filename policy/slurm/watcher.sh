@@ -85,6 +85,9 @@ cycle() {
   for ck in $(ls $CK/*/ckpt_*.pt 2>/dev/null); do
     d=$(dirname $ck); run=$(basename $d)
     step=$(basename $ck .pt | sed 's/ckpt_0*//'); step=${step:-0}
+    # only plain step checkpoints (ckpt_0020000.pt); helper files such as ckpt_0020000.progress.pt crashed
+    # the watcher on Nov 29 (integer expression expected)
+    [[ "$step" =~ ^[0-9]+$ ]] || continue
     mkdir -p $d/scored
     # LIBERO runs (docs/libero.md): CPU eval array per suite, one element per task; every 20k steps
     # (20 episodes per task) and the final checkpoint (50, the benchmark's init states)
