@@ -28,6 +28,12 @@ import numpy as np
 import torch
 
 from policy import paths
+
+_SIGNALLED = []   # set by SIGTERM (scavenge preemption, scancel, requeue): save at the next step and exit
+
+
+def _on_sigterm(signum, frame):
+    _SIGNALLED.append(signum)
 from policy.variants import collate_variant
 from policy.data import RoboCasaDataset, collate, load_norm_stats, save_norm_stats, zscore_normalizers
 
@@ -173,6 +179,8 @@ def main(argv=None) -> None:
         dev = f"cuda:{local}"
     is_main = rank == 0
 
+    import signal
+    signal.signal(signal.SIGTERM, _on_sigterm)   # before the DataLoader forks: workers inherit it and keep going
     state_path = out / "train_state.pt"
     resuming = args.resume and state_path.exists()
     stats = load_norm_stats(out / "norm_stats.json") if resuming else None
@@ -314,7 +322,7 @@ def main(argv=None) -> None:
                 print(f"step {step} loss {row[1]:.4f} mse {row[2]:.4f} lr {row[3]:.2e} "
                       f"{row[4]:.2f} it/s data {row[5]:.0%} mem {mem:.1f}G", flush=True)
                 t_win, data_t, n_win, losses, mses = time.time(), 0.0, 0, [], []
-            out_of_time = bool(args.max_hours and (time.time() - t_start) > args.max_hours * 3600)
+            out_of_time = bool(args.max_hours and (time.time() - t_start) > args.max_hours * 3600) or bool(_SIGNALLED)
             if world > 1:          # every rank stops at the same step
                 flag = torch.tensor([float(out_of_time)], device=dev)
                 dist.all_reduce(flag, op=dist.ReduceOp.MAX)
@@ -338,7 +346,8 @@ def main(argv=None) -> None:
         dist.barrier()
         dist.destroy_process_group()
     if is_main:
-        print("TRAIN DONE" if step >= args.steps else f"TRAIN STOPPED at {step} (time limit)", flush=True)
+        why = "signal" if _SIGNALLED else "time limit"
+        print("TRAIN DONE" if step >= args.steps else f"TRAIN STOPPED at {step} ({why})", flush=True)
 
 
 if __name__ == "__main__":
