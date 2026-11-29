@@ -112,10 +112,15 @@ def parse_args(argv=None):
                     help="also train on these self-collected tasks (<Task>__self_<tag>, policy/self_collect.py), "
                          "normalized with their source task's statistics; needs --init-from. They are left out of "
                          "config 'tasks', so the watcher scores only the real tasks")
+    ap.add_argument("--img-aug", type=float, default=0.0,
+                    help="unseen-kitchen fix (a): probability per image of random shift/zoom (crop 0.85..1) and color "
+                         "jitter (+-30%% brightness, contrast, saturation; policy/img_aug.py). RGB formats only")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
     if a.all_tasks:
         a.tasks = list(paths.ATOMIC_SEEN)
+    if a.img_aug > 0 and a.format not in ("sentence", "kv_text", "points_2d"):
+        ap.error("--img-aug needs color images (sentence, kv_text, points_2d)")
     return a
 
 
@@ -334,6 +339,9 @@ def main(argv=None) -> None:
                 st_ = st_.clone()
                 st_[:, 7:10] += on * nz
                 batch["state"] = st_
+            if args.img_aug > 0:
+                from policy.img_aug import augment
+                batch["images"] = augment(batch["images"].to(dev, non_blocking=True), p=args.img_aug)
             loss, aux = forward_loss(policy, batch, dev, use_bf16, done_head=done_head, objective=args.objective)
             if micro == 0:
                 opt.zero_grad(set_to_none=True)
