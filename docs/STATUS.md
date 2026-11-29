@@ -47,6 +47,9 @@ Stock DEM trained with the MeanFlow recipe does not learn usable actions here: r
 - Format study (3 tasks, 3 seeds for sentence, kv_text, points_2d): points_2d beats sentence on drawer (65 vs 53%) and microwave (56 vs 44%); kv_text no different; learned 3D point tokens worse (1 seed). Policies follow the name, not the point (distractor test). Full tables: `docs/MORNING_REPORT.md`, `docs/research_journal.md`.
 
 ## Running (Sat Nov 28, 13:34; watcher queue)
+- Pool S, the scavenge partition (Nov 29): preemptible training on top of the 8 regular GPUs, its own cap
+  (`SCAVENGE_CAP`, 8). Add `S | RUN | train.py args` lines to `runs/queue.txt`; preempted runs save on SIGTERM,
+  requeue and resume. Limits and how-to: docs/cluster_notes.md.
 - Qwen3.8-Flash-Next server smoke test (job 34975270, 2 x H200, 1 h): weights (186 GB) and env `envs/vllm030` (vLLM 0.33.0) ready. Waits for 2 GPUs under the 8-GPU cap: starts when the first of 5 training runs ends (about 21:40) unless one is stopped earlier. Then one tool-call request, one structured request, one decode test and ONE OpenDrawer episode. docs/vlm_commander.md.
 - Name dropout 0.5 for points_2d and points_3d_rgb (can points carry the object choice?); Part N sweeps follow automatically.
 - Held-out objects: sentence and points_2d on the object split, scored on held-out val scenes.
