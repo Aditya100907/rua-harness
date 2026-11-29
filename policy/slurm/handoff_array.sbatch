@@ -12,6 +12,11 @@
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 T=($TASKS)
 TASK=${T[$SLURM_ARRAY_TASK_ID]}
+SUB=""
+if [ -n "${SPLIT_CONDS:-}" ]; then   # one array index per (task, condition): --array=0-$((ntasks*nconds-1))
+  CC=($CONDS); NC=${#CC[@]}
+  TASK=${T[$((SLURM_ARRAY_TASK_ID / NC))]}; CONDS=${CC[$((SLURM_ARRAY_TASK_ID % NC))]}; SUB="_$CONDS"
+fi
 NPROC=${NPROC:-12}
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2 HF_HUB_OFFLINE=1
 # scavenge can place a CPU job on a GPU node, where hardware EGL fails without a GPU allocation:
@@ -23,7 +28,7 @@ if nvidia-smi -L > /dev/null 2>&1; then
 fi
 EPISODES=${EPISODES:-50}
 if [ "$CKPT" = replay ]; then CK="--replay"; else CK="--ckpt $CKPT"; fi
-D=$REPO/results/parts/handoff_${NOTE}_${TASK}   # own prefix: eval_array.sbatch uses parts/<NOTE>_<TASK> and clears it
+D=$REPO/results/parts/handoff_${NOTE}_${TASK}${SUB}   # own prefix: eval_array.sbatch uses parts/<NOTE>_<TASK> and clears it
 mkdir -p $D
 [ -n "${RESUME:-}" ] || rm -f $D/shard*.csv     # RESUME=1: keep shard CSVs, finish missing episodes
 echo "task $TASK note $NOTE ckpt $CKPT conds $CONDS on $(hostname)"
@@ -47,7 +52,7 @@ rows = []
 for f in sorted(glob.glob("$D/shard*.csv")):
     rows += list(csv.DictReader(open(f)))
 rows.sort(key=lambda r: (r["condition"], int(r["episode"])))
-out = "$REPO/results/$(date +%F)_handoff_${NOTE}_${TASK}.csv"
+out = "$REPO/results/$(date +%F)_handoff_${NOTE}_${TASK}${SUB}.csv"
 if not rows:
     print("HANDOFF_EMPTY $TASK: no rows (see $D/shard*.log)")
 if rows:
