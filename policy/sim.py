@@ -128,8 +128,9 @@ def episode_extras(ds_dir: Path, ep: int) -> tuple[np.ndarray, str, dict]:
     return states, xml, ep_meta
 
 
-def reset_to_episode(env, ds_dir: Path, ep: int) -> dict:
-    """Load a demo's scene and initial simulator state (RoboCasa's playback_dataset.reset_to). Returns obs."""
+def reset_to_episode(env, ds_dir: Path, ep: int, sync_target: bool = True) -> dict:
+    """Load a demo's scene and initial simulator state (RoboCasa's playback_dataset.reset_to). Returns obs.
+    `sync_target`: for NavigateKitchen, recompute the goal pose from the loaded scene (sync_navigation_target)."""
     states, xml, ep_meta = episode_extras(ds_dir, ep)
     env.set_ep_meta(ep_meta)
     env.reset()
@@ -139,7 +140,29 @@ def reset_to_episode(env, ds_dir: Path, ep: int) -> dict:
     env.sim.forward()
     if hasattr(env, "update_state"):
         env.update_state()
+    if sync_target and type(env).__name__ == "NavigateKitchen":
+        sync_navigation_target(env)
     return env._get_observations(force_update=True)
+
+
+def sync_navigation_target(env) -> None:
+    """NavigateKitchen: recompute env.target_pos/target_ori from the fixture poses in the loaded demo scene.
+
+    env.reset() samples a fresh kitchen and computes the target pose from it; reset_from_xml_string then loads
+    the demo's scene without re-running _setup_kitchen_references, so the target of a counter accessory (coffee
+    machine, kettle, stand mixer) is left 0.1 to 2 m from the real one. Replay 14/20 before, 18/20 after.
+    """
+    import robosuite.utils.transform_utils as T
+    from robocasa.utils import env_utils as EnvUtils
+    for f in env.fixtures.values():
+        try:
+            bid = env.sim.model.body_name2id(f.root_body)
+        except Exception:
+            continue
+        f.set_pos(np.array(env.sim.data.body_xpos[bid]))
+        if hasattr(f, "set_euler"):
+            f.set_euler(T.mat2euler(np.array(env.sim.data.body_xmat[bid]).reshape(3, 3)))
+    env.target_pos, env.target_ori = EnvUtils.compute_robot_base_placement_pose(env, env.target_fixture)
 
 
 def episode_actions(ds_dir: Path, ep: int) -> np.ndarray:

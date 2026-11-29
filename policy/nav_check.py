@@ -10,6 +10,10 @@ Three checks, CPU or GPU:
   rollout  the policy in seeded scenes (as policy/eval.py), logging the base pose every step: start and final
            distance to the target pose, the closest approach, path length, heading error, and the fraction of
            steps in base mode. Seeded resets build the scene and the target together, so the check is valid.
+  goal     information test: a small MLP maps the goal base pose in the robot's frame (hindsight label: the demo's
+           final base pose) to the base command, trained on demos 0-449, then driven closed loop in seeded scenes
+           with the goal from env.target_pos (an oracle command, as policy/commands_gt.py gives other formats).
+           High success here means the DEM policy fails for lack of goal information, not for lack of control.
   (open loop: use policy/openloop_check.py --task NavigateKitchen; its per_dim_mae covers the base dims 0-2.)
 
     python -m policy.nav_check replay --n 20
@@ -36,18 +40,7 @@ def base_pose(env) -> tuple[np.ndarray, float]:
 
 
 def sync_target(env) -> None:
-    """Recompute env.target_pos/target_ori from the fixture poses actually in the simulator."""
-    import robosuite.utils.transform_utils as T
-    from robocasa.utils import env_utils as EnvUtils
-    for f in env.fixtures.values():
-        try:
-            bid = env.sim.model.body_name2id(f.root_body)
-        except Exception:
-            continue
-        f.set_pos(np.array(env.sim.data.body_xpos[bid]))
-        if hasattr(f, "set_euler"):
-            f.set_euler(T.mat2euler(np.array(env.sim.data.body_xmat[bid]).reshape(3, 3)))
-    env.target_pos, env.target_ori = EnvUtils.compute_robot_base_placement_pose(env, env.target_fixture)
+    sim.sync_navigation_target(env)
 
 
 def target_errors(env) -> tuple[float, float]:
@@ -61,7 +54,7 @@ def cmd_replay(a) -> None:
     ok_stale = ok_sync = 0
     rows = []
     for ep in range(a.start, a.start + a.n):
-        sim.reset_to_episode(env, ds, ep)
+        sim.reset_to_episode(env, ds, ep, sync_target=False)
         stale_t, stale_o = env.target_pos.copy(), env.target_ori.copy()
         sync_target(env)
         shift = float(np.linalg.norm(stale_t[:2] - env.target_pos[:2]))
@@ -151,6 +144,79 @@ def cmd_rollout(a) -> None:
                 f.write(json.dumps(r) + "\n")
 
 
+def yaw_of(quat_xyzw) -> float:
+    return float(2 * np.arctan2(quat_xyzw[2], quat_xyzw[3]))
+
+
+def goal_features(pos, yaw, gpos, gyaw) -> np.ndarray:
+    d = np.asarray(gpos[:2]) - np.asarray(pos[:2])
+    c, s = np.cos(-yaw), np.sin(-yaw)
+    dx, dy = c * d[0] - s * d[1], s * d[0] + c * d[1]
+    e = gyaw - yaw
+    return np.array([dx, dy, np.sin(e), np.cos(e), np.hypot(dx, dy)], np.float32)
+
+
+def cmd_goal(a) -> None:
+    import pandas as pd
+    import torch
+    ds = paths.task_dir(TASK)
+    X, Y, Xh, Yh = [], [], [], []
+    for ep in range(500):
+        df = pd.read_parquet(next(ds.glob(f"data/*/episode_{ep:06d}.parquet")), columns=["observation.state", "action"])
+        st, ac = np.stack(df["observation.state"].to_list()), np.stack(df["action"].to_list())
+        gp, gy = st[-1, :2], yaw_of(st[-1, 3:7])
+        f = np.stack([goal_features(s[:2], yaw_of(s[3:7]), gp, gy) for s in st])
+        (X if ep < a.train_eps else Xh).append(f)
+        (Y if ep < a.train_eps else Yh).append(ac[:, :3].astype(np.float32))
+    X, Y, Xh, Yh = map(lambda z: torch.as_tensor(np.concatenate(z)), (X, Y, Xh, Yh))
+    torch.manual_seed(0)
+    net = torch.nn.Sequential(torch.nn.Linear(5, 256), torch.nn.ReLU(), torch.nn.Linear(256, 256), torch.nn.ReLU(),
+                              torch.nn.Linear(256, 3), torch.nn.Tanh())
+    opt = torch.optim.Adam(net.parameters(), 1e-3)
+    for it in range(a.iters):
+        idx = torch.randint(0, len(X), (1024,))
+        loss = ((net(X[idx]) - Y[idx]) ** 2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    with torch.no_grad():
+        mae_h = (net(Xh) - Yh).abs().mean(0).numpy()
+        mae_mean = (Y.mean(0) - Yh).abs().mean(0).numpy()
+    print("GOALNET held-out demo MAE base dims", np.round(mae_h, 3), "mean-action baseline", np.round(mae_mean, 3),
+          flush=True)
+    env = sim.make_env(ds, cams=None)
+    H = a.horizon or paths.horizon(TASK)
+    ok = 0
+    rows = []
+    for i in range(a.episodes):
+        seed = a.seed0 + i
+        env.rng = np.random.default_rng(seed)
+        env.reset()
+        d0, _ = target_errors(env)
+        success, t = False, 0
+        while t < H and not success:
+            p, y = base_pose(env)
+            f = torch.as_tensor(goal_features(p, y, env.target_pos, float(env.target_ori[2])))[None]
+            with torch.no_grad():
+                b = net(f)[0].numpy()
+            raw = np.zeros(12)
+            raw[:3], raw[4], raw[11] = b, 1.0, -1.0
+            env.step(sim.lerobot_to_env_action(raw))
+            t += 1
+            success = bool(env._check_success())
+        d, c = target_errors(env)
+        ok += success
+        r = {"episode": i, "seed": seed, "target": env.target_fixture.name, "success": int(success), "steps": t,
+             "start_dist_m": round(d0, 3), "final_dist_m": round(d, 3), "final_cos": round(c, 3)}
+        rows.append(r)
+        print(json.dumps(r), flush=True)
+    print(f"GOALNET {TASK}: {ok}/{a.episodes} with the oracle goal, seeds {a.seed0}..{a.seed0 + a.episodes - 1}",
+          flush=True)
+    if a.out:
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -166,8 +232,15 @@ def main() -> None:
     o.add_argument("--horizon", type=int, default=0)
     o.add_argument("--device", default=None)
     o.add_argument("--out", default="")
+    g = sub.add_parser("goal")
+    g.add_argument("--train-eps", type=int, default=450)
+    g.add_argument("--iters", type=int, default=4000)
+    g.add_argument("--episodes", type=int, default=20)
+    g.add_argument("--seed0", type=int, default=1000)
+    g.add_argument("--horizon", type=int, default=0)
+    g.add_argument("--out", default="")
     a = ap.parse_args()
-    {"replay": cmd_replay, "rollout": cmd_rollout}[a.cmd](a)
+    {"replay": cmd_replay, "rollout": cmd_rollout, "goal": cmd_goal}[a.cmd](a)
 
 
 if __name__ == "__main__":
