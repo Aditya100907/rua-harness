@@ -586,3 +586,7 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 | fs_mse_points_2d (uses the dot) | 33 | 15 | 32 | **80/150** | 84/150 | 60/150 |
 | fsc_points_2d (seed 0 ignores the dot) | 23 | 5 | 15 | 43/150 | 44/150 | 39/150 |
 - Grasp-point error at test, median: drawer 2.2, pick-place 3.7, microwave 0.5 cm. The pointer recovers 80 of the 84 perfect-command successes on the checkpoint that uses the dot (rules + SAM 3: 60; Qwen3-VL-8B pilot: 6/30). fsc_points_2d is flat across point sources, as expected for a checkpoint that ignores the dot.
+
+## Nov 29, 08:24. Dispersive term is not it (mfx_xia_hkd_r2_nodisp); first simulator number
+- **No-dispersive variant** (600 steps from hkd, vision fine-tuned, --dispersive-weight 0): mf_loss 0.060, FM err t > 0.7 0.084, one-step 0.312, OpenDrawer open-loop 0.100. As degraded as the default run (0.063, 0.104), so the dispersive term does not cause the drift; freezing vision (0.0415, 0.091) does prevent it.
+- **Simulator, mfx_xia_hkd_r2 (vision fine-tuned), his 8 tasks, execute 8, 100 episodes each:** 411/800 = 51.4% (Wilson 95% 47.9 to 54.9). hkd as shipped under the same protocol (50 each): 231/400 = 57.8% (52.9 to 62.5). A drop of about 6 points after 600 low-lr steps; the intervals overlap slightly. Frozen-vision scoring still running.
