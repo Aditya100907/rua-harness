@@ -21,7 +21,7 @@ import torch
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
-    ap.add_argument("--labels", nargs="+", required=True, help="label folders, or 'none' for no dot")
+    ap.add_argument("--labels", nargs="+", required=True, help="label folders, 'none' for no dot, 'blank' for black images, 'other' for another episode's images")
     ap.add_argument("--tasks", nargs="+", default=None)
     ap.add_argument("--n", type=int, default=150)
     ap.add_argument("--device", default="cpu")
@@ -42,7 +42,7 @@ def main():
         _, qa = task_quantiles(stats, task)
         idx = np.random.default_rng(0).choice(len(base), min(a.n, len(base)), replace=False)
         for lab in a.labels:
-            if lab == "none":
+            if lab in ("none", "blank", "other"):
                 ds = CommandDataset(base, "points_2d", labels_dir=cfg.get("labels_dir"), point_noise_cm=0.0)
             else:
                 ds = CommandDataset(base, "points_2d", labels_dir=lab, point_noise_cm=0.0,
@@ -53,6 +53,10 @@ def main():
                 s = ds[int(i)]
                 if lab == "none":
                     s["images"] = base[int(i)]["images"]
+                elif lab == "blank":
+                    s["images"] = np.zeros_like(s["images"])
+                elif lab == "other":            # images of a frame from elsewhere in the dataset, same state and text
+                    s["images"] = base[int(idx[(list(idx).index(i) + len(idx) // 2) % len(idx)])]["images"]
                 true = base.raw(int(i))["actions"]
                 img = preprocess_images(s["images"], size=256, device=a.device)[None]
                 st = torch.as_tensor(s["state"], device=a.device)[None]

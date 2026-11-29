@@ -302,3 +302,38 @@ Perfect commands, 20k checkpoints. "Seen" is the ordinary 100-episode pick-place
 - **tw_sentence_spatial stock-scene scores (PickPlaceCounterToCabinet, TurnOnMicrowave, all steps, 3 seeds) are not valid:** with no twin in the scene the eval added a spatial word anyway (twin_position returned the last body). Fixed (174e281); final checkpoints rescored as *_fixed (jobs 35035446-8). Twin-scene results (twinL3, twinpoint, twinswap) and OpenDrawer are unaffected.
 - **gen_v2_sentence held-out err1/err3/err5/noname/noname_err3 are reruns of the plain held-out run**, not "sentence with name dropped" (sentence eval ignores those options). Do not read them as conditions. The watcher no longer schedules them for sentence checkpoints.
 - Mac-run CSVs since Nov 28 14:10 carry a stale code_commit (the sync script left a COMMIT file); success numbers unaffected. Fixed (c9081a8).
+
+## Nov 29, 05:00. Why fsc_points_2d scores below fs_mse_points_2d: two of three seeds barely use the images (no label bug found)
+Question: fsc_points_2d (points_2d trained on labels_center, the test-time point definition) scored 134/450 at 15k against 207/450 for fs_mse_points_2d (hindsight labels). Run on Bouchet CPU (day): relabel_check 35035894, open-loop jobs 35035895-900 and 35036207-09. Scripts: policy/relabel_check.py, policy/openloop_labels.py. Images: docs/img/relabel_check/.
+
+**Checks that passed (no bug):**
+- Configs (config.json, args.txt): identical except labels_dir and code commit (d0bc82c vs b180b55-dirty). Same cams (left, wrist), mark radius 4, marks on left only, 2 cm point noise, quantiles, episodes json, norm_stats.json byte-identical, 108 instructions. The training-code diff since Nov 27 adds options whose defaults leave points_2d unchanged.
+- labels_center: same episodes as the hindsight labels (502, 514, 543); the merged file equals its 6 part files; kv_text unchanged (497/502 pick-place texts equal the perfect-command text, the rest differ only in wording of the object). CommandDataset reads labels_dir as given; the training jobs pass labels_center.
+- Eval's perfect command on demo scenes equals the labels_center points: 13 demos (6 drawer, 6 pick-place, 1 microwave), largest difference 0.0005 cm, same text.
+- Demo-path check (150 demos per task, gripper position from the state vector): the gripper passes within 1.9 cm (drawer), 1.9 cm (pick-place grasp) and 1.4 cm (microwave) of the new points, median. So the new points are right. The old microwave points (gripper-close position) are on the path by construction but 19.7 cm median from the button, as found on Nov 28.
+
+**Label facts that matter, but are not the cause:**
+- The pick-place place point (cabinet interior centre) is 38.5 cm median from anywhere the demo gripper goes, and it projects about 40 px above the top of the left image in every checked frame (in frame 0% of frames). So in fsc training, and in every points_2d evaluation of either checkpoint, the place dot is never drawn on the left camera. The hindsight place point is in frame 97% of frames. Fraction of frames with the dot in the left image: drawer 0.91 old / 0.93 new; microwave 0.74 / 0.93; pick-place grasp 0.97 / 0.97.
+
+**The cause: an under-trained visual path in seeds 0 and 1.** Open-loop arm error (mean abs over the 8 executed steps, raw units, 150 training frames per task, 15k checkpoints), with the dot drawn from the hindsight labels / labels_center / no dot:
+| Checkpoint | Drawer | Pick-place | Microwave |
+|---|---|---|---|
+| fs_mse s0 | .084 / .084 / .095 | .077 / .080 / .085 | .078 / .081 / .081 |
+| fs_mse s1 | .080 / .080 / .080 | .073 / .077 / .077 | .077 / .077 / .077 |
+| fs_mse s2 | .086 / .086 / .114 | .079 / .079 / .084 | .082 / .081 / .081 |
+| fsc s0 | .102 / .102 / .101 | .092 / .092 / .092 | .106 / .106 / .106 |
+| fsc s1 | .104 / .104 / .104 | .088 / .088 / .088 | .090 / .090 / .090 |
+| fsc s2 | .076 / .075 / .090 | .071 / .069 / .079 | .073 / .071 / .071 |
+- fsc s0 and s1 give the same error with the dot, with the dot moved and with no dot (to 3 decimals): they ignore it. Their error is higher than every old-label checkpoint even without a dot. Images on drawer frames, real / black / another frame's images: fsc s0 .102 / .126 / .118; fs_mse s0 .084 / .186 / .203; fsc s2 .076 / .356 / .205. fsc s0 leans little on vision at all.
+- Training loss agrees. Mean loss over steps 15k to 20k: fsc s0 0.257, s1 0.235, s2 0.132; fs_mse 0.162, 0.147, 0.172; fs_mse_kv_text (no dot) 0.159, 0.167, 0.145. fsc s0 and s1 are slower from step 1k on (0.77 and 0.79 at 1k to 2k against 0.58 for fs_mse s0), smooth, with no spike or NaN. Every other labels_center points_2d run fits normally: gen_v2_nd0 0.119; tw_points_2d 0.159, 0.205, 0.161. Those use the P-2 drawing (radius 11, marks on every camera).
+- Success follows the fit. fsc s2 at 15k scores 55/150, inside the old-label range (55 to 84). s0 and s1 score 42 and 37. Per task at 15k, 3 seeds pooled, fsc vs fs_mse: drawer 61 vs 92, pick-place 27 vs 38, microwave 46 vs 77 of 150. Every task drops, not only the microwave, which points to a fit problem rather than a label problem on one task. In closed loop, the gripper's closest approach to the commanded point (median) is 5.2 / 5.3 / 3.7 cm for fsc against 2.9 / 4.5 / 2.5 cm for fs_mse.
+- Why only these runs: not settled. Likely explanation: the hindsight dot sits exactly on the demo's path, and on pick-place it also marks the release, so it is an easy early cue that pulls the vision path into use. The center dot is weaker: the place dot is never drawn, and the microwave dot sits at the image edge. With the small left-only mark, 2 of 3 seeds settled into a mostly proprioception-and-text solution within the first 1k steps. Code drift (d0bc82c vs b180b55-dirty) is not ruled out, because no old-label points_2d run was trained at d0bc82c.
+
+**Verdict:** no bug in the relabel, the label files, the dataset path or eval. The fsc_points_2d deficit comes from training: 2 of 3 seeds barely use the images and ignore the dot. It is not evidence that test-time labels hurt. Not run: any new training (GPU training was out of scope for this check).
+
+**Affected results (do not use as "labels_center vs hindsight"):**
+- fsc_points_2d and fsc_points_2d_seed1, every step and mode: the Nov 29 04:00 entry's 134/450 vs 207/450 and the 20k s0 87/300; the flat point-error sweep on fsc s0 (flat because s0 ignores the dot, not because it tolerates error); the fsc_points_2d 20k drop-point control 35035608, logged as "the floor for the pointer runs"; the reference perfect-command fsc_points_2d 20k numbers on seeds 1000-1049; the agent-wording drawer modes planned on fsc_points_2d.
+- Runs queued on the same recipe carry the same risk: fsc_points_2d_textaug (small left-only mark, labels_center).
+- Not affected: tw_points_2d, gen_v2_points_2d_* (P-2 drawing, normal fit) and fsc_points_2d_seed2.
+
+**Next (for the queue owner):** (1) the decisive control: fs_mse_points_2d seed 0 retrained at the current commit with the hindsight labels, which separates code drift from labels; (2) fsc_points_2d seeds 3 and 4, to measure how often the small-mark recipe fails; (3) compare formats with the P-2 drawing (fsc_points_2d_p2 is training), which fit normally on labels_center in 6 of 6 runs; (4) add an open-loop dot check to the watcher (policy.openloop_labels with labels_center and none), flagging any point checkpoint whose error does not change without the dot; (5) decide whether the pick-place "perfect" place point should be a point the gripper can reach (the cabinet shelf near its front edge) instead of the interior centre, which is never in view and 38 cm from where demos release.
