@@ -120,8 +120,8 @@ monitor that calls the agent only on anomalies). `policy/model.py` already had a
 tokens + normalized state + task one-hot, 2-layer MLP, target = frame / (demo length - 1), every 3rd frame of the
 training demos (104,945 frames), 6k steps (`policy/done_head.py`, 8 min on one GPU). Then 150 rollouts with the
 monitor logged at every chunk and on the final state (`eval --log-signals --monitor`, array 35072860; actions
-unchanged). Partial: 94 of 150 episodes in when this was written (one array element was preempted on scavenge and
-requeued); drawer 48, pick-place 22, microwave 24.
+unchanged). First written at 94 of 150 episodes; the table below is the full 150 (50 per task, array 35072860
+complete; rerun of `policy.explore_signals` and `policy/explore_rules.py` on Bouchet, Nov 29 17:30).
 
 **Result on held-out demos (all successes): looks excellent.** Progress error 0.047 (mean absolute), AUROC 0.995
 for "last 10% of the demo" vs "first 80%".
@@ -130,20 +130,24 @@ for "last 10% of the demo" vs "first 80%".
 
 | task | episodes (successes) | final-state progress, success / failure (median) | AUROC final progress for success | AUROC max progress for success | "done" (>= 0.95 twice) fires on failures |
 |---|---|---|---|---|---|
-| drawer | 48 (23) | 0.93 / 0.73 | 0.81 | 0.48 | 8/25 |
-| pick-place | 22 (8) | 0.96 / 0.98 | 0.46 | 0.21 | 11/14 |
-| microwave | 24 (13) | 0.89 / 1.00 | 0.26 | 0.06 | 8/11 |
-| pooled | 94 (44) | 0.93 / 0.83 | 0.56 | 0.31 | 27/50 |
+| drawer | 50 (24) | 0.93 / 0.74 | 0.78 | 0.46 | 9/26 |
+| pick-place | 50 (13) | 0.96 / 1.00 | 0.33 | 0.14 | 32/37 |
+| microwave | 50 (26) | 0.88 / 1.00 | 0.22 | 0.10 | 18/24 |
+| pooled | 150 (63) | 0.92 / 0.98 | 0.39 | 0.22 | 59/87 |
 
-- The head is more sure of "done" in failed episodes than in successful ones (max-progress AUROC 0.31 pooled,
-  0.06 on the microwave). Failed microwave episodes reach 1.0 and stay there; successes end near 0.9. Likely reading (not yet checked on video): the head
-  learned "the arm is in the pose where demos end", not "the button is pressed": a failed press or a missed
-  place ends in that pose too, and a success stops the episode the moment the check passes, before the arm
-  retreats to the demo's final pose.
-- Only the drawer final state carries some signal (AUROC 0.81), where an open drawer is large in the image.
-- Used the other way, as a "stuck" detector (progress gains < 0.05 over 160 steps while below 0.8), it matches the
-  time cap but does not beat it: 1/44 successes lost at 69% of steps, against 1/44 at 68% for a 400-step cap;
-  both together 2/44 at 62%. (results/explore/handback_rules_sentence_20000.txt)
+- The full 150 episodes make the 94-episode reading stronger, not weaker. The head is more sure of "done" in failed
+  episodes than in successful ones (max-progress AUROC 0.22 pooled, 0.10 on the microwave, 0.14 on pick-place).
+  Failed microwave and pick-place episodes reach 1.0 and stay there; successes end near 0.9. Likely reading (not
+  yet checked on video): the head learned "the arm is in the pose where demos end", not "the button is pressed":
+  a failed press or a missed place ends in that pose too, and a success stops the episode the moment the check
+  passes, before the arm retreats to the demo's final pose.
+- A "done" rule at 0.95 fires on 59 of 87 failures and on 1 of 63 successes: it would tell the agent "done" far
+  more often when the skill failed.
+- Only the drawer final state carries some signal (AUROC 0.78), where an open drawer is large in the image.
+- Used as a "stuck" detector (progress gains < 0.05 over 160 steps while below 0.8), it is now worse than the
+  time cap: 3/63 successes lost at 75% of steps, against 1/63 at 68% for a 400-step cap; both together 4/63 at
+  62%. Hand still for 120 steps: 3/63 at 86%. (results/explore/handback_rules_sentence_20000.txt; per-task
+  numbers in results/explore/signals_sentence_20000_monitor.jsonl)
 - For the system: do not use a demo-only progress head to tell the agent a step is done. That is the case where
   it would mislead the agent most (a confident "done" on a failure). The agent still needs to look (or the
   monitor needs failure examples).
