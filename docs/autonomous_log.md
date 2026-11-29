@@ -294,3 +294,11 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 12:04 composite_agent.py: added --skill-first, --default-time (each skill gets its atomic task's RoboCasa horizon, 22.5 to 52.5 s, capped by time left), --canonicalize (canon.py on the chosen skill's words; sentence ckpts get a training-style sentence), --pointer (pointer_v1 gives points; needed for points ckpts). Tests pass (commit 6b20c05). Software-EGL fallback added to composite_agent_array.sbatch. Copied only my files to Bouchet (its tree is 84ca292-dirty from another session).
 - 12:04 Smoke jobs 35069646 (sentence all18 300k) and 35069647 (points_2d all18 300k + pointer_v1), KettleBoiling scene 0, Flash-Next via ycrc (reasoning high, no schema, 8000 tokens).
 - Found an earlier unreported Flash-Next composite run (note flash_ycrc, job 35046758, code 031f3e0, 40 s cap, default reasoning): 0/80 on the 4 tasks. Used as a reference row.
+
+## Sun Nov 29 12:04: scripted retries, finish-the-job, seam factor (PROPOSALS items 1, B3, 4, 5)
+- Sun Nov 29 12:04 Started. Checkpoint fs_mse_sentence_all18 300k (MSE, z0 zero, so the policy is deterministic: resampling its noise is not available; B3 uses small action jitter). Baseline on seeds 1000-1049: 463/900 (51.4%). Plan: policy/retries.py, branching from a saved sim state after try 1 so variants share it.
+
+## Sun Nov 29 12:04: explore ideas helper (done/progress monitor, execution horizon, chunk-disagreement hand-back signal)
+- 12:04 Picked 3 ideas not covered by other helpers: (1) progress monitor on frozen policy features (DoneHead existed in model.py and train.py --done-head, but no run ever used it: every config has done_head false), (2) execution horizon 4/8/12/16 at test time, (3) overlap disagreement between consecutive action chunks + hand stall as a free "hand back to the agent" signal.
+- 12:03 Launched exh{4,8,12,16} x {fs_mse_sentence, fs_mse_points_2d} 20k, 3 smoke tasks, 50 episodes (CPU day arrays 35069357-64). No code change needed (eval --execute).
+- 12:20 Wrote policy/done_head.py and eval --log-signals/--monitor (logging only, actions unchanged; tests 160 pass). Launched done_head features+fit on gpu_devel (35069748, fs_mse_sentence 20k) and sig_fs_mse_points_2d_20000 (35069751).
