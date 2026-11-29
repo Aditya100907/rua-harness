@@ -158,9 +158,19 @@ Protocol:
 ### Test-time noise sweep, first results (Nov 29)
 Run: `policy/slurm/noise_sweep.sh` (watcher step 2c for every final points_3d / points_3d_dist checkpoint), levels clean, d435, d435_x2, zed2, 50 episodes per task (seeds 1000 to 1049), 3 smoke tasks, perfect commands, CPU. Noise is drawn per episode seed, the same for every checkpoint. Only the policy's point-map input is noised (no agent in the loop). Success count of 50:
 
-NOISE_TABLE_PLACEHOLDER
+| Checkpoint (format, training depth) | Task | clean | d435 | d435_x2 | zed2 |
+|---|---|---|---|---|---|
+| fs_mse_points_3d (points_3d, clean (old labels)) | drawer | 23 | 0 | 0 | 0 |
+| fs_mse_points_3d (points_3d, clean (old labels)) | pick-place | 7 | 0 | 0 | 0 |
+| fs_mse_points_3d (points_3d, clean (old labels)) | microwave | 11 | 0 | 0 | 0 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | drawer | 1 | 34 | 33 | 18 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | pick-place | 0 | 2 | 1 | 2 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | microwave | 0 | 2 | 1 | 1 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | drawer | 0 | 36 | 37 | 1 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | pick-place | 0 | 5 | 4 | 0 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | microwave | 0 | 10 | 9 | 2 |
 
-**Finding: each point-map policy works only at the depth quality it was trained on.** The clean-trained policy collapses with D435 noise, and the D435-trained ones collapse on clean depth. Both noise-trained runs keep their drawer score from d435 to d435_x2 (twice the disparity noise), so the Gaussian part of the noise matters little; what changes between clean and noisy input is mostly missing pixels (a quarter of the wrist view is below the D435's 0.195 m minimum range, plus shadows and edges), which the encoder sees as black. Open-loop check: docs/research_journal.md, Nov 29 05:00. Consequences: (1) a noise-trained checkpoint is now scored at its training noise by default (`policy/eval.py`); (2) `--depth-noise mix` (a per-image draw of clean, d435, d435_x2, zed2) is queued as fsc_points_3d_dist_dn_mix; (3) on the real robot, holes are the thing to match: hole filling or a hole mask channel may matter more than the noise level.
+**Finding: each point-map policy works only at the depth quality it was trained on.** The clean-trained policy collapses with D435 noise, and the D435-trained ones collapse on clean depth. Both noise-trained runs keep their drawer score from d435 to d435_x2 (twice the disparity noise), so the Gaussian part of the noise matters little; ZED 2 (fewer holes, more flying pixels) halves the points_3d drawer score (34 to 18) and removes the points_3d_dist one (36 to 1); what changes between clean and noisy input is mostly missing pixels (a quarter of the wrist view is below the D435's 0.195 m minimum range, plus shadows and edges), which the encoder sees as black. Open-loop check: docs/research_journal.md, Nov 29 05:00. Consequences: (1) a noise-trained checkpoint is now scored at its training noise by default (`policy/eval.py`); (2) `--depth-noise mix` (a per-image draw of clean, d435, d435_x2, zed2) is queued as fsc_points_3d_dist_dn_mix; (3) on the real robot, holes are the thing to match: hole filling or a hole mask channel may matter more than the noise level.
 
 ## 4. Lab facts to collect (for Xiatao)
 Questions to put to him, written as facts we need.

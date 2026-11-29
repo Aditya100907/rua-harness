@@ -52,6 +52,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track B, Nov 29 05:50, P-3 probe) The drawn dot is linearly readable from the vision tokens of every checkpoint, even the sentence one (R^2 0.77 to 0.97), and moving it to an identical twin bends the points policy's first action chunk toward it in 91 to 93% of held-out frames (sentence 57 to 67%): in the system the policy already sees and uses the agent's point when the name does not decide, so effort goes to training signal for name-point conflicts and to the agent's pointing accuracy, not to making the mark more visible.
 
+- (Track A real-robot, Nov 29 06:30, depth-noise sweep) A point-map policy works only at the depth quality it trained on: clean-trained points_3d 23/50 drawer on clean depth, 0/50 at D435 noise; D435-trained points_3d_dist 0/50 clean, 36/50 at D435, 37/50 at twice the noise, 1/50 with ZED 2 noise (50 episodes per cell, 3 smoke tasks in docs/sim_to_real.md section 3). For the system: the real-robot policy must be trained on the real sensor's failure pattern (mainly missing pixels), or on a mix of them; a single preset is not enough. Mixed-noise run queued.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|

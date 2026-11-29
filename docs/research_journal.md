@@ -444,3 +444,26 @@ Swapped scene (`--twin-swap`, docs/twin_data.md): the twin stands at the target'
 - **The output moves toward the dot.** Moving the dot from the target to an identical twin bends the first predicted chunk toward the twin in 92% of held-out frames for old points_2d (shift about 36% of the motion norm) and 91% for P-2 with its trained all-camera drawing (about 60%), against 57 to 67% and about 1 to 2% for the sentence control. This is the first chunk only, in twin scenes where the name fits both copies (no name-point conflict).
 - **P-3 decision rule** (PROPOSALS: >= 50% point-follow: data; < 15% with probe R^2 < 0.5: fix the route; in between: head attention supervision): probe R^2 is well above 0.5 at the vision tokens for every checkpoint, so the route (P-2 visibility) is not the bottleneck. With the closed-loop numbers from the same day (non-twin-trained points_2d: 1 to 5 of 50 to a cross-class distractor; twin-trained points_2d follows the point in 87 to 91% of committed twin episodes), the reading is: the dot is seen and used when the name does not decide; when name and dot disagree, the name wins, which points at training signal (twin data, name dropout, point reliability P-4/P-5), not at visibility.
 - Not run: the cross-class version of (b) and the output test (needs distractor positions, which the saved frames do not have); attention-mass and GroundFscore parts of the P-3 spec; seeds 1 and 2.
+
+## Sun Nov 29, about 06:30. Test-time depth-noise sweep for the point-map runs
+Run: `policy/slurm/noise_sweep.sh` (jobs 35034971, 35034972, 35034973; CPU, day), final 20k checkpoints, levels clean / d435 / d435_x2 / zed2 (policy/noise/depth_noise.py), 50 episodes per task (seeds 1000 to 1049), perfect commands, noise per episode seed. Only the policy's point map is noised. Success count of 50:
+
+| Checkpoint (format, training depth) | Task | clean | d435 | d435_x2 | zed2 |
+|---|---|---|---|---|---|
+| fs_mse_points_3d (points_3d, clean (old labels)) | drawer | 23 | 0 | 0 | 0 |
+| fs_mse_points_3d (points_3d, clean (old labels)) | pick-place | 7 | 0 | 0 | 0 |
+| fs_mse_points_3d (points_3d, clean (old labels)) | microwave | 11 | 0 | 0 | 0 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | drawer | 1 | 34 | 33 | 18 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | pick-place | 0 | 2 | 1 | 2 |
+| fsc_points_3d_dn_d435 (points_3d, d435) | microwave | 0 | 2 | 1 | 1 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | drawer | 0 | 36 | 37 | 1 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | pick-place | 0 | 5 | 4 | 0 |
+| fsc_points_3d_dist_dn_d435 (points_3d_dist, d435) | microwave | 0 | 10 | 9 | 2 |
+
+- **Matched noise restores the noise-trained runs.** At their training noise (d435) the drawer goes from 1 and 0 of 50 to 34 and 36 of 50; points_3d_dist at d435 (72%) is above the clean-trained points_3d on clean depth (46%; it scored 41/100 on Nov 27). One seed each; not a format claim.
+- **The clean-trained run fails at every noisy level** (0 of 150 per level). The mismatch cuts both ways.
+- **Disparity noise barely matters, missing pixels do.** Doubling the disparity noise (d435_x2) changes nothing (33 vs 34, 37 vs 36 drawer). ZED 2 noise, with fewer holes but more flying pixels at edges, halves points_3d (34 to 18) and removes points_3d_dist (36 to 1); the distance channels are computed from the noisy point map, so flying pixels near the command point corrupt them most.
+- Pick-place and microwave stay low for every point-map run (0 to 10 of 50), as in the clean format study.
+- Not run: the clean fsc reruns (training, at about 6k of 20k at 03:30; the watcher sweeps them at 20k), gauss levels, calibration error.
+
+**Next:** fsc_points_3d_dist_dn_mix (queued, pool B; `--depth-noise mix` draws clean, d435, d435_x2 or zed2 per image) must hold its drawer score across all four levels. Possible later changes, one at a time: a validity-mask channel instead of black holes; hole filling at train and test.
