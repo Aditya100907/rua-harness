@@ -93,3 +93,15 @@ only refuse.
 
 ### 2a. Prompt wording for `instruction` (Nov 28 2026, 17:50)
 The first agent-plus-policy episode (OpenDrawer seed 1000, pretrain) called `run_skill('open', object=drawer + pixel)` with no `instruction`, so the bridge sent the generic "Open the drawer." while the task said "the left drawer"; the policy (which reads words only) did not open it. Our measured wording sensitivity (docs/research_journal.md, Nov 28 16:25) predicts this. The `run_skill` row in `03_api.skill.md` now says the policy reads only `instruction` and to pass `robot.task.instruction` when the skill is the whole task. Episodes before this change are tagged `prompt_v1`.
+
+### 2b. Prompt v3, "skill first" (a labelled design variant, Nov 29 2026)
+**Why.** With prompt v2 (2a) on OpenDrawer seeds 1000-1006 (pretrain split, condition (c)) the agent called `run_skill` in only 3 of 7 episodes, always after 140 to 350 steps of driving by hand, and never on seeds 1002 and 1004, which the policy alone solves. Prompt v3 tests whether one sentence that says to try the policy first changes that. It is a separate variant: v2 stays the default and its row is not replaced.
+
+**Patch.** `setup/patches/hexashell_skill_first.patch`, applied on top of `hexashell_run_skill.patch` by `setup/patches/apply_hexashell_bench.sh` (idempotent).
+
+| file | change |
+|---|---|
+| `prompts/robocasa/03_api.skill_first.md` (new) | `03_api.skill.md` (v2) with one sentence added at the end of the `run_skill` row: "Call `robot.run_skill` first, with the task's own sentence (`robot.task.instruction`); act by hand only if it fails". Nothing else differs |
+| `hexashell/benches/robocasa/session.py` | `CasaSession.prompt_variant()` reads `$RUA_PROMPT_VARIANT` (environment or the server's env file): `skill` (v2, the default when unset) or `skill_first` (v3); any other value is an error. Without `$RUA_POLICY_SOCKET` it still returns none (HexaShell's own prompt) |
+
+**Runs.** `policy/slurm/hexashell_bench_agent_plus_policy.sh` with `PROMPT_VARIANT=skill_first TAG=sentence_all18_300k_prompt_v3 CONDITION=agent_plus_policy_pretrain_prompt_v3`. v2 episodes keep `TAG=sentence_all18_300k`.
