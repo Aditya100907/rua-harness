@@ -497,3 +497,34 @@ Files: his public Drive folder (9 files, 1.79 GB; `docs/xiatao_weights.md`). Two
 | untrained (his layout, random init) | 1.572 | 1.581 | 1.623 | 1.581 | 1.570 | 1.591 | 0.586 |
 - **Means:** the loss orders the models the way the simulator does (his trained heads well below ours, ours far below untrained), so the loss and its sampler are not broken as a ranking signal. The gap is specific: our models are worst at the noise end (t > 0.7: 0.34 to 0.35 vs his 0.06) and their one-step samples are worse than predicting the mean (1.02 and 0.81 vs zero_base 0.63), while his one-step error is 0.28. At mid t ours are within about 3x of his. This is what file 47's H1 predicts (our sampler rarely trains near t = 1, where one-step inference queries). Note his heads were trained on frozen tokens of a pi0.5-distilled vision tower with mmBERT-small text, 125,820 steps at batch 192 (docs/xiatao_weights.md); ours fine-tune public DINOv3 with NeoBERT. Those differences are not tested here.
 - **Next:** the R3 rung (shift4 sampler) tests the noise-end gap directly; mfx_xia_hkd_r2 (600 steps of our training from his hkd weights) tests whether our training loop degrades a good model.
+
+### Sun Nov 29 06:40 Composite tasks, gate 3: agent plus policy (Qwen3-VL-8B) vs policy alone, 4 new tasks x 20 demo scenes: 0 successes everywhere; the agent gets further on some stages
+Setup. Policy: 18-task sentence checkpoint fs_mse_sentence_all18 at 300k, on CPU. Scenes: demo episodes 0 to 19 of each task's target composite set (the same 20 for every condition). Tasks chosen because every demo subtask maps onto one of the 18 trained skills: StackBowlsCabinet, KettleBoiling, WashLettuce, DeliverStraw (plus PrepareCoffee at the horizon budget). Progress checks (policy/composite.py progress(), grading only) are built from RoboCasa's labeler per-step signals and the env's own predicates; replay test (scripts/composite_progress_check.py): every replay that succeeds has all stages at 1 (StackBowls 4/5 replays succeed, KettleBoiling 3/5, WashLettuce and DeliverStraw 1/1 checked; the failing replays fail the matching stage).
+- Policy alone, scripted: the demo's own subtask sentences in order, normalization from the matching atomic task. Budget "demo" = 1.5 x each demo segment; "horizon" = RoboCasa's composite horizon split by segment length (the agent's total budget).
+- Agent plus policy: policy/commander/composite_agent.py. The agent sees the instruction and left, right, wrist images (512 px), picks one of the 18 skills and writes the sentence; no demo labels. Limits 15 replies, 40 s per skill, composite horizon. Model: **Qwen3-VL-8B on our vLLM server** (A40, job 35041826). Qwen3.8-Flash-Next was the plan, but Yale's hosted endpoint has returned "upstream unavailable" since about 03:45 (YCRC support closed until Mon); job ycrc_wait (35036077) probes it every 10 min and launches the same run (note flash_ycrc) when it answers.
+
+| Task (20 scenes each) | Condition | Success | Stages reached (episodes of 20) | Wall s / ep | Robot s / ep | LLM calls / ep | Tokens in / out per ep |
+|---|---|---|---|---|---|---|---|
+| StackBowlsCabinet | policy alone, demo | 0/20 [0, 16] | smaller moved 3, larger moved 0, smaller in cabinet 0, larger in cabinet 0, stacked 0 | 109 | 22 | 0 | 0 |
+| StackBowlsCabinet | policy alone, horizon | 0/20 [0, 16] | smaller moved 3, larger moved 2, in cabinet 0, 0, stacked 1 | 437 | 105 | 0 | 0 |
+| StackBowlsCabinet | agent (8B) + policy | 0/20 [0, 16] | smaller moved 4, larger 0, **smaller in cabinet 4**, larger in cabinet 0, stacked 0 | 164 | 83 | 5.3 | 12.7k / 0.39k |
+| KettleBoiling | policy alone, demo | 0/20 [0, 16] | lifted 0, on burner 0, burner on 0 | 208 | 34 | 0 | 0 |
+| KettleBoiling | policy alone, horizon | 0/20 [0, 16] | lifted 3, on burner 0, burner on 0 | 317 | 75 | 0 | 0 |
+| KettleBoiling | agent (8B) + policy | 0/20 [0, 16] | lifted 0, on burner 0, burner on 0 | 119 | 58 | 5.0 | 11.3k / 0.32k |
+| WashLettuce | policy alone, demo | 0/20 [0, 16] | water on 0, lifted 1, under water 0, washed 0 | 185 | 32 | 0 | 0 |
+| WashLettuce | policy alone, horizon | 0/20 [0, 16] | water on 1, lifted 2, under water 0, washed 0 | 472 | 82 | 0 | 0 |
+| WashLettuce | agent (8B) + policy | 0/20 [0, 16] | **water on 13**, lifted 1, under water 0, washed 0 | 148 | 72 | 6.7 | 16.1k / 0.40k |
+| DeliverStraw | policy alone, demo | 0/20 [0, 16] | drawer open 0, straw lifted 0, in cup 0 | 327 | 61 | 0 | 0 |
+| DeliverStraw | policy alone, horizon | 0/20 [0, 16] | drawer open 0, straw lifted 0, in cup 0 | 709 | 127 | 0 | 0 |
+| DeliverStraw | agent (8B) + policy | 0/20 [0, 16] | drawer open 0, straw lifted 0, in cup 0 | 156 | 73 | 7.4 | 18.7k / 0.43k |
+| PrepareCoffee | policy alone, horizon | 0/20 [0, 16] | lifted 0, placed 0, pressed 1 | 339 | 90 | 0 | 0 |
+
+Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (policy on CPU, 12 to 16 episodes in parallel on one node, so not a speed measure).
+- Gate 3 is **not met**: agent plus policy does not beat policy alone on success (0/80 vs 0/80 at either budget; with PrepareCoffee, policy alone is 0/100 at the demo budget and 0/20 at the horizon budget).
+- Where the agent helps: it gets the faucet on in 13/20 WashLettuce scenes (policy alone 0 and 1/20) and puts the smaller bowl in the cabinet in 4/20 (policy alone 0). It chooses TurnOnSinkFaucet first and retries after a failure. These stage gains are single runs, one seed, and a lower-bar measure than success.
+- DeliverStraw: the drawer never reaches -0.15 (the demos open it to about -0.45) in any condition, so the straw is never reached.
+- Where it does not: the policy's pick-and-carry fails (kettle never lifted with the agent's sentences; lettuce lifted 1/20 in every condition), so no chain gets past its first pick-place. The agent cannot fix a skill that fails.
+- The 8B agent says "done" while the job is unfinished in most episodes (done in 59 of 80 episodes, out of robot time in 21), so it used only 5 to 7.4 of its 15 replies. A stronger agent (Flash-Next) should at least keep trying; that run waits on the hosted endpoint.
+- Not run: agent alone on composites (William's side); Flash-Next as the commander (endpoint down); seeds beyond one.
+- Invalid run kept for the record: note qwen3vl8b (job 35041225, results/parts/comp_agent_qwen3vl8b_*): vLLM ran out of GPU memory because the 16 clients' MuJoCo EGL contexts shared its GPU; its rows are llm_error. The v2 run gives vLLM 60% of a 48 GB A40.
+- CSVs: results/2026-11-29_policy_only_composite_pa_{demo,horizon}_<task>_s{0,5,10,15}.csv, results/2026-11-29_agent_plus_policy_composite_qwen3vl8b_v2_<task>.csv.
