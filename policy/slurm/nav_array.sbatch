@@ -2,7 +2,7 @@
 # Navigation jobs (followups item 7), one condition per array index, NPROC shards in parallel on one CPU node.
 #   CONDS="seg:replay seg:policy seg:controller_pose ctrl:pose ctrl:point" sbatch --array=0-4 policy/slurm/nav_array.sbatch
 # seg:<nav>   policy/nav_segment.py on DeliverStraw demo episodes 0..EPISODES-1 (SEG_ARGS appended)
-# ctrl:<mode> policy/nav_controller.py on NavigateKitchen seeds 1000.. (100 episodes, one process: no rendering)
+# ctrl:<mode>[_unstick] policy/nav_controller.py on NavigateKitchen seeds 1000.. (100 episodes, one process, no rendering)
 #SBATCH --partition=day
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=160G
@@ -19,7 +19,8 @@ D=$REPO/results/parts/${NOTE}_${COND/:/_}
 mkdir -p $D
 echo "cond $COND on $(hostname)"
 if [ "$KIND" = ctrl ]; then
-  python -m policy.nav_controller --mode $ARG --episodes ${EPISODES:-100} --note nav_controller_$ARG \
+  MODE=${ARG%_unstick}; UN=$([ "$MODE" != "$ARG" ] && echo --unstick)
+  python -m policy.nav_controller --mode $MODE $UN --episodes ${CTRL_EPISODES:-100} --note nav_controller_$ARG \
     --out $REPO/results/$(date +%F)_policy_only_nav_controller_${ARG}_NavigateKitchen.csv
   exit
 fi
