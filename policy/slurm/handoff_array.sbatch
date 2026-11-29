@@ -5,7 +5,7 @@
 # CKPT=replay plays the demos' own actions from the restore point (replay test for mid-task restores).
 #SBATCH --partition=day
 #SBATCH --cpus-per-task=24
-#SBATCH --mem=160G
+#SBATCH --mem=64G
 #SBATCH --time=12:00:00
 #SBATCH --job-name=handoff
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/handoff_%A_%a.out
