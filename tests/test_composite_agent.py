@@ -51,3 +51,11 @@ def test_build_command_canonical():
     # no names given: the skill's template fills the required fields
     c, _ = build_command("SlideDishwasherRack", {}, False)
     assert to_policy_text(c) == "skill slide object top dishwasher rack direction out"
+
+
+def test_build_command_navigate_keeps_agent_destination():
+    from policy.commander.composite_agent import build_command
+    c, _ = build_command("NavigateKitchen", {"target": "sink"}, True)
+    assert c.target.name == "sink"
+    c, _ = build_command("NavigateKitchen", {"object": "dining counter"}, True)
+    assert c.target.name == "dining counter"
