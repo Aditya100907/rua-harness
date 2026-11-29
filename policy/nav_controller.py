@@ -1,0 +1,160 @@
+"""Classical base controller for navigation: run_skill(env, "navigate", target=...) (no learned policy).
+
+The command is a target in the world frame, as the agent would give it:
+  * a point (x, y, z) to stand in front of and face, at `standoff` metres, approached along `approach_yaw` (the
+    heading the robot should end with) when given, otherwise along the line from the robot to the point; or
+  * a goal base pose (x, y, yaw), driven to directly.
+Odometry is the robot's own base pose (the 16-number state, slots 0:7); no map, no images. The base is
+holonomic (action dims 0, 1 = forward and left velocity, 2 = yaw rate, measured: about 0.5 m/s and 1.2 rad/s
+per unit). A P-controller on the goal error in the robot frame, saturated at `vmax`, yaw at the same time.
+
+Benchmark on NavigateKitchen (grading: env._check_success, never fed to the controller):
+    python -m policy.nav_controller --mode pose --episodes 100      # goal = env.target_pos / target_ori
+    python -m policy.nav_controller --mode point --episodes 100     # goal = a point 0.6 m ahead of that pose
+`pose` gives the controller the same information as the learned sentence_goal command (an oracle command, as
+commands_gt gives the point formats). `point` drops the heading: the controller faces the point from wherever
+it arrives, which is what a pointed 3D target alone provides.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from policy import paths, sim
+from policy.variants import goal_features, yaw_of
+
+STANDOFF = 0.6
+
+
+def standoff_pose(target_xyz, robot_xy, standoff: float = STANDOFF, approach_yaw: float | None = None):
+    """(x, y, yaw) `standoff` metres in front of the target point, facing it."""
+    t = np.asarray(target_xyz, dtype=float)[:2]
+    if approach_yaw is None:
+        d = t - np.asarray(robot_xy, dtype=float)[:2]
+        approach_yaw = float(np.arctan2(d[1], d[0]))
+    h = np.array([np.cos(approach_yaw), np.sin(approach_yaw)])
+    p = t - standoff * h
+    return np.array([p[0], p[1], approach_yaw])
+
+
+def holding(state: np.ndarray) -> bool:
+    """Gripper closed on something: finger opening below 3 cm (reset 4.1 cm, fully open 8 cm, holding a straw
+    about 2 cm in the DeliverStraw demos)."""
+    return float(state[14] - state[15]) < 0.03
+
+
+def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0, vmax: float = 1.0,
+                 gripper: float = -1.0) -> np.ndarray:
+    """12-number LeRobot action driving the base toward goal_pose (x, y, yaw); arm still, gripper held at
+    `gripper` (-1 open, +1 closed)."""
+    f = goal_features(state[0:2], yaw_of(state[3:7]), goal_pose[:2], float(goal_pose[2]))
+    v = np.array([kp * f[0], kp * f[1]])
+    n = np.linalg.norm(v)
+    if n > vmax:
+        v *= vmax / n
+    w = float(np.clip(kw * np.arctan2(f[2], f[3]), -vmax, vmax))
+    a = np.zeros(12)
+    a[0], a[1], a[2] = v[0], v[1], w
+    a[4], a[11] = 1.0, gripper         # base mode
+    return a
+
+
+def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, approach_yaw: float | None = None,
+             max_steps: int = 600, pos_tol: float = 0.05, yaw_tol: float = 0.03, stop_on_success: bool = True,
+             obs: dict | None = None, replan: bool = False, gripper: float | None = None, on_step=None) -> dict:
+    """Drive to goal_pose, or to the standoff pose of `target`. Stops at the goal (own odometry), at
+    `max_steps`, or (grading hook, as run_skill) when env._check_success() turns true."""
+    if obs is None:
+        obs = env._get_observations(force_update=True)
+    st = sim.state16(obs)
+    if goal_pose is None:
+        if target is None:
+            raise ValueError("navigate needs a target point or a goal pose")
+        goal_pose = standoff_pose(target, st[0:2], standoff, approach_yaw)
+    goal_pose = np.asarray(goal_pose, dtype=float)
+    if gripper is None:                 # keep hold of whatever the gripper holds
+        gripper = 1.0 if holding(st) else -1.0
+    steps, success, reason = 0, False, "max_steps"
+    while steps < max_steps:
+        st = sim.state16(obs)
+        if replan and target is not None and approach_yaw is None:
+            goal_pose = standoff_pose(target, st[0:2], standoff, None)
+        f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
+        if f[4] < pos_tol and abs(np.arctan2(f[2], f[3])) < yaw_tol:
+            reason = "at_goal"
+            break
+        obs, _, _, _ = env.step(sim.lerobot_to_env_action(base_command(st, goal_pose, gripper=gripper)))
+        steps += 1
+        if on_step is not None:
+            on_step(env, steps)
+        if env._check_success():
+            success = True
+            if stop_on_success:
+                reason = "success_check"
+                break
+    st = sim.state16(obs)
+    f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
+    return {"status": "stopped", "reason": reason, "steps": steps, "robot_seconds": steps / 20, "obs": obs,
+            "goal_pose": goal_pose.tolist(), "final_goal_dist_m": round(float(f[4]), 3),
+            "final_goal_yaw_err_deg": round(float(np.degrees(np.arctan2(f[2], f[3]))), 1),
+            "grading_only": {"success": bool(success)}}
+
+
+def main() -> None:
+    from policy.nav_check import target_errors
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=["pose", "point"], default="pose")
+    ap.add_argument("--episodes", type=int, default=100)
+    ap.add_argument("--seed0", type=int, default=1000)
+    ap.add_argument("--standoff", type=float, default=STANDOFF)
+    ap.add_argument("--horizon", type=int, default=0)
+    ap.add_argument("--note", default="")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    task = "NavigateKitchen"
+    ds = paths.task_dir(task)
+    env = sim.make_env(ds, cams=None)
+    H = a.horizon or paths.horizon(task)
+    note = a.note or f"nav_controller_{a.mode}"
+    out = Path(a.out) if a.out else paths.REPO / "results" / f"{dt.date.today()}_policy_only_{note}_{task}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    commit = paths.code_commit()
+    rows, ok = [], 0
+    for i in range(a.episodes):
+        seed = a.seed0 + i
+        env.rng = np.random.default_rng(seed)
+        obs = env.reset()
+        t0 = time.time()
+        d0, _ = target_errors(env)
+        tp, ty = np.asarray(env.target_pos, float), float(env.target_ori[2])
+        if a.mode == "pose":
+            r = navigate(env, goal_pose=[tp[0], tp[1], ty], max_steps=H, obs=obs)
+        else:   # a point standoff metres ahead of the target pose; the heading is not given
+            pt = [tp[0] + a.standoff * np.cos(ty), tp[1] + a.standoff * np.sin(ty), 0.9]
+            r = navigate(env, target=pt, standoff=a.standoff, max_steps=H, obs=obs, replan=True)
+        d, c = target_errors(env)
+        s = int(r["grading_only"]["success"])
+        ok += s
+        row = {"task": task, "episode": i, "seed": seed, "success": s, "seconds": round(time.time() - t0, 2),
+               "llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0, "code_commit": commit,
+               "run_id": note, "condition": "classical_base_controller", "steps": r["steps"],
+               "robot_seconds": r["robot_seconds"],
+               "mode": a.mode, "reason": r["reason"], "target": env.target_fixture.name,
+               "start_dist_m": round(d0, 3), "final_dist_m": round(d, 3), "final_cos": round(c, 4)}
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"NAVCTRL {task} mode={a.mode}: {ok}/{a.episodes} -> {out}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
