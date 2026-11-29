@@ -110,3 +110,66 @@ def canonicalize_command(cmd, task: str, scene_categories=None):
             new = canonicalize(r.name, task_vocab(task, role, scene_categories))
             setattr(out, role, Ref(new, r.point))
     return out
+
+
+# Sentence checkpoints read RoboCasa's own instruction. Most training sentences are to_sentence of the training
+# names; these differ. OpenDrawer's carries a side ("Open the left drawer."), so the agent's side word is kept.
+SIDED = {"drawer"}
+SIDE_WORDS = ("left", "right")
+TRAINING_SENTENCE = {"TurnOnMicrowave": "Press the start button on the microwave."}
+
+
+def side_word(name: str | None) -> str | None:
+    """'left' or 'right' if the agent's own name has one (the first), else None."""
+    for w in re.sub(r"[^a-z ]+", " ", str(name or "").lower()).split():
+        if w in SIDE_WORDS:
+            return w
+    return None
+
+
+def canonical_source(source: str | None, skill: str, task: str) -> str | None:
+    """The agent's source on the task's vocabulary; the task's own source if the agent gave none for its skill."""
+    from rua_harness.command import ATOMIC_SEEN
+    from policy.paths import source_task
+    t = ATOMIC_SEEN.get(source_task(task), {})
+    if not source:
+        return t.get("source") if t.get("skill") == skill else source
+    return canonicalize(source, task_vocab(task, "source"))
+
+
+def training_sentence(cmd, task: str, agent_object_name: str | None = None) -> str:
+    """The sentence for a sentence checkpoint, built like the training instructions from a canonicalized
+    command. The agent's left/right is kept for sided fixtures ("left drawer handle" -> "Open the left drawer.")."""
+    from dataclasses import replace
+    from rua_harness.command import ATOMIC_SEEN, Ref, to_sentence
+    from policy.paths import source_task
+    t = source_task(task)
+    tmpl = ATOMIC_SEEN.get(t, {})
+    if (t in TRAINING_SENTENCE and cmd.skill == tmpl.get("skill") and cmd.object is not None
+            and cmd.object.name == tmpl.get("object")):
+        return TRAINING_SENTENCE[t]
+    if cmd.object is not None and cmd.object.name in SIDED:
+        s = side_word(agent_object_name)
+        if s:
+            cmd = replace(cmd, object=Ref(f"{s} {cmd.object.name}", cmd.object.point))
+    return to_sentence(cmd)
+
+
+def canonical_direction(direction: str | None, skill: str, task: str) -> str | None:
+    """Drop a direction the task's training text never has for this skill ("press ... direction on" for the
+    microwave button; its training text is "skill press object microwave start button"). Otherwise keep it."""
+    from rua_harness.command import ATOMIC_SEEN
+    from policy.paths import source_task
+    t = ATOMIC_SEEN.get(source_task(task), {})
+    if t.get("skill") == skill and not t.get("direction"):
+        return None
+    return direction
+
+
+def canonicalize_agent_command(cmd, task: str, scene_categories=None):
+    """Everything the agent wrote, on the task's training words: object and target names, source, direction.
+    Points and skill are the agent's. Words only (plus the scene's category list for pick objects)."""
+    from dataclasses import replace
+    out = canonicalize_command(cmd, task, scene_categories)
+    return replace(out, source=canonical_source(cmd.source, cmd.skill, task),
+                   direction=canonical_direction(cmd.direction, cmd.skill, task))
