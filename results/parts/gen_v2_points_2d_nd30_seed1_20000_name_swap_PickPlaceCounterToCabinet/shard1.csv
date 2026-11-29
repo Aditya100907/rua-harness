@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,1,1001,0,192.27,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed1,750,skill pick place object lemon wedge from counter to cabinet,31.81,,,name_swap,0.0,2.4,2.4,,5.8,mse,1,zero,1
-PickPlaceCounterToCabinet,13,1013,0,191.18,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed1,750,skill pick place object cream cheese stick from counter to cabinet,32.27,,,name_swap,0.0,5.3,5.3,,4.5,mse,1,zero,1
-PickPlaceCounterToCabinet,25,1025,0,197.77,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed1,750,skill pick place object tomato from counter to cabinet,31.36,,,name_swap,0.0,7.6,7.6,,5.2,mse,1,zero,1
-PickPlaceCounterToCabinet,37,1037,0,188.54,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed1,750,skill pick place object bottled drink from counter to cabinet,30.01,,,name_swap,0.0,6.7,6.7,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,49,1049,1,97.0,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed1,394,skill pick place object pear from counter to cabinet,16.49,,,name_swap,0.0,1.1,1.1,,6.6,mse,1,zero,1

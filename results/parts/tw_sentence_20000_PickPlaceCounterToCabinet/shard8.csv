@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,8,1008,0,246.31,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the sponge from the counter and place it in the cabinet.,69.68,,,sentence,0.0,,,,6.4,mse,1,zero,1
-PickPlaceCounterToCabinet,20,1020,1,74.61,0,0,0,0,1eb5715,20000,sentence,tw_sentence,219,Pick the kebab skewer from the counter and place it in the cabinet.,19.61,,,sentence,0.0,,,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,32,1032,0,289.77,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the shaker from the counter and place it in the cabinet.,66.15,,,sentence,0.0,,,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,44,1044,0,207.86,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the kiwi from the counter and place it in the cabinet.,61.62,,,sentence,0.0,,,,4.8,mse,1,zero,1
-PickPlaceCounterToCabinet,56,1056,0,266.24,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the cake from the counter and place it in the cabinet.,55.8,,,sentence,0.0,,,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,68,1068,0,211.86,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the squash from the counter and place it in the cabinet.,60.18,,,sentence,0.0,,,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,80,1080,0,242.36,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the peeler from the counter and place it in the cabinet.,65.07,,,sentence,0.0,,,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,92,1092,0,223.86,0,0,0,0,1eb5715,20000,sentence,tw_sentence,750,Pick the hot dog from the counter and place it in the cabinet.,61.05,,,sentence,0.0,,,,6.5,mse,1,zero,1

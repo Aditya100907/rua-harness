@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceToasterToCounter,9,1009,0,200.14,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Place the toasted item on a plate.,98.28,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1
-PickPlaceToasterToCounter,21,1021,0,207.95,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Place the toasted item on a plate.,97.4,,,task_onehot,0.0,,,,6.6,diffusion,1,random,1
-PickPlaceToasterToCounter,33,1033,0,227.68,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Place the toasted item on a plate.,104.89,,,task_onehot,0.0,,,,6.1,diffusion,1,random,1
-PickPlaceToasterToCounter,45,1045,0,219.5,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Place the toasted item on a plate.,104.39,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1

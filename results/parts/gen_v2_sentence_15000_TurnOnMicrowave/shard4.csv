@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnMicrowave,4,1004,1,33.01,0,0,0,0,d0bc82c,15000,sentence,gen_v2_sentence,128,Press the start button on the microwave.,9.21,,,sentence,0.0,,,,7.6,mse,1,zero,1
-TurnOnMicrowave,16,1016,0,121.98,0,0,0,0,d0bc82c,15000,sentence,gen_v2_sentence,450,Press the start button on the microwave.,32.46,,,sentence,0.0,,,,5.4,mse,1,zero,1
-TurnOnMicrowave,28,1028,0,127.99,0,0,0,0,d0bc82c,15000,sentence,gen_v2_sentence,450,Press the start button on the microwave.,32.01,,,sentence,0.0,,,,6.2,mse,1,zero,1
-TurnOnMicrowave,40,1040,0,105.98,0,0,0,0,d0bc82c,15000,sentence,gen_v2_sentence,450,Press the start button on the microwave.,33.36,,,sentence,0.0,,,,5.0,mse,1,zero,1

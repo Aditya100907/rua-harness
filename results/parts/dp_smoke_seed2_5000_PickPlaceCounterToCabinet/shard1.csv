@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,1,1001,0,269.72,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the ladle from the counter and place it in the cabinet.,128.47,,,task_onehot,0.0,,,,5.8,diffusion,1,random,1
-PickPlaceCounterToCabinet,13,1013,0,285.48,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the squash from the counter and place it in the cabinet.,127.98,,,task_onehot,0.0,,,,4.5,diffusion,1,random,1
-PickPlaceCounterToCabinet,25,1025,0,280.16,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the cheese grater from the counter and place it in the cabinet.,129.49,,,task_onehot,0.0,,,,5.2,diffusion,1,random,1
-PickPlaceCounterToCabinet,37,1037,0,277.46,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the pear from the counter and place it in the cabinet.,128.38,,,task_onehot,0.0,,,,5.6,diffusion,1,random,1
-PickPlaceCounterToCabinet,49,1049,0,246.59,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,750,Pick the wine from the counter and place it in the cabinet.,120.51,,,task_onehot,0.0,,,,6.6,diffusion,1,random,1

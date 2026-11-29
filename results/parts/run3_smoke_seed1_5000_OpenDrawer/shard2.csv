@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
-OpenDrawer,2,1002,0,40.07,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the right drawer.,9.36,,,sentence,0.0,,,,5.8
-OpenDrawer,8,1008,0,26.13,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the right drawer.,3.57,,,sentence,0.0,,,,7.2
-OpenDrawer,14,1014,0,31.87,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the left drawer.,3.52,,,sentence,0.0,,,,4.4
-OpenDrawer,20,1020,0,33.84,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the left drawer.,3.61,,,sentence,0.0,,,,6.2
-OpenDrawer,26,1026,0,35.83,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the right drawer.,3.57,,,sentence,0.0,,,,5.6
-OpenDrawer,32,1032,0,28.61,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the left drawer.,3.56,,,sentence,0.0,,,,6.0
-OpenDrawer,38,1038,0,37.08,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the left drawer.,3.56,,,sentence,0.0,,,,5.6
-OpenDrawer,44,1044,0,27.17,0,0,0,0,b180b55-dirty,5000,sentence,run3_smoke_seed1,750,Open the left drawer.,3.24,,,sentence,0.0,,,,5.8

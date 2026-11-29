@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,0,1000,0,239.32,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object spray from counter to cabinet,33.99,,,demo_scene_452,,,,,5.8,mse,1,zero,1
-PickPlaceCounterToCabinet,12,1012,0,233.57,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object lime from counter to cabinet,35.5,,,demo_scene_464,,,,,6.2,mse,1,zero,1
-PickPlaceCounterToCabinet,24,1024,0,187.18,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object apple from counter to cabinet,34.89,,,demo_scene_476,,,,,4.4,mse,1,zero,1
-PickPlaceCounterToCabinet,36,1036,0,189.25,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object apple from counter to cabinet,33.9,,,demo_scene_488,,,,,6.3,mse,1,zero,1
-PickPlaceCounterToCabinet,48,1048,0,242.59,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object sponge from counter to cabinet,33.14,,,demo_scene_500,,,,,6.1,mse,1,zero,1

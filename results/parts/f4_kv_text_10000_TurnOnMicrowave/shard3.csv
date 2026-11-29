@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
-TurnOnMicrowave,3,1003,0,14.65,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.37,,,perfect,0.0,6.1,6.1,,6.2
-TurnOnMicrowave,9,1009,0,16.73,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.2,,,perfect,0.0,27.4,27.4,,7.4
-TurnOnMicrowave,15,1015,0,20.74,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.11,,,perfect,0.0,12.9,12.9,,5.8
-TurnOnMicrowave,21,1021,0,16.68,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.22,,,perfect,0.0,18.4,18.4,,3.7
-TurnOnMicrowave,27,1027,0,22.75,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.16,,,perfect,0.0,9.9,9.9,,5.3
-TurnOnMicrowave,33,1033,0,20.64,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.12,,,perfect,0.0,36.0,36.0,,6.0
-TurnOnMicrowave,39,1039,0,23.02,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.14,,,perfect,0.0,19.2,19.2,,5.9
-TurnOnMicrowave,45,1045,0,17.15,0,0,0,0,b180b55-dirty,10000,kv_text,f4_kv_text,450,skill press object microwave start button,2.13,,,perfect,0.0,33.4,33.4,,7.5

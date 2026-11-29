@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnMicrowave,0,1000,0,109.35,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,450,skill press object thing,23.13,,,rename,0.0,2.3,2.3,,6.9,mse,1,zero,1
-TurnOnMicrowave,12,1012,0,122.88,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,450,skill press object thing,23.24,,,rename,0.0,3.6,3.6,,8.3,mse,1,zero,1
-TurnOnMicrowave,24,1024,0,121.89,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,450,skill press object thing,22.52,,,rename,0.0,23.6,23.6,,6.0,mse,1,zero,1
-TurnOnMicrowave,36,1036,0,104.67,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,450,skill press object thing,20.68,,,rename,0.0,6.3,6.3,,4.8,mse,1,zero,1
-TurnOnMicrowave,48,1048,0,113.44,0,0,0,0,b180b55-dirty,20000,points_2d,fs_mse_points_2d,450,skill press object thing,20.22,,,rename,0.0,6.0,6.0,,8.2,mse,1,zero,1

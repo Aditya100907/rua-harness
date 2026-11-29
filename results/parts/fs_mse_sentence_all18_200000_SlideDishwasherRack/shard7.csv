@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-SlideDishwasherRack,7,1007,0,102.03,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,450,Fully slide the top dishwasher rack in.,21.06,,,sentence,0.0,,,,7.1,mse,1,zero,1
-SlideDishwasherRack,19,1019,1,38.67,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,147,Fully slide the top dishwasher rack in.,7.2,,,sentence,0.0,,,,7.0,mse,1,zero,1
-SlideDishwasherRack,31,1031,0,123.8,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,450,Fully slide the top dishwasher rack out.,20.57,,,sentence,0.0,,,,7.3,mse,1,zero,1
-SlideDishwasherRack,43,1043,1,44.1,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,156,Fully slide the top dishwasher rack out.,7.32,,,sentence,0.0,,,,4.6,mse,1,zero,1

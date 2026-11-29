@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CoffeeSetupMug,6,1006,0,171.24,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,47.3,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
-CoffeeSetupMug,18,1018,0,199.16,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,51.14,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1
-CoffeeSetupMug,30,1030,0,172.09,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,46.65,,,task_onehot,0.0,,,,5.0,diffusion,1,random,1
-CoffeeSetupMug,42,1042,0,179.03,0,0,0,0,d0bc82c,100000,diffusion_policy,dp_all18,600,Pick the mug from the counter and place it under the coffee machine dispenser.,50.15,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1

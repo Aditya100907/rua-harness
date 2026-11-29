@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,10,1010,0,166.6,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object bell pepper from counter to pan on stove,39.3,,,perfect,0.0,3.9,3.9,,7.1,mse,1,zero,1
-PickPlaceCounterToStove,22,1022,0,160.7,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object shrimp from counter to pan on stove,39.09,,,perfect,0.0,1.8,1.8,,7.8,mse,1,zero,1
-PickPlaceCounterToStove,34,1034,0,154.25,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object eggplant from counter to pan on stove,37.65,,,perfect,0.0,1.0,1.0,,7.5,mse,1,zero,1
-PickPlaceCounterToStove,46,1046,1,69.52,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,309,skill pick place object lime from counter to pan on stove,19.27,,,perfect,0.0,1.0,1.0,,6.5,mse,1,zero,1
-PickPlaceCounterToStove,58,1058,0,135.87,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object cheese from counter to pan on stove,38.05,,,perfect,0.0,4.0,4.0,,8.8,mse,1,zero,1
-PickPlaceCounterToStove,70,1070,0,140.24,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object chicken drumstick from counter to pan on stove,40.32,,,perfect,0.0,2.4,2.4,,6.6,mse,1,zero,1
-PickPlaceCounterToStove,82,1082,0,181.66,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,600,skill pick place object tomato from counter to pan on stove,40.26,,,perfect,0.0,1.0,1.0,,6.2,mse,1,zero,1
-PickPlaceCounterToStove,94,1094,1,68.4,0,0,0,0,d0bc82c,300000,kv_text,fs_mse_kv_text_all18,262,skill pick place object eggplant from counter to pan on stove,16.47,,,perfect,0.0,1.9,1.9,,7.0,mse,1,zero,1

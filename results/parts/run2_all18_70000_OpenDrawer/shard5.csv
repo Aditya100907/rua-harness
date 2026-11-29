@@ -1,3 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0
-OpenDrawer,5,1005,0,133.86,0,0,0,0,b180b55-dirty,70000,sentence,run2_all18,750,Open the left drawer.,36.5,,,sentence,0.0,,,,5.4
-OpenDrawer,17,1017,0,153.65,0,0,0,0,b180b55-dirty,70000,sentence,run2_all18,750,Open the right drawer.,36.33,,,sentence,0.0,,,,5.2

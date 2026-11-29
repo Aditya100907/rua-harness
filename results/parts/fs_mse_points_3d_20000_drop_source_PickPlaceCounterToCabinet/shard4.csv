@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,4,1004,0,190.75,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object boxed food to cabinet,34.92,,,drop_source,0.0,83.7,83.7,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,16,1016,0,270.81,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object donut to cabinet,35.06,,,drop_source,0.0,12.9,12.9,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,28,1028,0,267.35,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object garlic to cabinet,33.88,,,drop_source,0.0,3.9,3.9,,6.5,mse,1,zero,1
-PickPlaceCounterToCabinet,40,1040,0,175.52,0,0,0,0,b180b55-dirty,20000,points_3d,fs_mse_points_3d,750,skill pick place object mayonnaise to cabinet,32.28,,,drop_source,0.0,15.4,15.4,,4.6,mse,1,zero,1

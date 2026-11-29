@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceDrawerToCounter,11,1011,1,85.3,0,0,0,0,d0bc82c,200000,points_2d,fs_mse_points_2d_all18,333,skill pick place object rolling pin from drawer to counter,22.59,,,perfect,0.0,4.2,4.2,,5.7,mse,1,zero,1
-PickPlaceDrawerToCounter,23,1023,0,186.13,0,0,0,0,d0bc82c,200000,points_2d,fs_mse_points_2d_all18,750,skill pick place object pizza cutter from drawer to counter,51.95,,,perfect,0.0,7.6,7.6,,6.1,mse,1,zero,1
-PickPlaceDrawerToCounter,35,1035,1,72.63,0,0,0,0,d0bc82c,200000,points_2d,fs_mse_points_2d_all18,271,skill pick place object pizza cutter from drawer to counter,19.02,,,perfect,0.0,5.8,5.8,,7.5,mse,1,zero,1
-PickPlaceDrawerToCounter,47,1047,1,93.23,0,0,0,0,d0bc82c,200000,points_2d,fs_mse_points_2d_all18,369,skill pick place object ladle from drawer to counter,26.17,,,perfect,0.0,8.2,8.2,,6.2,mse,1,zero,1

@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnSinkFaucet,0,1000,0,143.86,0,0,0,0,d0bc82c,150000,kv_text,fs_mse_kv_text_all18,600,skill turn object faucet handle direction on,26.55,,,perfect,0.0,2.1,2.1,,4.8,mse,1,zero,1
-TurnOnSinkFaucet,12,1012,1,138.9,0,0,0,0,d0bc82c,150000,kv_text,fs_mse_kv_text_all18,406,skill turn object faucet handle direction on,18.13,,,perfect,0.0,2.4,2.4,,5.1,mse,1,zero,1
-TurnOnSinkFaucet,24,1024,0,154.34,0,0,0,0,d0bc82c,150000,kv_text,fs_mse_kv_text_all18,600,skill turn object faucet handle direction on,26.26,,,perfect,0.0,7.7,7.7,,9.0,mse,1,zero,1
-TurnOnSinkFaucet,36,1036,1,59.45,0,0,0,0,d0bc82c,150000,kv_text,fs_mse_kv_text_all18,242,skill turn object faucet handle direction on,10.47,,,perfect,0.0,3.0,3.0,,9.4,mse,1,zero,1
-TurnOnSinkFaucet,48,1048,0,143.2,0,0,0,0,d0bc82c,150000,kv_text,fs_mse_kv_text_all18,600,skill turn object faucet handle direction on,24.11,,,perfect,0.0,2.5,2.5,,5.9,mse,1,zero,1

@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-NavigateKitchen,9,1009,0,122.3,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster.,19.17,,,sentence,0.0,,,,7.9,mse,1,zero,1
-NavigateKitchen,21,1021,0,123.31,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the microwave.,19.69,,,sentence,0.0,,,,5.8,mse,1,zero,1
-NavigateKitchen,33,1033,0,128.0,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,19.09,,,sentence,0.0,,,,7.1,mse,1,zero,1
-NavigateKitchen,45,1045,0,117.7,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the toaster oven.,18.87,,,sentence,0.0,,,,4.1,mse,1,zero,1
-NavigateKitchen,57,1057,0,129.5,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,19.26,,,sentence,0.0,,,,6.8,mse,1,zero,1
-NavigateKitchen,69,1069,0,120.04,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the shelves.,19.12,,,sentence,0.0,,,,6.2,mse,1,zero,1
-NavigateKitchen,81,1081,0,120.55,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,19.2,,,sentence,0.0,,,,6.2,mse,1,zero,1
-NavigateKitchen,93,1093,0,128.24,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,19.04,,,sentence,0.0,,,,2.8,mse,1,zero,1

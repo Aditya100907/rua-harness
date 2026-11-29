@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOffStove,0,1000,0,185.41,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill turn object front left stove knob direction off,56.44,,,perfect,0.0,29.3,29.3,,6.0,mse,1,zero,1
-TurnOffStove,12,1012,0,193.57,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill turn object front left stove knob direction off,55.3,,,perfect,0.0,9.9,9.9,,8.0,mse,1,zero,1
-TurnOffStove,24,1024,0,227.8,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill turn object front left stove knob direction off,65.02,,,perfect,0.0,8.6,8.6,,6.2,mse,1,zero,1
-TurnOffStove,36,1036,1,125.42,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,420,skill turn object front left stove knob direction off,37.89,,,perfect,0.0,2.7,2.7,,6.7,mse,1,zero,1
-TurnOffStove,48,1048,0,211.42,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,750,skill turn object front left stove knob direction off,61.4,,,perfect,0.0,1.2,1.2,,6.9,mse,1,zero,1

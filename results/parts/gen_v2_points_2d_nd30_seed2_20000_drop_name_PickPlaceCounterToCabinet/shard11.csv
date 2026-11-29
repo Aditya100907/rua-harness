@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,11,1011,1,58.43,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed2,207,skill pick place object object from counter to cabinet,16.63,,,drop_name,0.0,0.5,0.5,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,23,1023,0,192.83,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed2,750,skill pick place object object from counter to cabinet,59.8,,,drop_name,0.0,3.6,3.6,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,35,1035,0,213.95,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed2,750,skill pick place object object from counter to cabinet,62.05,,,drop_name,0.0,0.8,0.8,,4.2,mse,1,zero,1
-PickPlaceCounterToCabinet,47,1047,0,232.13,0,0,0,0,d0bc82c,20000,points_2d,gen_v2_points_2d_nd30_seed2,750,skill pick place object object from counter to cabinet,59.77,,,drop_name,0.0,3.8,3.8,,5.9,mse,1,zero,1

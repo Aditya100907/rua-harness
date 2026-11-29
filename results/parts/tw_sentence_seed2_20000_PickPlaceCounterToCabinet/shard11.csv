@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,11,1011,1,57.4,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,231,Pick the bell pepper from the counter and place it in the cabinet.,10.37,,,sentence,0.0,,,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,23,1023,0,177.6,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the cup from the counter and place it in the cabinet.,34.73,,,sentence,0.0,,,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,35,1035,0,185.01,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the spray from the counter and place it in the cabinet.,34.2,,,sentence,0.0,,,,4.2,mse,1,zero,1
-PickPlaceCounterToCabinet,47,1047,0,221.03,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the cake from the counter and place it in the cabinet.,34.49,,,sentence,0.0,,,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,59,1059,0,194.29,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the cheese grater from the counter and place it in the cabinet.,33.88,,,sentence,0.0,,,,4.5,mse,1,zero,1
-PickPlaceCounterToCabinet,71,1071,0,204.1,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the pizza cutter from the counter and place it in the cabinet.,33.51,,,sentence,0.0,,,,6.1,mse,1,zero,1
-PickPlaceCounterToCabinet,83,1083,0,208.32,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the cake from the counter and place it in the cabinet.,35.15,,,sentence,0.0,,,,7.3,mse,1,zero,1
-PickPlaceCounterToCabinet,95,1095,0,198.19,0,0,0,0,d0bc82c,20000,sentence,tw_sentence_seed2,750,Pick the condiment bottle from the counter and place it in the cabinet.,32.75,,,sentence,0.0,,,,6.2,mse,1,zero,1

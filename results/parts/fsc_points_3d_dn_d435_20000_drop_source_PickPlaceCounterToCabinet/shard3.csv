@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,3,1003,0,179.18,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object blender jug to cabinet,32.72,,,drop_source,0.0,42.2,42.2,,5.0,mse,1,zero,1
-PickPlaceCounterToCabinet,15,1015,0,206.26,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object kettle non electric to cabinet,33.38,,,drop_source,0.0,17.6,17.6,,7.0,mse,1,zero,1
-PickPlaceCounterToCabinet,27,1027,0,243.79,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object liquor to cabinet,33.52,,,drop_source,0.0,5.0,5.0,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,39,1039,0,220.02,0,0,0,0,d0bc82c,20000,points_3d,fsc_points_3d_dn_d435,750,skill pick place object canned food to cabinet,32.69,,,drop_source,0.0,11.2,11.2,,6.1,mse,1,zero,1

@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnMicrowave,11,1011,1,29.38,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,113,skill press object microwave start button,5.46,,,demo_scene_504,,,,,4.1,mse,1,zero,1
-TurnOnMicrowave,23,1023,0,131.72,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,21.2,,,demo_scene_516,,,,,3.4,mse,1,zero,1
-TurnOnMicrowave,35,1035,0,107.54,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,20.8,,,demo_scene_528,,,,,5.1,mse,1,zero,1
-TurnOnMicrowave,47,1047,0,132.78,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,21.02,,,demo_scene_540,,,,,3.8,mse,1,zero,1
-TurnOnMicrowave,59,1059,0,106.33,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,20.73,,,demo_scene_502,,,,,6.4,mse,1,zero,1
-TurnOnMicrowave,71,1071,1,35.86,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,145,skill press object microwave start button,6.81,,,demo_scene_514,,,,,6.4,mse,1,zero,1
-TurnOnMicrowave,83,1083,0,115.41,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,21.17,,,demo_scene_526,,,,,5.3,mse,1,zero,1
-TurnOnMicrowave,95,1095,0,133.39,0,0,0,0,b180b55-dirty,20000,pose_path,fs_mse_pose_path,450,skill press object microwave start button,20.61,,,demo_scene_538,,,,,5.2,mse,1,zero,1

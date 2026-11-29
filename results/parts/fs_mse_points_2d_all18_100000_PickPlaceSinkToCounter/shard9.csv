@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceSinkToCounter,9,1009,0,236.17,0,0,0,0,d0bc82c,100000,points_2d,fs_mse_points_2d_all18,900,skill pick place object banana from sink to plate on counter,43.28,,,perfect,0.0,26.8,26.8,,5.7,mse,1,zero,1
-PickPlaceSinkToCounter,21,1021,1,166.0,0,0,0,0,d0bc82c,100000,points_2d,fs_mse_points_2d_all18,435,skill pick place object yogurt from sink to plate on counter,21.2,,,perfect,0.0,2.4,2.4,,5.5,mse,1,zero,1
-PickPlaceSinkToCounter,33,1033,0,239.82,0,0,0,0,d0bc82c,100000,points_2d,fs_mse_points_2d_all18,900,skill pick place object cream cheese stick from sink to plate on counter,44.08,,,perfect,0.0,12.5,12.5,,9.1,mse,1,zero,1
-PickPlaceSinkToCounter,45,1045,0,236.79,0,0,0,0,d0bc82c,100000,points_2d,fs_mse_points_2d_all18,900,skill pick place object shrimp from sink to plate on counter,41.29,,,perfect,0.0,6.9,6.9,,5.0,mse,1,zero,1

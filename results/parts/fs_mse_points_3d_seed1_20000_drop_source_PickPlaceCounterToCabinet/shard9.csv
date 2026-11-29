@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,9,1009,0,194.2,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object aluminum foil to cabinet,38.59,,,drop_source,0.0,12.8,12.8,,5.5,mse,1,zero,1
-PickPlaceCounterToCabinet,21,1021,0,267.91,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object bottled drink to cabinet,36.64,,,drop_source,0.0,24.5,24.5,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,33,1033,0,221.13,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object donut to cabinet,37.48,,,drop_source,0.0,3.3,3.3,,7.1,mse,1,zero,1
-PickPlaceCounterToCabinet,45,1045,0,229.95,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object cheese grater to cabinet,38.45,,,drop_source,0.0,189.2,189.2,,2.6,mse,1,zero,1

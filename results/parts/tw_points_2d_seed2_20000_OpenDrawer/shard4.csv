@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenDrawer,4,1004,0,187.42,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,750,skill open object drawer,34.48,,,perfect,0.0,3.6,3.6,,8.3,mse,1,zero,1
-OpenDrawer,16,1016,0,230.77,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,750,skill open object drawer,34.88,,,perfect,0.0,7.8,7.8,,5.7,mse,1,zero,1
-OpenDrawer,28,1028,0,201.51,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,750,skill open object drawer,33.99,,,perfect,0.0,8.7,8.7,,5.3,mse,1,zero,1
-OpenDrawer,40,1040,1,62.28,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,250,skill open object drawer,12.04,,,perfect,0.0,3.5,3.5,,8.8,mse,1,zero,1
-OpenDrawer,52,1052,0,223.23,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,750,skill open object drawer,33.39,,,perfect,0.0,6.9,6.9,,6.2,mse,1,zero,1
-OpenDrawer,64,1064,1,46.27,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,199,skill open object drawer,8.33,,,perfect,0.0,0.5,0.5,,3.0,mse,1,zero,1
-OpenDrawer,76,1076,1,62.16,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,236,skill open object drawer,10.02,,,perfect,0.0,0.8,0.8,,6.4,mse,1,zero,1
-OpenDrawer,88,1088,0,135.64,0,0,0,0,d0bc82c,20000,points_2d,tw_points_2d_seed2,750,skill open object drawer,30.56,,,perfect,0.0,101.8,101.8,,4.2,mse,1,zero,1
