@@ -43,13 +43,38 @@ def frames_base() -> Path:
     return Path.home() / "apollo-lab" / "runs" / "frames"
 
 
+# Self-collected tasks (policy/self_collect.py): "<Task>__self_<tag>" holds the policy's own successful
+# rollouts in LeRobot layout under <data_base>/selfimprove/<name>/lerobot, frames under <frames_base>/<name>.
+SELF_SEP = "__self_"
+
+
+def self_task_name(task: str, tag: str) -> str:
+    return f"{task}{SELF_SEP}{tag}"
+
+
+def is_self_task(task: str) -> bool:
+    return SELF_SEP in task
+
+
+def self_task_dir(name: str, base: Path | None = None) -> Path:
+    return (Path(base) if base else data_base()) / "selfimprove" / name / "lerobot"
+
+
 def source_task(task: str) -> str:
-    """The RoboCasa task behind `task` (itself unless it is a virtual task)."""
+    """The RoboCasa task behind `task` (itself unless it is a virtual or self-collected task)."""
+    if is_self_task(task):
+        return task.split(SELF_SEP)[0]
     return VIRTUAL_TASKS.get(task, task)
 
 
 def task_dir(task: str, base: Path | None = None) -> Path:
-    """The `lerobot/` folder of a task's target human demos (the source task's, for a virtual task)."""
+    """The `lerobot/` folder of a task's target human demos (the source task's, for a virtual task;
+    its own folder for a self-collected task)."""
+    if is_self_task(task):
+        d = self_task_dir(task, base)
+        if not d.exists():
+            raise FileNotFoundError(f"no self-collected data for {task} at {d}")
+        return d
     task = source_task(task)
     base = Path(base) if base else data_base()
     hits = sorted((base / "v1.0" / "target" / "atomic" / task).glob("*/lerobot"))
