@@ -59,3 +59,46 @@ normalization stats, so we rebuilt them (next section).
 mean and std of stage-1 values over every frame of the 8 tasks' target human demos (803,205 frames).
 Saved as `$SCR/xiatao_weights/rebuilt/norm_rebuilt.pt`. If his run used a subset of demos or clipping,
 the z-score differs a little; the open-loop check below tests whether it is close enough.
+
+## Conversion and checks (Sun Nov 29)
+
+Converted with `policy.research_ckpt --lang mmbert` into `$ROOT/runs/xiatao/{hkd_left,hkd_right,btok_left}`
+(job 35035300). Each round-trips through `policy.model.load_policy`. Zero-test model: `--fake`
+(random init, same layout) in `runs/xiatao/untrained_left`.
+
+**Cameras.** His runs used "agentview + wrist". RoboCasa v1.0 has `robot0_agentview_left`,
+`robot0_agentview_right` and `robot0_eye_in_hand` (our left, right, wrist), so "agentview" could be
+left or right. The checkpoint gives no camera names. We tested both with the open-loop check below. Left fits
+clearly better on all three trained tasks, so **agentview = left**, and we score with left + wrist.
+
+**Open-loop action error** (`policy/openloop_check.py`, 150 random training frames per task, mean
+absolute error of the arm deltas over the 8 executed steps, raw units; lower is better):
+
+| checkpoint | OpenDrawer | TurnOnMicrowave | CloseFridge | PickPlaceCounterToCabinet (not one of his 8) |
+|---|---:|---:|---:|---:|
+| hkd, left + wrist | **0.089** | **0.100** | **0.101** | 0.242 |
+| hkd, right + wrist | 0.118 | 0.153 | 0.200 | 0.240 |
+| btok, left + wrist | 0.102 | 0.106 | 0.110 | 0.266 |
+| untrained | 0.542 | 0.533 | 0.579 | 0.519 |
+| per-task mean action | 0.159 | 0.160 | 0.202 | 0.158 |
+| repeat current action | 0.055 | 0.050 | 0.060 | 0.058 |
+
+On his tasks the trained heads beat the mean-action baseline and the untrained model by a wide
+margin. So the weights, the rebuilt normalization and the camera order work together. The untrained
+model is far off, as it should be. Gripper sign agreement is 0.97 to 1.0 on trained tasks, about 0.5
+untrained. "Repeat current action" is lower for every model, as in all our earlier checks (actions are
+smooth over 8 steps), so it is not a bar a policy must pass here.
+
+**Normalization.** His `norm.pt` was not shared. Stage 1 (shipped quantiles) is the same as ours by
+construction. Stage 2 is rebuilt from the same 8 tasks' data. The open-loop numbers above say the
+rebuild is close enough to work, but they cannot rule out a small shift.
+
+## Scoring (submitted Sun Nov 29, `day` CPU nodes, seeds 1000+, split target)
+
+| job | checkpoint | tasks | episodes | execute |
+|---|---|---|---:|---:|
+| 35035904 | untrained (zero test) | 3 smoke | 20 each | 8 |
+| 35035905 | hkd left | 3 smoke | 100 each | 8 |
+| 35035906 | hkd left | all 18 | 50 each | 8 |
+| 35035907 | hkd left | his 8 | 50 each | 5 (his protocol) |
+| 35035908 | btok left | his 8 | 50 each | 5 |
