@@ -48,7 +48,7 @@ run_unit() {
   python -m policy.commander.robust_agent --ckpt $CKPT --tasks $t --start $a --episodes $n \
     --url "$OPENAI_BASE_URL" --model Qwen3.8-Flash-Next --api-key-env OPENAI_API_KEY --no-schema \
     --reasoning-effort high --max-tokens 8000 --wall-limit 3600 $FLAGS ${EXTRA:-} --condition $COND --note $NOTE \
-    --out $D/${t}_$a.csv --epdir $ROOT/runs/robust_agent/$NOTE > $D/${t}_$a.log 2>&1
+    --out $D/${t}_$a.csv --epdir $ROOT/runs/robust_agent/$NOTE >> $D/${t}_$a.log 2>&1
   echo "$(date '+%T') done $t $a exit $?"
 }
 export -f run_unit; export LLM_SLOTS_DIR LLM_SLOTS CKPT PER EPISODES FLAGS EXTRA COND NOTE D ROOT
