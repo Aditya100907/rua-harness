@@ -338,12 +338,15 @@ def main() -> None:
     commit = paths.code_commit()
     new = not out.exists()
     f = open(out, "a", newline="")
+    import os as _os2
+    scene_cols = bool(_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"))
     w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "state_err0", "image_err0", "command_mode", "point_error_cm",
                                        "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0",
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
-                       + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else []),
+                       + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
+                       + (["scenes", "layout_id", "style_id"] if scene_cols else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()
@@ -527,6 +530,9 @@ def main() -> None:
                                                                    axis=0)).mean()), 1)
             if extra_row["img_rowdiff0"] > 20:
                 print(f"WARNING corrupt-looking render at reset: rowdiff {extra_row['img_rowdiff0']}", flush=True)
+            if scene_cols:
+                extra_row.update(scenes=_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"),
+                                 layout_id=getattr(env, "layout_id", ""), style_id=getattr(env, "style_id", ""))
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
