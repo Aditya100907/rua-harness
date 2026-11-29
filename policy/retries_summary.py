@@ -38,23 +38,24 @@ def retries(path: str, max_seed: int = 1049) -> None:
 
 
 def finish_job(path: str) -> None:
-    """Item 4: OpenDrawer / OpenCabinet failures at H that were partly open (door fraction at H in [0.05, thr))."""
+    """Item 4: OpenDrawer / OpenCabinet failures at H that were partly open (open fraction at H in [0.05, thr)).
+    Re-call outcomes come from the 3H branches, which start at H: one re-call = success by 2H."""
     rows = list(csv.DictReader(open(path)))
     for task, thr in (("OpenDrawer", 0.95), ("OpenCabinet", 0.90)):
         here = {r["seed"]: r for r in rows if r["task"] == task and r["condition"] == "here_H"}
-        part = [s for s, r in here.items() if r["success"] == "0" and r["door_at_H"] != ""
-                and 0.05 <= float(r["door_at_H"]) < thr]
-        none = [s for s, r in here.items() if r["success"] == "0" and r["door_at_H"] != "" and float(r["door_at_H"]) < 0.05]
-        print(f"{task}: {len(here)} episodes, {sum(r['success'] == '1' for r in here.values())} done at H, "
-              f"{len(part)} partly open, {len(none)} not moved")
+        fail = {s: r for s, r in here.items() if r["success"] == "0" and r["door_at_H"] != ""}
+        part = [s for s, r in fail.items() if 0.05 <= float(r["door_at_H"]) < thr]
+        none = [s for s, r in fail.items() if float(r["door_at_H"]) < 0.05]
+        print(f"{task}: {len(here)} episodes, {sum(r['success'] == '1' for r in here.values())} open by H, "
+              f"{len(part)} partly open at H, {len(none)} below 0.05")
         for v in ("here", "home", "jitter"):
             rr = {r["seed"]: r for r in rows if r["task"] == task and r["condition"] == f"{v}_3H"}
-            ok1 = sum(1 for s in part if rr[s]["success"] == "1" and rr[s]["success_try"] in ("2",)
-                      or (v == "here" and rr[s]["success"] == "1" and int(rr[s]["steps"]) <= 2 * int(here[s]["steps"])))
+            H = {s: int(here[s]["steps"]) for s in fail}
+            one = sum(1 for s in part if rr[s]["success"] == "1" and int(rr[s]["steps"]) <= 2 * H[s])
             ok = sum(1 for s in part if rr[s]["success"] == "1")
             oknone = sum(1 for s in none if rr[s]["success"] == "1")
-            print(f"  re-call {v}: partial cases reaching full open {ok}/{len(part)} (one re-call: {ok1}); "
-                  f"not-moved cases {oknone}/{len(none)}")
+            print(f"  re-call {v}: partly-open cases fully open after one re-call {one}/{len(part)}, "
+                  f"after two {ok}/{len(part)}; below-0.05 cases {oknone}/{len(none)}")
 
 
 def seam(path: str) -> None:
@@ -64,14 +65,15 @@ def seam(path: str) -> None:
         by[(r["task"], int(r["k"]), r["flag"])].append(r)
     print("task k flag | demo-start | own-start all | own-start given prev ok | seam")
     for (t, k, fl), rs in sorted(by.items()):
-        a = [int(r["success"]) for r in rs if r["start"] == "demo"]
         pre = sum(int(r["flag_before"]) for r in rs if r["start"] == "demo")
+        rs = [r for r in rs if r["flag_before"] != "1"]          # stage already true at its start: no test
+        a = [int(r["success"]) for r in rs if r["start"] == "demo"]
         b = [r for r in rs if r["start"] == "own"]
         bok = [int(r["success"]) for r in b if r["prev_flag"] == "1"]
         pa = sum(a) / len(a) if a else float("nan")
         pb = sum(bok) / len(bok) if bok else float("nan")
         sf = pb / pa if bok and pa > 0 else float("nan")
-        print(f"{t} {k} {fl} | {sum(a)}/{len(a)} (true at start {pre}) | "
+        print(f"{t} {k} {fl} | {sum(a)}/{len(a)} (true at start, excluded: {pre}) | "
               f"{sum(int(r['success']) for r in b)}/{len(b)} | {sum(bok)}/{len(bok)} | {sf:.2f}")
 
 
