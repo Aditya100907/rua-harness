@@ -43,8 +43,13 @@ def default_device() -> str:
 def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str = "", task: str | None = None,
               command: dict | None = None, max_steps: int | None = None, execute: int = 8,
               stop_on_success: bool = True, device: str | None = None, obs: dict | None = None,
-              on_step=None, stop_check=None) -> dict:
+              on_step=None, stop_check=None, stats_subtask: str | None = None,
+              stats_skill: str | None = None) -> dict:
     """Run one skill. `task` picks the normalization stats (defaults to the env's class name).
+
+    Composite scenes: `stats_subtask` (the demo's subtask name, scripted chains) or `stats_skill` (the agent's
+    skill name) switch stage 1 to the checkpoint's per-subtask composite statistics when it has them
+    (norm_stats.json `segment_stats`, or RUA_SEG_STATS); otherwise `task`'s statistics are used, as before.
 
     `command`: for formats other than `sentence`, a dict with `kv_text`, `grasp_world`,
     `place_world` (world-frame points or None) and `has` (two booleans), e.g. from the agent's
@@ -70,6 +75,10 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
         runner.cmd = command
         runner.env = env
         runner.policy.set_instruction(command["kv_text"])
+    stats_used = ""
+    if stats_subtask or stats_skill:
+        stats_used = runner.use_subtask_stats(subtask=stats_subtask, skill=stats_skill)
+    stats_used = stats_used or f"atomic:{task}"
     if obs is None:
         obs = env._get_observations(force_update=True)
     limit = int(max_seconds * CONTROL_HZ)
@@ -106,4 +115,4 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
     rowdiff = float(np.abs(np.diff(sim.images(obs, ["left"])[0].astype(np.int16), axis=0)).mean())
     return {"status": "stopped", "reason": reason, "img_rowdiff": round(rowdiff, 1), "robot_seconds": steps / CONTROL_HZ, "steps": steps,
             "wall_seconds": round(time.time() - t0, 2), "model_seconds": round(model_s, 2),
-            "images": imgs, "obs": obs, "grading_only": {"success": bool(success)}}
+            "images": imgs, "obs": obs, "stats": stats_used, "grading_only": {"success": bool(success)}}

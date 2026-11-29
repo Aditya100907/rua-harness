@@ -19,6 +19,7 @@ import argparse
 import csv
 import datetime as dt
 import json
+import os
 import time
 from pathlib import Path
 
@@ -60,6 +61,28 @@ class PolicyRunner:
             raise ValueError(f"checkpoint format {ck_fmt} != config.json format {self.cfg['format']}")
         self.quant = None
         self.env = None
+        if os.environ.get("RUA_SEG_STATS"):           # eval-only per-subtask statistics for an older checkpoint
+            self.add_segment_stats(os.environ["RUA_SEG_STATS"])
+
+    def add_segment_stats(self, path: str) -> bool:
+        """Per-subtask composite statistics from a JSON file (a norm_stats.json with `segment_stats`, or the
+        `segment_stats` dict itself, as scripts/composite_seg_stats.py --write gives). Only when the checkpoint
+        has none of its own (a checkpoint trained with them keeps its own). Returns True if added."""
+        if (self.stats.get("segment_stats") or {}).get("per_subtask"):
+            return False
+        d = json.loads(Path(path).read_text())
+        self.stats["segment_stats"] = d.get("segment_stats", d)
+        return True
+
+    def use_subtask_stats(self, subtask: str | None = None, skill: str | None = None) -> str:
+        """After set_task: switch stage 1 to per-subtask composite statistics when this checkpoint (or
+        RUA_SEG_STATS) has them. Returns the label of the statistics used ('' = the atomic task's, unchanged)."""
+        from policy.data import find_subtask_stats
+        hit = find_subtask_stats(self.stats, subtask, skill)
+        if hit is None:
+            return ""
+        self.quant = hit[1]
+        return hit[0]
 
     def set_task(self, task: str, instruction: str, env=None, cmd_opts: dict | None = None,
                  rng: np.random.Generator | None = None) -> dict:

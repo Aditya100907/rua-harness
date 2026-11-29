@@ -11,7 +11,9 @@ Where chains break: after each segment we evaluate RoboCasa's own subtask labele
 and record which stage the scene has reached.
 
 Normalization: the policy was trained on atomic tasks with per-task statistics, so each
-subtask borrows the statistics of the atomic task its name maps to (`ATOMIC_FOR`).
+subtask borrows the statistics of the atomic task its name maps to (`ATOMIC_FOR`). If the checkpoint has
+per-subtask composite statistics (trained with --composite-seg-stats), or `--seg-stats` / RUA_SEG_STATS
+supplies them, each subtask uses those keyed by its demo subtask name (the same key training used).
 
     python -m policy.composite --ckpt CKPT --tasks PrepareCoffee --episodes 10
 """
@@ -218,11 +220,12 @@ def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5, budget: str
         # the labeler needs every step (before Nov 28 16:50 it saw one step per segment, so stages were not valid)
         hook = (lambda e, t, b=base: hist.append(labeler.per_step(e, b + t))) if labeler else None
         sec = slack * sgm["len"] / 20 if hz is None else hz * sgm["len"] / total / 20
-        r = run_skill(env, sgm["lang"], max_seconds=sec, checkpoint=ckpt, task=at, obs=obs, on_step=hook)
+        r = run_skill(env, sgm["lang"], max_seconds=sec, checkpoint=ckpt, task=at, obs=obs, on_step=hook,
+                      stats_subtask=sgm["name"])
         obs, steps = r["obs"], steps + r["steps"]
         success = success or r["grading_only"]["success"]
         stage = progress(labeler, hist, env) or (labeler_stage(labeler, env, steps, hist) if labeler else "")
-        rows.append({"k": k, "subtask": sgm["lang"], "name": sgm["name"], "atomic_stats": at, "steps": r["steps"],
+        rows.append({"k": k, "subtask": sgm["lang"], "name": sgm["name"], "atomic_stats": at, "stats": r.get("stats", ""), "steps": r["steps"],
                      "stage_after": stage, "composite_success_so_far": success})
         if success:
             break
@@ -241,7 +244,14 @@ def main():
     ap.add_argument("--note", default="composite_chain")
     ap.add_argument("--budget", default="demo", choices=["demo", "horizon"],
                     help="robot time per segment: 1.5 x the demo segment, or the composite horizon split by segment")
+    ap.add_argument("--seg-stats", default="",
+                    help="JSON with per-subtask composite statistics to use when the checkpoint has none "
+                         "(scripts/composite_seg_stats.py --write); same as RUA_SEG_STATS")
     args = ap.parse_args()
+    from policy.run_skill import _runner, default_device
+    runner = _runner(args.ckpt, default_device())       # policy before env (render corruption on the Mac)
+    if args.seg_stats:
+        print("segment stats added:", runner.add_segment_stats(args.seg_stats), flush=True)
     out = paths.REPO / "results" / f"{dt.date.today()}_policy_only_{args.note}.csv"
     cols = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
             "code_commit", "checkpoint_step", "format", "run_id", "steps", "n_subtasks", "segments_run", "progress",
