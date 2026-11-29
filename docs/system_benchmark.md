@@ -191,7 +191,8 @@ repeated until the episode ends. William's CSV writer counts that cell as `llm_c
 | (a) agent alone (William) | none | 0/7 so far | not run yet | not run yet | | 0/7 | his records | his records |
 | (b) policy alone | `fs_mse_sentence_all18/ckpt_0300000.pt` | 4/10 | 3/10 | 0/10 | 7/30 | 2/7 | 75.8 / 52.4 / 42.4 | 0, 0 |
 | (b) policy alone | `fs_mse_sentence/ckpt_0020000.pt` (3-task smoke) | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 | 54.9 / 62.0 / 42.0 | 0, 0 |
-| (c) agent plus policy | all18 300k | not run: GPU cap full | | | | | | |
+| (c) agent plus policy, prompt v2 | all18 300k | 0/10 | 0/10 | 3/10 | 3/30 [3, 26] | 0/7 | 780 / 434 / 314 | 33.3 calls; 633k in, 67k out |
+| (c) agent plus policy, prompt v3 "skill first" (design variant) | all18 300k | 6/10 [31, 83] | 1/10 | 0/10 | 7/30 [12, 41] | 3/7 | 169 / 261 / 257 | 20.7 calls; 348k in, 30k out |
 
 CSVs: `results/2026-11-28_policy_only_hexashell_pretrain_sentence_all18_300k.csv`,
 `results/2026-11-28_policy_only_hexashell_pretrain_sentence_smoke_20k.csv` (code_commit `0a2099b-dirty rua-harness 92022e3`;
@@ -201,12 +202,59 @@ PickPlace 41/100, Microwave 51/100; the drop here (Microwave 0/10 for both check
 Microwave zero checked on seed 1001: the policy ran (57 chunks, 450 steps, render sane), the arm moved and
 did not press the button.
 
-(c) command, ready (submit when a GPU frees under the 8-GPU cap; William's 7 OpenDrawer seeds first, then all 30):
+### (c) prompt v2 and prompt v3, all 30 episodes (Sun Nov 29)
+
+Same setup as above: pretrain split, seeds 1000-1009, Qwen3.8-Flash-Next via ycrc-llm (reasoning high, 40
+replies), 18-task sentence policy at 300k behind run_skill (CPU, float64), A40. Prompt v2 is `03_api.skill.md`
+(the row for William's comparison). Prompt v3 is a labelled design variant: v2 plus one sentence in the
+run_skill row, "Call `robot.run_skill` first, with the task's own sentence; act by hand only if it fails"
+(`03_api.skill_first.md`, `RUA_PROMPT_VARIANT=skill_first`, `docs/hexashell_changes.md` 2b). Means are per
+episode. Step at first call: control step when the first run_skill started (0 = before any manual move).
+
+| condition | task | success | mean wall s | LLM calls | prompt tokens | completion tokens | run_skill calls (episodes using it) | step at first call |
+|---|---|---|---|---|---|---|---|---|
+| v2 | OpenDrawer | 0/10 | 780 | 34.8 | 698k | 96.8k | 0.30 (3/10) | 227, 287, 600 |
+| v2 | PickPlaceCounterToCabinet | 0/10 | 434 | 38.8 | 775k | 76.4k | 0.10 (1/10) | 701 |
+| v2 | TurnOnMicrowave | 3/10 | 314 | 26.2 | 428k | 27.9k | 0.30 (3/10) | 0, 0, 389 |
+| v2 | all | 3/30 | 509 | 33.3 | 633k | 67.0k | 0.23 (7/30) | median 287 |
+| v3 | OpenDrawer | 6/10 | 169 | 12.0 | 168k | 23.8k | 1.20 (10/10) | 0 in all 10 |
+| v3 | PickPlaceCounterToCabinet | 1/10 | 261 | 29.9 | 548k | 40.7k | 0.60 (6/10) | 0, 0, 0, 0, 49, 78 |
+| v3 | TurnOnMicrowave | 0/10 | 257 | 20.1 | 330k | 23.9k | 0.90 (8/10) | 0 x6, 273, 372 |
+| v3 | all | 7/30 | 229 | 20.7 | 348k | 29.5k | 0.90 (24/30) | 0 in 20 of 24 |
+
+CSVs (William's format): `results/2026-11-29_agent_plus_policy_pretrain_prompt_v2.csv`,
+`results/2026-11-29_agent_plus_policy_pretrain_prompt_v3.csv`. Records:
+`$PROJ/apollo-lab/HexaShell_bench/results/agent_plus_policy_pretrain/sentence_all18_300k{,_prompt_v3}/`. Summary
+script: `scripts/hexashell_skill_summary.py`. v2 OpenDrawer 1000-1006 ran Nov 28 (rua-harness 4a2cb93), the
+other 23 v2 and all 30 v3 episodes Nov 29 (031f3e0); the v2 prompt is byte-identical in both.
+
+What it shows (10 episodes per cell, wide intervals):
+- v3 changes behaviour as intended: run_skill in 24 of 30 episodes (v2: 7), first call before any manual move
+  in 20 of them. Tokens and time per episode fall by about half (prompt tokens 633k to 348k, wall 509 s to 229 s).
+- All 7 v3 successes end inside a run_skill call (the policy's own success check fires). v3 OpenDrawer 6/10 is
+  above policy alone 4/10 on the same seeds (successes 1000, 1002, 1003, 1007, 1008, 1009 against (b)'s 1002,
+  1004, 1007, 1009). With the first call at step 0 the policy starts from the same state as in (b); the
+  difference is within the noise of 10 episodes and of chaotic rollouts (GPU against CPU render, the agent's
+  own `max_seconds`), not a measured gain.
+- v3 is worse on TurnOnMicrowave (0/10 against v2 3/10): v2's 3 successes came from the agent pressing by hand
+  (1002, 1009 with no run_skill; 1003 after a skill call), and policy alone scores 0/10 there. In v3 the agent
+  often gave the press skill short caps (3 to 15 s). So "skill first" helps where the policy is good and hurts
+  where it is not.
+- v3 PickPlace 1/10 against policy alone 3/10: the agent wrote its own sentences naming the object ("Pick the
+  tomato from the counter and place it in the cabinet.") and cut the cap to 20 to 30 s, then often declared
+  `finish` early.
+
+Endpoint outage. Yale's ycrc-llm endpoint returned 502 "upstream unavailable" from about 03:45 to 06:30 Nov 29,
+then refused connections until about 07:30. 5 v2 episodes ended at step 0 with `gateway_error`; they are kept
+in `sentence_all18_300k/invalid_gateway_error_20261129/` and were rerun. The job script now waits for the
+endpoint before each episode, sets aside any `gateway_error` record, and resubmits itself 30 min later when
+the endpoint is down.
+
+Commands:
 
 ```bash
-sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh   # smoke, 1 episode
-sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000 1001 1002 1003 1004 1005 1006" policy/slurm/hexashell_bench_agent_plus_policy.sh
-sbatch policy/slurm/hexashell_bench_agent_plus_policy.sh   # all 3 tasks, 1000-1009; skips finished seeds
+sbatch policy/slurm/hexashell_bench_agent_plus_policy.sh   # v2, all 3 tasks, 1000-1009; skips finished seeds
+sbatch --time=24:00:00 --job-name=hx_agent_policy_v3 --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 policy/slurm/hexashell_bench_agent_plus_policy.sh
 ```
 
 ## Our 7 agent-plus-policy episodes: failure analysis (Sun Nov 29)
@@ -233,4 +281,4 @@ Why it runs out:
 
 Cost: mean 35 replies, 711k input and 102k output tokens, 935 s wall per episode. 84 to 97% of wall time is model time (median 7 to 35 s per reply). Policy alone takes 81 s on average. No money spent (Yale-hosted model).
 
-Implication for Track A: with this prompt, adding run_skill does not change agent-alone behaviour, because the model does not use the skill early. Next fixes, in order: prompt v3 "skill first" (built, job 35034870), a fixed handover (home the arm and restore the start base pose before run_skill, give the policy at least 600 steps), and a higher per-reply token cap or lower reasoning effort to remove no_tool_call. Each is one change, run on the same 7 seeds, then all 30.
+Implication for Track A: with this prompt, adding run_skill does not change agent-alone behaviour, because the model does not use the skill early. Next fixes, in order: prompt v3 "skill first" (run: see the v2 and v3 section above), a fixed handover (home the arm and restore the start base pose before run_skill, give the policy at least 600 steps), and a higher per-reply token cap or lower reasoning effort to remove no_tool_call. Each is one change, run on the same 7 seeds, then all 30.

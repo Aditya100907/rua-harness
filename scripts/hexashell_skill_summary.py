@@ -4,9 +4,7 @@
 
 For each task and in total: successes / episodes, mean wall seconds, mean LLM calls (the record's turns, as
 William's records_to_csv.py), mean prompt and completion tokens, mean run_skill calls per episode, episodes
-with at least one call, and the control step at the first call. The step at a call is read from the Skill
-result the model saw: horizon - (steps the skill ran + steps left after it). Tool messages only, so the
-example in the system prompt is not counted. Newest record per (task, seed). Standard library only.
+with at least one call, and the control step at the first call (see first_skill_step). Newest record per (task, seed). Standard library only.
 """
 from __future__ import annotations
 
@@ -24,6 +22,20 @@ def seeds_of(text: str) -> set[int]:
 
 
 def first_skill_step(rec: Path, horizon: int) -> int | None:
+    """Control step when the first run_skill started. From the Skill result the model saw: horizon - (skill
+    steps + steps left). If the episode ended inside that call there is no result; then every manual step came
+    before it, and states.jsonl (one line per manual control step; skill steps are not logged there) gives it.
+    (The steps fields in events.jsonl miss some moves, so they are not used.)"""
+    hit = first_skill_step_transcript(rec, horizon)
+    if hit is not None:
+        return hit
+    states = rec / "states.jsonl"
+    if not states.exists():  # written only once a manual step is taken
+        return 0
+    return sum(1 for _ in states.open())
+
+
+def first_skill_step_transcript(rec: Path, horizon: int) -> int | None:
     try:
         msgs = json.loads((rec / "transcript.json").read_text())
     except (OSError, ValueError):
