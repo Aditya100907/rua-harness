@@ -41,7 +41,22 @@ ATOMIC_FOR = [
 ]
 
 
+# composite subtask names that are not one of the 18 atomic tasks but have a close one (checked before ATOMIC_FOR).
+# Added Nov 29 03:55; before that the regexes alone sent e.g. PickPlaceCounterToStove to TurnOffStove ("stove")
+# and "sink ... sponge" to TurnOnSinkFaucet ("sink.*on"). PrepareCoffee's mapping is unchanged.
+NAME_MAP = {"TurnOnStove": "TurnOffStove", "PickPlaceCounterToSink": "PickPlaceSinkToCounter",
+            "PickPlaceCabinetToStove": "PickPlaceCounterToStove", "PickPlaceCounterToCounter": "PickPlaceCounterToCabinet",
+            "PickPlaceFridgeToCounter": "PickPlaceCounterToCabinet", "PickPlaceCounterToFridge": "PickPlaceCounterToCabinet",
+            "PickPlaceCounterToMicrowave": "PickPlaceCounterToCabinet", "PickPlaceCounterToDishwasher": "PickPlaceCounterToCabinet",
+            "CloseMicrowave": "CloseToasterOvenDoor", "CloseDishwasher": "CloseToasterOvenDoor"}
+
+
 def atomic_for(name: str, lang: str) -> str:
+    from robocasa.utils.dataset_registry import TARGET_TASKS
+    if name in TARGET_TASKS["atomic_seen"]:
+        return name
+    if name in NAME_MAP:
+        return NAME_MAP[name]
     s = f"{name} {lang}".lower()
     for pat, task in ATOMIC_FOR:
         if re.search(pat, s):
@@ -100,38 +115,125 @@ def coffee_progress(labeler, hist: list) -> str:
     return f"lifted={int(lifted)} placed={int(placed)} pressed={int(pressed)}"
 
 
-def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5) -> dict:
-    from policy.run_skill import run_skill
-    obs = sim.reset_to_episode(env, ds, ep)
-    segs = subtask_segments(ds, ep)
-    labeler = None
+def _moved(arr, tol) -> int:
+    a = np.asarray(arr)
+    return int(bool((np.linalg.norm(a - a[0], axis=1) > tol).any()))
+
+
+def stack_bowls_progress(labeler, hist: list, env) -> str:
+    """StackBowlsCabinet: each bowl moved > DEPART_TOL from its start (labeler signal), each bowl inside the
+    cabinet now, and the bowls nested now (the env's own predicates, grading only). bowl1 is the smaller bowl."""
+    from robocasa.utils import object_utils as OU
+    out = {}
+    for k in ("bowl1", "bowl2"):
+        out[f"{labeler.SIZE[k]}_lifted"] = _moved([h["bowls"][k] for h in hist], labeler.DEPART_TOL)
+    for k in ("bowl1", "bowl2"):
+        out[f"{labeler.SIZE[k]}_in_cab"] = int(bool(OU.obj_inside_of(env, k, env.cabinet)))
+    out["stacked"] = int(bool(OU.check_obj_in_receptacle(env, "bowl2", "bowl1")
+                              or OU.check_obj_in_receptacle(env, "bowl1", "bowl2")))
+    return " ".join(f"{k}={v}" for k, v in out.items())
+
+
+def kettle_progress(labeler, hist: list, env) -> str:
+    """KettleBoiling: lifted = kettle moved > DEPART_TOL; on_burner = kettle touches the stove and its xy is within
+    0.15 m of a burner site now (the env's success test); burner_on = some knob past KNOB_ON at any step."""
+    from robocasa.utils import object_utils as OU
+    from robocasa.utils.subtask_labeling.brewing.kettle_boiling import KNOB_ON
+    xy = np.asarray(env.sim.data.body_xpos[env.obj_body_id["obj"]])[:2]
+    near = any(np.linalg.norm(np.asarray(v) - xy) < 0.15 for v in labeler.burner_xy.values())
+    on_burner = int(bool(OU.check_obj_fixture_contact(env, "obj", env.stove)) and near)
+    on = int(any(h["knob"] >= KNOB_ON for h in hist))
+    return f"lifted={_moved([h['obj'] for h in hist], labeler.DEPART_TOL)} on_burner={on_burner} burner_on={on}"
+
+
+def lettuce_progress(labeler, hist: list, env) -> str:
+    """WashLettuce: water_on at any step (sink handle state), lifted = lettuce moved > DEPART_TOL, under_water at
+    any step, washed = the env's own counter of steps under water reached 25 (its success test)."""
+    water = int(any(h["water_on"] for h in hist))
+    under = int(any(h["under_water"] for h in hist))
+    washed = int(getattr(env, "washed_time", 0) >= 25)
+    return f"water_on={water} lifted={_moved([h['lettuce'] for h in hist], labeler.DEPART_TOL)} under_water={under} washed={washed}"
+
+
+def straw_progress(labeler, hist: list, env) -> str:
+    """DeliverStraw: drawer_open = drawer joint below -0.15 at some step (the demos open it to about -0.45; the
+    labeler counts < -0.05 as moving); lifted = straw moved > MOVE_TH; in_cup = the env's straw-in-cup test now."""
+    from robocasa.utils import object_utils as OU
+    opened = int(min(h["drawer"] for h in hist) < -0.15)
+    in_cup = int(bool(OU.check_obj_in_receptacle(env, "straw", "glass_cup", th=0.5)))
+    return f"drawer_open={opened} lifted={_moved([h['pos'] for h in hist], labeler.MOVE_TH)} in_cup={in_cup}"
+
+
+def progress(labeler, hist: list, env) -> str:
+    """Progress-check string for a composite rollout (grading only), or '' for tasks without one."""
+    if labeler is None or not hist:
+        return ""
+    name = type(labeler).__name__
+    if name == "PrepareCoffeeLabeler":
+        return coffee_progress(labeler, hist)
+    fn = {"StackBowlsCabinetLabeler": stack_bowls_progress, "KettleBoilingLabeler": kettle_progress,
+          "WashLettuceLabeler": lettuce_progress, "DeliverStrawLabeler": straw_progress}.get(name)
+    return fn(labeler, hist, env) if fn else ""
+
+
+def stages_done(stage: str) -> tuple[int, int]:
+    """'a=1 b=0 c=1' -> (2, 3)."""
+    vals = [kv.split("=")[1] for kv in stage.split() if "=" in kv]
+    return sum(v == "1" for v in vals), len(vals)
+
+
+def get_labeler_for(env):
     try:
         from robocasa.utils.subtask_labeling import get_labeler
-        labeler = get_labeler(type(env).__name__)
-        if labeler is not None:
-            labeler.setup(env, env.get_ep_meta())
+        lab = get_labeler(type(env).__name__)
+        if lab is not None:
+            lab.setup(env, env.get_ep_meta())
+        return lab
     except Exception:
-        labeler = None
+        return None
+
+
+def reset_composite(env, ds: Path, ep: int) -> dict:
+    obs = sim.reset_to_episode(env, ds, ep)
+    if hasattr(env, "washed_time"):      # WashLettuce counts steps under water; start from 0 at the demo's state
+        env.washed_time = 0
+    return obs
+
+
+def composite_horizon(task: str) -> int:
+    from robocasa.utils.dataset_registry import COMPOSITE_TASK_DATASETS
+    return int(COMPOSITE_TASK_DATASETS[task]["horizon"])
+
+
+def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5, budget: str = "demo") -> dict:
+    from policy.run_skill import run_skill
+    obs = reset_composite(env, ds, ep)
+    segs = subtask_segments(ds, ep)
+    labeler = get_labeler_for(env)
     steps, hist, rows, success = 0, [], [], False
     # the demos end with a "task complete" label segment: not a command (before Nov 28 16:50 it was run as one)
     segs = [g for g in segs if not re.search(r"task complete", g["lang"], re.I)]
+    # budget "demo": each segment gets slack x its demo length; "horizon": the composite horizon split in
+    # proportion to the demo's segment lengths (the same total robot time as the agent gets)
+    total = sum(g["len"] for g in segs)
+    hz = composite_horizon(type(env).__name__) if budget == "horizon" else None
     for k, sgm in enumerate(segs):
         at = atomic_for(sgm["name"], sgm["lang"])
         base = steps
         # the labeler needs every step (before Nov 28 16:50 it saw one step per segment, so stages were not valid)
         hook = (lambda e, t, b=base: hist.append(labeler.per_step(e, b + t))) if labeler else None
-        r = run_skill(env, sgm["lang"], max_seconds=slack * sgm["len"] / 20, checkpoint=ckpt, task=at, obs=obs,
-                      on_step=hook)
+        sec = slack * sgm["len"] / 20 if hz is None else hz * sgm["len"] / total / 20
+        r = run_skill(env, sgm["lang"], max_seconds=sec, checkpoint=ckpt, task=at, obs=obs, on_step=hook)
         obs, steps = r["obs"], steps + r["steps"]
         success = success or r["grading_only"]["success"]
-        stage = labeler_stage(labeler, env, steps, hist) if labeler else ""
-        if labeler is not None and type(labeler).__name__ == "PrepareCoffeeLabeler":
-            stage = coffee_progress(labeler, hist)
+        stage = progress(labeler, hist, env) or (labeler_stage(labeler, env, steps, hist) if labeler else "")
         rows.append({"k": k, "subtask": sgm["lang"], "name": sgm["name"], "atomic_stats": at, "steps": r["steps"],
                      "stage_after": stage, "composite_success_so_far": success})
         if success:
             break
+    final = rows[-1]["stage_after"] if rows else ""
     return {"success": int(success), "steps": steps, "n_subtasks": len(segs), "segments_run": len(rows),
+            "progress": final, "stages_done": stages_done(final)[0], "n_stages": stages_done(final)[1],
             "chain": rows}
 
 
@@ -142,10 +244,13 @@ def main():
     ap.add_argument("--episodes", type=int, default=10)
     ap.add_argument("--start", type=int, default=0)
     ap.add_argument("--note", default="composite_chain")
+    ap.add_argument("--budget", default="demo", choices=["demo", "horizon"],
+                    help="robot time per segment: 1.5 x the demo segment, or the composite horizon split by segment")
     args = ap.parse_args()
     out = paths.REPO / "results" / f"{dt.date.today()}_policy_only_{args.note}.csv"
     cols = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
-            "code_commit", "checkpoint_step", "format", "run_id", "steps", "n_subtasks", "segments_run", "chain"]
+            "code_commit", "checkpoint_step", "format", "run_id", "steps", "n_subtasks", "segments_run", "progress",
+            "stages_done", "n_stages", "budget", "robot_seconds", "chain"]
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=cols)
@@ -160,14 +265,16 @@ def main():
         env = sim.make_env(ds, cams=list(dict.fromkeys(list(ck_cams) + ["left", "right"])))  # the checkpoint's cameras
         for ep in range(args.start, args.start + args.episodes):
             t0 = time.time()
-            r = run_chain(env, ds, ep, args.ckpt)
+            r = run_chain(env, ds, ep, args.ckpt, budget=args.budget)
             w.writerow(dict(task=task, episode=ep, seed=-1, success=r["success"], seconds=round(time.time() - t0, 1),
                             llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0, code_commit=paths.code_commit(),
                             checkpoint_step=Path(args.ckpt).stem.split("_")[-1], format="sentence",
                             run_id=Path(args.ckpt).parent.name, steps=r["steps"], n_subtasks=r["n_subtasks"],
-                            segments_run=r["segments_run"], chain=json.dumps(r["chain"])))
+                            segments_run=r["segments_run"], progress=r["progress"], stages_done=r["stages_done"],
+                            n_stages=r["n_stages"], budget=args.budget, robot_seconds=r["steps"] / 20,
+                            chain=json.dumps(r["chain"])))
             f.flush()
-            print(task, ep, r["success"], r["segments_run"], "/", r["n_subtasks"], flush=True)
+            print(task, ep, r["success"], r["segments_run"], "/", r["n_subtasks"], r["progress"], flush=True)
         env.close()
     f.close()
 
