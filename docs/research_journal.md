@@ -702,3 +702,13 @@ table in docs/explore_ideas.md.
 
 ### Sun Nov 29 13:12 Held-out 2-step chain (pick an unseen object into the cabinet, then open the nearest top drawer): design flaw, not a seam result
 Step 2 alone ("valdrawer": drawer step in the same scenes, nothing before it) is 0/34 for all four gen_v2 20k checkpoints, so the drawer step cannot succeed from the pick-place base pose (no navigation; the drawer is 0.46 to 0.82 m away; OpenDrawer demos start beside the drawer). Chain success 0 everywhere is therefore not evidence about seams. Step 1 inside the chain (unseen object picked into the cabinet, 34 val scenes): nd30 seed 0 10/34, with the name dropped 7/34; seeds 1 and 2 similar (7 to 15); sentence 3/34 (3/34 name dropped); seen scenes nd30 10/33, sentence 11/33. Redesign before rerunning: choose a second step whose alone rate from that pose is at least 30% (check first), or add a navigation step once the navigation command lands (followups item 7).
+
+## Sun Nov 29, 13:27. Explore idea 1: the progress monitor is more confident of "done" on failures than on successes
+Rollouts of fs_mse_sentence 20k with the demo-trained progress head logged (94 of 150 episodes in; array
+35072860). Max progress over the episode predicts failure, not success (AUROC for success 0.31 pooled, 0.06 on
+the microwave); failed microwave episodes sit at 1.0, successes end near 0.9. Final-state progress separates
+only on the drawer (0.81). Reading: the head learned the arm pose at the end of demos; failed presses and missed
+places end in that pose, and successes end the episode before the arm retreats. As a stuck detector (no gain for
+160 steps) it ties a 400-step time cap (1/44 lost, 69% vs 68% of steps). This is the most surprising result of
+the explore round: held-out demo AUROC 0.995 told us nothing about rollouts. Next: train on rollout failures with
+success labels from training kitchens (docs/explore_ideas.md, "What to try next").

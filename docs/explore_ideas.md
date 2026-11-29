@@ -34,7 +34,8 @@ than the demos: it loses 14/115 sentence and 10/157 points_2d successes for 32 t
 (540, 530, 274) it loses 10/115 and 5/157 for 23 to 26% fewer steps. Whether a cut success is recovered by the
 agent's retry is not measured here.
 
-(Sections for ideas 1 to 3 below are filled in as results arrive.)
+Summary: idea 2 worked (full chunks are free), ideas 1 and 3 failed as stop signals; no learned or free signal
+beat a plain time cap. Sections in the order results arrived: 2, 3, 1. Next steps at the end.
 
 ## Idea 2: execute the whole action chunk (speed)
 
@@ -106,3 +107,55 @@ that fires before the success step counts as a lost success. Output: results/exp
 - For the system: put a per-task time limit in run_skill (from demo lengths: litreview file 61 T1). Do not build
   on chunk disagreement for this regression policy. (A sampled policy, e.g. MeanFlow with noise, might give a
   better disagreement signal; not tested.)
+
+## Idea 1: a learned progress / done monitor (stop the skill and check it without an LLM)
+
+**Rationale.** If the policy can say "done", run_skill stops itself (composites: a finished stage otherwise runs
+to the time limit) and the agent can check a step without spending an LLM call on looking (litreview file 61,
+option T3: JiL's judgment token, steps-to-go heads supervised free from demos, FAIL-Detect; file 08: a progress
+monitor that calls the agent only on anomalies). `policy/model.py` already had a `DoneHead` and `train.py
+--done-head`, but no run ever turned it on (every config has done_head false).
+
+**Setup.** Small head on the frozen sentence checkpoint (fs_mse_sentence 20k): per-camera mean of the vision
+tokens + normalized state + task one-hot, 2-layer MLP, target = frame / (demo length - 1), every 3rd frame of the
+training demos (104,945 frames), 6k steps (`policy/done_head.py`, 8 min on one GPU). Then 150 rollouts with the
+monitor logged at every chunk and on the final state (`eval --log-signals --monitor`, array 35072860; actions
+unchanged). Partial: 94 of 150 episodes in when this was written (one array element was preempted on scavenge and
+requeued); drawer 48, pick-place 22, microwave 24.
+
+**Result on held-out demos (all successes): looks excellent.** Progress error 0.047 (mean absolute), AUROC 0.995
+for "last 10% of the demo" vs "first 80%".
+
+**Result on rollouts: fails as a done or success signal.**
+
+| task | episodes (successes) | final-state progress, success / failure (median) | AUROC final progress for success | AUROC max progress for success | "done" (>= 0.95 twice) fires on failures |
+|---|---|---|---|---|---|
+| drawer | 48 (23) | 0.93 / 0.73 | 0.81 | 0.48 | 8/25 |
+| pick-place | 22 (8) | 0.96 / 0.98 | 0.46 | 0.21 | 11/14 |
+| microwave | 24 (13) | 0.89 / 1.00 | 0.26 | 0.06 | 8/11 |
+| pooled | 94 (44) | 0.93 / 0.83 | 0.56 | 0.31 | 27/50 |
+
+- The head is more sure of "done" in failed episodes than in successful ones (max-progress AUROC 0.31 pooled,
+  0.06 on the microwave). Failed microwave episodes reach 1.0 and stay there; successes end near 0.9. The head
+  learned "the arm is in the pose where demos end", not "the button is pressed": a failed press or a missed
+  place ends in that pose too, and a success stops the episode the moment the check passes, before the arm
+  retreats to the demo's final pose.
+- Only the drawer final state carries some signal (AUROC 0.81), where an open drawer is large in the image.
+- Used the other way, as a "stuck" detector (progress gains < 0.05 over 160 steps while below 0.8), it matches the
+  time cap but does not beat it: 1/44 successes lost at 69% of steps, against 1/44 at 68% for a 400-step cap;
+  both together 2/44 at 62%. (results/explore/handback_rules_sentence_20000.txt)
+- For the system: do not use a demo-only progress head to tell the agent a step is done. That is the case where
+  it would mislead the agent most (a confident "done" on a failure). The agent still needs to look (or the
+  monitor needs failure examples).
+
+## What to try next (ranked)
+
+1. **Execute 16 in run_skill everywhere the forward pass costs** (real arm, laptop). Free; confirm on the
+   18-task checkpoint with one 900-episode run.
+2. **Per-task time limits in run_skill at 1.5 x the demo p90** and measure, inside the agent loop, whether the
+   agent's retry recovers the successes the cap cuts (the number that decides the cap).
+3. **Monitor v2 with failure negatives.** Label rollout frames from training kitchens and seeds with the
+   simulator's success check (allowed for training labels; STANDING_ORDERS answer 2) and train success, not time
+   fraction (FAIL-Detect / SAFE style). Needs an eval flag that saves the policy's camera frames; about 300
+   rollouts on CPU plus 10 GPU-minutes. Gate: final-state AUROC above 0.9 on all 3 tasks, else drop the idea.
+4. Not pursued: chunk disagreement on the regression policy (no signal). A sampled policy might differ.
