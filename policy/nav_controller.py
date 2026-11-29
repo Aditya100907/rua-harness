@@ -67,9 +67,13 @@ def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0,
 
 def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, approach_yaw: float | None = None,
              max_steps: int = 600, pos_tol: float = 0.05, yaw_tol: float = 0.03, stop_on_success: bool = True,
-             obs: dict | None = None, replan: bool = False, gripper: float | None = None, on_step=None) -> dict:
+             obs: dict | None = None, replan: bool = False, gripper: float | None = None, on_step=None,
+             unstick: bool = False) -> dict:
     """Drive to goal_pose, or to the standoff pose of `target`. Stops at the goal (own odometry), at
-    `max_steps`, or (grading hook, as run_skill) when env._check_success() turns true."""
+    `max_steps`, or (grading hook, as run_skill) when env._check_success() turns true.
+    unstick: when the base has moved under 2 cm in the last 20 steps while still far from the goal (blocked by
+    furniture), back off 0.3 m from the direction of travel and slide sideways for 1 s (alternating sides),
+    then resume. Uses only the robot's own pose."""
     if obs is None:
         obs = env._get_observations(force_update=True)
     st = sim.state16(obs)
@@ -81,15 +85,29 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
     if gripper is None:                 # keep hold of whatever the gripper holds
         gripper = 1.0 if holding(st) else -1.0
     steps, success, reason = 0, False, "max_steps"
+    trail, escape, side, n_escape = [], [], 1.0, 0
     while steps < max_steps:
         st = sim.state16(obs)
+        trail.append(st[0:2].copy())
         if replan and target is not None and approach_yaw is None:
             goal_pose = standoff_pose(target, st[0:2], standoff, None)
         f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
         if f[4] < pos_tol and abs(np.arctan2(f[2], f[3])) < yaw_tol:
             reason = "at_goal"
             break
-        obs, _, _, _ = env.step(sim.lerobot_to_env_action(base_command(st, goal_pose, gripper=gripper)))
+        if unstick and not escape and len(trail) > 20 and f[4] > 0.3 and \
+                np.linalg.norm(trail[-1] - trail[-21]) < 0.02:
+            n_escape += 1
+            fwd = np.array([f[0], f[1]]) / max(1e-6, float(np.hypot(f[0], f[1])))   # toward the goal, robot frame
+            left = np.array([-fwd[1], fwd[0]]) * side
+            escape = [-0.6 * fwd] * 12 + [0.8 * left] * 20
+            side, trail = -side, []
+        if escape:
+            act = base_command(st, goal_pose, gripper=gripper)
+            act[0:2], act[2] = escape.pop(0), 0.0
+        else:
+            act = base_command(st, goal_pose, gripper=gripper)
+        obs, _, _, _ = env.step(sim.lerobot_to_env_action(act))
         steps += 1
         if on_step is not None:
             on_step(env, steps)
@@ -102,7 +120,7 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
     f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
     return {"status": "stopped", "reason": reason, "steps": steps, "robot_seconds": steps / 20, "obs": obs,
             "goal_pose": goal_pose.tolist(), "final_goal_dist_m": round(float(f[4]), 3),
-            "final_goal_yaw_err_deg": round(float(np.degrees(np.arctan2(f[2], f[3]))), 1),
+            "final_goal_yaw_err_deg": round(float(np.degrees(np.arctan2(f[2], f[3]))), 1), "n_unstick": n_escape,
             "grading_only": {"success": bool(success)}}
 
 
@@ -115,6 +133,8 @@ def main() -> None:
     ap.add_argument("--standoff", type=float, default=STANDOFF)
     ap.add_argument("--horizon", type=int, default=0)
     ap.add_argument("--note", default="")
+    ap.add_argument("--unstick", action="store_true", help="back off and slide sideways when blocked")
+    ap.add_argument("--seeds", type=int, nargs="*", default=None, help="explicit seeds instead of seed0..")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     task = "NavigateKitchen"
@@ -126,18 +146,18 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     commit = paths.code_commit()
     rows, ok = [], 0
-    for i in range(a.episodes):
-        seed = a.seed0 + i
+    seeds = a.seeds if a.seeds else [a.seed0 + i for i in range(a.episodes)]
+    for i, seed in enumerate(seeds):
         env.rng = np.random.default_rng(seed)
         obs = env.reset()
         t0 = time.time()
         d0, _ = target_errors(env)
         tp, ty = np.asarray(env.target_pos, float), float(env.target_ori[2])
         if a.mode == "pose":
-            r = navigate(env, goal_pose=[tp[0], tp[1], ty], max_steps=H, obs=obs)
+            r = navigate(env, goal_pose=[tp[0], tp[1], ty], max_steps=H, obs=obs, unstick=a.unstick)
         else:   # a point standoff metres ahead of the target pose; the heading is not given
             pt = [tp[0] + a.standoff * np.cos(ty), tp[1] + a.standoff * np.sin(ty), 0.9]
-            r = navigate(env, target=pt, standoff=a.standoff, max_steps=H, obs=obs, replan=True)
+            r = navigate(env, target=pt, standoff=a.standoff, max_steps=H, obs=obs, replan=True, unstick=a.unstick)
         d, c = target_errors(env)
         s = int(r["grading_only"]["success"])
         ok += s
@@ -145,7 +165,7 @@ def main() -> None:
                "llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0, "code_commit": commit,
                "run_id": note, "condition": "classical_base_controller", "steps": r["steps"],
                "robot_seconds": r["robot_seconds"],
-               "mode": a.mode, "reason": r["reason"], "target": env.target_fixture.name,
+               "mode": a.mode, "unstick": int(a.unstick), "n_unstick": r["n_unstick"], "reason": r["reason"], "target": env.target_fixture.name,
                "start_dist_m": round(d0, 3), "final_dist_m": round(d, 3), "final_cos": round(c, 4)}
         rows.append(row)
         print(json.dumps(row), flush=True)
@@ -153,7 +173,7 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    print(f"NAVCTRL {task} mode={a.mode}: {ok}/{a.episodes} -> {out}", flush=True)
+    print(f"NAVCTRL {task} mode={a.mode} unstick={int(a.unstick)}: {ok}/{len(seeds)} -> {out}", flush=True)
 
 
 if __name__ == "__main__":
