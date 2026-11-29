@@ -44,7 +44,7 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
               command: dict | None = None, max_steps: int | None = None, execute: int = 8,
               stop_on_success: bool = True, device: str | None = None, obs: dict | None = None,
               on_step=None, stop_check=None, stats_subtask: str | None = None,
-              stats_skill: str | None = None) -> dict:
+              stats_skill: str | None = None, home=None) -> dict:
     """Run one skill. `task` picks the normalization stats (defaults to the env's class name).
 
     Composite scenes: `stats_subtask` (the demo's subtask name, scripted chains) or `stats_skill` (the agent's
@@ -54,6 +54,11 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
     `command`: for formats other than `sentence`, a dict with `kv_text`, `grasp_world`,
     `place_world` (world-frame points or None) and `has` (two booleans), e.g. from the agent's
     lifted pixels. For `sentence` checkpoints only `instruction` is used.
+
+    `home` (default None: off, behaviour unchanged): before the first chunk, drive the arm to the task's demo
+    frame-0 pose (policy/homing.py) with the env's arm controller. True, or a dict of `homing.drive_home`
+    options (grip, lift, max_steps). The steps it costs are in the result (`home`, `home_steps`), not in
+    `steps` / `robot_seconds`, which stay the policy's own.
     """
     t0 = time.time()
     runner = _runner(checkpoint, device or default_device())
@@ -81,6 +86,17 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
     stats_used = stats_used or f"atomic:{task}"
     if obs is None:
         obs = env._get_observations(force_update=True)
+    home_res = None
+    if home:
+        from policy import homing
+        hopts = dict(home) if isinstance(home, dict) else {}
+        box = {"obs": obs}
+
+        def _hstep(a12):
+            box["obs"] = env.step(sim.lerobot_to_env_action(a12))[0]
+            return True
+        home_res = homing.drive_home(_hstep, lambda: sim.state16(box["obs"]), homing.home_pose(task), **hopts)
+        obs = box["obs"]
     limit = int(max_seconds * CONTROL_HZ)
     if max_steps is not None:
         limit = min(limit, max_steps)
@@ -115,4 +131,5 @@ def run_skill(env, instruction: str, max_seconds: float = 30.0, checkpoint: str 
     rowdiff = float(np.abs(np.diff(sim.images(obs, ["left"])[0].astype(np.int16), axis=0)).mean())
     return {"status": "stopped", "reason": reason, "img_rowdiff": round(rowdiff, 1), "robot_seconds": steps / CONTROL_HZ, "steps": steps,
             "wall_seconds": round(time.time() - t0, 2), "model_seconds": round(model_s, 2),
-            "images": imgs, "obs": obs, "stats": stats_used, "grading_only": {"success": bool(success)}}
+            "images": imgs, "obs": obs, "stats": stats_used, "home": home_res,
+            "home_steps": home_res["home_steps"] if home_res else 0, "grading_only": {"success": bool(success)}}

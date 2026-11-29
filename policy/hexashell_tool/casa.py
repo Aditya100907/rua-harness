@@ -107,9 +107,16 @@ def to_world(sim, p_start) -> np.ndarray:
 
 def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=None, instruction=None,
                 object_xyz=None, target_xyz=None, max_seconds=None, execute: int = 8,
-                picture_cams=("left", "right"), cap: float = MAX_SECONDS, policy: PolicyClient | None = None) -> dict:
+                picture_cams=("left", "right"), cap: float = MAX_SECONDS, policy: PolicyClient | None = None,
+                home=None) -> dict:
     """Run one skill on HexaShell's CasaSim. `object_xyz` / `target_xyz`: start-frame points (lifted by the
-    host from the model's pixels, or given by the model). Returns plain data for the server's reply."""
+    host from the model's pixels, or given by the model). Returns plain data for the server's reply.
+
+    `home`: before the policy's first chunk, drive the arm to the task's demo frame-0 pose (policy/homing.py)
+    with the env's arm controller, through CasaSim.step (so the steps count in HexaShell's episode). None (the
+    default) reads $RUA_SKILL_HOME: unset or 0 is off (behaviour unchanged), 1 is on; $RUA_SKILL_HOME_GRIP
+    (open, keep; default open), $RUA_SKILL_HOME_LIFT (m, default 0) and $RUA_SKILL_HOME_STEPS (default 100)
+    set its options. The policy's step limit is then capped by the steps left after homing."""
     t0 = time.time()
     notes: list[str] = []
     secs = MAX_SECONDS if max_seconds is None else max_seconds
@@ -144,6 +151,22 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
     notes += list(began.get("notes") or [])
     cams = list(info["cams"])
     env = sim.env
+    if home is None:
+        home = os.environ.get("RUA_SKILL_HOME", "0") not in ("", "0")
+    home_res = None
+    if home:
+        from policy import homing
+        hopts = dict(grip=os.environ.get("RUA_SKILL_HOME_GRIP", "open"),
+                     lift=float(os.environ.get("RUA_SKILL_HOME_LIFT", "0") or 0),
+                     max_steps=int(os.environ.get("RUA_SKILL_HOME_STEPS", "100") or 100))
+        if isinstance(home, dict):
+            hopts.update(home)
+
+        def _hstep(a12):
+            return sim.step(psim.lerobot_to_env_action(a12)) and not sim.over
+        home_res = homing.drive_home(_hstep, lambda: psim.state16(env._get_observations(force_update=True)),
+                                     homing.home_pose(sim.task), **hopts)
+        limit = min(limit, max(int(sim.horizon) - int(sim.steps), 0))
     steps, model_s, chunks = 0, 0.0, 0
     first_rowdiff = None
     while steps < limit and not sim.over:
@@ -191,7 +214,7 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
             "wall_s": round(time.time() - t0, 2), "model_s": round(model_s, 2), "img_rowdiff0": first_rowdiff,
             "pictures": pictures, "policy": {k: info.get(k) for k in ("run_id", "step", "format", "cams")},
             "object_world": None if gw is None else gw, "target_world": None if pw is None else pw,
-            "grading_only": {"success": bool(sim.success)}}
+            "home": home_res, "grading_only": {"success": bool(sim.success)}}
 
 
 def settle_controller(robot) -> None:
