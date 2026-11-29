@@ -136,7 +136,7 @@ for "last 10% of the demo" vs "first 80%".
 | pooled | 94 (44) | 0.93 / 0.83 | 0.56 | 0.31 | 27/50 |
 
 - The head is more sure of "done" in failed episodes than in successful ones (max-progress AUROC 0.31 pooled,
-  0.06 on the microwave). Failed microwave episodes reach 1.0 and stay there; successes end near 0.9. The head
+  0.06 on the microwave). Failed microwave episodes reach 1.0 and stay there; successes end near 0.9. Likely reading (not yet checked on video): the head
   learned "the arm is in the pose where demos end", not "the button is pressed": a failed press or a missed
   place ends in that pose too, and a success stops the episode the moment the check passes, before the arm
   retreats to the demo's final pose.
