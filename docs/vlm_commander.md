@@ -212,3 +212,80 @@ Incidents: the first 32B job (35035877) died of CUDA OOM because client renderer
 (fixed: software EGL in GPU jobs). The 8B sentence shard CSVs were overwritten by pilot copies through a Mac-to-cluster
 rsync; rows were rebuilt from the intact episode folders (`runs/vlm_commander/qwen3vl8b_fs_mse_sentence_20000`). The ycrc
 endpoint was down ("upstream unavailable") from at least 03:51 to 07:25; the Flash job polled and started at 07:30.
+
+## Full system (Nov 29)
+
+Question: what the whole system gives when every piece is in: Flash-Next writes the command, run_skill puts its
+words on the training vocabulary (`--canonicalize`), and, for points checkpoints, the pointing model gives the
+points from the canonical names (`--pointer pointer_v1`). Same commander, agent settings, tasks and seeds as the
+agent-strength batch (Flash-Next via ycrc-llm, reasoning_effort high, no structured output, max 8000 tokens; 3 smoke
+tasks x 20 seeds, 1000-1019; 20k checkpoints, seed 0), plus `fs_mse_points_2d` 20k (the checkpoint the pointer test used).
+
+What `--canonicalize` does (`policy/hexashell_tool/canon.py`, applied in `Episode.run_skill` before the text is built
+and before the pointing model reads the names): object and target names go to the task's training words
+(`canonicalize_command`; for pick objects the candidates are the scene's object category list from the episode
+metadata, words only, as in the Nov 28 fix (b)); a missing pick-place source becomes the task's ("counter"); a
+direction the task's training text never has is dropped ("press ... direction on" for the microwave button). Skill
+and points stay the agent's. Sentence checkpoints get a sentence built like RoboCasa's instructions: the agent's
+left/right is kept for the drawer ("left drawer handle" -> "Open the left drawer."), the microwave gets "Press the
+start button on the microwave.", pick-place is to_sentence of the canonical command ("Pick the bread from the counter
+and place it in the cabinet."). In this batch every sentence-checkpoint first command was one of those three forms.
+
+Run: job 35051423 (scavenge, 48 CPUs, 24 episode processes, policy and pointer on CPU, 09:15 to 10:15), code 3d042fa,
+540 episodes, 0 LLM errors. Launch:
+```
+C=$PROJ/checkpoints
+CONFIGS="$C/fs_mse_sentence/ckpt_0020000.pt:canon $C/fs_mse_points_2d/ckpt_0020000.pt:canon:ptr \
+  $C/fsc_points_2d_p2/ckpt_0020000.pt:canon:ptr $C/tw_points_2d/ckpt_0020000.pt:canon:ptr \
+  $C/fs_mse_points_2d/ckpt_0020000.pt:canon $C/fsc_points_2d_p2/ckpt_0020000.pt:canon $C/tw_points_2d/ckpt_0020000.pt:canon \
+  $C/fs_mse_points_2d/ckpt_0020000.pt $C/fs_mse_points_2d/ckpt_0020000.pt:snap" \
+ENDPOINT=ycrc AGENT=flashycrc P=24 ARGS="--reasoning-effort high --no-schema --max-tokens 8000 --retries 3 --wall-limit 2400" \
+  sbatch -p scavenge --requeue -c 48 --mem=360G --time=12:00:00 --wrap "bash scripts/vlm_strength_client.sh"
+```
+Table: `python scripts/vlm_strength_summary.py --agents flashycrc --full`. The "as written" and "+ snap" rows for
+sentence, p2 and tw are the agent-strength batch (same seeds, code 031f3e0); the fs_mse_points_2d as-written and
+snap rows are new in this batch.
+
+### Results
+
+| checkpoint | condition | PickPlace | Drawer | Microwave | total [95% CI] | perfect cmds | grasp err cm (median, first cmd) | LLM calls | in tok | out tok | LLM s | wall s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fs_mse_sentence | as written | 6/20 | 1/20 | 2/20 | 9/60 (15%) [8, 26] | 27/60 | (14.8, unused) | 1.3 | 2022 | 278 | 2.1 | 149 |
+| fs_mse_sentence | **canonical words** | 7/20 | 8/20 | 12/20 | **27/60 (45%) [33, 58]** | 27/60 | (13.6, unused) | 2.1 | 4073 | 642 | 7.3 | 129 |
+| fs_mse_points_2d | as written | 2/20 | 1/20 | 11/20 | 14/60 (23%) [14, 35] | 32/60 | 15.2 | 2.0 | 3795 | 630 | 7.9 | 151 |
+| fs_mse_points_2d | + snap | 4/20 | 2/20 | 13/20 | 19/60 (32%) [21, 44] | 32/60 | 0.0 | 2.2 | 4366 | 639 | 9.2 | 141 |
+| fs_mse_points_2d | canonical words | 5/20 | 11/20 | 15/20 | 31/60 (52%) [39, 64] | 32/60 | 14.5 | 2.6 | 5097 | 772 | 10.0 | 123 |
+| fs_mse_points_2d | **canonical words + pointer** | 7/20 | 10/20 | 13/20 | **30/60 (50%) [38, 62]** | 32/60 (perfect words + pointer 31/60) | 1.8 | 2.4 | 4526 | 698 | 8.3 | 126 |
+| fsc_points_2d_p2 | as written | 5/20 | 4/20 | 5/20 | 14/60 (23%) [14, 35] | 37/60 | 14.2 | 1.5 | 2455 | 339 | 2.1 | 142 |
+| fsc_points_2d_p2 | + snap | 11/20 | 11/20 | 3/20 | 25/60 (42%) [30, 54] | 37/60 | 0.0 | 1.9 | 3552 | 480 | 2.9 | 122 |
+| fsc_points_2d_p2 | canonical words | 5/20 | 5/20 | 8/20 | 18/60 (30%) [20, 43] | 37/60 | 14.2 | 1.7 | 3080 | 443 | 5.4 | 144 |
+| fsc_points_2d_p2 | **canonical words + pointer** | 12/20 | 11/20 | 12/20 | **35/60 (58%) [46, 70]** | 37/60 | 1.8 | 2.4 | 4585 | 600 | 6.8 | 110 |
+| tw_points_2d | as written | 3/20 | 5/20 | 6/20 | 14/60 (23%) [14, 35] | 26/60 | 14.5 | 1.8 | 3121 | 495 | 3.1 | 151 |
+| tw_points_2d | + snap | 6/20 | 6/20 | 7/20 | 19/60 (32%) [21, 44] | 26/60 | 0.0 | 2.1 | 3981 | 673 | 4.4 | 139 |
+| tw_points_2d | canonical words | 3/20 | 5/20 | 6/20 | 14/60 (23%) [14, 35] | 26/60 | 14.4 | 1.5 | 2531 | 353 | 4.1 | 145 |
+| tw_points_2d | **canonical words + pointer** | 5/20 | 7/20 | 11/20 | **23/60 (38%) [27, 51]** | 26/60 | 1.6 | 2.4 | 4595 | 714 | 8.6 | 136 |
+
+LLM s = mean LLM seconds per episode. Wall s includes the
+simulator and policy on CPU. "perfect cmds" is the same checkpoint with simulator commands on seeds 1000-1019. Grasp
+error is grading only.
+
+What this says (one training seed, n=60 per row, intervals about +-12 points):
+- **The full system reaches perfect-command success on every checkpoint.** Canonical words + pointer: 30/60 vs 32
+  (fs_mse_points_2d), 35 vs 37 (p2), 23 vs 26 (tw); canonical sentence 27 vs 27. With the agent's own words and points
+  the same checkpoints give 9 to 14 of 60.
+- **Words fix the sentence and the dot-tolerant checkpoint; the pointer fixes the dot-reliant ones.** The sentence
+  goes 9 -> 27 with canonical words alone (drawer 1 -> 8, microwave 2 -> 12). fs_mse_points_2d goes 14 -> 31 with
+  canonical words alone, and the pointer adds nothing there (30): this checkpoint is flat to 10 cm of point error
+  (err10cm sweep 73/150 vs 84) and Flash-Next's drawer and microwave points, 14 to 15 cm from the handle or button,
+  still land on the right fixture (drawer 10/18 successes with first point over 10 cm). p2 and tw do not move with
+  words alone (14 -> 18, 14 -> 14) and jump with the pointer (35, 23).
+- **The pointer beats the snap** on every points checkpoint (p2 35 vs 25, tw 23 vs 19, fs_mse 30 vs 19), and it uses
+  images and words only, where the snap reads simulator candidates. Its median grasp error is 1.6 to 1.8 cm (every
+  first command within 10 cm on the microwave, 18/20 on drawers, 15 to 16/20 on pick-place). Its cabinet place points
+  are far off (35 to 85 cm in the first episodes; the cabinet interior is above the left view), and pick-place still
+  succeeds 7 to 12/20, so the place point matters less than the grasp point here.
+- Cost: 2.1 to 2.6 LLM calls, 4 to 5k input and 0.6 to 0.8k output tokens, 7 to 10 LLM seconds per episode (the
+  agent-strength batch's rows took 2 to 4 s; this batch has slightly more calls per episode, and the per-call time also
+  rose, likely endpoint load, not checked). Free endpoint, $0.
+- Not run: a second training seed; the pointer without canonicalization; the other two agents (Qwen3-VL-8B/32B) with
+  this pipeline; agent alone (HexaShell without run_skill) on these seeds.
