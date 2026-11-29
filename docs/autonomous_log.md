@@ -273,3 +273,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 10:13 Submitted v4 job 35061326 (A40, 24 h, TAG sentence_all18_300k_prompt_v4) at 6 GPUs running, no GPU job pending. Pending: ReqNodeNotAvail (A40 nodes planned for other jobs).
 - 10:18 v4 job 35061326 running on a1125u31n01 (A40) since 10:16; endpoint up; first episode OpenDrawer 1000 started.
 - Sun Nov 29 10:22 Full-system batch done (35051423, 09:15 to 10:15, 540 eps, 108 units exit 0). Canonical words + pointer: fs_mse_points_2d 30/60 (perfect 32), p2 35 (37), tw 23 (26); canonical sentence 27 (27). Written to vlm_commander.md 'Full system', journal, findings.
+- Sun Nov 29 10:49 Wrote paper/draft_results.md: first draft of the Results section (Track A system rows, composites, cost; Track B formats, tolerance, name vs point, twins, name dropout, split v2, commanders, pointing model, full system), untrusted rows flagged, ends with an Open for Adi list. No runs.
