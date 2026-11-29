@@ -37,6 +37,42 @@ def retries(path: str, max_seed: int = 1049) -> None:
         print(c, dict(k), f"home_err_cm median {sorted(hs)[len(hs) // 2] if hs else ''}")
 
 
+def paired(path: str, max_seed: int = 1049) -> None:
+    """Paired comparisons per episode (same task and seed), Wilson 95% intervals, homing breakdown."""
+    import math
+    rows = [r for r in csv.DictReader(open(path)) if int(r["seed"]) <= max_seed]
+    by = collections.defaultdict(dict)
+    for r in rows:
+        by[(r["task"], r["seed"])][r["condition"]] = r
+    full = {k: v for k, v in by.items() if all(c in v for c in CONDS)}
+    n = len(full)
+
+    def wilson(k, n, z=1.96):
+        p = k / n
+        d = 1 + z * z / n
+        c = (p + z * z / (2 * n)) / d
+        h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+        return f"{100 * k / n:.1f}% [{100 * (c - h):.1f}, {100 * (c + h):.1f}]"
+    print(f"episodes with every condition: {n}")
+    for c in CONDS:
+        k = sum(int(v[c]["success"]) for v in full.values())
+        print(f"  {c:11s} {k}/{n} {wilson(k, n)}")
+    for a, b in (("home_H", "here_H"), ("jitter_H", "here_H"), ("here_3H", "here_H"), ("home_3H", "here_3H"),
+                 ("jitter_3H", "here_3H"), ("home_3H", "jitter_3H")):
+        win = sum(1 for v in full.values() if v[a]["success"] == "1" and v[b]["success"] == "0")
+        loss = sum(1 for v in full.values() if v[a]["success"] == "0" and v[b]["success"] == "1")
+        print(f"  {a} vs {b}: {a} only {win}, {b} only {loss}, net {win - loss:+d}")
+    for c in ("home_H", "home_3H"):
+        gate = "try1_third" if c == "home_H" else "here_H"         # the 3H branches start at H
+        vs = [v[c] for v in full.values() if v[gate]["success"] == "0"]
+        tel = [v for v in vs if v.get("home_teleport") not in ("", "0", None)]
+        phys = [v for v in vs if v.get("home_teleport") in ("0",)]
+        hs = sorted(int(v["home_steps"] or 0) for v in vs)
+        print(f"  {c}: {len(vs)} episodes that reached a retry; arm joints reset (teleport) in {len(tel)} "
+              f"(success {sum(int(v['success']) for v in tel)}), physical homing only in {len(phys)} "
+              f"(success {sum(int(v['success']) for v in phys)}); median home steps {hs[len(hs) // 2] if hs else ''}")
+
+
 def finish_job(path: str) -> None:
     """Item 4: OpenDrawer / OpenCabinet failures at H that were partly open (open fraction at H in [0.05, thr)).
     Re-call outcomes come from the 3H branches, which start at H: one re-call = success by 2H."""
@@ -81,6 +117,7 @@ if __name__ == "__main__":
     mode, path = sys.argv[1], sys.argv[2]
     if mode == "retries":
         retries(path)
+        paired(path)
         finish_job(path)
     else:
         seam(path)
