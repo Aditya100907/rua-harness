@@ -919,3 +919,21 @@ fs_mse_sentence_all18 300k, scripted subtask sentences, demos 0-19, RUA_SEG_STAT
 Stage events summed over the 4 tasks in both tables: 3 with segment stats against 16 with atomic stats; 0 successes in 200 episodes either way.
 - **Means:** eval-only stats cannot test the dead-dim hypothesis. The old policy was trained to output stage-1 -1 on dims that were constant in the atomic task; segment stats unnormalize -1 to the segment minimum, which for base dims is often a full-speed command (e.g. base x -1.0 for PickPlaceCounterToStove, TurnOnSinkFaucet, PickPlaceCounterToSink; base x/y/yaw -0.86/-0.84/-0.63 for OpenDrawer). So the base drives at a constant speed instead of standing still, and the stage counts fall. The dead dims are not shown to be the cause of the composite failures by this run, and they are not ruled out either: only the fine-tune (`compft_sentence_all18_60k_segstats`, trained with the same statistics) tests it. `--seg-stats` now says it is a diagnostic only.
 - CSVs: results/2026-11-29_policy_only_segstats_eval300k_{demo,horizon}_<task>_s{0,5,10,15}.csv (40 files, 200 episodes).
+
+## Nov 29, 16:00. Home the arm before handing over to the policy
+- **Question:** the hand-off test (Nov 29, 15:00) found that off-path arm starts cost 20 to 30 points and the HexaShell agent's real hand-off poses cost 31 (48% to 17%). Does driving the arm back to a demo-like start pose before the policy's first chunk recover that?
+- **Method.** `policy/homing.py`: the home pose is the median frame-0 gripper position and mean rotation in the robot base frame over all of a task's demos (state16 entries 7:14; 500 to 543 demos per task, `policy/home_poses.json`). It is the robot's initial pose: the 18 tasks agree within 0.1 cm and 0.3 deg; demos spread around it by 1.4 cm and 2.7 deg (median). Homing drives the gripper there with the env's own arm controller (OSC_POSE deltas, base still, gripper opened), stops within 1 cm and 0.05 rad or after 100 motion steps, then holds still 5 steps. In `policy/handoff.py` the condition suffix `_home` adds homing after the start state is set up; its steps count against the horizon. Same checkpoint, held-out demos, seeds and offsets as the 15:00 runs (fs_mse_sentence 20k, smoke_heldout50, 50 per task, paired), code e6a1f34, job 35085437. The no-homing conditions were rerun in the same job: they agree with the 15:00 run on 148/150 (agent) and 141/150 (pert0) episodes.
+
+**Smoke tasks, 150 paired episodes per condition**
+
+| condition | PickPlace | OpenDrawer | Microwave | all 3, % [95% CI] | paired vs no homing (lost / gained) | homing steps, median (p90, max) |
+|---|---|---|---|---|---|---|
+| start (15:00 run) | 13/50 | 34/50 | 25/50 | 72/150 = 48.0 [40, 56] | | |
+| start_home | 9/50 | 31/50 | 26/50 | 66/150 = 44.0 [36, 52] | 17 / 11 vs start (p = 0.34) | 7 (9, 10) |
+| pert0 (arm moved 5-20 cm) | 10/50 | 13/50 | 17/50 | 40/150 = 26.7 [20, 34] | | |
+| pert0_home | 11/50 | 30/50 | 25/50 | 66/150 = 44.0 [36, 52] | 15 / 41 (p = 7e-4) | 15 (21, 105) |
+| agent (HexaShell hand-off poses) | 4/50 | 17/50 | 2/50 | 23/150 = 15.3 [10, 22] | | |
+| agent_home | 13/50 | 30/50 | 23/50 | 66/150 = 44.0 [36, 52] | 3 / 46 (p = 7e-11) | 21 (49, 105) |
+
+- Homing ends 0.6 to 0.9 cm and about 2 deg from the home pose (median). It hits the 100-step cap in 11 of 150 agent episodes (Microwave hand-offs with the wrist turned 78 to 152 deg) and 1 pert0 episode; even those mostly recover (Microwave agent 2/50 to 23/50).
+- **Means:** homing removes the off-path gap. Both perturbed starts return to the clean-start level (44.0% each against 48.0% from the demo's frame 0, 44.0% from frame 0 plus homing); start_home vs start is not a significant change (p = 0.34). The cost is about 1 s of robot time (7 to 21 steps at 20 Hz). For the system: run_skill should home the arm before the policy when the arm is off its start pose; the agent need not be told.
