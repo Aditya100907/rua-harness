@@ -14,6 +14,9 @@ Conditions (one per --conditions entry):
   agent        frame 0, then the arm moved to where HexaShell's agent left it before a run_skill call
                (arm position and orientation relative to the base, from --agent-offsets; the agent's base
                moves are not reproduced)
+  <cond>_home  any of the above, then the arm homed to the task's demo frame-0 pose (policy/homing.py) before
+               the policy starts; the homing steps count against the horizon (--home-steps, --home-grip,
+               --home-lift)
 With --replay the demo's own recorded actions are played from the restore point instead of the policy
 (the replay test for mid-task restores; perturbed conditions are not meaningful there).
 
@@ -92,6 +95,8 @@ def random_offset(rng: np.random.Generator, lo: float = 0.05, hi: float = 0.20) 
 
 
 def parse_condition(c: str) -> tuple[str, float]:
+    if c.endswith("_home"):
+        c = c[:-len("_home")]
     if c == "start":
         return "mid", 0.0
     if c == "agent":
@@ -183,7 +188,8 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "code_commit", "checkpoint_step", "format", "run_id", "steps", "instruction",
         "condition", "frac", "demo_episode", "demo_len", "t0", "horizon_left", "already_success", "state_err0",
         "grip_closed0", "pert_target_cm", "pert_achieved_cm", "pert_rot_deg", "pert_steps", "pert_err_cm",
-        "agent_source", "mode"]
+        "agent_source", "mode", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
+        "home_grip"]
 
 
 def main(argv=None) -> None:
@@ -213,6 +219,9 @@ def main(argv=None) -> None:
     ap.add_argument("--agent-offsets", default="", help="JSON from `agent-offsets`")
     ap.add_argument("--pert-lo", type=float, default=0.05)
     ap.add_argument("--pert-hi", type=float, default=0.20)
+    ap.add_argument("--home-steps", type=int, default=100, help="_home conditions: most motion steps")
+    ap.add_argument("--home-grip", default="open", help="_home conditions: open, keep or close")
+    ap.add_argument("--home-lift", type=float, default=0.0, help="_home conditions: raise this far (m) first")
     ap.add_argument("--device", default=None)
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
@@ -282,9 +291,23 @@ def main(argv=None) -> None:
                     row.update(pert_target_cm=o["d_cm"], pert_rot_deg=o["d_deg"], pert_steps=k,
                                pert_achieved_cm=round(100 * float(np.linalg.norm(p_after - p_before)), 1),
                                pert_err_cm=round(100 * e, 1), agent_source=f"{o['run']}/{o['episode']}")
+                home_used = 0
+                if cond.endswith("_home"):
+                    from policy import homing
+                    box = {"obs": obs}
+
+                    def _step(a12):
+                        box["obs"] = env.step(sim.lerobot_to_env_action(a12))[0]
+                        return True
+                    hr = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(task),
+                                           grip=args.home_grip, lift=args.home_lift, max_steps=args.home_steps)
+                    obs = box["obs"]
+                    home_used = hr["home_steps"]
+                    row.update({k: hr[k] for k in ("home_steps", "home_from_cm", "home_from_deg", "home_err_cm",
+                                                   "home_err_deg", "home_grip")})
                 row["already_success"] = int(bool(env._check_success()))
                 instr = tb["instr"][ep]
-                h_left = max(H - t0, 1)
+                h_left = max(H - t0 - home_used, 1)
                 row["horizon_left"] = h_left
                 if args.replay:
                     acts = tb["actions"][g0 + t0:g0 + n]
@@ -300,7 +323,7 @@ def main(argv=None) -> None:
                 f.flush()
                 print(json.dumps({k: row.get(k) for k in ("task", "condition", "episode", "demo_episode", "success",
                                                           "steps", "t0", "already_success", "state_err0",
-                                                          "pert_achieved_cm", "pert_err_cm")}), flush=True)
+                                                          "pert_achieved_cm", "pert_err_cm", "home_steps", "home_err_cm")}), flush=True)
             print(f"HANDOFF {task} {cond}: {n_ok}/{n_run}", flush=True)
         env.close()
     f.close()
