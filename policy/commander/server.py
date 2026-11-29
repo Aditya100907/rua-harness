@@ -27,7 +27,7 @@ CAM_NAMES = {"left": "robot0_agentview_left", "right": "robot0_agentview_right",
 
 class Episode:
     def __init__(self, task, seed, ckpt, epdir: Path, size=256, snap: bool = False, pointer: str | None = None,
-                 canonicalize: bool = False):
+                 canonicalize: bool = False, demo_episode: int | None = None):
         from simlib.truth import target_part
         from policy.run_skill import _runner, default_device
         self.task, self.seed, self.ckpt, self.dir = task, seed, ckpt, epdir
@@ -36,8 +36,12 @@ class Episode:
         _runner(ckpt, default_device())
         (epdir / "img").mkdir(parents=True, exist_ok=True)
         self.env = sim.make_env(paths.task_dir(task), cams=["left", "right", "wrist"], size=size, depth=True)
-        self.env.rng = np.random.default_rng(seed)
-        self.obs = self.env.reset()
+        if demo_episode is not None:
+            # a recorded demo's initial scene (held-out object scenes, docs/heldout_split.md), as policy/eval.py
+            self.obs = sim.reset_to_episode(self.env, paths.task_dir(task), int(demo_episode))
+        else:
+            self.env.rng = np.random.default_rng(seed)
+            self.obs = self.env.reset()
         self.lang = self.env.get_ep_meta().get("lang", "")
         self.horizon = paths.horizon(task)
         self.steps, self.n_look, self.n_skill, self.success, self.done = 0, 0, 0, False, False
