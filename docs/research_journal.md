@@ -620,3 +620,14 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 - **Means:** with the two run_skill-side fixes, the agent's commands are worth as much as simulator commands on every checkpoint (all within 3 of 60 of perfect; n=60, one seed). Words matter for the sentence (9 -> 27) and for fs_mse_points_2d (14 -> 31, which tolerates 10 cm point error, so the pointer adds nothing there); points matter for p2 and tw (words alone 18 and 14, with the pointer 35 and 23). The pointer beats the simulator-candidate snap on all three points checkpoints while using only images and words.
 - Surprise checked: fs_mse_points_2d with Flash-Next's own points (14.5 cm median) equals perfect commands once the words are canonical. Consistent with its point-error sweep (err10cm 73/150 vs 84) and drop-point 52/150: the checkpoint uses the point loosely, and Flash-Next's drawer/microwave points land on the right fixture (drawer 10/18 successes with the first point over 10 cm). tw canonical words = as written at 14/60 is a coincidence of totals: 8 of 60 episodes flip.
 - Caveat: canonicalizing pick objects uses the scene's object category list (episode metadata words, no positions), as in the Nov 28 fix (b). Not run: second seed, pointer without canonical words, the Qwen3-VL agents on this pipeline, agent alone on these seeds.
+
+### Sun Nov 29 11:57 Relabel question settled (points_2d, 3 smoke tasks, 20k, 100 episodes per task, seeds 1000-1099)
+| Run | Labels | Code | Drawer | Pick-place | Microwave | Total |
+|---|---|---|---|---|---|---|
+| fs_mse_points_2d | hindsight (gripper at grasp) | Nov 27 | 69 | 28 | 60 | 157/300 |
+| fs_mse_points_2d_drift | hindsight | current | 63 | 29 | 52 | 144/300 |
+| fsc_points_2d s0 | test-time (perfect_command) | current | 51 | 9 | 27 | 87/300 (ignores the dot) |
+| fsc_points_2d s2 | test-time | current | 62 | 29 | 46 | 137/300 |
+| fsc_points_2d s3 | test-time | current | 49 | 28 | 39 | 116/300 |
+- Code drift: 144 vs 157, one seed each, within noise; not the cause.
+- Test-time labels score below hindsight labels even on seeds that train normally (116 to 137 vs 144 to 157), mostly on the microwave (39 to 46 vs 52 to 60). Hindsight points (where the gripper actually was) look easier to learn from than object or part centres; test-time points are what an agent or pointer can give. s1's final is incomplete (pick-place 11 of 100 episodes); s4 is training. Not decided: which definition the paper's point format uses. Options: train on hindsight and accept a train/test gap, or train on test-time points with the larger mark (P-2 and the twin and gen_v2 runs use test-time labels and train normally).

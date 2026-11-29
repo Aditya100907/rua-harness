@@ -1,5 +1,5 @@
 diff --git a/services/sam3_server.py b/services/sam3_server.py
-index bd73b39..68c12b6 100644
+index bd73b39..0bf69ad 100644
 --- a/services/sam3_server.py
 +++ b/services/sam3_server.py
 @@ -42,6 +42,7 @@ from __future__ import annotations
@@ -18,7 +18,7 @@ index bd73b39..68c12b6 100644
  
  DEFAULT_PORT = 18300
  DEFAULT_CHECKPOINT = str(Path(__file__).resolve().parents[1] / "checkpoints" / "sam3.pt")
-@@ -177,10 +179,40 @@ class CpuEmbedding(nn.Module):
+@@ -177,10 +179,42 @@ class CpuEmbedding(nn.Module):
          return F.embedding(ids.cpu(), self.table).to(ids.device)
  
  
@@ -30,7 +30,7 @@ index bd73b39..68c12b6 100644
 +
 +class CudaToCpu(TorchFunctionMode):
 +    """CPU mode only: the sam3 package names device "cuda" in a few places (position-encoding and coordinate
-+    caches built with the model, some .cuda() calls); send those to the CPU instead."""
++    caches built with the model, some .cuda() and .pin_memory() calls); keep those on the CPU instead."""
 +
 +    @staticmethod
 +    def _cpu(d):
@@ -38,8 +38,10 @@ index bd73b39..68c12b6 100644
 +
 +    def __torch_function__(self, func, types, args=(), kwargs=None):
 +        kwargs = dict(kwargs or {})
-+        if func is torch.Tensor.cuda:
++        if func in (torch.Tensor.cuda, torch.Tensor.pin_memory):  # pinned memory needs CUDA too
 +            return args[0]
++        if kwargs.get("pin_memory"):
++            kwargs["pin_memory"] = False
 +        if "device" in kwargs:
 +            kwargs["device"] = self._cpu(kwargs["device"])
 +        if func is torch.Tensor.to and len(args) > 1:
@@ -60,7 +62,7 @@ index bd73b39..68c12b6 100644
      out.copy_(t)  # waits for the GPU
      return out
  
-@@ -202,7 +234,7 @@ class Engine:
+@@ -202,7 +236,7 @@ class Engine:
      """SAM3 on the first visible GPU.  Only the service's one GPU thread calls it."""
  
      def __init__(self, checkpoint: str, *, fp32_weights: bool = False, text_cache: int = 128):
@@ -69,7 +71,7 @@ index bd73b39..68c12b6 100644
              raise RuntimeError("no CUDA device is visible")
          torch.backends.cuda.matmul.allow_tf32 = True
          torch.backends.cudnn.allow_tf32 = True
-@@ -213,20 +245,21 @@ class Engine:
+@@ -213,20 +247,21 @@ class Engine:
              from sam3.model_builder import build_sam3_image_model
  
              # built on the CPU, so the fp32 copy of the converted weights never reaches the GPU
@@ -96,7 +98,7 @@ index bd73b39..68c12b6 100644
          self._blank: dict[tuple[int, int], torch.Tensor] = {}
          self._text: OrderedDict[str, dict] = OrderedDict()
          self._text_cap = max(0, text_cache)
-@@ -234,7 +267,12 @@ class Engine:
+@@ -234,7 +269,12 @@ class Engine:
      @staticmethod
      def _autocast():
          # no weight-cast cache: it would keep bf16 copies of fp32 weights alive (600 MB)
@@ -110,7 +112,7 @@ index bd73b39..68c12b6 100644
  
      # pictures
  
-@@ -255,8 +293,8 @@ class Engine:
+@@ -255,8 +295,8 @@ class Engine:
          key = (pic.h, pic.w)
          if key not in self._blank:
              # stand-in input: the trunk is replayed, so only the size matters
@@ -121,7 +123,7 @@ index bd73b39..68c12b6 100644
          try:
              return self.proc.set_image(self._blank[key])
          finally:
-@@ -269,7 +307,7 @@ class Engine:
+@@ -269,7 +309,7 @@ class Engine:
          if feats is not None:
              self._text.move_to_end(text)
              return feats
@@ -130,7 +132,7 @@ index bd73b39..68c12b6 100644
          feats = {k: out[k] for k in ("language_features", "language_mask")}  # language_embeds is never read
          if self._text_cap:
              self._text[text] = feats
-@@ -326,6 +364,8 @@ class Engine:
+@@ -326,6 +366,8 @@ class Engine:
  
      @staticmethod
      def memory() -> dict:
@@ -139,7 +141,7 @@ index bd73b39..68c12b6 100644
          c = torch.cuda
          return {"torch_alloc_mb": round(c.memory_allocated() / MB), "torch_reserved_mb": round(c.memory_reserved() / MB),
                  "torch_peak_mb": round(c.max_memory_allocated() / MB)}
-@@ -333,6 +373,8 @@ class Engine:
+@@ -333,6 +375,8 @@ class Engine:
      @staticmethod
      def trim(slack_mb: float) -> None:
          """Hand unused allocator memory back to the GPU when more than slack_mb of it is held."""
@@ -148,7 +150,7 @@ index bd73b39..68c12b6 100644
          c = torch.cuda
          if c.memory_reserved() - c.memory_allocated() > slack_mb * MB:
              c.empty_cache()
-@@ -764,7 +806,7 @@ def main(argv: list[str] | None = None) -> int:
+@@ -764,7 +808,7 @@ def main(argv: list[str] | None = None) -> int:
      if not Path(checkpoint).is_file():
          log(f"checkpoint not found: {checkpoint}")
          return 2
@@ -157,7 +159,7 @@ index bd73b39..68c12b6 100644
      log(f"starting: pid {os.getpid()}, CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES')}, "
          f"port {args.port}, checkpoint {checkpoint}")
      t0 = time.time()
-@@ -775,7 +817,8 @@ def main(argv: list[str] | None = None) -> int:
+@@ -775,7 +819,8 @@ def main(argv: list[str] | None = None) -> int:
      log(f"CPU memory {rss} MB after load, {host_rss_mb()} MB after giving back freed memory")
      service = Service(engine, args.cache_images, args.slack_mb, checkpoint)
      service.gpu.submit(engine.warm_up).result()  # its working memory stays reserved: the footprint is known now
