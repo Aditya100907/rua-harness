@@ -112,6 +112,8 @@ def code_commit() -> str:
     # The Bouchet copy is synced by rsync without .git (scripts/sync_bouchet.sh writes COMMIT), but it still
     # holds a stale .git from the first setup (b180b55), so COMMIT must win over git when it exists.
     # Before Nov 28 14:15, cluster results recorded "b180b55-dirty" because of this.
+    if os.environ.get("RUA_CODE_COMMIT"):   # a job that rsynced only its own files names its commit here
+        return os.environ["RUA_CODE_COMMIT"]
     p = REPO / "COMMIT"
     if p.exists():
         return p.read_text().strip()
