@@ -110,7 +110,7 @@ def log(args) -> None:
     from policy.eval import COLS
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    new = not out.exists()
+    new = not out.exists() or out.stat().st_size == 0
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "signal_seconds", "members", "samples"],
                        extrasaction="ignore")
@@ -458,8 +458,9 @@ def loop(args) -> None:
     commit = os.environ.get("UNSURE_COMMIT") or paths.code_commit()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    new = not out.exists()
+    new = not out.exists() or out.stat().st_size == 0
     f = open(out, "a", newline="")
+    done = {(r["task"], r["seed"]) for r in csv.DictReader(open(out))} if out.exists() and out.stat().st_size else set()
     extra = ["condition", "signal", "threshold", "handbacks", "handback_steps", "recover_steps", "success_try",
              "model_seconds", "members", "samples", "agent_actions", "llm_seconds"]
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
@@ -471,6 +472,8 @@ def loop(args) -> None:
         env = sim.make_env(ds, cams=sorted(set(runner.cams) | {"left", "right"}), size=256)
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
+            if (task, str(seed)) in done:                    # resume
+                continue
             torch.manual_seed(seed)
             env.rng = np.random.default_rng(seed)
             obs = env.reset()
