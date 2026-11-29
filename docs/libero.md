@@ -89,3 +89,16 @@ CKPT=/nfs/roberts/project/pi_dr877/ak3288/checkpoints/libero_spatial_dem/ckpt_00
 Zero test first (rule: tests before trust): train with `--steps 0` is not supported, so build an untrained checkpoint by running the same command with `--steps 1 --lr-head 0 --lr-vision 0` into a separate RUN and evaluate it with `EPISODES=5`; expect about 0%.
 
 The step count is a starting guess, not tuned: 30k steps at batch 64 is about 1.9M samples. libero_spatial plus libero_object have 1,000 demos and 136,757 frames together (from the training smoke test), and libero_spatial alone has about 50k (task 0 has 5,068 frames), so 30k steps is about 38 epochs of it.
+
+## points_2d on LIBERO (Nov 29, 2026)
+Standing orders backlog item 6: LIBERO with the sentence format and the best point format (points_2d).
+
+**Command.** `policy/libero/points.py`. The grasp object and place target come from the task's BDDL goal (`(On akita_black_bowl_1 plate_1)`, `(In alphabet_soup_1 basket_1_contain_region)`; a region is replaced by its parent object). Text is RoboCasa's kv_text style, `skill pick place object akita black bowl to plate`. Marks: grasp green, place red, radius 4, drawn on the agentview image at 256 px (the fsc_points_2d drawing); the wrist image gets none. Points are the bodies' world positions in the start state, projected with the agentview camera (fixed in the world, so marks stay put during an episode).
+
+**Why LIBERO is a good test for points.** Every libero_spatial scene has two identical black bowls. The kv_text names only "akita black bowl", so the name is ambiguous; the sentence format disambiguates with spatial words ("the one next to the cookie box"), points_2d only with the mark.
+
+**Labels.** `python -m policy.libero.label_points` (job `policy/slurm/libero_label.sbatch`, envs/libero, CPU) loads each demo's scene XML and first state and writes `$SCR/labels_libero/<suite>.json` plus a check image per task (the demo's own recorded agentview frame 0 with the marks). Test run with 3 demos per task (job 35035182): in the 4 check images I viewed (spatial tasks 0, 4, 7; object task 0) the marks sit on the commanded bowl or can and on the plate or basket; the grasp pixel varies by 0 to 5 px across demos of one task.
+
+**Training.** `policy.libero.train --format points_2d --libero-labels DIR` (LiberoDataset builds the text and marks; plain DEM). The watcher launches `libero_*` queue lines through `libero_train.sbatch` (launch_train.sh) and scores their checkpoints with `policy/slurm/libero_eval_array.sbatch` (CPU, one array element per task, every 20k steps with 20 episodes and the final one with 50).
+
+**Evaluation.** `policy.libero.eval` builds the perfect command live after the 10 settle steps from simulator truth (grading-style ground truth as stand-in for a perfect agent, as in RoboCasa's perfect-command rows) and saves the first marked frame per task (`task<id>_marks.png`). With objective mse it samples with z0 = 0, as RoboCasa's PolicyRunner does.
