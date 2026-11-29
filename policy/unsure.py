@@ -499,6 +499,8 @@ def loop(args) -> None:
                 hbs.append(f"{r['reason']}@{t}")
                 # the caller's move: scripted recovery (or the agent's choice), then the same command again
                 move = args.condition
+                if move == "stop":                     # the caller gives up at the first hand-back (saves time)
+                    break
                 if agent is not None:
                     p = np.array([x["eef"] for x in check.recs])
                     moved = 100 * float(np.linalg.norm(p[-1] - p[max(0, len(p) - 6)]))
@@ -535,6 +537,31 @@ def loop(args) -> None:
     f.close()
 
 
+def summary(args) -> None:
+    """Loop CSVs -> per (checkpoint, condition, task): success, robot time, successes per robot minute,
+    hand-backs, LLM calls and seconds."""
+    rows = []
+    for fn in args.csvs:
+        rows += list(csv.DictReader(open(fn)))
+    rows = list({(r["run_id"], r.get("condition", "log"), r.get("signal", ""), r["task"], r["seed"]): r
+                 for r in rows}.values())
+    keys = sorted({(r["run_id"], r.get("condition", "log"), r.get("signal", "")) for r in rows})
+    print("| checkpoint | condition | signal | task | success | robot s / episode | successes per robot min "
+          "| hand-backs / ep | LLM calls / ep | LLM s / ep |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for k in keys:
+        g = [r for r in rows if (r["run_id"], r.get("condition", "log"), r.get("signal", "")) == k]
+        for task in sorted({r["task"] for r in g}) + ["all"]:
+            h = [r for r in g if task in ("all", r["task"])]
+            n, ok = len(h), sum(int(r["success"]) for r in h)
+            sec = sum(int(r["steps"]) for r in h) / 20
+            hb = np.mean([int(r.get("handbacks") or 0) for r in h])
+            lc = np.mean([int(r.get("llm_calls") or 0) for r in h])
+            ls = np.mean([float(r.get("llm_seconds") or 0) for r in h])
+            print(f"| {k[0]} | {k[1]} | {k[2]} | {task} | {ok}/{n} | {sec / n:.1f} | {60 * ok / max(sec, 1e-9):.2f} "
+                  f"| {hb:.2f} | {lc:.2f} | {ls:.1f} |")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="mode", required=True)
@@ -560,7 +587,7 @@ def main() -> None:
     an.add_argument("--json", default="")
     lp = sub.add_parser("loop")
     lp.add_argument("--ckpt", required=True)
-    lp.add_argument("--condition", default="fixed", choices=["fixed", "here", "home", "lift", "agent"],
+    lp.add_argument("--condition", default="fixed", choices=["fixed", "stop", "here", "home", "lift", "agent"],
                     help="fixed: one call for the whole horizon (baseline); here/home/lift: hand back on the "
                          "signal, then re-command from where the hand is / after driving home / after backing off; "
                          "agent: Flash-Next via ycrc-llm (OPENAI_BASE_URL, OPENAI_API_KEY) picks the move")
@@ -580,8 +607,10 @@ def main() -> None:
     lp.add_argument("--nshards", type=int, default=1)
     lp.add_argument("--device", default=None)
     lp.add_argument("--out", required=True)
+    sm = sub.add_parser("summary")
+    sm.add_argument("csvs", nargs="+")
     args = ap.parse_args()
-    {"log": log, "analyze": analyze, "loop": loop}[args.mode](args)
+    {"log": log, "analyze": analyze, "loop": loop, "summary": summary}[args.mode](args)
 
 
 if __name__ == "__main__":
