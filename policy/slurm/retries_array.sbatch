@@ -8,7 +8,7 @@
 #SBATCH --requeue
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=96G
-#SBATCH --time=24:00:00
+#SBATCH --time=08:00:00
 #SBATCH --job-name=retries
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/retries_%A_%a.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
