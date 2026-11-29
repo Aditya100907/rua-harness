@@ -17,3 +17,17 @@ def test_train_flag_parses():
     from policy.train import parse_args
     a = parse_args(["--out", "/tmp/x", "--img-aug", "0.8"])
     assert a.img_aug == 0.8
+
+
+def test_pre_task_names():
+    from policy import paths
+    assert paths.is_pre_task("OpenDrawer__pre") and not paths.is_pre_task("OpenDrawer")
+    assert paths.source_task("OpenDrawer__pre") == "OpenDrawer"
+
+
+def test_scene_presets():
+    from policy.sim import scene_factor_kwargs
+    k = scene_factor_kwargs("new_layout")
+    assert all(l > 10 and s <= 10 for l, s in k["layout_and_style_ids"]) and k["obj_instance_split"] == "target"
+    k = scene_factor_kwargs("heldout_pre")
+    assert all(l > 45 and s > 45 for l, s in k["layout_and_style_ids"]) and k["obj_instance_split"] == "pretrain"

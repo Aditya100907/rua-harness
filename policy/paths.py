@@ -60,10 +60,22 @@ def self_task_dir(name: str, base: Path | None = None) -> Path:
     return (Path(base) if base else data_base()) / "selfimprove" / name / "lerobot"
 
 
+# Pretrain-split human demos (unseen-kitchen fix (b), Nov 29): "<Task>__pre" reads
+# <data_base>/v1.0/pretrain/atomic/<Task>/*/lerobot (kitchens 11-60, about 100 demos per task), frames under
+# <frames_base>/<Task>__pre, and uses the source task's statistics and instruction set.
+PRE_SEP = "__pre"
+
+
+def is_pre_task(task: str) -> bool:
+    return task.endswith(PRE_SEP)
+
+
 def source_task(task: str) -> str:
-    """The RoboCasa task behind `task` (itself unless it is a virtual or self-collected task)."""
+    """The RoboCasa task behind `task` (itself unless it is a virtual, self-collected or pretrain-split task)."""
     if is_self_task(task):
         return task.split(SELF_SEP)[0]
+    if is_pre_task(task):
+        return task[: -len(PRE_SEP)]
     return VIRTUAL_TASKS.get(task, task)
 
 
@@ -75,8 +87,13 @@ def task_dir(task: str, base: Path | None = None) -> Path:
         if not d.exists():
             raise FileNotFoundError(f"no self-collected data for {task} at {d}")
         return d
-    task = source_task(task)
     base = Path(base) if base else data_base()
+    if is_pre_task(task):
+        hits = sorted((base / "v1.0" / "pretrain" / "atomic" / source_task(task)).glob("*/lerobot"))
+        if not hits:
+            raise FileNotFoundError(f"no pretrain-split demos for {task} under {base}")
+        return hits[-1]
+    task = source_task(task)
     hits = sorted((base / "v1.0" / "target" / "atomic" / task).glob("*/lerobot"))
     if not hits:   # composite tasks (frame extraction, subtask-segment training data; policy/data.py)
         hits = sorted((base / "v1.0" / "target" / "composite" / task).glob("*/lerobot"))
