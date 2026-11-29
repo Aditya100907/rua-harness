@@ -285,7 +285,9 @@ def main() -> None:
     ap.add_argument("--drop", default="", choices=["", "point", "name", "source", "all"],
                     help="N3: drop a field; 'all' = no command (control)")
     ap.add_argument("--blank-images", action="store_true", help="control: the policy's camera images are zeroed")
-    ap.add_argument("--depth-noise", default="", help="point-map formats: depth-noise level at test (policy/noise SWEEP)")
+    ap.add_argument("--depth-noise", default="",
+                    help="point-map formats: depth-noise level at test (policy/noise SWEEP). Default: the level the "
+                         "checkpoint was trained with (config depth_noise), else clean; 'clean' forces clean depth")
     ap.add_argument("--rename", default="", help="N4: call the object by this name (underscores become spaces)")
     ap.add_argument("--canonicalize", action="store_true",
                     help="map command names onto the task's training words first (policy/hexashell_tool/canon.py)")
@@ -317,7 +319,9 @@ def main() -> None:
     if not args.wiring:
         runner = PolicyRunner(args.ckpt, device=dev, nfe=args.nfe, z0=args.z0)
         runner.blank_images = args.blank_images
-        runner.depth_noise = args.depth_noise
+        # a noise-trained checkpoint is scored at its training noise unless a level is given (Nov 29: on clean
+        # depth the d435-trained point-map runs scored 1/300 and 0/300; docs/research_journal.md)
+        runner.depth_noise = args.depth_noise or (runner.cfg.get("depth_noise") or "")
         fmt = runner.format
         ck = Path(args.ckpt)
         step = int(ck.stem.split("_")[-1]) if ck.stem.startswith("ckpt_") else ""
@@ -490,7 +494,8 @@ def main() -> None:
                        objective=getattr(runner, "objective", ""), nfe=getattr(runner, "nfe", ""),
                        z0=getattr(runner, "z0", ""),
                        determinism_fix=int(__import__("policy.determinism", fromlist=["x"]).enabled()),
-                       depth_noise=args.depth_noise or "clean", **extra_row)
+                       depth_noise=(getattr(runner, "depth_noise", "") or "clean") if runner else "",
+                       **extra_row)
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "steps", "seconds", "instruction")}
