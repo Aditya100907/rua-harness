@@ -49,7 +49,7 @@ Means per episode, seconds. "tasks / 10 min" columns: expected successes in 10 m
 | Policy alone (sentence all18 300k) | target, 3 smoke, 50 seeds | 165/300 (55%) | 21.7 | 0 | 7.1 (36.3) | 0 | 28.8 | 132.3 | 13.2 | 15.2 [13.1, 17.6] | 11.5 [9.8, 13.3] | 2.5 | 0 |
 | Policy alone (sentence 20k), perfect command | target, 3 smoke, 1000-1019 | 27/60 (45%) | 23.9 | 0 | 7.8 (32.6) | 0 | 31.8 | 134.4 | 11.8 | 11.3 [7.5, 16.5] | 8.5 [5.6, 12.4] | 2.0 | 0 |
 | Policy alone (p2 20k), perfect points | target, 3 smoke, 1000-1019 | 37/60 (62%) | 19.5 | 0 | 6.4 (22.9) | 0 | 25.9 | 109.0 | 11.2 | 19.0 [13.3, 26.1] | **14.3 [10.0, 19.7]** | 3.4 | 0 |
-| Diffusion Policy alone (100k) | target, 17 tasks (OpenCabinet missing), 50 seeds | 83/850 (10%) | 30.0 | 0 | 9.8 (75.7) | 0 | 39.9 | 204.9 | 12.3 | 1.9 [1.5, 2.4] | 1.5 [1.1, 1.8] | 0.3 | 0 |
+| Diffusion Policy alone (300k) | target, 18 tasks, 100 seeds | 230/1800 (13%) | 30.7 | 0 | 10.0 (73.5) | 0 | 40.7 | 208.4 | 10.6 | 2.5 [2.2, 2.8] | 1.9 [1.7, 2.1] | 0.4 | 0 |
 | Diffusion Policy alone (20k, 3 training seeds) | target, 3 smoke, 100 seeds | 74/900 (8%) | 30.9 | 0 | 10.1 (86.4) | 0 | 41.0 | 215.6 | 11.5 | 1.6 [1.3, 1.9] | 1.2 [1.0, 1.5] | 0.2 | 0 |
 | Rules + SAM 3 + policy (sentence 20k) | target, 3 smoke, 50 seeds | 63/150 (42%) | 24.1 | 0 | 7.9 (not logged) | in wall | 32.0 | 138.4 | 11.4 | 10.4 [7.8, 13.7] | 7.9 [5.9, 10.3] | 1.8 | 0 |
 | Rules + SAM 3 + policy (points_2d 20k) | target, 3 smoke, 50 seeds | 60/150 (40%) | 24.3 | 0 | 8.0 (not logged) | in wall | 32.3 | 174.9 | 11.0 | 9.9 [7.4, 12.4] | 7.4 [5.6, 9.4] | 1.4 | 0 |
@@ -83,8 +83,8 @@ PROBE_SECTION
   success does (7/30 against 7/30 for v3 and policy alone).
 - **Robot time to success is about 11 to 13 s for the policy** (whatever produced the command) and 18 to 19 s when
   HexaShell's agent is in the loop (manual moves before or after the skill).
-- **Diffusion Policy is slow on every clock** (1.2 to 1.9 tasks in 10 minutes): low success, and its failures run to
-  the horizon. Its run compute (76 to 86 s per episode, contended) is 2.5 times DEM's.
+- **Diffusion Policy is slow on every clock** (1.2 to 1.9 tasks in 10 minutes, against 10.0 for DEM on the same 18 tasks): low success, and its failures run to
+  the horizon. Its run compute (74 to 86 s per episode, contended) is 2.5 times DEM's.
 - **Sim wall time is not a usable system metric here.** It is 4 to 7 times robot time for packed runs (rendering 3
   cameras per step plus contention) and close to real time only for HexaShell's one-episode jobs (skill wall 1.06 to
   1.11 s per robot second; policy alone 1.53).
