@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-SlideDishwasherRack,0,1000,1,45.32,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,165,skill slide object top dishwasher rack direction out,14.36,,,perfect,0.0,19.4,19.4,,5.5,mse,1,zero,1
-SlideDishwasherRack,12,1012,1,48.51,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,168,skill slide object top dishwasher rack direction out,13.59,,,perfect,0.0,13.8,13.8,,7.2,mse,1,zero,1
-SlideDishwasherRack,24,1024,0,129.15,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,450,skill slide object top dishwasher rack direction out,36.66,,,perfect,0.0,82.4,82.4,,7.6,mse,1,zero,1
-SlideDishwasherRack,36,1036,0,125.39,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,450,skill slide object top dishwasher rack direction out,38.29,,,perfect,0.0,35.2,35.2,,11.0,mse,1,zero,1
-SlideDishwasherRack,48,1048,0,114.1,0,0,0,0,d0bc82c,200000,kv_text,fs_mse_kv_text_all18,450,skill slide object top dishwasher rack direction out,33.16,,,perfect,0.0,28.7,28.7,,6.9,mse,1,zero,1

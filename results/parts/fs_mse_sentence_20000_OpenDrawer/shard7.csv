@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenDrawer,7,1007,1,59.03,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,210,Open the left drawer.,9.95,,,sentence,0.0,,,,5.8,mse,1,zero,1
-OpenDrawer,19,1019,0,190.29,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,750,Open the right drawer.,34.34,,,sentence,0.0,,,,6.5,mse,1,zero,1
-OpenDrawer,31,1031,1,58.38,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,196,Open the right drawer.,8.98,,,sentence,0.0,,,,6.3,mse,1,zero,1
-OpenDrawer,43,1043,1,83.37,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,273,Open the left drawer.,12.69,,,sentence,0.0,,,,6.0,mse,1,zero,1
-OpenDrawer,55,1055,0,193.57,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,750,Open the left drawer.,34.56,,,sentence,0.0,,,,5.0,mse,1,zero,1
-OpenDrawer,67,1067,0,188.97,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,750,Open the left drawer.,34.02,,,sentence,0.0,,,,7.0,mse,1,zero,1
-OpenDrawer,79,1079,1,64.79,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,269,Open the right drawer.,11.93,,,sentence,0.0,,,,4.6,mse,1,zero,1
-OpenDrawer,91,1091,1,63.62,0,0,0,0,b180b55-dirty,20000,sentence,fs_mse_sentence,224,Open the right drawer.,10.85,,,sentence,0.0,,,,5.2,mse,1,zero,1

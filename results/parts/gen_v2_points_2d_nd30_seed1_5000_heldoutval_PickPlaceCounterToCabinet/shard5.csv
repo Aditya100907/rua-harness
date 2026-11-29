@@ -1,4 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,5,1005,0,177.51,0,0,0,0,d0bc82c,5000,points_2d,gen_v2_points_2d_nd30_seed1,750,skill pick place object sponge from counter to cabinet,29.75,,,perfect,0.0,2.3,2.3,139,5.3,mse,1,zero,1
-PickPlaceCounterToCabinet,17,1017,1,150.89,0,0,0,0,d0bc82c,5000,points_2d,gen_v2_points_2d_nd30_seed1,559,skill pick place object beer from counter to cabinet,22.25,,,perfect,0.0,0.8,0.8,302,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,29,1029,1,47.59,0,0,0,0,d0bc82c,5000,points_2d,gen_v2_points_2d_nd30_seed1,189,skill pick place object cereal from counter to cabinet,7.57,,,perfect,0.0,4.0,4.0,463,5.1,mse,1,zero,1

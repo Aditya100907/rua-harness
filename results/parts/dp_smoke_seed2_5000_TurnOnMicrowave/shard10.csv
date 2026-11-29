@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnMicrowave,10,1010,0,163.34,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,450,Press the start button on the microwave.,69.45,,,task_onehot,0.0,,,,5.3,diffusion,1,random,1
-TurnOnMicrowave,22,1022,0,163.37,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,450,Press the start button on the microwave.,69.48,,,task_onehot,0.0,,,,3.4,diffusion,1,random,1
-TurnOnMicrowave,34,1034,0,184.54,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,450,Press the start button on the microwave.,69.64,,,task_onehot,0.0,,,,4.7,diffusion,1,random,1
-TurnOnMicrowave,46,1046,0,140.99,0,0,0,0,d0bc82c,5000,diffusion_policy,dp_smoke_seed2,450,Press the start button on the microwave.,67.55,,,task_onehot,0.0,,,,6.9,diffusion,1,random,1

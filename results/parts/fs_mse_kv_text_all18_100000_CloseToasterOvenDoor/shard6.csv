@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseToasterOvenDoor,6,1006,0,111.87,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill close object toaster oven door,18.88,,,perfect,0.0,16.7,16.7,,6.6,mse,1,zero,1
-CloseToasterOvenDoor,18,1018,0,119.32,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill close object toaster oven door,18.77,,,perfect,0.0,16.5,16.5,,7.2,mse,1,zero,1
-CloseToasterOvenDoor,30,1030,1,38.2,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,155,skill close object toaster oven door,6.48,,,perfect,0.0,12.7,12.7,,5.6,mse,1,zero,1
-CloseToasterOvenDoor,42,1042,0,106.06,0,0,0,0,d0bc82c,100000,kv_text,fs_mse_kv_text_all18,450,skill close object toaster oven door,18.36,,,perfect,0.0,17.6,17.6,,5.9,mse,1,zero,1

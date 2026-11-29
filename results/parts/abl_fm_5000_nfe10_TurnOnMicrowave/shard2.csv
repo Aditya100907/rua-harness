@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0
-TurnOnMicrowave,2,1002,0,146.21,0,0,0,0,b180b55-dirty,5000,sentence,abl_fm,450,Press the start button on the microwave.,57.11,,,sentence,0.0,,,,5.0,fm,10,random
-TurnOnMicrowave,14,1014,0,140.09,0,0,0,0,b180b55-dirty,5000,sentence,abl_fm,450,Press the start button on the microwave.,55.81,,,sentence,0.0,,,,6.0,fm,10,random
-TurnOnMicrowave,26,1026,0,147.71,0,0,0,0,b180b55-dirty,5000,sentence,abl_fm,450,Press the start button on the microwave.,56.68,,,sentence,0.0,,,,5.6,fm,10,random
-TurnOnMicrowave,38,1038,0,132.7,0,0,0,0,b180b55-dirty,5000,sentence,abl_fm,450,Press the start button on the microwave.,56.39,,,sentence,0.0,,,,5.1,fm,10,random

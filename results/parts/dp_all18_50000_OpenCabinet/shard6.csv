@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenCabinet,6,1006,1,310.87,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,876,Open the cabinet door.,98.29,,,task_onehot,0.0,,,,6.2,diffusion,1,random,1
-OpenCabinet,18,1018,0,459.2,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,1050,Open the cabinet doors.,116.0,,,task_onehot,0.0,,,,5.9,diffusion,1,random,1
-OpenCabinet,30,1030,0,359.12,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,1050,Open the cabinet doors.,115.85,,,task_onehot,0.0,,,,5.6,diffusion,1,random,1
-OpenCabinet,42,1042,0,438.21,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,1050,Open the cabinet door.,114.71,,,task_onehot,0.0,,,,8.0,diffusion,1,random,1

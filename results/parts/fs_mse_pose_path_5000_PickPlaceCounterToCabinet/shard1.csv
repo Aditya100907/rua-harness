@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,1,1001,0,233.1,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object banana from counter to cabinet,34.38,,,demo_scene_453,,,,,6.0,mse,1,zero,1
-PickPlaceCounterToCabinet,13,1013,0,194.47,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object teapot from counter to cabinet,34.44,,,demo_scene_465,,,,,6.3,mse,1,zero,1
-PickPlaceCounterToCabinet,25,1025,0,255.05,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object onion from counter to cabinet,34.63,,,demo_scene_477,,,,,4.6,mse,1,zero,1
-PickPlaceCounterToCabinet,37,1037,0,200.42,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object kebab skewer from counter to cabinet,32.77,,,demo_scene_489,,,,,7.5,mse,1,zero,1
-PickPlaceCounterToCabinet,49,1049,0,206.81,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object liquor from counter to cabinet,32.19,,,demo_scene_501,,,,,5.6,mse,1,zero,1

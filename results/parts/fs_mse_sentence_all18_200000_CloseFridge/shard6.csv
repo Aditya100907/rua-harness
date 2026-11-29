@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseFridge,6,1006,1,258.39,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,564,Close the fridge doors.,44.08,,,sentence,0.0,,,,5.4,mse,1,zero,1
-CloseFridge,18,1018,0,460.42,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,900,Close the fridge door.,69.89,,,sentence,0.0,,,,4.9,mse,1,zero,1
-CloseFridge,30,1030,0,401.31,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,900,Close the fridge doors.,66.79,,,sentence,0.0,,,,5.6,mse,1,zero,1
-CloseFridge,42,1042,0,436.97,0,0,0,0,b180b55-dirty,200000,sentence,fs_mse_sentence_all18,900,Close the fridge doors.,64.02,,,sentence,0.0,,,,6.5,mse,1,zero,1

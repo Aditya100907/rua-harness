@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,0,1000,0,211.8,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object object to cabinet,37.58,,,drop_all,0.0,45.3,45.3,,7.4,mse,1,zero,1
-PickPlaceCounterToCabinet,12,1012,0,204.23,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object object to cabinet,37.67,,,drop_all,0.0,114.1,114.1,,5.4,mse,1,zero,1
-PickPlaceCounterToCabinet,24,1024,0,210.01,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object object to cabinet,38.09,,,drop_all,0.0,39.5,39.5,,6.2,mse,1,zero,1
-PickPlaceCounterToCabinet,36,1036,0,216.49,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object object to cabinet,37.37,,,drop_all,0.0,34.3,34.3,,5.6,mse,1,zero,1
-PickPlaceCounterToCabinet,48,1048,0,192.65,0,0,0,0,d0bc82c,20000,points_3d,fs_mse_points_3d_seed1,750,skill pick place object object to cabinet,34.25,,,drop_all,0.0,103.3,103.3,,5.4,mse,1,zero,1

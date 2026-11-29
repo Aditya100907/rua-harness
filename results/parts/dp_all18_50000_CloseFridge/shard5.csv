@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseFridge,5,1005,0,389.89,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,900,Close the fridge door.,150.69,,,task_onehot,0.0,,,,5.4,diffusion,1,random,1
-CloseFridge,17,1017,0,310.68,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,900,Close the fridge doors.,149.9,,,task_onehot,0.0,,,,5.1,diffusion,1,random,1
-CloseFridge,29,1029,0,313.86,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,900,Close the fridge doors.,147.18,,,task_onehot,0.0,,,,5.3,diffusion,1,random,1
-CloseFridge,41,1041,1,76.18,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,213,Close the fridge door.,33.29,,,task_onehot,0.0,,,,5.2,diffusion,1,random,1

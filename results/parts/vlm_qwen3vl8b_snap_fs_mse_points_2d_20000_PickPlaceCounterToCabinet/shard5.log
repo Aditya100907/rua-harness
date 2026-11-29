@@ -1,8 +1,0 @@
-[robosuite WARNING] No private macro file found! (macros.py:57)
-[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)
-[robosuite WARNING] To setup, run: python /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/robosuite/robosuite/scripts/setup_macros.py (macros.py:59)
-[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)
-[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly (e.g. pip install mink==0.0.5), otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)
-WARNING: mimicgen environments not imported since mimicgen is not installed!
-{"task": "PickPlaceCounterToCabinet", "seed": 1005, "success": 0, "seconds": 450.5, "llm_calls": 2, "input_tokens": 3533, "output_tokens": 246, "n_skill": 2, "grasp_err_cm": 0.0, "place_err_cm": 102.8, "agent_status": "out_of_time", "sent_text": "skill pick place object avocado from counter to cabinet | skill pick place object avocado from counter to cabinet"}
-wrote /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/results/parts/vlm_qwen3vl8b_snap_fs_mse_points_2d_20000_PickPlaceCounterToCabinet/shard5.csv

@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenDrawer,1,1001,1,64.77,0,0,0,0,e8ed2db,20000,sentence,fs_mse_sentence_seed1,270,Open the right drawer.,12.42,,,sentence,20.0,,,,8.9,mse,1,zero,1
-OpenDrawer,13,1013,1,59.0,0,0,0,0,e8ed2db,20000,sentence,fs_mse_sentence_seed1,244,Open the left drawer.,11.45,,,sentence,20.0,,,,5.1,mse,1,zero,1
-OpenDrawer,25,1025,1,65.38,0,0,0,0,e8ed2db,20000,sentence,fs_mse_sentence_seed1,256,Open the right drawer.,11.28,,,sentence,20.0,,,,5.6,mse,1,zero,1
-OpenDrawer,37,1037,1,181.09,0,0,0,0,e8ed2db,20000,sentence,fs_mse_sentence_seed1,574,Open the left drawer.,25.76,,,sentence,20.0,,,,6.4,mse,1,zero,1
-OpenDrawer,49,1049,1,65.8,0,0,0,0,e8ed2db,20000,sentence,fs_mse_sentence_seed1,283,Open the left drawer.,12.77,,,sentence,20.0,,,,7.0,mse,1,zero,1

@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,3,1003,0,183.97,0,0,0,0,6de46a8,20000,sentence,fs_mse_sentence,750,Pick the blender jug from the counter and place it in the cabinet.,32.16,,,sentence,0.0,,,,5.0,mse,1,zero,1
-PickPlaceCounterToCabinet,15,1015,0,202.29,0,0,0,0,6de46a8,20000,sentence,fs_mse_sentence,750,Pick the kettle from the counter and place it in the cabinet.,32.77,,,sentence,0.0,,,,7.0,mse,1,zero,1
-PickPlaceCounterToCabinet,27,1027,0,242.23,0,0,0,0,6de46a8,20000,sentence,fs_mse_sentence,750,Pick the liquor from the counter and place it in the cabinet.,31.85,,,sentence,0.0,,,,5.9,mse,1,zero,1
-PickPlaceCounterToCabinet,39,1039,0,225.66,0,0,0,0,6de46a8,20000,sentence,fs_mse_sentence,750,Pick the canned food from the counter and place it in the cabinet.,30.66,,,sentence,0.0,,,,6.1,mse,1,zero,1

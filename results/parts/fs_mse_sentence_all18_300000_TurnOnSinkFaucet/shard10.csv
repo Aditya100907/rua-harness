@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-TurnOnSinkFaucet,10,1010,1,64.04,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,214,Turn on the sink faucet.,9.15,,,sentence,0.0,,,,5.2,mse,1,zero,1
-TurnOnSinkFaucet,22,1022,1,42.57,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,175,Turn on the sink faucet.,7.26,,,sentence,0.0,,,,4.8,mse,1,zero,1
-TurnOnSinkFaucet,34,1034,1,57.45,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,239,Turn on the sink faucet.,10.2,,,sentence,0.0,,,,6.3,mse,1,zero,1
-TurnOnSinkFaucet,46,1046,0,159.05,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Turn on the sink faucet.,25.81,,,sentence,0.0,,,,6.7,mse,1,zero,1
-TurnOnSinkFaucet,58,1058,1,71.4,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,272,Turn on the sink faucet.,11.34,,,sentence,0.0,,,,6.4,mse,1,zero,1
-TurnOnSinkFaucet,70,1070,1,64.42,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,232,Turn on the sink faucet.,9.9,,,sentence,0.0,,,,4.6,mse,1,zero,1
-TurnOnSinkFaucet,82,1082,1,53.1,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,190,Turn on the sink faucet.,8.0,,,sentence,0.0,,,,6.1,mse,1,zero,1
-TurnOnSinkFaucet,94,1094,0,179.78,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Turn on the sink faucet.,25.45,,,sentence,0.0,,,,5.5,mse,1,zero,1

@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,7,1007,0,191.57,0,0,0,0,69e0c3d,20000,points_2d,fs_mse_points_2d,750,skill pick place object jar from counter to cabinet,33.97,,,blank_images,0.0,30.9,30.9,,7.7,mse,1,zero,1
-PickPlaceCounterToCabinet,19,1019,0,227.76,0,0,0,0,69e0c3d,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread from counter to cabinet,33.42,,,blank_images,0.0,43.6,43.6,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,31,1031,0,218.94,0,0,0,0,69e0c3d,20000,points_2d,fs_mse_points_2d,750,skill pick place object squash from counter to cabinet,33.6,,,blank_images,0.0,36.6,36.6,,7.5,mse,1,zero,1
-PickPlaceCounterToCabinet,43,1043,0,238.7,0,0,0,0,69e0c3d,20000,points_2d,fs_mse_points_2d,750,skill pick place object mustard from counter to cabinet,32.0,,,blank_images,0.0,31.0,31.0,,5.6,mse,1,zero,1

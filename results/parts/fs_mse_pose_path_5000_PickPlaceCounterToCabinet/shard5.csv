@@ -1,5 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToCabinet,5,1005,0,197.45,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object candle from counter to cabinet,34.51,,,demo_scene_457,,,,,4.9,mse,1,zero,1
-PickPlaceCounterToCabinet,17,1017,0,256.26,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object bread flat from counter to cabinet,34.75,,,demo_scene_469,,,,,4.3,mse,1,zero,1
-PickPlaceCounterToCabinet,29,1029,0,207.09,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object straw from counter to cabinet,34.78,,,demo_scene_481,,,,,6.3,mse,1,zero,1
-PickPlaceCounterToCabinet,41,1041,0,187.58,0,0,0,0,b180b55-dirty,5000,pose_path,fs_mse_pose_path,750,skill pick place object mushroom from counter to cabinet,33.8,,,demo_scene_493,,,,,5.1,mse,1,zero,1

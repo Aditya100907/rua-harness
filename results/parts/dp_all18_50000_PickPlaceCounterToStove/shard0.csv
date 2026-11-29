@@ -1,6 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,0,1000,0,203.89,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the cream cheese stick from the plate and place it in the pan.,96.27,,,task_onehot,0.0,,,,6.5,diffusion,1,random,1
-PickPlaceCounterToStove,12,1012,0,212.28,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the apple from the plate and place it in the pan.,96.66,,,task_onehot,0.0,,,,7.9,diffusion,1,random,1
-PickPlaceCounterToStove,24,1024,0,216.76,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the onion from the plate and place it in the pan.,96.48,,,task_onehot,0.0,,,,6.0,diffusion,1,random,1
-PickPlaceCounterToStove,36,1036,0,192.7,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the shrimp from the plate and place it in the pan.,93.84,,,task_onehot,0.0,,,,6.5,diffusion,1,random,1
-PickPlaceCounterToStove,48,1048,0,197.13,0,0,0,0,d0bc82c,50000,diffusion_policy,dp_all18,600,Pick the cheese from the plate and place it in the pan.,88.97,,,task_onehot,0.0,,,,8.2,diffusion,1,random,1

@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-CloseFridge,5,1005,1,105.48,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,336,Close the fridge door.,24.19,,,sentence,0.0,,,,5.4,mse,1,zero,1
-CloseFridge,17,1017,1,155.71,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,634,Close the fridge doors.,46.74,,,sentence,0.0,,,,5.1,mse,1,zero,1
-CloseFridge,29,1029,1,127.45,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,503,Close the fridge doors.,36.83,,,sentence,0.0,,,,5.3,mse,1,zero,1
-CloseFridge,41,1041,1,58.09,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,206,Close the fridge door.,14.95,,,sentence,0.0,,,,5.2,mse,1,zero,1
-CloseFridge,53,1053,0,239.76,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,900,Close the fridge door.,67.16,,,sentence,0.0,,,,5.6,mse,1,zero,1
-CloseFridge,65,1065,1,79.9,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,270,Close the fridge door.,20.17,,,sentence,0.0,,,,4.1,mse,1,zero,1
-CloseFridge,77,1077,0,222.69,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,900,Close the fridge door.,65.97,,,sentence,0.0,,,,6.8,mse,1,zero,1
-CloseFridge,89,1089,1,101.22,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,395,Close the fridge doors.,29.78,,,sentence,0.0,,,,5.8,mse,1,zero,1

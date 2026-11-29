@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-PickPlaceCounterToStove,10,1010,0,157.51,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the bell pepper from the plate and place it in the pan.,38.39,,,sentence,0.0,,,,7.1,mse,1,zero,1
-PickPlaceCounterToStove,22,1022,0,144.26,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the shrimp from the plate and place it in the pan.,38.0,,,sentence,0.0,,,,7.8,mse,1,zero,1
-PickPlaceCounterToStove,34,1034,1,61.8,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,230,Pick the eggplant from the plate and place it in the pan.,14.71,,,sentence,0.0,,,,7.5,mse,1,zero,1
-PickPlaceCounterToStove,46,1046,0,134.98,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the lime from the plate and place it in the pan.,38.88,,,sentence,0.0,,,,6.5,mse,1,zero,1
-PickPlaceCounterToStove,58,1058,0,141.17,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the cheese from the plate and place it in the pan.,39.06,,,sentence,0.0,,,,8.8,mse,1,zero,1
-PickPlaceCounterToStove,70,1070,0,137.54,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the chicken drumstick from the plate and place it in the pan.,39.47,,,sentence,0.0,,,,6.6,mse,1,zero,1
-PickPlaceCounterToStove,82,1082,1,100.58,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,325,Pick the tomato from the plate and place it in the pan.,21.39,,,sentence,0.0,,,,6.2,mse,1,zero,1
-PickPlaceCounterToStove,94,1094,0,160.14,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,600,Pick the eggplant from the plate and place it in the pan.,39.36,,,sentence,0.0,,,,7.0,mse,1,zero,1

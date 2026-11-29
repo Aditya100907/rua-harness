@@ -1,9 +1,0 @@
-task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix
-OpenStandMixerHead,11,1011,0,106.69,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Open the stand mixer head.,31.54,,,sentence,0.0,,,,4.8,mse,1,zero,1
-OpenStandMixerHead,23,1023,1,28.95,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,122,Open the stand mixer head.,8.79,,,sentence,0.0,,,,4.9,mse,1,zero,1
-OpenStandMixerHead,35,1035,1,23.18,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,93,Open the stand mixer head.,6.57,,,sentence,0.0,,,,4.7,mse,1,zero,1
-OpenStandMixerHead,47,1047,1,31.1,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,127,Open the stand mixer head.,8.51,,,sentence,0.0,,,,4.6,mse,1,zero,1
-OpenStandMixerHead,59,1059,1,23.08,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,83,Open the stand mixer head.,5.83,,,sentence,0.0,,,,4.5,mse,1,zero,1
-OpenStandMixerHead,71,1071,1,38.38,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,156,Open the stand mixer head.,11.17,,,sentence,0.0,,,,8.0,mse,1,zero,1
-OpenStandMixerHead,83,1083,1,22.87,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,85,Open the stand mixer head.,5.73,,,sentence,0.0,,,,6.6,mse,1,zero,1
-OpenStandMixerHead,95,1095,0,109.96,0,0,0,0,b180b55-dirty,300000,sentence,fs_mse_sentence_all18,450,Open the stand mixer head.,29.99,,,sentence,0.0,,,,7.0,mse,1,zero,1
