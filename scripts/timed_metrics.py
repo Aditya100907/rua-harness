@@ -5,7 +5,7 @@ Two modes.
   extract   HexaShell records -> one results CSV with per-episode timing (standard library only, runs on Bouchet):
             python3 scripts/timed_metrics.py extract --condition NAME --out results/X.csv RECORD_DIR [RECORD_DIR ...]
   summary   all groups -> docs table, results/timed_metrics.md, paper/tables/timed.tex:
-            python3 scripts/timed_metrics.py summary [--chunk-s 0.08] [--budget-min 10]
+            python3 scripts/timed_metrics.py summary [--chunk-s 0.13] [--budget-min 10]
 
 Definitions (per episode; 20 Hz control, so robot seconds = steps / 20):
   robot_s     time the robot moves (steps / 20). A real robot pays this in full.
@@ -307,7 +307,7 @@ def main(argv=None):
     e.add_argument("--out", required=True)
     e.add_argument("--commit", default="")
     s = sp.add_parser("summary")
-    s.add_argument("--chunk-s", type=float, default=0.1, help="clean policy seconds per 8-step chunk (idle-node probe)")
+    s.add_argument("--chunk-s", type=float, default=0.13, help="clean policy seconds per 8-step chunk (idle-node probe)")
     s.add_argument("--budget-min", type=float, default=10.0)
     s.add_argument("--json", default="")
     a = p.parse_args(argv)
