@@ -212,7 +212,11 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
     return {"words": began["words"], "format": began["format"], "notes": notes, "reason": reason,
             "steps": steps, "seconds": steps / CONTROL_HZ, "max_seconds": secs, "chunks": chunks,
             "wall_s": round(time.time() - t0, 2), "model_s": round(model_s, 2), "img_rowdiff0": first_rowdiff,
-            "pictures": pictures, "policy": {k: info.get(k) for k in ("run_id", "step", "format", "cams")},
+            "pictures": pictures,
+            # homing (when on) goes under "policy": HexaShell's patch logs that dict in events.jsonl and does not
+            # show it to the model; "steps" stays the policy's own
+            "policy": {**{k: info.get(k) for k in ("run_id", "step", "format", "cams")},
+                       **({"home": home_res} if home_res else {})},
             "object_world": None if gw is None else gw, "target_world": None if pw is None else pw,
             "home": home_res, "grading_only": {"success": bool(sim.success)}}
 
