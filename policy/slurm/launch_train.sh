@@ -2,6 +2,7 @@
 # Submit a training run, picking partitions by length. Prints the job id.
 #   bash policy/slurm/launch_train.sh RUN "train.py args"
 # Short runs (<= 30k steps x grad-accum): gpu partition, L40S or A40 (48 GB), 8 h, resubmits itself if needed.
+# POOL=S (env): the scavenge partition, preemptible, requeued on preemption (watcher pool S).
 # Long runs: whichever of gpu_h100, gpu_b200, gpu_h200 starts first, 2 days, resubmits itself.
 RUN=$1; ARGS=$2
 REPO=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness
@@ -15,7 +16,15 @@ SB=$REPO/policy/slurm/train.sbatch
 [[ $RUN == libero_* ]] && SB=$REPO/policy/slurm/libero_train.sbatch
 # pointing model runs (name pointer_*): policy.pointer through pointer_train.sbatch (docs/pointing_model.md)
 [[ $RUN == pointer_* ]] && SB=$REPO/policy/slurm/pointer_train.sbatch
-if [ "$STEPS" -le 30000 ]; then
+if [ "${POOL:-}" = S ]; then
+  # pool S: scavenge, preemptible, any GPU with >= 40 GB (training takes about 28 GB; a5000 and rtx_5000_ada are
+  # too small), 1 day (the partition's limit). --requeue: a preempted job is put back in the queue under the same
+  # id and resumes from train_state.pt (train.sbatch, docs/cluster_notes.md).
+  C="gpu:l40s|gpu:a40|gpu:h100|gpu:h200|gpu:b200|gpu:rtx_pro_6000_blackwell"
+  X="--requeue --open-mode=append"
+  RUN=$RUN ARGS="$ARGS" PARTS=scavenge CONSTRAINT="$C" SB_EXTRA="$X" sbatch --parsable --job-name=$RUN \
+    --partition=scavenge --constraint="$C" $X --time=1-00:00:00 $SB
+elif [ "$STEPS" -le 30000 ]; then
   RUN=$RUN ARGS="$ARGS" PARTS=gpu CONSTRAINT="gpu:l40s|gpu:a40" sbatch --parsable --job-name=$RUN \
     --partition=gpu --constraint="gpu:l40s|gpu:a40" --time=08:00:00 $SB
 else

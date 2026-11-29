@@ -53,6 +53,8 @@ def task_dir(task: str, base: Path | None = None) -> Path:
     task = source_task(task)
     base = Path(base) if base else data_base()
     hits = sorted((base / "v1.0" / "target" / "atomic" / task).glob("*/lerobot"))
+    if not hits:   # composite tasks (frame extraction, subtask-segment training data; policy/data.py)
+        hits = sorted((base / "v1.0" / "target" / "composite" / task).glob("*/lerobot"))
     if not hits:
         raise FileNotFoundError(f"no target demos for {task} under {base}")
     return hits[-1]
