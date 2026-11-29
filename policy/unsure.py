@@ -1,0 +1,369 @@
+"""Policy-led hand-off: signals that tell, at run time, that the policy is unsure or stuck (STANDING_ORDERS
+"More avenues" item 2, Nov 29).
+
+The agent today decides when to call the policy and how long to let it run; a failed call runs to its time
+limit. Here the policy itself says "I am stuck / unsure, hand back". No training: every signal is computed
+from what the policy already outputs at inference.
+
+Signals, one record per action chunk (predict 16, execute 8), all in the policy's normalized action units:
+  dis    overlap disagreement: RMS between the 8 actions the previous chunk planned but did not execute and the
+         first 8 actions of the new chunk (both are plans for the same 8 control steps)
+  ens    ensemble disagreement: RMS between this chunk's first 8 actions and the mean of the other members'
+         chunks on the same observation (members: the same recipe trained with other seeds; --members)
+  svar   sample spread (MeanFlow / flow matching only, random noise): mean per-dimension std of the first 8
+         actions over --samples extra noise draws on the same observation
+  eef, grip   hand position (world, m) and gripper opening, for the stall signal (computed offline: how far
+         the hand moved over the last W steps)
+
+Modes:
+  log      run the policy to the horizon (stopping on the simulator's success check, grading only), write
+           per-chunk signals to <outdir>/signals_<task>_shard<k>.jsonl and a results CSV
+  analyze  AUC of each signal for final failure at matched times, and a two-fold hand-back rule
+           (threshold set on one half of the seeds, scored on the other) against a plain time cap
+  loop     the policy-led hand-off loop: run_skill stops early with reason "stuck"/"unsure" when a signal
+           crosses its threshold, and a scripted caller re-commands (see `loop` below)
+
+    python -m policy.unsure log --ckpt CK [--members CK1 CK2] [--samples 4] --tasks OpenDrawer --episodes 50
+    python -m policy.unsure analyze DIR [DIR ...]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import glob
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from policy import paths, sim
+
+SIGNALS = ("dis", "ens", "svar")
+
+
+def rms(a, b) -> float:
+    return float(np.sqrt(((np.asarray(a) - np.asarray(b)) ** 2).mean()))
+
+
+class Signals:
+    """Per-chunk uncertainty signals for one PolicyRunner (the one whose actions are executed)."""
+
+    def __init__(self, runner, execute: int = 8, members=(), samples: int = 0):
+        self.runner, self.execute, self.members, self.samples = runner, execute, list(members), samples
+        if samples and runner.z0 == "zero":
+            raise SystemExit("--samples needs a checkpoint that samples noise (MeanFlow or flow matching)")
+        self.prev = None
+
+    def reset(self, task, instruction, env, cmd_opts, seed):
+        self.prev = None
+        for m in self.members:          # same command (same rng seed) as the main runner
+            m.set_task(task, instruction, env=env, cmd_opts=cmd_opts, rng=np.random.default_rng(seed + 7))
+
+    def _resample(self):
+        """`samples` extra chunks on the observation the runner just saw (reuses its vision tokens)."""
+        r, torch = self.runner, self.runner.torch
+        k = self.samples
+        vis = r._last_vis.float().repeat(k, 1, 1)
+        st = torch.as_tensor(r._last_sn, dtype=torch.float32, device=r.device)[None].repeat(k, 1)
+        with torch.no_grad():
+            a = r.policy.act(None, st, vis_tokens=vis, nfe=r.nfe)
+        return a.float().cpu().numpy()          # the policy's output space is the quantile-normalized space
+
+    def record(self, obs, t, chunk_raw) -> dict:
+        qa = self.runner.quant[1]
+        cn = qa.normalize(np.asarray(chunk_raw))
+        e = self.execute
+        rec = {"t": int(t), "eef": np.round(np.asarray(obs["robot0_eef_pos"]), 4).tolist(),
+               "grip": round(float(np.abs(np.asarray(obs.get("robot0_gripper_qpos", [0.0]))).sum()), 4)}
+        if self.prev is not None and len(cn) > e:
+            rec["dis"] = round(rms(self.prev[e:], cn[:len(cn) - e]), 4)
+        self.prev = cn
+        if self.members:
+            others = np.stack([qa.normalize(np.asarray(m.act(obs))) for m in self.members])
+            rec["ens"] = round(rms(cn[:e], others[:, :e].mean(0)), 4)
+        if self.samples:
+            s = self._resample()                                     # [k, 16, 12], normalized
+            rec["svar"] = round(float(np.concatenate([s, cn[None]])[:, :e].std(0).mean()), 4)
+        return rec
+
+
+# ---------------------------------------------------------------- log mode
+
+def _runner(ck, device):
+    from policy.eval import PolicyRunner
+    return PolicyRunner(ck, device=device)
+
+
+def log(args) -> None:
+    import torch
+    dev = args.device or "cpu"
+    runner = _runner(args.ckpt, dev)
+    members = [_runner(c, dev) for c in args.members]
+    sig = Signals(runner, args.execute, members, args.samples)
+    ck = Path(args.ckpt)
+    step, run_id = int(ck.stem.split("_")[-1]), ck.parent.name
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    commit = paths.code_commit()
+    from policy.eval import COLS
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = not out.exists()
+    f = open(out, "a", newline="")
+    w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "signal_seconds", "members", "samples"],
+                       extrasaction="ignore")
+    if new:
+        w.writeheader()
+    for task in args.tasks:
+        ds = paths.task_dir(task)
+        H = args.horizon or paths.horizon(task)
+        env = sim.make_env(ds, cams=sorted(set(runner.cams) | {"left", "right"}), size=256)
+        for i in range(args.shard, args.episodes, args.nshards):
+            seed = args.seed0 + i
+            torch.manual_seed(seed)
+            env.rng = np.random.default_rng(seed)
+            obs = env.reset()
+            instr = env.get_ep_meta().get("lang", "")
+            cmd = runner.set_task(task, instr, env=env, cmd_opts={}, rng=np.random.default_rng(seed + 7))
+            sig.reset(task, instr, env, {}, seed)
+            recs, t, success, t0, model_s, sig_s = [], 0, False, time.time(), 0.0, 0.0
+            while t < H and not success:
+                tm = time.time()
+                chunk = runner.act(obs)
+                model_s += time.time() - tm
+                tm = time.time()
+                recs.append(sig.record(obs, t, chunk))
+                sig_s += time.time() - tm
+                for a in sim.lerobot_to_env_action(np.asarray(chunk)[:args.execute]):
+                    obs, _, _, _ = env.step(a)
+                    t += 1
+                    if env._check_success():          # grading only: ends the episode, never a signal input
+                        success = True
+                        break
+                    if t >= H:
+                        break
+            with open(outdir / f"signals_{task}_shard{args.shard}.jsonl", "a") as fh:
+                fh.write(json.dumps({"task": task, "seed": seed, "success": int(success), "steps": t, "horizon": H,
+                                     "execute": args.execute, "run_id": run_id, "signals": recs}) + "\n")
+            row = dict(task=task, episode=i, seed=seed, success=int(success), seconds=round(time.time() - t0, 2),
+                       llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit,
+                       checkpoint_step=step, format=runner.format, run_id=run_id, steps=t, instruction=cmd["text"],
+                       model_seconds=round(model_s, 2), signal_seconds=round(sig_s, 2),
+                       members=" ".join(Path(c).parent.name for c in args.members), samples=args.samples)
+            w.writerow(row)
+            f.flush()
+            print(json.dumps({k: row[k] for k in ("task", "seed", "success", "steps", "seconds", "signal_seconds")}),
+                  flush=True)
+        env.close()
+    f.close()
+
+
+# ---------------------------------------------------------------- analyze mode
+
+def load(dirs) -> list[dict]:
+    eps = []
+    for d in dirs:
+        for fn in sorted(glob.glob(str(Path(d) / "signals_*.jsonl"))):
+            eps += [json.loads(l) for l in open(fn) if l.strip()]
+    return list({(e["task"], e["seed"]): e for e in eps}.values())
+
+
+def auroc(pos, neg) -> float:
+    """P(score of a positive > score of a negative), ties count half."""
+    pos, neg = np.asarray(pos, float), np.asarray(neg, float)
+    if len(pos) == 0 or len(neg) == 0:
+        return float("nan")
+    gt = (pos[:, None] > neg[None, :]).mean()
+    eq = (pos[:, None] == neg[None, :]).mean()
+    return float(gt + 0.5 * eq)
+
+
+def series(e: dict, name: str, window: int = 40) -> tuple[np.ndarray, np.ndarray]:
+    """(chunk start times, score known at that time; higher = more likely failing).
+    dis/ens/svar: mean over the chunks of the last `window` steps.  stallW: minus how far (cm) the hand
+    moved over the last W steps.  Before any value exists the score is NaN."""
+    s = e["signals"]
+    ts = np.array([r["t"] for r in s])
+    if name.startswith("stall"):
+        W = int(name[5:] or 40)
+        p = np.array([r["eef"] for r in s])
+        out = np.full(len(s), np.nan)
+        for i in range(len(s)):
+            if ts[i] < W:
+                continue
+            j = np.searchsorted(ts, ts[i] - W)
+            out[i] = -100 * np.linalg.norm(p[j:i + 1] - p[i], axis=1).max()
+        return ts, out
+    base = name.split("_")[0]
+    v = np.array([r.get(base, np.nan) for r in s], float)
+    if name.endswith("_cum"):                          # running mean from the start
+        c = np.nancumsum(v)
+        n = np.cumsum(~np.isnan(v))
+        return ts, np.where(n > 0, c / np.maximum(n, 1), np.nan)
+    out = np.full(len(s), np.nan)
+    for i in range(len(s)):
+        j = np.searchsorted(ts, ts[i] - window + 1)
+        seg = v[j:i + 1]
+        if np.isfinite(seg).any():
+            out[i] = np.nanmean(seg)
+    return ts, out
+
+
+def value_at(e, name, t) -> float:
+    ts, v = series(e, name)
+    i = np.searchsorted(ts, t, side="right") - 1
+    return float(v[i]) if i >= 0 else float("nan")
+
+
+def auc_over_time(eps, name, times) -> list[dict]:
+    """At each time t: among episodes still running at t (not yet succeeded), AUC of the score for final
+    failure. Failures run to the horizon, so they are all still running; successes drop out as they finish."""
+    out = []
+    for t in times:
+        live = [e for e in eps if e["steps"] > t]
+        ok = [value_at(e, name, t) for e in live if e["success"]]
+        bad = [value_at(e, name, t) for e in live if not e["success"]]
+        ok, bad = [x for x in ok if np.isfinite(x)], [x for x in bad if np.isfinite(x)]
+        out.append({"t": t, "n_ok": len(ok), "n_fail": len(bad),
+                    "auc": round(auroc(bad, ok), 3) if len(ok) >= 3 and len(bad) >= 3 else None})
+    return out
+
+
+def fire_time(e, name, thr, t_min) -> int | None:
+    """First chunk time >= t_min where the score is above thr (cap: name 'cap', thr = the step)."""
+    if name == "cap":
+        return int(thr) if e["steps"] > thr else None
+    ts, v = series(e, name)
+    for t, x in zip(ts, v):
+        if t >= t_min and np.isfinite(x) and x > thr:
+            return int(t)
+    return None
+
+
+def pick_threshold(eps, name, t_min, max_false: float):
+    """Lowest threshold (or earliest cap) that fires on at most max_false of the successes before they succeed."""
+    ok = [e for e in eps if e["success"]]
+    if name == "cap":
+        H = max(e["horizon"] for e in eps)
+        for c in range(t_min, H + 1, 8):
+            if sum(e["steps"] > c for e in ok) <= max_false * len(ok):
+                return c
+        return H
+    # candidate thresholds: each success's peak score before it succeeded
+    peaks = []
+    for e in ok:
+        ts, v = series(e, name)
+        m = v[(ts >= t_min) & np.isfinite(v)]
+        peaks.append(m.max() if len(m) else -np.inf)
+    peaks = np.sort(peaks)[::-1]
+    k = int(np.floor(max_false * len(ok)))          # allow k successes to fire
+    return float(peaks[k]) if k < len(peaks) else float(peaks[-1])
+
+
+def rule_eval(eps, name, thr, t_min) -> dict:
+    ok = [e for e in eps if e["success"]]
+    bad = [e for e in eps if not e["success"]]
+    fo = [fire_time(e, name, thr, t_min) for e in ok]
+    fb = [fire_time(e, name, thr, t_min) for e in bad]
+    lost = sum(x is not None and x < e["steps"] for e, x in zip(ok, fo))
+    fired = [x for x in fb if x is not None]
+    saved = sum(e["steps"] - x for e, x in zip(bad, fb) if x is not None)
+    total_fail = sum(e["steps"] for e in bad)
+    return {"ok": len(ok), "fail": len(bad), "succ_lost": lost, "fail_fired": len(fired),
+            "median_fire_step": int(np.median(fired)) if fired else None,
+            "fail_steps_saved_frac": round(saved / max(total_fail, 1), 3),
+            "all_steps_saved_frac": round((saved - sum(e["steps"] - x for e, x in zip(ok, fo) if x is not None
+                                                        and x < e["steps"])) / max(sum(e["steps"] for e in eps), 1), 3)}
+
+
+def twofold(eps, name, t_min, max_false) -> dict:
+    """Threshold from even seeds scored on odd seeds and the reverse; counts summed."""
+    tot = {}
+    thrs = []
+    for a, b in ((0, 1), (1, 0)):
+        cal = [e for e in eps if e["seed"] % 2 == a]
+        test = [e for e in eps if e["seed"] % 2 == b]
+        if not any(e["success"] for e in cal):
+            return {}
+        thr = pick_threshold(cal, name, t_min, max_false)
+        thrs.append(round(thr, 4))
+        r = rule_eval(test, name, thr, t_min)
+        for k, v in r.items():
+            if k == "median_fire_step":
+                tot.setdefault(k, []).append(v)
+            elif k.endswith("frac"):
+                tot.setdefault(k, []).append(v)
+            else:
+                tot[k] = tot.get(k, 0) + v
+    tot["median_fire_step"] = [x for x in tot["median_fire_step"] if x is not None]
+    tot["median_fire_step"] = int(np.mean(tot["median_fire_step"])) if tot["median_fire_step"] else None
+    for k in ("fail_steps_saved_frac", "all_steps_saved_frac"):
+        tot[k] = round(float(np.mean(tot[k])), 3)
+    tot["thresholds"] = thrs
+    return tot
+
+
+def analyze(args) -> None:
+    eps = load(args.dirs)
+    have = {k for e in eps for r in e["signals"] for k in r}
+    names = [n for n in SIGNALS if n in have]
+    names = [v for n in names for v in (n, n + "_cum")] + ["stall40", "stall80"]
+    times = [int(x) for x in args.times.split(",")]
+    groups = [(t, [e for e in eps if e["task"] == t]) for t in sorted({e["task"] for e in eps})]
+    if len(groups) > 1:
+        groups.append(("pooled", eps))
+    res = {"dirs": args.dirs, "n": len(eps), "groups": {}}
+    for g, ge in groups:
+        gr = {"n": len(ge), "success": sum(e["success"] for e in ge), "auc": {}, "rule": {}}
+        for n in names:
+            gr["auc"][n] = auc_over_time(ge, n, times)
+            gr["rule"][n] = twofold(ge, n, args.t_min, args.max_false)
+        gr["rule"]["cap"] = twofold(ge, "cap", args.t_min, args.max_false)
+        res["groups"][g] = gr
+        print(f"== {g}: {gr['success']}/{gr['n']} succeed")
+        print("  AUC for failure among episodes still running at t (n_ok/n_fail):")
+        print("   " + " ".join(f"{t:>6}" for t in times))
+        for n in names:
+            print(f"   {n:<9}" + " ".join(f"{(a['auc'] if a['auc'] is not None else float('nan')):6.2f}"
+                                          for a in gr["auc"][n]))
+        print("   live    " + " ".join(f"{a['n_ok']:>2}/{a['n_fail']:<3}" for a in gr["auc"][names[0]]))
+        print(f"  hand-back rule, two-fold, <= {args.max_false:.0%} successes cut, t >= {args.t_min}:")
+        for n, r in gr["rule"].items():
+            if r:
+                print(f"   {n:<9} succ lost {r['succ_lost']}/{r['ok']}  fail fired {r['fail_fired']}/{r['fail']}"
+                      f"  median fire {r['median_fire_step']}  fail steps saved {r['fail_steps_saved_frac']:.0%}"
+                      f"  all steps saved {r['all_steps_saved_frac']:.0%}  thr {r['thresholds']}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(res, indent=1))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="mode", required=True)
+    lg = sub.add_parser("log")
+    lg.add_argument("--ckpt", required=True)
+    lg.add_argument("--members", nargs="*", default=[], help="other checkpoints for ensemble disagreement")
+    lg.add_argument("--samples", type=int, default=0, help="extra noise draws per chunk (MeanFlow / FM only)")
+    lg.add_argument("--tasks", nargs="+", default=paths.SMOKE_TASKS)
+    lg.add_argument("--episodes", type=int, default=50)
+    lg.add_argument("--seed0", type=int, default=1000)
+    lg.add_argument("--execute", type=int, default=8)
+    lg.add_argument("--horizon", type=int, default=0)
+    lg.add_argument("--shard", type=int, default=0)
+    lg.add_argument("--nshards", type=int, default=1)
+    lg.add_argument("--device", default=None)
+    lg.add_argument("--out", required=True)
+    lg.add_argument("--outdir", required=True)
+    an = sub.add_parser("analyze")
+    an.add_argument("dirs", nargs="+")
+    an.add_argument("--times", default="48,96,144,200,248,296,352,400")
+    an.add_argument("--t-min", type=int, default=48)
+    an.add_argument("--max-false", type=float, default=0.1)
+    an.add_argument("--json", default="")
+    args = ap.parse_args()
+    {"log": log, "analyze": analyze}[args.mode](args)
+
+
+if __name__ == "__main__":
+    main()
