@@ -107,6 +107,10 @@ class Extractor:
         vis = h3.flatten(2).transpose(1, 2).reshape(B, K * h3.shape[2] * h3.shape[3], h3.shape[1])
         v3 = h3.reshape(B, K, *h3.shape[1:])[:, 0]
         v2 = torch.nn.functional.avg_pool2d(h2.reshape(B, K, *h2.shape[1:])[:, 0], 2)
+        if not getattr(self, "_checked", False):     # our tokens must equal what the policy itself computes
+            ref = pol.encode_vision(x[:2])
+            assert torch.allclose(ref, vis[:2], atol=1e-4), float((ref - vis[:2]).abs().max())
+            self._checked = True
         st = torch.as_tensor(np.stack(states))
         act = pol.act(None, st, texts=list(texts), vis_tokens=vis, z0=torch.zeros(B, 16, 12), nfe=1)
         f = {"v2": v2.flatten(1), "v3": v3.flatten(1)}
@@ -119,11 +123,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--train-eps", type=int, default=100, help="probe-train episodes per task (policy-train episodes)")
+    ap.add_argument("--train-eps", type=int, default=150, help="probe-train episodes per task (policy-train episodes)")
     ap.add_argument("--test-eps", type=int, default=50, help="held-out scenes per task (max 50)")
     ap.add_argument("--frames-train", type=int, default=3)
-    ap.add_argument("--frames-test", type=int, default=2)
+    ap.add_argument("--frames-test", type=int, default=3)
     ap.add_argument("--twin-train", type=int, default=200)
+    ap.add_argument("--rand-per-frame", type=int, default=3, help="random-dot samples per frame (probe A)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -202,7 +207,7 @@ def main():
                     pl = lb.get("place_world")
                     p = base_to_pixel(world_to_base(np.asarray(pl), state_raw), "left") if pl is not None else None
                     g_ok = g[2] > 0 and 4 <= g[0] < 252 and 4 <= g[1] < 252
-                    ru, rv = rng.uniform(8, 248, 2)
+                    rnd = rng.uniform(8, 248, (a.rand_per_frame, 2))
                     base = dict(kind="ord", task=task, ep=ep, t=int(t), split=split, frame=fid)
                     text = text_for(task, ep, s)
                     add(s["images"], s["state"], text, dict(base, cond="none", r=0, u=-1.0, v=-1.0))
@@ -211,9 +216,11 @@ def main():
                             im = s["images"].copy()
                             im[0] = dots(im[0], g, p, r)
                             add(im, s["state"], text, dict(base, cond="cmd", r=r, u=float(g[0]), v=float(g[1])))
-                        im = s["images"].copy()
-                        im[0] = dots(im[0], (ru, rv, 1.0), p, r)
-                        add(im, s["state"], text, dict(base, cond="rand", r=r, u=float(ru), v=float(rv)))
+                        for k, (ru, rv) in enumerate(rnd):     # "rand" pairs with "cmd"; the extras feed probe A
+                            im = s["images"].copy()
+                            im[0] = dots(im[0], (ru, rv, 1.0), p, r)
+                            add(im, s["state"], text, dict(base, cond="rand" if k == 0 else "rand_extra", r=r,
+                                                           u=float(ru), v=float(rv)))
                     fid += 1
         print(f"[{time.time() - t0:.0f}s] {task}: {fid} frames", flush=True)
 
@@ -308,7 +315,6 @@ def main():
 
 def probes(meta, F, A):
     import pandas as pd
-    from sklearn.linear_model import LogisticRegression
     M = pd.DataFrame(meta)
     M["g"] = M.task.astype("category").cat.codes * 100000 + M.ep    # scene id for the alpha split
 
@@ -327,7 +333,8 @@ def probes(meta, F, A):
     none = by_frame(idx("ord", "none"))
     for r in RADII:
         # A: random-dot location (and transfer to the command-point dot)
-        tr, te = idx("ord", "rand", r, "train"), idx("ord", "rand", r, "test")
+        tr = M[(M.kind == "ord") & M.cond.isin(["rand", "rand_extra"]) & (M.r == r) & (M.split == "train")]
+        te = M[(M.kind == "ord") & M.cond.isin(["rand", "rand_extra"]) & (M.r == r) & (M.split == "test")]
         cte = idx("ord", "cmd", r, "test")
         ytr, yte = tr[["u", "v"]].values, te[["u", "v"]].values
         for L in LAYERS:
@@ -354,11 +361,11 @@ def probes(meta, F, A):
             yte = np.where(te.cond == pos, 1.0, -1.0)
             rows = {}
             for L in LAYERS + ("pixel_only",):
-                if L == "pixel_only":
-                    clf = LogisticRegression(max_iter=5000).fit(pix_basis(tr[["u", "v"]].values), ytr)
-                    sc = clf.decision_function(pix_basis(te[["u", "v"]].values))
+                if L == "pixel_only":     # the same ridge classifier on the dot's pixel alone
+                    Xa, Xb = pix_basis(tr[["u", "v"]].values), pix_basis(te[["u", "v"]].values)
                 else:
-                    sc = ridge_dual(F[L][tr.index], ytr[:, None], F[L][te.index], tr.g.values)[0][:, 0]
+                    Xa, Xb = F[L][tr.index], F[L][te.index]
+                sc = ridge_dual(Xa, ytr[:, None], Xb, tr.g.values)[0][:, 0]
                 tt = te.assign(sc=sc).pivot_table(index="frame", columns="cond", values="sc")
                 rows[L] = dict(acc=float(np.mean(np.sign(sc) == yte)), paired_acc=float(np.mean(tt[pos] > tt[neg])),
                                n_test_frames=int(len(tt)), n_train=int(len(tr)))
