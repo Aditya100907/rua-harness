@@ -14,6 +14,8 @@
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/pointer_train_%j.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 export HF_HUB_OFFLINE=1
+# wait for the sample jobs (pointer_data) if any are still running
+while squeue -u $USER -h -n pointer_data | grep -q .; do sleep 60; done
 RUN=${RUN:-pointer_v1}
 OUT=$PROJ/checkpoints/$RUN
 mkdir -p $OUT
