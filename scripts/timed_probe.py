@@ -67,7 +67,7 @@ def main():
     from policy.commander.open_model import run_episode
     chat_args = dict(url=a.url, model=a.model, max_tokens=8000, timeout=600,
                      api_key=os.environ.get(a.api_key_env, ""), json_schema=None,
-                     extra={"reasoning_effort": "high"}, retries=3)
+                     extra={"reasoning_effort": "high"})
     out = paths.REPO / "results" / f"{dt.date.today()}_timed_probe_{a.note}.csv"
     cols = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
             "code_commit", "condition", "robot_seconds", "llm_seconds", "policy_model_s", "skill_wall_s",

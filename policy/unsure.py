@@ -450,7 +450,7 @@ class AgentCaller:
         from policy.commander.open_model import Chat, server_url
         self.chat = Chat(url=server_url(os.environ["OPENAI_BASE_URL"]), model=model, max_tokens=8000, timeout=600,
                          log_path=log_path, api_key=os.environ.get("OPENAI_API_KEY", ""), json_schema=None,
-                         extra={"reasoning_effort": effort} if effort else {}, retries=3)
+                         extra={"reasoning_effort": effort} if effort else {})
 
     def __call__(self, task, reason, why, used, total, moved, grip, history, imgs) -> str:
         from policy.commander.open_model import parse_json, png_b64
