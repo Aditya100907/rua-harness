@@ -27,6 +27,11 @@ Full-system options (Nov 29, STANDING_ORDERS "Explore aggressively" item 4), eac
                     to_policy_text of the canonical command.
   --pointer CKPT    pointing model (policy/pointer.py): grasp and place points from the images and the (canonical)
                     names, lifted with depth. Needed for points checkpoints.
+  --nav-controller STANDOFF   NavigateKitchen runs the classical base controller (policy/nav_controller.py) instead
+                    of the policy: drive to STANDOFF metres in front of a 3D target, facing it. The target is the
+                    pointing model's point for the agent's target name when --pointer is given, otherwise the
+                    task's navigation object from the simulator (NAV_TARGET_OBJ, an oracle point: a stand-in for
+                    a strong agent's pointed target, as commands_gt gives points; logged as nav_target_source).
 """
 from __future__ import annotations
 
@@ -222,6 +227,30 @@ class CompositeEpisode:
     def images(self) -> dict:
         return {c: sim.images(self.obs, [c])[0] for c in CAMS}
 
+    def navigate(self, sentence: str, max_seconds: float, standoff: float, target=None, extra: dict | None = None):
+        """NavigateKitchen through the classical base controller. target: world xyz, or None for the oracle
+        point of the task's navigation object (grading-free stand-in for the agent's pointed target)."""
+        from policy.composite import progress
+        from policy.nav_controller import navigate
+        from policy.nav_segment import NAV_TARGET_OBJ
+        src = "pointer"
+        if target is None:
+            src = "oracle_object"
+            target = self.env.sim.data.body_xpos[self.env.obj_body_id[NAV_TARGET_OBJ[self.task]]].copy()
+        left = self.horizon - self.steps
+        base = self.steps
+        hook = ((lambda e, t: self.hist.append(self.labeler.per_step(e, base + t))) if self.labeler else None)
+        r = navigate(self.env, target=target, standoff=standoff, max_steps=int(min(max_seconds * 20, left)),
+                     obs=self.obs, on_step=hook)
+        self.obs, self.steps = r["obs"], self.steps + r["steps"]
+        self.success = self.success or r["grading_only"]["success"]
+        st = progress(self.labeler, self.hist, self.env)
+        self.log.append({"skill": "NavigateKitchen", "sentence": sentence, "max_seconds": max_seconds,
+                         "steps": r["steps"], "reason": r["reason"], "progress": st, "success_so_far": self.success,
+                         "nav": "controller", "nav_target_source": src,
+                         "nav_target": [round(float(x), 3) for x in target], **(extra or {})})
+        return {"robot_seconds": r["steps"] / 20, "robot_seconds_left": (self.horizon - self.steps) / 20}
+
     def run_skill(self, skill: str, sentence: str, max_seconds: float, command: dict | None = None,
                   extra: dict | None = None) -> dict:
         from policy.composite import progress
@@ -249,7 +278,8 @@ def image_content(imgs: dict, size: int) -> list:
 
 def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, max_calls: int, max_skill_s: float,
                 wall_limit: float, keep_images: int, device: str = "", skill_first: bool = False,
-                default_time: bool = False, canonicalize: bool = False, pointer: str = "", fmt: str = "sentence") -> dict:
+                default_time: bool = False, canonicalize: bool = False, pointer: str = "", fmt: str = "sentence",
+                nav_controller: float = 0.0) -> dict:
     from policy.composite import stages_done
     epdir.mkdir(parents=True, exist_ok=True)
     (epdir / "calls.jsonl").unlink(missing_ok=True)
@@ -313,7 +343,17 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
                     g, p, extra["pointer"] = ep.points(cmd)
                 command = {"kv_text": extra["kv_text"], "grasp_world": g, "place_world": p,
                            "has": [g is not None, p is not None]}
-        r = ep.run_skill(skill, sentence, sec, command=command, extra=extra)
+        if nav_controller > 0 and skill == "NavigateKitchen":
+            tgt = None
+            if ep.pointer is not None and names:
+                try:
+                    g, p, _ = ep.points(cmd)
+                    tgt = p if p is not None else g
+                except Exception:
+                    tgt = None
+            r = ep.navigate(sentence, sec, nav_controller, target=tgt, extra=extra)
+        else:
+            r = ep.run_skill(skill, sentence, sec, command=command, extra=extra)
         if ep.success:
             status = "task_success"      # the skill stops on the success check; nothing more to do
             break
@@ -342,7 +382,8 @@ def run_episode(task, ep_i, ckpt, epdir: Path, chat_args: dict, img_size: int, m
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "robot_seconds", "n_skill", "progress", "stages_done",
         "n_stages", "llm_seconds", "agent_status", "model", "img_size", "max_calls", "horizon", "instruction",
-        "skills", "sentences", "chain", "skill_first", "default_time", "canonicalize", "pointer", "reasoning"]
+        "skills", "sentences", "chain", "skill_first", "default_time", "canonicalize", "pointer", "reasoning",
+        "nav_controller"]
 
 
 def main():
@@ -374,6 +415,8 @@ def main():
                     "(policy/hexashell_tool/canon.py); sentence checkpoints get a training-style sentence")
     ap.add_argument("--pointer", default="", help="pointing model checkpoint (policy/pointer.py): points from images "
                     "and the (canonical) names; required for points checkpoints")
+    ap.add_argument("--nav-controller", type=float, default=0.0, metavar="STANDOFF",
+                    help="NavigateKitchen via the classical base controller, stopping STANDOFF m from the target")
     args = ap.parse_args()
     ck = Path(args.ckpt)
     fmt = json.loads((ck.parent / "config.json").read_text()).get("format", "sentence")
@@ -400,13 +443,14 @@ def main():
             r = run_episode(task, i, str(ck), root / f"{task}_{i}", chat_args, args.img_size, args.max_calls,
                             args.max_skill_seconds, args.wall_limit, args.keep_images, device=args.device,
                             skill_first=args.skill_first, default_time=args.default_time,
-                            canonicalize=args.canonicalize, pointer=args.pointer, fmt=fmt)
+                            canonicalize=args.canonicalize, pointer=args.pointer, fmt=fmt,
+                            nav_controller=args.nav_controller)
             row = dict(task=task, episode=i, seed=-1, code_commit=commit, format=fmt,
                        checkpoint_step=ck.stem.split("_")[-1], run_id=ck.parent.name, model=args.model,
                        img_size=args.img_size, max_calls=args.max_calls, horizon=composite_horizon(task),
                        skill_first=int(args.skill_first), default_time=int(args.default_time),
                        canonicalize=int(args.canonicalize), pointer=Path(args.pointer).parent.name if args.pointer else "",
-                       reasoning=args.reasoning_effort, **r)
+                       reasoning=args.reasoning_effort, nav_controller=args.nav_controller, **r)
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "progress", "seconds", "llm_calls",
