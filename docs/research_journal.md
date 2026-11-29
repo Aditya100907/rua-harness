@@ -650,3 +650,14 @@ Brackets: 95% Wilson interval in percent. Seconds are wall time per episode (pol
 
 ### Sun Nov 29 12:14 Surprise: atomic-task normalization zeroes base motion in many composite subtasks
 Segment stats (job 35069750) over the 16 composite tasks' subtask segments (44 subtask types, 5.56M frames), each segment normalized with the stats of the atomic task its subtask maps to: base-motion dims 0, 1, 2 dead (zero range in the atomic task, nonzero in the composite segment) in 15 / 23 / 15 subtask types (33.8 / 55.5 / 33.8% of composite frames), control-mode dim 4 in 13 types (30.2%), dim 11 in 3 types (8%). A policy normalized this way cannot output base motion or a mode switch in those subtasks at test time, whatever it learned. This applies to composite evaluation with the 18-task policy today (composite.py borrows atomic stats per subtask), and may explain part of the composite chain failures and the base-motion question (NavigateKitchen 0%). Next: per-subtask-type stats from composite segments, one change, before the composite fine-tune.
+
+## Sun Nov 29, 12:12. Explore ideas: progress monitor fits demos well (offline only)
+Idea: a small head on the frozen policy's vision features says how far along the skill is, so run_skill can stop
+itself and the agent can check a step with no LLM call (litreview file 61, option T3; labels free from demos).
+Setup: fs_mse_sentence 20k (3 smoke tasks), per-camera mean of the vision tokens + normalized state + task one-hot,
+2-layer MLP, target frame/(length-1), every 3rd demo frame (116,592 frames), 6k steps (policy/done_head.py, job
+35069748 on gpu_devel, 8 min). Validation = the 50 held-out demos per task the policy never trained on.
+Result: held-out progress error 0.047 (mean absolute; 0.042 pick-place, 0.053 drawer, 0.047 microwave), and
+AUROC 0.995 for telling the last 10% of a demo from the first 80%. Train error 0.015.
+What this does not show: demos are all successes. Whether the head stays low in failed rollouts (the case that
+matters) is the rollout test, queued (sig_fs_mse_sentence_20000, 150 episodes, logging only).
