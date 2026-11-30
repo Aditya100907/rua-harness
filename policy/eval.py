@@ -227,6 +227,8 @@ class PolicyRunner:
                 else:
                     out.append(imgs[k])
             imgs = np.stack(out)
+        if getattr(self, "masker", None) is not None and self.env is not None:
+            imgs = self.masker(self.env, obs, imgs, self.cams)      # test-time masking (policy/masking.py)
         return imgs
 
     def act(self, obs: dict, extra: dict | None = None) -> np.ndarray:
@@ -352,6 +354,13 @@ def main() -> None:
     ap.add_argument("--twin-swap", action="store_true",
                     help="swapped twin scenes (evaluation only): the twin at the target's demo start pose, the "
                          "true target moved to the twin's off-path spot; the command points at the moved target")
+    ap.add_argument("--mask", default="", choices=["", "oracle", "sam3"],
+                    help="test-time masking (policy/masking.py): keep only the target object, target fixture and "
+                         "robot. oracle = simulator segmentation (labelled upper bound); sam3 = SAM 3 on the images "
+                         "with the sentence's names")
+    ap.add_argument("--mask-fill", default="gray", choices=["gray", "blur"])
+    ap.add_argument("--mask-refresh", type=int, default=1, help="sam3: run SAM 3 every N policy calls")
+    ap.add_argument("--mask-dilate", type=int, default=2, help="grow the keep-mask by this many pixels")
     args = ap.parse_args()
     if args.no_determinism_fix:
         import os as _os
@@ -363,6 +372,11 @@ def main() -> None:
     if not args.wiring:
         runner = PolicyRunner(args.ckpt, device=dev, nfe=args.nfe, z0=args.z0)
         runner.blank_images = args.blank_images
+        runner.masker = None
+        if args.mask:
+            from policy.masking import Masker
+            runner.masker = Masker(args.mask, fill=args.mask_fill, dilate_px=args.mask_dilate,
+                                   refresh=args.mask_refresh)
         # a noise-trained checkpoint is scored at its training noise unless a level is given (Nov 29: on clean
         # depth the d435-trained point-map runs scored 1/300 and 0/300; docs/research_journal.md)
         runner.depth_noise = args.depth_noise or (runner.cfg.get("depth_noise") or "")
@@ -385,7 +399,9 @@ def main() -> None:
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
-                       + (["scenes", "layout_id", "style_id"] if scene_cols else []),
+                       + (["scenes", "layout_id", "style_id"] if scene_cols else [])
+                       + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",
+                           "mask_found_obj", "mask_found_fix", "mask_sam_calls"] if args.mask else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()
@@ -400,7 +416,7 @@ def main() -> None:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
-                           depth=bool(runner and runner.format in ("points_3d", "points_3d_dist")))
+                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist") or args.mask == "sam3")))
         n_ok = 0
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
@@ -495,6 +511,9 @@ def main() -> None:
                     opts["twin"] = True
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
                 instr = cmd["text"]
+                if runner.masker is not None:
+                    runner.masker.snap_dir = (outdir / "mask_snaps") if i < max(args.video, 3) else None
+                    runner.masker.reset(env, task, instr, tag=f"{task}_ep{i:03d}")
                 track = {"cmd": [], "true": [], "twin": []}
                 g_cmd, g_true = cmd.get("grasp_world"), cmd.get("true_grasp_world")
                 if twin:
@@ -572,6 +591,8 @@ def main() -> None:
             if scene_cols:
                 extra_row.update(scenes=_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"),
                                  layout_id=int(getattr(env, "layout_id", -1)), style_id=int(getattr(env, "style_id", -1)))
+            if runner is not None and runner.masker is not None:
+                extra_row.update(runner.masker.summary(), mask_refresh=args.mask_refresh)
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
