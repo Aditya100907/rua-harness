@@ -1,0 +1,81 @@
+import json
+
+import numpy as np
+import pytest
+
+from policy import base_seen, ladder
+
+
+def test_plane_normal_recovers_vertical_front_and_rejects_floor():
+    rng = np.random.default_rng(1)
+    yaw = np.radians(30)
+    n_true = np.array([np.cos(yaw), np.sin(yaw), 0.0])
+    t = np.array([-np.sin(yaw), np.cos(yaw), 0.0])
+    a, b = rng.uniform(-0.2, 0.2, 300), rng.uniform(-0.2, 0.2, 300)
+    pts = np.array([1.0, 2.0, 0.8]) + a[:, None] * t + b[:, None] * np.array([0, 0, 1.0])
+    pts += rng.normal(0, 0.002, pts.shape)
+    pts[:40] += 0.05 * n_true                  # the handle sticks out of the front
+    n, frac = base_seen.plane_normal(pts, rng)
+    assert n is not None and abs(abs(n @ n_true) - 1) < 1e-3 and frac > 0.8
+    psi = base_seen.facing_yaw(n, pts.mean(0), np.array([1.0, 2.0, 0.8]) + 2 * n_true)
+    assert abs(base_seen.wrap(psi - yaw)) < 0.01           # oriented toward the viewer
+    floor = np.c_[rng.uniform(0, 1, (200, 2)), np.zeros(200)]
+    assert base_seen.plane_normal(floor, rng)[0] is None    # horizontal planes are not fixture fronts
+
+
+def test_goal_puts_seen_point_at_its_offset():
+    off = {"x": 0.63, "y": 0.47, "psi_rel": -np.pi / 2 + 0.1}
+    p, psi = np.array([2.0, -1.0]), 1.2
+    g = base_seen.goal_from(p, psi, off)
+    x, y, pr = base_seen.seen_offset(g[:2], g[2], p, psi)
+    assert np.allclose([x, y, pr], [off["x"], off["y"], off["psi_rel"]], atol=1e-9)
+
+
+def test_choose_takes_nearer_cluster_and_goal_error(tmp_path):
+    f = tmp_path / "o.json"
+    f.write_text(json.dumps({"OpenDrawer": {"clusters": [
+        {"x": 0.6, "y": 0.5, "psi_rel": np.pi, "n": 10}, {"x": 0.6, "y": -0.5, "psi_rel": np.pi, "n": 10}]}}))
+    p, psi = np.array([1.0, 0.0]), np.pi          # front faces -x: the robot stands at x < 1 heading +x
+    off, g = base_seen.choose("OpenDrawer", np.array([0.4, -0.4]), p, psi, file=f)
+    assert off["y"] == 0.5 and np.allclose(g, [0.4, -0.5, 0.0], atol=1e-9)
+    assert base_seen.goal_error([0, 0, 0.1], [0.03, 0.04, 0.0]) == (5.0, round(np.degrees(0.1), 1))
+
+
+def test_clusters_split_by_side_and_wrap_yaw():
+    xs = np.array([[0.6, 0.4, np.pi - 0.01], [0.62, 0.5, -np.pi + 0.01], [0.61, 0.45, np.pi]] * 4)
+    c = base_seen.clusters(xs)
+    assert len(c) == 1 and c[0]["n"] == 12
+    assert abs(base_seen.wrap(c[0]["psi_rel"] - np.pi)) < 0.02             # not the arithmetic mean (~0)
+
+
+def test_ring_stays_in_image():
+    uv = base_seen.ring(2, 250)
+    assert len(uv) > 0 and uv.min() >= 0 and uv.max() < 256
+    d = np.hypot(uv[:, 0] - 2, uv[:, 1] - 250)
+    assert d.min() >= 5 and d.max() <= 26
+
+
+def test_search_turns_until_found(monkeypatch):
+    seen = iter([False, False, True])
+    turns = []
+    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s: {"found": next(seen)})
+    monkeypatch.setattr(base_seen, "turn_in_place", lambda env, obs, yaw: (turns.append(yaw) or obs, 10))
+    obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
+    _, per, steps, looks = base_seen.search(None, obs, None, "Open the drawer.")
+    assert per["found"] and steps == 20 and looks == 3
+    assert np.allclose(np.degrees(turns), [45, -45])
+
+
+def test_search_is_bounded(monkeypatch):
+    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s: {"found": False})
+    monkeypatch.setattr(base_seen, "turn_in_place", lambda env, obs, yaw: (obs, 5))
+    obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
+    _, per, steps, looks = base_seen.search(None, obs, None, "x")
+    assert not per["found"] and looks == 1 + len(base_seen.SEARCH_TURNS)
+
+
+def test_seen_mode_is_a_home_mode_and_needs_a_pointer():
+    assert "gated_home_base_seen" in ladder.HOME_MODES
+    s = ladder.Step("OpenDrawer", "Open the left drawer.", lambda e: True)
+    with pytest.raises(ValueError):
+        ladder.HOMERS["gated_home_base_seen"](None, {}, s)
