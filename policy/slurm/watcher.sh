@@ -207,7 +207,29 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     done
     mkdir -p $d/scored; touch $d/scored/composite; msg="$msg composite:$run:$cj"
   done
-  fi   # end of steps 1, 2, 2b, 2c, 2d (skipped with QUEUE_ONLY=1, for tests)
+  # 2e. multi-step scoring without homing (varied-starts helper, Nov 29; docs/varied_starts.md): the final checkpoint
+  #     of compft_* and vs_* runs on the chain ladders (gated + step 2 alone, seeds of ladder_sentence_all18_300k) and
+  #     the 18-task hand-off from agent poses (start, agent), once. vs_* runs also get the 5 composites (as 2d).
+  for d in $CK/compft_*/ $CK/vs_*/; do
+    [ -f $d/config.json ] || continue
+    run=$(basename $d)
+    want=$(python -c "import json;print(json.load(open('$d/config.json'))['steps'])")
+    fck=$(printf "%s/ckpt_%07d.pt" $d $want)
+    [ -f $fck ] || continue
+    mkdir -p $d/scored
+    if [ ! -f $d/scored/multistep ]; then
+      jx=$(bash $REPO/policy/slurm/multistep_score.sh $fck ${run}_${want}) && touch $d/scored/multistep && msg="$msg multistep:$run:$jx"
+    fi
+    if [[ $run == vs_* ]] && [ ! -f $d/scored/composite ]; then
+      cj=""
+      for B in demo horizon; do
+        jx=$(CKPT=$fck NOTE=${run}_${want}_$B BUDGET=$B TASKS="StackBowlsCabinet KettleBoiling WashLettuce DeliverStraw PrepareCoffee" \
+             sbatch --parsable --job-name=comp_${run}_$B --array=0-4 $REPO/policy/slurm/composite_policy_array.sbatch) && cj="$cj,$jx"
+      done
+      touch $d/scored/composite; msg="$msg composite:$run:$cj"
+    fi
+  done
+  fi   # end of steps 1, 2, 2b, 2c, 2d, 2e (skipped with QUEUE_ONLY=1, for tests)
   # 3. queue, with GPU pools (Adi, Nov 28): A = fast 3-task experiments (4), B = long runs (3),
   #    C = open model and HexaShell (1). Lines: "POOL | RUN | ARGS" or "RUN | ARGS" (pool from length).
   #    A pool may exceed its share only when the other pools have nothing queued.

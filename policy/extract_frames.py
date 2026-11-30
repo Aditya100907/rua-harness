@@ -63,6 +63,8 @@ def extract_task(task: str, cams: list[str], out_base: Path, quality: int = 95,
                  max_episodes: int | None = None) -> dict:
     """`max_episodes` keeps only the first episodes (for tests); global frame indices stay valid."""
     ds = paths.task_dir(task)
+    if max_episodes is None and paths.is_mg_task(task):   # MimicGen: the episodes training reads (data.py)
+        max_episodes = paths.mg_episodes()
     lens = episode_lengths(ds)[:max_episodes]
     out = out_base / task
     out.mkdir(parents=True, exist_ok=True)

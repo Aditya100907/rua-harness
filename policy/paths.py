@@ -70,10 +70,29 @@ def is_pre_task(task: str) -> bool:
     return task.endswith(PRE_SEP)
 
 
+# MimicGen demos (varied-starts helper, Nov 29; docs/varied_starts.md): "<Task>__mg" reads RoboCasa's
+# MimicGen dataset for the task (pretrain split, source "mg": <data_base>/v1.0/pretrain/atomic/<Task>/*/mg/demo/*/
+# lerobot, 10000 demos, kitchens of the pretrain split), only its first `mg_episodes()` episodes (env
+# RUA_MG_EPISODES, default 500; train.py --mg-episodes sets it), frames under <frames_base>/<Task>__mg, and uses
+# the source task's statistics and instruction set.
+MG_SEP = "__mg"
+
+
+def is_mg_task(task: str) -> bool:
+    return task.endswith(MG_SEP)
+
+
+def mg_episodes() -> int:
+    return int(os.environ.get("RUA_MG_EPISODES", "500"))
+
+
 def source_task(task: str) -> str:
-    """The RoboCasa task behind `task` (itself unless it is a virtual, self-collected or pretrain-split task)."""
+    """The RoboCasa task behind `task` (itself unless it is a virtual, self-collected, pretrain-split or
+    MimicGen task)."""
     if is_self_task(task):
         return task.split(SELF_SEP)[0]
+    if is_mg_task(task):
+        return task[: -len(MG_SEP)]
     if is_pre_task(task):
         return task[: -len(PRE_SEP)]
     return VIRTUAL_TASKS.get(task, task)
@@ -88,6 +107,11 @@ def task_dir(task: str, base: Path | None = None) -> Path:
             raise FileNotFoundError(f"no self-collected data for {task} at {d}")
         return d
     base = Path(base) if base else data_base()
+    if is_mg_task(task):
+        hits = sorted((base / "v1.0" / "pretrain" / "atomic" / source_task(task)).glob("*/mg/demo/*/lerobot"))
+        if not hits:
+            raise FileNotFoundError(f"no MimicGen demos for {task} under {base} (policy/slurm/mg_download.sbatch)")
+        return hits[-1]
     if is_pre_task(task):
         hits = sorted((base / "v1.0" / "pretrain" / "atomic" / source_task(task)).glob("*/lerobot"))
         if not hits:
