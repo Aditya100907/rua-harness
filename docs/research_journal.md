@@ -1318,3 +1318,26 @@ Recovery = (score - 38/150) / (84/150 - 38/150).
 - **Means for the system:** at a seam the base goal must come from a fixture the agent can name without ambiguity. The geometry works (2 cm points, 10 deg facing, cabinets placed near the demo pose); the fixture identity does not. The next version should pass the fixture the previous step left or the agent's chosen pixel (point, not "left drawer"), and cap the search (5 failed searches cost 287-430 steps each). Seen base is not yet a replacement for the oracle: 0/98 chains against 8/98.
 - **Not run:** a point-specified drawer (agent pixel) instead of the sentence; a fixed ladder_starts.json (rendered resets, both drawer sides) for the oracle; more fix scenes (n = 5-6).
 - CSVs: `results/2026-11-29_policy_only_ladder_sentence_all18_300k_seen_{cab,fix,sink}_gated_home_base_seen.csv`. Summary: `python scripts/ladder_home_summary.py results/parts/ladder_sentence_all18_300k results/parts/ladder_sentence_all18_300k_jb results/parts/ladder_sentence_all18_300k_seen`.
+
+## Nov 29, 23:30. Framing test 2: driving the base to the demo-start offset does not close the new-kitchen gap; stock resets already start there (followups item 27)
+- **Question (Adi, framing test 2):** before a single-step call, drive the base so the task's fixture sits at its demo-start offset. Does that recover the gap between all-new kitchens and target kitchens, with the policy unchanged?
+- **Run.** policy/predrive_eval.py, 18-task sentence policy 300k, perfect sentence (RoboCasa's), 3 smoke tasks x seeds 1000-1049 x scene sets target / new_layout / all_new (`RUA_SCENES`), modes: plain (rerun of the baseline on the same scenes), seen (policy/base_seen.py: pointer_v1 + depth finds the drawer handle, the microwave button or the pick-place object, facing from the depth plane, goal at the perceived stock-reset offset in target kitchens; images, depth, camera poses, odometry and the sentence only), oracle (labelled upper bound: the fixture's simulator pose at its stock-reset offset). Drive and homing steps count against the horizon. CPU jobs 35130749 and fill-in 35137942 (11 cells short from asset-load flakes; resume by seed); every cell has 50 rows. Pick-place anchors on the object: the pointer cannot see the cabinet at reset (place visibility <= 0.025 in 20/20 calibration resets).
+
+| scenes | mode | drawer | pick-place | microwave | pooled | recovery vs all_new plain | vs new_layout plain |
+|---|---|---|---|---|---|---|---|
+| target | plain | 36/50 | 22/50 | 26/50 | 84/150 = 56% [48, 64] | 1.00 | 1.00 |
+| target | seen | 35/50 | 21/50 | 17/50 | 73/150 = 49% [41, 57] | 0.76 | 0.52 |
+| target | oracle | 33/50 | 23/50 | 23/50 | 79/150 = 53% [45, 60] | 0.89 | 0.78 |
+| new_layout | plain | 36/50 | 19/50 | 6/50 | 61/150 = 41% [33, 49] | 0.50 | 0.00 |
+| new_layout | seen | 28/50 | 18/50 | 7/50 | 53/150 = 35% [28, 43] | 0.33 | -0.35 |
+| new_layout | oracle | 25/50 | 19/50 | 13/50 | 57/150 = 38% [31, 46] | 0.41 | -0.17 |
+| all_new | plain | 22/50 | 13/50 | 3/50 | 38/150 = 25% [19, 33] | 0.00 | -1.00 |
+| all_new | seen | 21/50 | 13/50 | 1/50 | 35/150 = 23% [17, 31] | -0.07 | -1.13 |
+| all_new | oracle | 24/50 | 16/50 | 2/50 | 42/150 = 28% [21, 36] | 0.09 | -0.83 |
+
+Recovery = (score - low plain) / (target plain 84 - low plain), low = all_new plain 38 or new_layout plain 61.
+- **Why nothing to recover:** at stock reset the fixture already sits at the demo offset in every kitchen set: median fixture offset (forward/left m, yaw) pick-place 0.61/0.01 to 0.62/0.04, microwave 0.56-0.57/-0.02 to 0.01, all -90 deg, the same in target, new_layout and all_new. The oracle goal is 4-7 cm from the start pose for pick-place and microwave. RoboCasa places the robot relative to the task's fixture in any layout, so base placement is not the cause of the new-kitchen gap. The drawer differs only in side (target median left offset 0.30 m vs 0.45-0.46 m in new kitchens; the oracle offset file always puts the drawer to the left, see 22:50).
+- **Driving costs a little.** Oracle on target 79 vs 84 (microwave 23 vs 26, drawer 33 vs 36), seen 73 (microwave 17/50: drive 20 steps median plus homing, ending within 8 cm / 3 deg of the oracle goal in 37/50). In new layouts the oracle helps only the microwave (13 vs 6/50, p about 0.13) and hurts the drawer (25 vs 36). Seen goals: drawer 10-14 cm / 3-5 deg from the oracle goal (median), microwave 6.5-8 cm / 3 deg, pick-place 12-15 cm; search ran in 2-14 of 50 episodes per cell.
+- **Means for the system:** for single-step tasks in new kitchens, the agent need not move the base: the stock start is already where the demos start, and moving costs 3-11 points. The new-kitchen gap is in what the policy sees (style, fixture models; journal 18:00), not where it stands. Base placement matters at seams (22:50), where the previous skill leaves the base in the wrong place.
+- **Not run:** new_style scenes; other policies; starts perturbed away from the demo offset (where a drive would have something to fix).
+- CSVs: `results/2026-11-29_policy_only_predrive_sentence_all18_300k_{target,new_layout,all_new}_{plain,seen,oracle}.csv`. Summary: `python scripts/predrive_summary.py results/parts/predrive_sentence_all18_300k`.
