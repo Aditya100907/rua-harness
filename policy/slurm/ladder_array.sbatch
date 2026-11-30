@@ -1,7 +1,8 @@
 #!/bin/bash
 # Easy ladders (policy/ladder.py), policy on CPU: one (chain, mode) per array index, NPROC shards on one node.
 #   CELLS="cab:gated cab:blind cab:alone2 ..." sbatch --array=0-N policy/slurm/ladder_array.sbatch
-# Env: CKPT, EPISODES (seeds SEED0..SEED0+EPISODES-1; invalid scenes are written with valid=0), NPROC (16), NOTE.
+# Env: CKPT, EPISODES (seeds SEED0..SEED0+EPISODES-1; invalid scenes are written with valid=0), NPROC (16), NOTE,
+#      LADDER_ARGS (extra policy.ladder arguments, e.g. "--n-steps 2 --ens CK1 CK2 --seeds-file F").
 # Output: results/parts/ladder_<NOTE>/<chain>_<mode>_shard*.csv
 #SBATCH --partition=day
 #SBATCH --cpus-per-task=32
@@ -29,7 +30,7 @@ mkdir -p $D
 echo "cell $CHAIN $MODE ckpt $CKPT seeds $SEED0+$EPISODES nproc $NPROC on $(hostname)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.ladder --ckpt $CKPT --chain $CHAIN --mode $MODE --seed0 $SEED0 --episodes $EPISODES \
-    --shard $s --nshards $NPROC --device cpu --note $NOTE --out $D/${CHAIN}_${MODE}_shard$s.csv \
+    --shard $s --nshards $NPROC --device cpu --note $NOTE $LADDER_ARGS --out $D/${CHAIN}_${MODE}_shard$s.csv \
     > $D/${CHAIN}_${MODE}_shard$s.log 2>&1 &
 done
 wait

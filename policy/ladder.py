@@ -35,9 +35,16 @@ Modes (one CSV row per episode):
           still holds after homing (prev_kept).
   gated_home_joint  as gated_home, but the arm is driven to the next task's demo median initial joint
           configuration (policy/ladder_home.py drive_joints, cap 200 motion steps), not only its gripper pose.
+  gated_home_ifunsure  as gated_home, but the arm is homed before a later step only when the seed ensemble disagrees
+          (needs --ens and --ens-thr-file): at the start of the step, the acting checkpoint and the --ens members
+          (same recipe, other training seeds) predict an action chunk on the same observation with the step's
+          sentence; if their disagreement (ens_disagreement) is above the chain's threshold, home (Cartesian, as
+          gated_home), else hand over as is. Homing is a fallback here, not the solution (STANDING_ORDERS, Nov 29).
   gated_home_base_oracle  ORACLE upper bound: as gated_home, then before an OpenCabinet / OpenDrawer step the base
           is driven (policy/nav_controller.py) to put that fixture at its stock-reset median offset, using the
           fixture's simulator pose (policy/ladder_home.py place_base), then the arm is homed again. Not the system.
+With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
+any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
 initial joints (joint_dist_rad) and the step fixture's offset in the robot frame (fixture_off: forward/left m,
 relative yaw deg).
@@ -73,8 +80,8 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal"]
-HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle")
+        "nav_err_m", "off_goal", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members"]
+HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure")
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
 
 
@@ -281,7 +288,33 @@ def home_base_oracle(env, obs: dict, step: Step) -> tuple[dict, dict]:
     return obs, hr
 
 
-HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle}
+HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle,
+          "gated_home_ifunsure": home_arm}
+
+
+def ens_disagreement(chunks_norm) -> float:
+    """Mean over member pairs of the RMS difference of their predicted action chunks ([M, 16, D] in the acting
+    checkpoint's normalized action units, constant dimensions already dropped)."""
+    c = np.asarray(chunks_norm, float)
+    m = len(c)
+    d = [np.sqrt(((c[i] - c[j]) ** 2).mean()) for i in range(m) for j in range(i + 1, m)]
+    return float(np.mean(d)) if d else float("nan")
+
+
+class Ensemble:
+    """The acting runner plus member runners (other training seeds). disagree(obs, step): every member predicts a
+    chunk for the step's sentence on the same observation; returns ens_disagreement. Reads the observation only."""
+
+    def __init__(self, runner, members):
+        self.runner, self.members = runner, list(members)
+
+    def __call__(self, env, obs: dict, step: Step) -> float:
+        rs = [self.runner] + self.members
+        for r in rs:
+            r.set_task(step.task, step.sentence)
+        qa = self.runner.quant[1]
+        ch = np.stack([qa.normalize(np.asarray(r.act(obs))) for r in rs])
+        return round(ens_disagreement(ch[:, :, qa.valid]), 4)
 
 
 def measure(env, obs: dict, step: Step) -> dict:
@@ -295,24 +328,38 @@ def measure(env, obs: dict, step: Step) -> dict:
 
 
 def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
-              homer=None, measure_fn=None):
+              homer=None, measure_fn=None, ens_fn=None, thr: float | None = None):
     """Run the steps in order; with `home`, home the arm before every step after the first (homer(env, obs, step),
-    default Cartesian home_arm). Returns (obs, per-step dict of lists). `budget(task)`, `segment`, `homer` and
-    `measure_fn` are injectable for tests."""
+    default Cartesian home_arm). With `ens_fn(env, obs, step) -> disagreement`, log it at every step start (before
+    homing, and again after homing); with `thr` as well (gated_home_ifunsure), home before a later step only when
+    the disagreement is above thr. Returns (obs, per-step dict of lists). `budget(task)`, `segment`, `homer`,
+    `measure_fn` and `ens_fn` are injectable for tests."""
     budget = budget or paths.horizon
     segment = segment or run_segment
     homer = homer or home_arm
     measure_fn = measure_fn or measure
     obs0 = obs
-    r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept", "meas")}
+    if thr is not None and ens_fn is None:
+        raise ValueError("a disagreement threshold needs ens_fn")
+    r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept", "meas", "ens", "ens_post", "reset")}
     ms = 0.0
     for i, s in enumerate(todo):
         used = 0
+        d = ens_fn(env, obs, s) if ens_fn is not None else None
+        r["ens"].append(d)
+        post = None
         if home and i > 0:
-            obs, hr = homer(env, obs, s)
-            used = hr["home_steps"]
+            do = thr is None or d > thr
+            if do:
+                obs, hr = homer(env, obs, s)
+                used = hr["home_steps"]
+                post = ens_fn(env, obs, s) if ens_fn is not None else None
+            else:
+                hr = {"home_steps": 0, "home_cap": 0}
             r["home"].append(hr)
+            r["reset"].append(int(do))
             r["prev_kept"].append(int(bool(todo[i - 1].check(env))))
+        r["ens_post"].append(post)
         r["meas"].append(measure_fn(env, obs, s))
         r["sh"].append(shift(obs0, obs))
         ok, ev, n, obs, m = segment(env, runner, s, obs, max(budget(s.task) - used, 1), gated)
@@ -338,6 +385,11 @@ def main() -> None:
     ap.add_argument("--out", default="")
     ap.add_argument("--note", default="")
     ap.add_argument("--probe", action="store_true", help="scene validity, fixture distances and sentences only")
+    ap.add_argument("--ens", nargs="*", default=[], help="member checkpoints (other training seeds) for ensemble "
+                                                         "disagreement at every step start")
+    ap.add_argument("--ens-thr-file", default="", help="JSON {chain: threshold} for gated_home_ifunsure")
+    ap.add_argument("--seeds-file", default="", help="JSON {chain: [seeds]}: run exactly these seeds "
+                                                     "(episode = seed - seed0), not seed0..seed0+episodes-1")
     args = ap.parse_args()
 
     import torch
@@ -347,6 +399,13 @@ def main() -> None:
     if not args.probe:
         from policy.eval import PolicyRunner
         runner = PolicyRunner(args.ckpt, device=args.device)      # load before the env (Mac render note in run_skill)
+    ens_fn, thr = None, None
+    if args.ens and runner is not None:
+        ens_fn = Ensemble(runner, [PolicyRunner(c, device=args.device) for c in args.ens])
+    if args.mode == "gated_home_ifunsure":
+        if ens_fn is None or not args.ens_thr_file:
+            raise SystemExit("gated_home_ifunsure needs --ens and --ens-thr-file")
+        thr = float(json.loads(Path(args.ens_thr_file).read_text())[args.chain])
     env = make_env(base, None if args.probe else sorted(set(runner.cams) | {"left", "right"}))
     step_ckpt = ""
     if args.ckpt:
@@ -365,8 +424,11 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
         if new:
             w.writeheader()
-    for i in range(args.shard, args.episodes, args.nshards):
-        seed = args.seed0 + i
+    seed_list = [args.seed0 + i for i in range(args.episodes)]
+    if args.seeds_file:
+        seed_list = [int(x) for x in json.loads(Path(args.seeds_file).read_text())[args.chain]]
+    for seed in seed_list[args.shard::args.nshards]:
+        i = seed - args.seed0
         if seed in done:
             continue
         t0 = time.time()
@@ -411,7 +473,15 @@ def main() -> None:
         row["fixture_base_xy"] = ";".join(
             "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
         obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode in HOME_MODES,
-                           homer=HOMERS.get(args.mode))
+                           homer=HOMERS.get(args.mode), ens_fn=ens_fn, thr=thr)
+        if ens_fn is not None:
+            row["ens_dis"] = ",".join(str(x) for x in r["ens"])
+            row["ens_dis_post"] = ",".join("" if x is None else str(x) for x in r["ens_post"])
+            row["ens_members"] = " ".join(Path(c).parent.name for c in args.ens)
+        if r["reset"]:
+            row["reset"] = ",".join(map(str, r["reset"]))
+        if thr is not None:
+            row["ens_thr"] = thr
         succ, ever, nst, sh, ms = r["succ"], r["ever"], r["nst"], r["sh"], r["ms"]
         if r["home"]:
             keys = ["home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap",
