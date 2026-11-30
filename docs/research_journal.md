@@ -1206,3 +1206,24 @@ Reading: planning, verification, retries, recovery and a final check add 0 to 3 
 - **Agent plus policy (100 full-system sentence episodes, CSV logs):** the policy fails a reasonable step it was given in 93/100; off-plan first skill 7/100 [3, 14].
 - **Means:** at most 16/30 (53% [36, 70]) are fixable by training on varied starts, and the variation that matters is the target's placement relative to the robot and object-in-hand starts (composite subtask segments with per-subtask statistics), not arm pose; 6/30 need base motion (agent navigation, or live base dims); homing applies to at most 1/30. Labels: results/2026-11-29_composite_failure_labels.csv.
 - **Not run:** agent runs with traces; points checkpoints; the composite fine-tune on the same 30 (next); WashLettuce with atomic wording.
+
+## Nov 29, 22:30. Framing test 3: masking everything but the target object and fixture (step 1 done, step 2 training; followups 28)
+TABLE: new-kitchen generalization (agent-side fixes).
+- **Question.** If the policy sees only the robot, the target object and the target fixture (every other pixel gray), does the new-kitchen gap close? Gap = target 81/150 vs all_new 38/150 for the 18-task sentence policy at 300k.
+- **Method.** `policy.eval --mask oracle|sam3` (policy/masking.py, commit da7702c2): per policy call, the left and wrist images keep robot + target pixels (dilated 2 px), the rest becomes gray 128. Oracle = MuJoCo geom segmentation of the target object (`obj`) and the task's fixture (TASK_TARGETS), a LABELLED upper bound. Perception = SAM 3 on CPU (policy/sam3_worker.py, 17 s per 256 image at 16 threads, 1008 res), prompted with the object and fixture words parsed from the sentence ("honey bottle", "cabinet"; "drawer"; "microwave"), every 4 policy calls; the wrist mask is the left-camera mask carried through depth (wrist pixels within 2 cm of a masked 3D point). In both modes the robot's own pixels come from rendering its body at its measured joints (the self-model a real arm gets from its URDF). Same 3 smoke tasks x 50 episodes, seeds 1000-1049, CPU day jobs; plain rerun on the same scene sets in the same code.
+
+**Step 1: test-time masks, no retraining (fs_mse_sentence_all18 300k)**
+
+| condition | scenes | drawer | pick-place | microwave | pooled [95% CI] | recovery (low end all_new) | recovery (low end new_style) |
+|---|---|---|---|---|---|---|---|
+| plain | target | 33/50 | 22/50 | 26/50 | 81/150 = 54% [46, 62] | 1.00 | 1.00 |
+| plain | new_style | 23/50 | 13/50 | 10/50 | 46/150 = 31% [24, 38] | 0.19 | 0.00 |
+| plain | all_new | 22/50 | 13/50 | 3/50 | 38/150 = 25% [19, 33] | 0.00 | -0.23 |
+| oracle mask | target | 4/50 | 2/50 | 5/50 | 11/150 = 7% [4, 13] | -0.63 | -1.00 |
+| oracle mask | new_style | 6/50 | 1/50 | 2/50 | 9/150 = 6% [3, 11] | -0.67 | -1.06 |
+| oracle mask | all_new | 5/50 | 3/50 | 1/50 | 9/150 = 6% [3, 11] | -0.67 | -1.06 |
+
+- The plain reruns reproduce the earlier cells (target 81/150 exactly; all_new 38/150, equal to the A1d number on a different scene list; new_style 46 vs 51/150 earlier, inside the noise).
+- **Masking without retraining breaks the policy everywhere**, as expected for a policy that never saw a gray image: 9 to 11 of 150 on every scene set. Because the masked image is the same kind of image in every kitchen, the three masked rows are equal; masking removes the kitchen dependence but also most of the skill. An oracle mask bounds any perception mask, so the SAM 3 cells on new_style and all_new for this policy were cancelled (decisions_log 21:55); SAM 3 on target runs as the mask-quality check (IoU vs oracle, logged per episode).
+- **Step 2 (running).** `mask_ft_sentence_all18_30k`: fine-tune 30k steps from the 300k checkpoint on all 18 tasks, demos 0-249 of each task masked with simulator segmentation (training kitchens only; policy/mask_render.py, 4500 demos, `$SCR/masks`), demos 250+ unmasked, so about half the frames are masked. GPU job 35132651. Waiter 35136511 submits sam3, oracle and plain evaluations of ckpt 30000 on target / new_style / all_new (NOTE mask_<cond>_<scenes>_maskft_30k). Prediction: the oracle-masked fine-tune scores the same on all three scene sets (masked images look alike), between 40 and 60% of its unmasked target score; SAM 3 masks 5 to 15 points below oracle.
+- **Not run:** blur fill; masking the robot; masks that keep the target's surroundings (counter under the object); a second training seed. NavigateKitchen training frames keep only the robot (its target is often out of view), so its masked frames carry no scene; not evaluated here.
