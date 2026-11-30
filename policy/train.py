@@ -248,6 +248,10 @@ def main(argv=None) -> None:
     if args.mask_dir:
         from policy.mask_render import MaskStore
         ds.mask_store, ds.mask_frac = MaskStore(Path(args.mask_dir)), args.mask_frac
+        have = {t: len(list((Path(args.mask_dir) / t).glob("episode_*.npz"))) for t in args.tasks}
+        print("training masks per task:", have, flush=True)
+        if min(have.values()) < 20:          # masks not rendered yet: refuse to train an unmasked "masked" run
+            raise SystemExit(f"--mask-dir {args.mask_dir}: too few masked demos {have}")
     ds = wrap_dataset(ds, args)
     stats = ds.norm_stats
     if not resuming and is_main:

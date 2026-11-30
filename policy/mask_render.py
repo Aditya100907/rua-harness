@@ -1,5 +1,5 @@
 """Training masks for masked fine-tuning (test 3): per demo frame, which pixels show the robot, the target object
-or the target fixture. Simulator segmentation on TRAINING kitchens only (allowed for training; docs/masking.md).
+or the target fixture. Simulator segmentation on TRAINING kitchens only (allowed for training; docs/research_journal.md, test 3).
 
 For each demo: reset to its scene, set states[t], render MuJoCo geom segmentation from the dataset cameras and
 keep robot | target (policy/masking.geom_tables). One file per episode:
