@@ -13,8 +13,10 @@ Taxonomy (fixed before looking at the traces; first matching rule wins, applied 
                     again, object dropped back)
   seam_pose         not the first step, the hand starts more than 0.15 m from where the demo's hand is at this
                     step's start (robot base frame), and the target is not reached
-  wrong_target      target not reached, and the hand grasped another object, or moved another object by more than
-                    3 cm with the hand within 5 cm of it, or moved another fixture joint by more than 0.1
+  wrong_target      target not reached, and the hand grasped another object, or (fixture steps) moved another
+                    fixture joint by more than 0.1. Tightened after the first 18 episodes: pushing an object or
+                    bumping a cabinet door on the way (pick steps) is collateral contact, recorded in the detail of
+                    never_reaches, not a wrong target
   never_reaches     the hand never comes within 6 cm of the step's key point (the demo's grasp or contact point,
                     carried with the target object if it moves)
   grasp_miss        reached, but never grasped the target (pick), or the target joint moved under 10% of the demo's
@@ -242,13 +244,15 @@ def classify(d: Path, task: str, ep: int, orig: dict, atomic: dict) -> dict:
         cause, detail = "grasp_drop", "object picked in the previous step is not in hand when the place step starts"
     elif k > 0 and fail["seam_off"] > 0.15 and not fail["reached"]:
         cause, detail = "seam_pose", f"hand {fail['seam_off']:.2f} m from the demo's hand at this step's start"
-    elif not fail["reached"] and (fail["g_other"] or fail["moved_other"] or fail["fx_other"]):
+    elif not fail["reached"] and (fail["g_other"] or (fail["stype"] == "fixture" and fail["fx_other"])):
         cause = "wrong_target"
         detail = "; ".join(x for x in [("grasped " + ",".join(fail["g_other"])) if fail["g_other"] else "",
-                                       ("moved " + ",".join(fail["moved_other"])) if fail["moved_other"] else "",
                                        ("moved fixture " + ",".join(fail["fx_other"])) if fail["fx_other"] else ""] if x)
     elif not fail["reached"]:
         cause, detail = "never_reaches", f"closest {fail['min_dist']:.2f} m"
+        bumped = fail["moved_other"] + fail["fx_other"]
+        if bumped:
+            detail += "; on the way moved " + ",".join(bumped)
     elif fail["stype"] == "pick":
         cause = "grasp_drop" if fail["g_t"] else "grasp_miss"
         detail = (f"grasped, rise {fail['rise']:.3f} m" if fail["g_t"] else f"reached ({fail['min_dist']:.2f} m), no grasp")
