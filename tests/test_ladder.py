@@ -211,3 +211,19 @@ def test_map1_builds_the_map_once_at_the_first_seam_and_charges_it_there():
     assert h1["home_steps"] == 5 + 20 + 3 and h2["home_steps"] == 3
     assert ctx["mrow"]["map_steps"] == 20
     assert "gated_home_base_map1" in ladder.HOME_MODES and "gated_home_base_map1" in ladder.SEEN_MODES
+
+
+def test_restore_homer_keeps_earlier_steps_effects():
+    calls = []
+
+    def restore(env, q0, keep):
+        calls.append(set(keep))
+        return [], 0.0
+
+    homer, ctx = ladder.restore_homer(home=lambda e, o, s: (o, {"home_steps": 4}),
+                                      keep_fn=lambda e, s: {s.task + "_j"}, restore=restore)
+    steps = [ladder.Step(t, t, lambda e: True) for t in ("A", "B", "C")]
+    ctx.update(steps=steps, q0={})
+    _, h = homer(None, {}, steps[1])
+    homer(None, {}, steps[2])
+    assert calls == [{"A_j"}, {"A_j", "B_j"}] and h["restored"] == 0 and h["home_steps"] == 4

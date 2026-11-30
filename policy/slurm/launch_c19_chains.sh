@@ -17,3 +17,8 @@ CELLS="cab:gated_home_base_map1 fix:gated_home_base_map1 sink:gated_home_base_ma
 SEED0=2000 EPISODES=395 NPROC=16 NOTE=sentence_all18_300k_c19 LADDER_ARGS="$COMMON" \
   sbatch --partition=day,scavenge --cpus-per-task=32 --mem=128G --time=10:00:00 --comment=c19 --array=0-2 \
   policy/slurm/ladder_array.sbatch
+# 3) C19-4 scene-restore control (simulator state at seams), seeds 2000-2394
+CELLS="cab:gated_home_restore fix:gated_home_restore sink:gated_home_restore" \
+SEED0=2000 EPISODES=395 NPROC=16 NOTE=sentence_all18_300k_c19 LADDER_ARGS="$COMMON" \
+  sbatch --partition=day,scavenge --cpus-per-task=32 --mem=128G --time=10:00:00 --comment=c19 --array=0-2 \
+  policy/slurm/ladder_array.sbatch
