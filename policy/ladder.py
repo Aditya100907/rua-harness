@@ -48,6 +48,13 @@ Modes (one CSV row per episode):
           it to 3D, a depth-plane fit around it gives the fixture's facing, and the goal puts that part at its
           perceived stock-reset offset (policy/ladder_seen_offsets.json). Not in view: turn in place to search
           (6 turns at most). Needs --pointer. The oracle goal is logged for grading only (goal_err_cm/deg).
+  gated_home_base_oracle2  as gated_home_base_oracle with --starts-file policy/ladder_starts_v2.json (offsets from
+          the demos' saved initial states, one cluster per side word; v1's offsets came from one kitchen) and the
+          cluster whose side matches the step sentence's side word (nearest cluster when it names none). ORACLE.
+  gated_home_base_seen2  as gated_home_base_seen with policy/base_seen.py place_base_seen2: every strong peak of
+          the pointer's map is lifted and the nearest one in front of the robot is the fixture (v1 took the
+          argmax, often a drawer beside the robot); the sentence's side word picks the offset cluster; search
+          capped at 100 turning steps; oracle2 goal for grading. Needs --pointer and --starts-file.
 With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
 any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
@@ -87,11 +94,14 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
         "nav_err_m", "off_goal", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
-        "seen_side"]
+        "seen_side", "n_cands", "rank", "seen_fx_cm"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
-              "gated_home_base_seen")
+              "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2")
+ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2")
+SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2")
 SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "search_steps", "looks", "goal_err_cm",
-             "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side"]
+             "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
+             "seen_fx_cm"]
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
 
 
@@ -279,14 +289,17 @@ def home_arm_joint(env, obs: dict, step: Step) -> tuple[dict, dict]:
     return obs, hr
 
 
-def home_base_oracle(env, obs: dict, step: Step) -> tuple[dict, dict]:
+def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False) -> tuple[dict, dict]:
     """gated_home_base_oracle (ORACLE): Cartesian home; for a cabinet or drawer step, drive the base to the demo
-    offset from the fixture's simulator pose, home again, and rebuild a drawer sentence for the new side."""
+    offset from the fixture's simulator pose, home again, and rebuild a drawer sentence for the new side.
+    side_aware (gated_home_base_oracle2, with --starts-file policy/ladder_starts_v2.json): the offset cluster is
+    the one whose side matches the side word of the step's sentence (nearest cluster when it names none)."""
     from policy import ladder_home
     obs, hr = home_arm(env, obs, step)
     hr.update(nav_steps=0, nav_reason="-", nav_err_m="", off_goal="-")
     if step.task in ladder_home.FIXTURE_TASKS and step.fixture is not None:
-        obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture)
+        side = ladder_home.sentence_side(step.sentence) if side_aware else None
+        obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture, side=side)
         obs, h2 = home_arm(env, obs, step)
         hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
                   off_goal=nr["off_goal"])
@@ -298,7 +311,7 @@ def home_base_oracle(env, obs: dict, step: Step) -> tuple[dict, dict]:
     return obs, hr
 
 
-def home_base_seen(env, obs: dict, step: Step, pointer=None) -> tuple[dict, dict]:
+def home_base_seen(env, obs: dict, step: Step, pointer=None, v2: bool = False) -> tuple[dict, dict]:
     """gated_home_base_seen: Cartesian home; for a cabinet or drawer step, find the fixture part the sentence names
     in the images, drive the base to its perceived demo offset (policy/base_seen.py), home again, and rebuild a
     drawer sentence from the side the part is seen on. step.fixture is passed only to log the oracle goal."""
@@ -308,9 +321,10 @@ def home_base_seen(env, obs: dict, step: Step, pointer=None) -> tuple[dict, dict
     obs, hr = home_arm(env, obs, step)
     hr.update({k: "" for k in SEEN_KEYS}, nav_steps=0, nav_reason="-", off_goal="-")
     if step.task in ladder_home.FIXTURE_TASKS:
-        obs, nr = base_seen.place_base_seen(env, obs, step.task, step.sentence, pointer, fx=step.fixture)
+        place = base_seen.place_base_seen2 if v2 else base_seen.place_base_seen
+        obs, nr = place(env, obs, step.task, step.sentence, pointer, fx=step.fixture)
         obs, h2 = home_arm(env, obs, step)
-        hr.update({k: nr[k] for k in SEEN_KEYS})
+        hr.update({k: nr.get(k, "") for k in SEEN_KEYS})
         hr["home_steps"] += nr["nav_steps"] + h2["home_steps"]
         hr["home_cap"] = int(hr["home_cap"] or h2["home_cap"])
         hr["home_err_cm"], hr["home_err_deg"] = h2["home_err_cm"], h2["home_err_deg"]
@@ -320,7 +334,9 @@ def home_base_seen(env, obs: dict, step: Step, pointer=None) -> tuple[dict, dict
 
 
 HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle,
-          "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen}
+          "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen,
+          "gated_home_base_oracle2": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True),
+          "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True)}   # main() binds the pointer
 
 
 def ens_disagreement(chunks_norm) -> float:
@@ -420,6 +436,8 @@ def main() -> None:
                                                          "disagreement at every step start")
     ap.add_argument("--ens-thr-file", default="", help="JSON {chain: threshold} for gated_home_ifunsure")
     ap.add_argument("--pointer", default="", help="pointing model checkpoint (gated_home_base_seen)")
+    ap.add_argument("--starts-file", default="", help="fixture offsets / joints file for the oracle and seen modes "
+                    "(default policy/ladder_starts.json, v1; the v2 modes need policy/ladder_starts_v2.json)")
     ap.add_argument("--seeds-file", default="", help="JSON {chain: [seeds]}: run exactly these seeds "
                                                      "(episode = seed - seed0), not seed0..seed0+episodes-1")
     args = ap.parse_args()
@@ -438,14 +456,20 @@ def main() -> None:
         if ens_fn is None or not args.ens_thr_file:
             raise SystemExit("gated_home_ifunsure needs --ens and --ens-thr-file")
         thr = float(json.loads(Path(args.ens_thr_file).read_text())[args.chain])
-    seen = args.mode == "gated_home_base_seen"
+    seen = args.mode in SEEN_MODES
+    if args.starts_file:
+        from policy import ladder_home
+        ladder_home.set_starts_file(args.starts_file)
+    elif args.mode.endswith("2") and args.mode in HOME_MODES:
+        raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
     if seen:
         if not args.pointer:
             raise SystemExit("gated_home_base_seen needs --pointer")
         from policy.pointer import Pointer
         pointer = Pointer(args.pointer, device=args.device)
-        homer = lambda e, o, s: home_base_seen(e, o, s, pointer)      # noqa: E731
+        v2 = args.mode == "gated_home_base_seen2"
+        homer = lambda e, o, s: home_base_seen(e, o, s, pointer, v2=v2)      # noqa: E731
     cams = {"left", "right", "wrist"} if seen else {"left", "right"}
     env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=seen and not args.probe)
     step_ckpt = ""
@@ -527,7 +551,7 @@ def main() -> None:
         if r["home"]:
             keys = ["home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap",
                     "home_jfrom_rad"]
-            if args.mode == "gated_home_base_oracle":
+            if args.mode in ORACLE_MODES:
                 keys += ["nav_steps", "nav_reason", "nav_err_m", "off_goal"]
             if seen:
                 keys += SEEN_KEYS
@@ -535,7 +559,7 @@ def main() -> None:
             row["prev_kept"] = ",".join(map(str, r["prev_kept"]))
         row["joint_dist_rad"] = ",".join(str(m["jd"]) for m in r["meas"])
         row["fixture_off"] = ";".join(m["off"] for m in r["meas"])
-        if args.mode in ("gated_home_base_oracle", "gated_home_base_seen"):
+        if args.mode in ORACLE_MODES + SEEN_MODES:
             row["instruction"] = " | ".join(s.sentence for s in steps)     # drawer side may change after the drive
         row.update(success=int(len(succ) == len(todo) and all(succ)), steps=sum(nst),
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
