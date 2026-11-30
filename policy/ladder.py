@@ -55,6 +55,14 @@ Modes (one CSV row per episode):
           the pointer's map is lifted and the nearest one in front of the robot is the fixture (v1 took the
           argmax, often a drawer beside the robot); the sentence's side word picks the offset cluster; search
           capped at 100 turning steps; oracle2 goal for grading. Needs --pointer and --starts-file.
+  gated_home_base_map  fixture map at the chain start (policy/base_seen.py map_fixtures): before step 1, from the
+          stock start pose, the pointer + depth locate every fixture a later cabinet / drawer step names (nearest
+          candidate to the start pose, on the side the sentence names; a short in-place look-around only while one
+          is missing, then face the start heading; those steps count against step 1's budget) and store each as a
+          world point and facing from the robot's own odometry. At each seam: home the arm, drive the base with
+          nav_controller (odometry only, no new look) so the stored part sits at its demo offset as the cameras see
+          it (ladder_seen_offsets.json, side cluster from the sentence), home again; the sentence is unchanged.
+          Needs --pointer and --starts-file (oracle2 goal for grading). Row: map_* columns (accuracy at the start).
 With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
 any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
@@ -94,11 +102,13 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
         "nav_err_m", "off_goal", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
-        "seen_side", "n_cands", "rank", "seen_fx_cm"]
+        "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
+        "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
-              "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2")
+              "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
+              "gated_home_base_map")
 ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2")
-SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2")
+SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map")
 SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "search_steps", "looks", "goal_err_cm",
              "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
              "seen_fx_cm"]
@@ -333,10 +343,80 @@ def home_base_seen(env, obs: dict, step: Step, pointer=None, v2: bool = False) -
     return obs, hr
 
 
+def home_base_map(env, obs: dict, step: Step) -> tuple[dict, dict]:
+    """gated_home_base_map: Cartesian home; for a cabinet or drawer step, drive the base so the part stored in the
+    chain-start map (step.map_entry) sits at its offset, using odometry only; home again. step.fixture is passed
+    only to log the oracle2 goal."""
+    from policy import base_seen, ladder_home
+    obs, hr = home_arm(env, obs, step)
+    hr.update({k: "" for k in SEEN_KEYS}, nav_steps=0, nav_reason="-", off_goal="-")
+    if step.task in ladder_home.FIXTURE_TASKS:
+        side = ladder_home.sentence_side(step.sentence)
+        obs, nr = base_seen.place_base_map(env, obs, step.task, getattr(step, "map_entry", None), side,
+                                           fx=step.fixture)
+        obs, h2 = home_arm(env, obs, step)
+        hr.update({k: nr.get(k, "") for k in SEEN_KEYS})
+        hr["home_steps"] += nr["nav_steps"] + h2["home_steps"]
+        hr["home_cap"] = int(hr["home_cap"] or h2["home_cap"])
+        hr["home_err_cm"], hr["home_err_deg"] = h2["home_err_cm"], h2["home_err_deg"]
+    return obs, hr
+
+
+def fixture_kind(fx) -> tuple:
+    from robocasa.models.fixtures.cabinets import Drawer, HingeCabinet, SingleCabinet
+    return (Drawer,) if isinstance(fx, Drawer) else (HingeCabinet, SingleCabinet)
+
+
+def map_grade(env, obs: dict, step: Step, entry: dict) -> dict:
+    """GRADING ONLY (simulator state): the map entry's goal against the oracle2 goal at the start pose (cm, deg),
+    whether the nearest fixture of the step's kind to the mapped point (3D, fixture centres) is the step's
+    fixture, and the mapped point's horizontal distance to that fixture's centre (cm)."""
+    from policy import base_seen, ladder_home
+    if not entry["found"] or step.fixture is None:
+        return {"err_cm": "", "err_deg": "", "fx_ok": 0, "fx_cm": "", "psi_err": ""}
+    bxy, _ = base_seen.base_pose(obs)
+    side = ladder_home.sentence_side(step.sentence)
+    _, g = base_seen.map_goal(step.task, entry, bxy, side)
+    cm, deg = base_seen.goal_error(g, base_seen.oracle_goal(step.task, obs, step.fixture, side=side))
+    kinds = fixture_kind(step.fixture)
+    near = min((fx for fx in env.fixtures.values() if isinstance(fx, kinds)),
+               key=lambda fx: float(np.linalg.norm(_fx_pos(fx) - entry["p"])))
+    return {"err_cm": cm, "err_deg": deg, "fx_ok": int(near is step.fixture),
+            "fx_cm": round(100 * float(np.linalg.norm((_fx_pos(step.fixture) - entry["p"])[:2])), 1),
+            # the fixture's outward facing is its yaw - 90 deg (demo offsets: robot yaw = fixture yaw + 90 deg)
+            "psi_err": round(float(np.degrees(base_seen.wrap(entry["psi"] - float(step.fixture.rot) + np.pi / 2))), 1)}
+
+
+def build_map(env, obs: dict, steps: list, pointer) -> tuple[dict, dict]:
+    """gated_home_base_map, before step 1: map the fixtures of the later cabinet / drawer steps, attach each entry
+    to its step (step.map_entry), grade it (simulator, logged only). Returns (obs, row fields)."""
+    from policy import base_seen, ladder_home
+    items = [(i, s.task, s.sentence) for i, s in enumerate(steps) if i > 0 and s.task in ladder_home.FIXTURE_TASKS]
+    obs0 = obs
+    obs, fmap, cost = base_seen.map_fixtures(env, obs, items, pointer)
+    out = {"map_steps": cost["map_steps"], "map_looks": cost["map_looks"]}
+    cols = {k: [] for k in ("found", "err_cm", "err_deg", "fx_ok", "fx_cm", "psi_err", "facing_ok", "cam", "look")}
+    for i, s in enumerate(steps):
+        e = fmap.get(i)
+        if e is None:
+            for k in cols:
+                cols[k].append("-")
+            continue
+        s.map_entry = e
+        g = map_grade(env, obs0, s, e)
+        cols["found"].append(int(e["found"]))
+        for k in ("err_cm", "err_deg", "fx_ok", "fx_cm", "psi_err"):
+            cols[k].append(g[k])
+        cols["facing_ok"].append(e["facing_ok"]); cols["cam"].append(e["cam"]); cols["look"].append(e["look"])
+    out.update({f"map_{k}": ",".join(str(x) for x in v) for k, v in cols.items()})
+    return obs, out
+
+
 HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle,
           "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen,
           "gated_home_base_oracle2": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True),
-          "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True)}   # main() binds the pointer
+          "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True),   # main() binds the pointer
+          "gated_home_base_map": home_base_map}
 
 
 def ens_disagreement(chunks_norm) -> float:
@@ -375,12 +455,13 @@ def measure(env, obs: dict, step: Step) -> dict:
 
 
 def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
-              homer=None, measure_fn=None, ens_fn=None, thr: float | None = None):
+              homer=None, measure_fn=None, ens_fn=None, thr: float | None = None, first_used: int = 0):
     """Run the steps in order; with `home`, home the arm before every step after the first (homer(env, obs, step),
     default Cartesian home_arm). With `ens_fn(env, obs, step) -> disagreement`, log it at every step start (before
     homing, and again after homing); with `thr` as well (gated_home_ifunsure), home before a later step only when
     the disagreement is above thr. Returns (obs, per-step dict of lists). `budget(task)`, `segment`, `homer`,
-    `measure_fn` and `ens_fn` are injectable for tests."""
+    `measure_fn` and `ens_fn` are injectable for tests. first_used: steps already spent before step 1 (the
+    chain-start map's look-around), counted against step 1's budget."""
     budget = budget or paths.horizon
     segment = segment or run_segment
     homer = homer or home_arm
@@ -391,7 +472,7 @@ def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budge
     r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept", "meas", "ens", "ens_post", "reset")}
     ms = 0.0
     for i, s in enumerate(todo):
-        used = 0
+        used = first_used if i == 0 else 0
         d = ens_fn(env, obs, s) if ens_fn is not None else None
         r["ens"].append(d)
         post = None
@@ -432,6 +513,8 @@ def main() -> None:
     ap.add_argument("--out", default="")
     ap.add_argument("--note", default="")
     ap.add_argument("--probe", action="store_true", help="scene validity, fixture distances and sentences only")
+    ap.add_argument("--map-probe", action="store_true", help="gated_home_base_map: build and grade the chain-start "
+                    "map only (no policy); rule tuning on seeds 7000+")
     ap.add_argument("--ens", nargs="*", default=[], help="member checkpoints (other training seeds) for ensemble "
                                                          "disagreement at every step start")
     ap.add_argument("--ens-thr-file", default="", help="JSON {chain: threshold} for gated_home_ifunsure")
@@ -446,7 +529,9 @@ def main() -> None:
     base, tasks = CHAINS[args.chain]
     tasks = tasks[:args.n_steps]
     runner = None
-    if not args.probe:
+    if args.map_probe:
+        args.mode = "gated_home_base_map"
+    if not args.probe and not args.map_probe:
         from policy.eval import PolicyRunner
         runner = PolicyRunner(args.ckpt, device=args.device)      # load before the env (Mac render note in run_skill)
     ens_fn, thr = None, None
@@ -460,7 +545,7 @@ def main() -> None:
     if args.starts_file:
         from policy import ladder_home
         ladder_home.set_starts_file(args.starts_file)
-    elif args.mode.endswith("2") and args.mode in HOME_MODES:
+    elif (args.mode.endswith("2") or args.mode == "gated_home_base_map") and args.mode in HOME_MODES:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
     if seen:
@@ -469,9 +554,13 @@ def main() -> None:
         from policy.pointer import Pointer
         pointer = Pointer(args.pointer, device=args.device)
         v2 = args.mode == "gated_home_base_seen2"
-        homer = lambda e, o, s: home_base_seen(e, o, s, pointer, v2=v2)      # noqa: E731
+        if args.mode != "gated_home_base_map":
+            homer = lambda e, o, s: home_base_seen(e, o, s, pointer, v2=v2)      # noqa: E731
     cams = {"left", "right", "wrist"} if seen else {"left", "right"}
-    env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=seen and not args.probe)
+    if args.map_probe:
+        env = make_env(base, sorted(cams), depth=True)
+    else:
+        env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=seen and not args.probe)
     step_ckpt = ""
     if args.ckpt:
         import re
@@ -524,6 +613,22 @@ def main() -> None:
             if w:
                 w.writerow(row); f.flush()
             continue
+        row["fixture_base_xy"] = ";".join(
+            "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
+        first_used = 0
+        if args.mode == "gated_home_base_map":
+            obs, mrow = build_map(env, obs, steps, pointer)
+            row.update(mrow)
+            first_used = mrow["map_steps"]
+            if args.map_probe:
+                row.update(success=0, steps=first_used, seconds=round(time.time() - t0, 2))
+                print(json.dumps({k: row.get(k) for k in ("seed", "instruction", "fixture_base_xy", "map_steps",
+                                  "map_found", "map_err_cm", "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err",
+                                  "map_cam")}),
+                      flush=True)
+                if w:
+                    w.writerow(row); f.flush()
+                continue
         if args.mode.startswith("alone"):
             k = int(args.mode[5:]) - 1
             for s in steps[:k]:
@@ -535,10 +640,8 @@ def main() -> None:
             row["invalid_reason"] = "" if pre_ok else "precondition not set"
         else:
             todo, gated = steps, args.mode == "gated" or args.mode in HOME_MODES
-        row["fixture_base_xy"] = ";".join(
-            "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
         obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode in HOME_MODES,
-                           homer=homer, ens_fn=ens_fn, thr=thr)
+                           homer=homer, ens_fn=ens_fn, thr=thr, first_used=first_used)
         if ens_fn is not None:
             row["ens_dis"] = ",".join(str(x) for x in r["ens"])
             row["ens_dis_post"] = ",".join("" if x is None else str(x) for x in r["ens_post"])
