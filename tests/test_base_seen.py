@@ -127,3 +127,28 @@ def test_predrive_seen_counts_steps_and_renames_drawer_side(monkeypatch):
     monkeypatch.setattr(base_seen, "place_base_seen", lambda e, o, t, l, p, fx=None: (o, c))
     o, cost, s = pe.predrive(env, obs, "OpenDrawer", "Open the right drawer.", "seen", pointer=object())
     assert s == "Open the left drawer." and cost["pre_steps"] == 34
+
+
+def test_peaks_and_nearest_front_pick_the_drawer_ahead():
+    prob = np.zeros((64, 64))
+    prob[10, 10], prob[40, 50] = 0.5, 0.3            # strongest peak first
+    prob[20, 20] = 0.05                             # below PEAK_FRAC of the max: dropped
+    pk = base_seen.peaks(prob)
+    assert [(r, c) for r, c, _ in pk] == [(10, 10), (40, 50)]
+    u, v = base_seen.refine_uv(prob, 10, 10)
+    assert abs(u - (10.5 * 4 - 0.5)) < 1e-6 and abs(v - (10.5 * 4 - 0.5)) < 1e-6
+    beside = {"xy": [0.5, -0.5], "prob": 0.5}       # v1's argmax: a drawer already beside the robot
+    ahead = {"xy": [0.5, 0.0], "prob": 0.3}
+    behind = {"xy": [-0.2, 0.0], "prob": 0.9}
+    assert base_seen.nearest_front([beside, ahead, behind]) is ahead
+    assert base_seen.nearest_front([behind]) is None
+
+
+def test_choose_side_word_picks_the_cluster(monkeypatch):
+    offs = {"OpenDrawer": {"clusters": [{"x": 0.6, "y": 0.45, "psi_rel": np.pi, "n": 7},
+                                         {"x": 0.6, "y": -0.45, "psi_rel": np.pi, "n": 13}]}}
+    monkeypatch.setattr(base_seen, "_OFFS", offs)
+    # drawer handle straight ahead 0.6 m, facing the robot (psi = heading + 180 deg)
+    off_l, _ = base_seen.choose("OpenDrawer", [0, 0], [0.6, 0.0], np.pi, side="left")
+    off_r, _ = base_seen.choose("OpenDrawer", [0, 0], [0.6, 0.0], np.pi, side="right")
+    assert off_l["y"] > 0 and off_r["y"] < 0

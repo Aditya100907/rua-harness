@@ -197,10 +197,15 @@ def goal_from(p_xy, psi: float, off: dict) -> np.ndarray:
     return np.array([p[0], p[1], yb])
 
 
-def choose(task: str, base_xy, p_xy, psi: float, file=None) -> tuple[dict, np.ndarray]:
-    """The calibrated offset cluster whose goal is nearest to the robot, and that goal."""
+def choose(task: str, base_xy, p_xy, psi: float, file=None, side: str | None = None) -> tuple[dict, np.ndarray]:
+    """The calibrated offset cluster whose goal is nearest to the robot, and that goal. With `side` ('left' /
+    'right', from the sentence), only the cluster on that side of the robot (sign of y) when there is one."""
     best = None
-    for off in offsets(file)[task]["clusters"]:
+    cl = offsets(file)[task]["clusters"]
+    if side is not None:
+        sel = [c for c in cl if (c["y"] > 0) == (side == "left")]
+        cl = sel or cl
+    for off in cl:
         g = goal_from(p_xy, psi, off)
         d = float(np.linalg.norm(g[:2] - np.asarray(base_xy, float)[:2]))
         if best is None or d < best[0]:
@@ -317,12 +322,12 @@ def search(env, obs: dict, pointer, sentence: str, turns=SEARCH_TURNS, role: str
     return obs, per, steps, looks
 
 
-def oracle_goal(task: str, obs: dict, fx) -> np.ndarray:
+def oracle_goal(task: str, obs: dict, fx, side: str | None = None) -> np.ndarray:
     """ORACLE (grading / labelled upper bound): base pose putting the fixture at its stock-reset offset from the
     fixture's simulator pose (ladder_starts.json for the ladder tasks, else this file's oracle_clusters)."""
     from policy import ladder_home
     if task in ladder_home.starts()["fixture_offsets"]:
-        return ladder_home.choose_offset(task, obs, fx)[1]
+        return ladder_home.choose_offset(task, obs, fx, side=side)[1]
     bxy, _ = base_pose(obs)
     gs = [ladder_home.base_goal(np.asarray(fx.pos, float)[:2], float(fx.rot), o)
           for o in offsets()[task]["oracle_clusters"]]
@@ -374,6 +379,190 @@ def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) 
         cost["goal_err_cm"], cost["goal_err_deg"] = goal_error(goal, oracle)
     bxy, byaw = base_pose(obs)
     cost["seen_side"] = "left" if to_robot(bxy, byaw, per["p"])[1] > 0 else "right"
+    return obs, cost
+
+
+# ------------------------------------------------------------------ v2 (gated_home_base_seen2, Nov 29 night)
+# The v1 drawer failure (journal Nov 29 22:50): after step 2 of the cab chain the target drawer (the nearest
+# top drawer) is straight ahead, the sentence says "left/right drawer", and the pointer's argmax lands on a
+# drawer already beside the robot, so the robot barely moves. v2 keeps every strong peak of the pointer's map
+# (not only the argmax) in every camera that sees the part, lifts each with depth, and takes the nearest one in
+# front of the robot (the instance the plan means: the chain's fixture is the nearest of its type). The
+# sentence's side word then picks the offset cluster (the side the drawer must end up on), as the oracle v2
+# does. Search is capped at SEARCH2_MAX_STEPS turning steps in total.
+FRONT_XMIN, FRONT_XMAX = 0.2, 1.5     # m, forward window of the robot frame for candidate points
+PEAK_FRAC = 0.25                      # a peak must hold >= this fraction of its map's maximum
+SEARCH2_TURNS = (45, -45)
+SEARCH2_MAX_STEPS = 100
+
+
+def peaks(prob: np.ndarray, frac: float = PEAK_FRAC, nms: int = 5) -> list[tuple[int, int, float]]:
+    """Local maxima (row, col, p) of a [G, G] probability map holding >= frac of its maximum, highest first."""
+    from scipy.ndimage import maximum_filter
+    prob = np.asarray(prob, float)
+    mx = maximum_filter(prob, size=nms, mode="constant")
+    r, c = np.nonzero((prob == mx) & (prob >= frac * prob.max()) & (prob > 0))
+    o = np.argsort(-prob[r, c])
+    return [(int(r[i]), int(c[i]), float(prob[r[i], c[i]])) for i in o]
+
+
+def refine_uv(prob: np.ndarray, r: int, c: int, size: int = 256) -> tuple[float, float]:
+    """Soft-argmax over the 5 x 5 cells around (r, c), in pixel-index coordinates (as pointer.decode)."""
+    G = prob.shape[0]
+    r0, r1, c0, c1 = max(r - 2, 0), min(r + 3, G), max(c - 2, 0), min(c + 3, G)
+    w = prob[r0:r1, c0:c1]
+    rr, cc = np.mgrid[r0:r1, c0:c1]
+    rf, cf = (w * rr).sum() / w.sum(), (w * cc).sum() / w.sum()
+    return float((cf + 0.5) * size / G - 0.5), float((rf + 0.5) * size / G - 0.5)
+
+
+def nearest_front(cands: list[dict], xmin: float = FRONT_XMIN, xmax: float = FRONT_XMAX) -> dict | None:
+    """The candidate (with robot-frame 'xy') nearest the base among those in the forward window."""
+    ok = [c for c in cands if xmin <= c["xy"][0] <= xmax]
+    if not ok:
+        return None
+    return min(ok, key=lambda c: (round(float(np.hypot(*c["xy"])), 2), -c["prob"]))
+
+
+def _facing(vs: dict, p: np.ndarray, c: str, u: int, v: int, byaw: float, rng=None) -> tuple[float, int, float, int]:
+    """Fixture facing around p (as perceive): (psi, facing_ok, plane_frac, n_views)."""
+    pts, viewers = [], []
+    for c2, v2 in vs.items():
+        if c2 == "wrist" or v2.depth is None:
+            continue
+        uv2, z2 = v2.world_to_pixel(p)
+        u2, w2 = int(round(uv2[0])), int(round(uv2[1]))
+        if z2 <= 0 or not (0 <= u2 < 256 and 0 <= w2 < 256):
+            continue
+        if np.linalg.norm(np.asarray(v2.pixel_to_world([u2, w2]), float).reshape(3) - p) > 0.05:
+            continue
+        q = v2.pixel_to_world(ring(u2, w2, r0=3, r1=30))
+        dq = np.linalg.norm(q - p, axis=1)
+        pts.append(q[(dq > 0.03) & (dq < 0.2)])
+        viewers.append(v2.T_world_cam[:3, 3])
+    if not viewers:
+        viewers = [vs[c].T_world_cam[:3, 3]]
+        q = vs[c].pixel_to_world(ring(u, v, r0=3, r1=30))
+        dq = np.linalg.norm(q - p, axis=1)
+        pts = [q[(dq > 0.03) & (dq < 0.2)]]
+    n, frac = front_plane(np.concatenate(pts), p, viewers, rng)
+    if n is not None:
+        return facing_yaw(n, p, np.mean(viewers, 0)), 1, round(frac, 2), len(viewers)
+    return wrap(byaw + np.pi), 0, 0.0, len(viewers)
+
+
+def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS_MIN,
+              role: str = "grasp", near=None) -> dict:
+    """v2 look: every strong peak of the pointer's map in every camera with vis >= vis_min, lifted with depth;
+    the nearest in front wins (with `near`, a world point: the candidate nearest it). Same return keys as perceive, plus n_cands and rank (0 = the highest peak).
+    Images, depth, camera poses and odometry only."""
+    from simlib.camera import views
+    cams = [c for c in CAMS if f"{CAMS[c]}_image" in obs]
+    vs = views(env, obs, [CAMS[c] for c in cams])
+    vs = {c: vs[CAMS[c]] for c in cams}
+    hm = pointer.heatmaps({c: v.rgb for c, v in vs.items()}, sentence, role)
+    bxy, byaw = base_pose(obs)
+    out = {"found": False, "conf": 0.0, "peak": 0.0, "cam": "", "uv": None, "p": None, "psi": None,
+           "facing_ok": 0, "plane_frac": 0.0, "n_cands": 0, "rank": -1,
+           "vis": {c: round(hm[c]["vis"], 3) for c in hm}}
+    cands = []
+    for c in hm:
+        if hm[c]["vis"] < vis_min or vs[c].depth is None:
+            continue
+        for r, col, pr in peaks(hm[c]["prob"]):
+            u, v = refine_uv(hm[c]["prob"], r, col)
+            u, v = int(round(np.clip(u, 0, 255))), int(round(np.clip(v, 0, 255)))
+            p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
+            if not np.all(np.isfinite(p)) or np.linalg.norm(p[:2] - bxy) > MAX_RANGE:
+                continue
+            cands.append({"cam": c, "u": u, "v": v, "p": p, "prob": pr, "vis": hm[c]["vis"],
+                          "xy": to_robot(bxy, byaw, p).tolist()})
+    out["n_cands"] = len(cands)
+    if not cands:
+        out["conf"] = round(max(hm[c]["vis"] for c in hm), 3)
+        return out
+    if near is not None:
+        best = min(cands, key=lambda c: float(np.linalg.norm(c["p"][:2] - np.asarray(near, float)[:2])))
+    else:
+        best = nearest_front(cands)
+    if best is None:
+        out["conf"] = round(max(hm[c]["vis"] for c in hm), 3)
+        return out
+    order = sorted(cands, key=lambda c: -c["prob"])
+    psi, ok, frac, nv = _facing(vs, best["p"], best["cam"], best["u"], best["v"], byaw, rng)
+    out.update(found=True, conf=round(best["vis"], 3), peak=round(best["prob"], 3), cam=best["cam"],
+               uv=[best["u"], best["v"]], p=best["p"], psi=psi, facing_ok=ok, plane_frac=frac, n_views=nv,
+               rank=order.index(best))
+    return out
+
+
+def search2(env, obs: dict, pointer, sentence: str, role: str = "grasp", turns=SEARCH2_TURNS,
+            max_steps: int = SEARCH2_MAX_STEPS):
+    """Look; if not found, turn in place through `turns` until found or max_steps turning steps are spent."""
+    per = perceive2(env, obs, pointer, sentence, role=role)
+    looks, steps = 1, 0
+    _, y0 = base_pose(obs)
+    for d in turns:
+        if per["found"] or steps >= max_steps:
+            break
+        obs, n = turn_in_place(env, obs, wrap(y0 + np.radians(d)), max_steps=max_steps - steps)
+        steps += n
+        per = perceive2(env, obs, pointer, sentence, role=role)
+        looks += 1
+    return obs, per, steps, looks
+
+
+def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None) -> tuple[dict, dict]:
+    """v2 of place_base_seen: perceive2 (nearest strong peak in front), side word of the sentence picks the
+    offset cluster, search capped at SEARCH2_MAX_STEPS. fx is used only for grading (oracle goal, which fixture
+    the seen point is on)."""
+    from policy import ladder_home
+    from policy.nav_controller import navigate
+    cost = {"nav_steps": 0, "search_steps": 0, "looks": 0, "nav_reason": "-", "nav_err_m": "", "off_goal": "-",
+            "goal_err_cm": "", "goal_err_deg": "", "seen_conf": "", "seen_cam": "", "facing_ok": "",
+            "refined": 0, "seen_side": "", "n_cands": "", "rank": "", "seen_fx_cm": ""}
+    role = SPEC.get(task, ("", "grasp"))[1]
+    side = ladder_home.sentence_side(sentence)
+    obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role)
+    cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"],
+                n_cands=per["n_cands"], rank=per["rank"])
+    if not per["found"]:
+        cost["nav_reason"] = "not_found"
+        return obs, cost
+    bxy, _ = base_pose(obs)
+    off, goal = choose(task, bxy, per["p"], per["psi"], side=side)
+    cost.update(off_goal=f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['psi_rel']):.0f}",
+                facing_ok=per["facing_ok"])
+    oracle = None
+    if fx is not None:                                   # grading only
+        oracle = oracle_goal(task, obs, fx, side=side)
+        cost["seen_fx_cm"] = round(100 * float(np.linalg.norm(per["p"][:2] - np.asarray(fx.pos, float)[:2])), 1)
+    r = navigate(env, goal_pose=goal, max_steps=NAV_MAX_STEPS, obs=obs, stop_on_success=False, unstick=True,
+                 gripper=-1.0)
+    obs = r["obs"]
+    cost["nav_steps"] += r["steps"]
+    reason, err = r["reason"], r.get("final_goal_dist_m", "")
+    p_first = per["p"]
+    # after the drive the part sits beside the robot (drawer) or ahead (cabinet): re-find the same point, not the
+    # nearest in front, so take the candidate nearest the first point
+    per2 = perceive2(env, obs, pointer, sentence, role=role, near=p_first)
+    cost["looks"] += 1
+    if per2["found"] and np.linalg.norm(per2["p"][:2] - p_first[:2]) < SAME_FIXTURE:
+        bxy, _ = base_pose(obs)
+        off2, g2 = choose(task, bxy, per2["p"], per2["psi"], side=side)
+        if (np.linalg.norm(g2[:2] - goal[:2]) > REFINE_POS or abs(wrap(g2[2] - goal[2])) > REFINE_YAW):
+            r = navigate(env, goal_pose=g2, max_steps=REFINE_MAX_STEPS, obs=obs, stop_on_success=False,
+                         unstick=True, gripper=-1.0)
+            obs = r["obs"]
+            cost["nav_steps"] += r["steps"]
+            reason, err = r["reason"], r.get("final_goal_dist_m", "")
+            cost["refined"] = 1
+            goal = g2
+    cost.update(nav_reason=reason, nav_err_m=err)
+    if oracle is not None:
+        cost["goal_err_cm"], cost["goal_err_deg"] = goal_error(goal, oracle)
+    bxy, byaw = base_pose(obs)
+    cost["seen_side"] = "left" if to_robot(bxy, byaw, p_first)[1] > 0 else "right"
     return obs, cost
 
 
