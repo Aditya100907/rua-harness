@@ -191,3 +191,12 @@ Multi-step is the top priority. Three tasks, report all three:
 2. Train a policy on varied start states: composite demo segments plus MimicGen data if RoboCasa has it for our tasks.
 3. Test two-step chains with no reset, reset only on high ensemble disagreement, and always reset.
 Reset (homing) is a fallback, not the solution: the goal is a policy that works from the states it actually reaches.
+
+## Priority split (Adi, Nov 29 ~21:15; replaces earlier GPU splits)
+- **60% multi-step:** composite fine-tune, its seeds, chains.
+- **25% new-kitchen generalization:** 3D-input seeds first, then multi-step in new kitchens.
+- **15% the three-way table on target kitchens.**
+- **Stop new runs on:** retries, self-improvement (incl. the low-lr refresh), prompt variants, stuck/unsure signals, LIBERO. Running jobs in these areas that hold a GPU are cancelled; checkpoints and results are kept.
+- **MeanFlow:** one full-length run only (R2 recipe: batch 256 via grad-accum 4, 2000-step warmup, constant lr 1e-4).
+- **Before launching anything, write one line: which paper table it fills.** Put it as a `#` comment line right above the queue line, and in the autonomous_log line for the launch.
+- Scavenge note (Nov 29 21:15): no scavenge GPU job of ours has started (ReqNodeNotAvail, estimated starts Nov 30 to Dec 2), so the split is applied to the 8 regular GPUs. Of 8: about 5 multi-step, 2 generalization, 1 MeanFlow; the three-way table runs on CPU.
