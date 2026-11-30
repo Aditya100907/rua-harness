@@ -27,8 +27,11 @@ elif [ "${POOL:-}" = S ]; then
   RUN=$RUN ARGS="$ARGS" PARTS=scavenge CONSTRAINT="$C" SB_EXTRA="$X" sbatch --parsable --job-name=$RUN \
     --partition=scavenge --constraint="$C" $X --time=1-00:00:00 $SB
 elif [ "$STEPS" -le 30000 ]; then
-  RUN=$RUN ARGS="$ARGS" PARTS=gpu CONSTRAINT="gpu:l40s|gpu:a40" sbatch --parsable --job-name=$RUN \
-    --partition=gpu --constraint="gpu:l40s|gpu:a40" --time=08:00:00 $SB
+  # short runs (Nov 30): any >= 40 GB GPU on the regular partitions; l40s/a40 alone sat behind held nodes for hours
+  C="gpu:l40s|gpu:a40|gpu:h100|gpu:h200|gpu:b200|gpu:rtx_pro_6000_blackwell"
+  P=gpu,gpu_h100,gpu_h200,gpu_b200
+  RUN=$RUN ARGS="$ARGS" PARTS=$P CONSTRAINT="$C" sbatch --parsable --job-name=$RUN \
+    --partition=$P --constraint="$C" --time=08:00:00 $SB
 else
   RUN=$RUN ARGS="$ARGS" PARTS=gpu_h100,gpu_b200,gpu_h200 sbatch --parsable --job-name=$RUN \
     --partition=gpu_h100,gpu_b200,gpu_h200 $SB
