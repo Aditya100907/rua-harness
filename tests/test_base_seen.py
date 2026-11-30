@@ -152,3 +152,64 @@ def test_choose_side_word_picks_the_cluster(monkeypatch):
     off_l, _ = base_seen.choose("OpenDrawer", [0, 0], [0.6, 0.0], np.pi, side="left")
     off_r, _ = base_seen.choose("OpenDrawer", [0, 0], [0.6, 0.0], np.pi, side="right")
     assert off_l["y"] > 0 and off_r["y"] < 0
+
+
+def test_pick_map_nearest_on_the_named_side():
+    near_right = {"p": np.array([0.5, -0.2, 0.8]), "prob": 0.2}
+    far_left = {"p": np.array([0.6, 0.7, 0.8]), "prob": 0.9}
+    near_left = {"p": np.array([0.5, 0.35, 0.8]), "prob": 0.1}
+    c = [near_right, far_left, near_left]
+    assert base_seen.pick_map(c, [0, 0], 0.0, side="left") is near_left
+    assert base_seen.pick_map(c, [0, 0], 0.0, side="right") is near_right
+    assert base_seen.pick_map(c, [0, 0], 0.0) is near_right
+    # the side is taken in the start frame: a robot facing +y has its left at -x
+    assert base_seen.pick_map([{"p": np.array([-0.5, 0.2, 0.8]), "prob": 0.5}], [0, 0], np.pi / 2,
+                              side="left") is not None
+    assert base_seen.pick_map([near_right], [0, 0], 0.0, side="left") is None
+
+
+def test_map_fixtures_turns_only_while_missing_and_faces_back(monkeypatch):
+    calls = {"turn": [], "look": 0}
+    pose = {"yaw": 0.0}
+    monkeypatch.setattr(base_seen, "base_pose", lambda obs: (np.zeros(2), pose["yaw"]))
+
+    def fake_lift(env, obs, pointer, sentence, **kw):
+        calls["look"] += 1
+        # the drawer appears only after the robot turned left 45 deg (to its left in the start frame)
+        if "drawer" in sentence and pose["yaw"] > 0.5:
+            return [{"cam": "left", "u": 1, "v": 1, "p": np.array([0.3, 0.6, 0.8]), "prob": 0.5, "vis": 0.9,
+                     "xy": [0, 0]}], {}, {}
+        if "cabinet" in sentence:
+            return [{"cam": "right", "u": 1, "v": 1, "p": np.array([0.6, 0.0, 1.4]), "prob": 0.5, "vis": 0.9,
+                     "xy": [0, 0]}], {}, {}
+        return [], {}, {}
+
+    def fake_turn(env, obs, yaw, max_steps=80):
+        calls["turn"].append(round(float(np.degrees(yaw))))
+        pose["yaw"] = yaw
+        return obs, 20
+    monkeypatch.setattr(base_seen, "lift_peaks", fake_lift)
+    monkeypatch.setattr(base_seen, "turn_in_place", fake_turn)
+    monkeypatch.setattr(base_seen, "_facing", lambda vs, p, c, u, v, by, rng=None: (np.pi, 1, 0.5, 2))
+    items = [(1, "OpenCabinet", "Open the cabinet doors."), (2, "OpenDrawer", "Open the left drawer.")]
+    obs, fmap, cost = base_seen.map_fixtures(None, {}, items, pointer=None)
+    assert calls["turn"] == [45, 0]                       # one look-around turn, then back to the start heading
+    assert cost == {"map_steps": 40, "map_looks": 2}
+    assert fmap[1]["found"] and fmap[2]["found"] and fmap[2]["side"] == "left"
+    assert np.allclose(fmap[2]["p"], [0.3, 0.6, 0.8]) and fmap[2]["look"] == 1
+
+
+def test_map_mode_is_a_home_mode_and_charges_the_map_to_step_one():
+    assert "gated_home_base_map" in ladder.HOME_MODES and "gated_home_base_map" in ladder.HOMERS
+    seen = []
+
+    def seg(env, runner, s, obs, budget, gated):
+        seen.append(budget)
+        return True, True, 1, obs, 0.0
+    steps = [ladder.Step("OpenCabinet", "a", lambda e: True), ladder.Step("OpenDrawer", "b", lambda e: True)]
+    obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0]),
+           "robot0_base_to_eef_pos": np.zeros(3), "robot0_gripper_qpos": np.zeros(2)}
+    ladder.run_chain(None, None, steps, obs, True, home=True, budget=lambda t: 100, segment=seg,
+                     homer=lambda e, o, s: (o, {"home_steps": 7, "home_cap": 0}),
+                     measure_fn=lambda e, o, s: {"jd": 0, "off": "-"}, first_used=30)
+    assert seen == [70, 93]
