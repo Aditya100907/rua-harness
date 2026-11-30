@@ -116,6 +116,9 @@ def parse_args(argv=None):
                     help="also train on these self-collected tasks (<Task>__self_<tag>, policy/self_collect.py), "
                          "normalized with their source task's statistics; needs --init-from. They are left out of "
                          "config 'tasks', so the watcher scores only the real tasks")
+    ap.add_argument("--self-frac", type=float, default=0.0,
+                    help="fraction of samples drawn from --self-tasks frames (0 = uniform over all frames); "
+                         "single-GPU only, not with --composite-frac")
     ap.add_argument("--pre-tasks", nargs="*", default=[],
                     help="unseen-kitchen fix (b): also train on these pretrain-split human demos (<Task>__pre, "
                          "policy/paths.py), with the source task's statistics; left out of config 'tasks', so the "
@@ -328,6 +331,11 @@ def main(argv=None) -> None:
         if world > 1:
             raise ValueError("--composite-frac is single-GPU only")
         w_ = torch.as_tensor(ds.sample_weights(args.composite_frac), dtype=torch.double)
+        sampler = torch.utils.data.WeightedRandomSampler(w_, num_samples=len(ds), replacement=True, generator=gen)
+    elif args.self_frac and args.self_tasks:
+        if world > 1:
+            raise ValueError("--self-frac is single-GPU only")
+        w_ = torch.as_tensor(ds.self_weights(args.self_frac), dtype=torch.double)
         sampler = torch.utils.data.WeightedRandomSampler(w_, num_samples=len(ds), replacement=True, generator=gen)
     elif world > 1:
         sampler = torch.utils.data.distributed.DistributedSampler(ds, num_replicas=world, rank=rank, shuffle=True,
