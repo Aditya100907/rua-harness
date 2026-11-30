@@ -8,9 +8,11 @@ fixture's simulator pose (journal Nov 29 21:20). This module gets the same goal 
      gives a pixel and a visibility probability per camera; the most visible camera whose pixel lifts wins.
   2. lift: that pixel goes to 3D with the camera's metric depth and its pose (camera extrinsics from the robot's
      own kinematics, as the commander does), then into the robot base frame with the base odometry.
-  3. facing: the fixture front is the vertical plane around the point: depth pixels in a ring around the pixel,
-     lifted to 3D, RANSAC plane fit with near-horizontal normals within 70 deg of face-on to the camera only
-     (side panels and walls seen edge-on are skipped), normal oriented toward the camera.
+  3. facing: the fixture front is the vertical plane around the point: depth pixels 3-20 cm around the point
+     in the left and right cameras that see it unoccluded, lifted to 3D and pooled; RANSAC planes with a
+     near-horizontal normal holding >= 25% of the points; the most face-on to the cameras on average wins
+     (a side panel or wall is seen edge-on from one side; first try, largest plane only, picked side panels
+     in 3 of 11 calibration resets). Normal oriented toward the cameras.
      Its yaw psi is the fixture's outward facing.
   4. goal: the base pose that puts the seen handle at its median offset at stock resets, also measured by
      perception (`calibrate`, stock OpenCabinet / OpenDrawer resets, seeds 3000+, saved in
@@ -100,6 +102,55 @@ def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01,
     if not ok(n):
         return None, 0.0
     return n / np.linalg.norm(n), bn / len(pts)
+
+
+def front_plane(pts: np.ndarray, p: np.ndarray, viewers: list, rng=None, iters: int = 300, thr: float = 0.01,
+                min_frac: float = 0.25, max_nz: float = 0.3, max_angle: float = MAX_VIEW_ANGLE):
+    """The fixture front around a seen part p: RANSAC over 3D points [N, 3] pooled from every camera that sees p.
+    Candidate planes: near-horizontal normal, at least min_frac of the points, within max_angle of face-on for
+    some viewer. Among them, the most face-on on average over the viewers wins (a side panel or wall is seen
+    edge-on by at least one of the left / right cameras, a front by neither). Returns (unit normal, inlier
+    fraction) or (None, 0)."""
+    pts = np.asarray(pts, float)
+    pts = pts[np.all(np.isfinite(pts), 1)]
+    if len(pts) < 20 or not viewers:
+        return None, 0.0
+    rng = rng or np.random.default_rng(0)
+    vd = [np.asarray(p, float)[:2] - np.asarray(v, float)[:2] for v in viewers]
+    vd = [d / np.linalg.norm(d) for d in vd if np.linalg.norm(d) > 1e-6]
+
+    def face(n):
+        h = np.asarray(n[:2], float)
+        h = h / max(np.linalg.norm(h), 1e-9)
+        c = [abs(h @ d) for d in vd]
+        return float(np.mean(c)), float(max(c))
+    best = None
+    for _ in range(iters):
+        a, b, c = pts[rng.choice(len(pts), 3, replace=False)]
+        n = np.cross(b - a, c - a)
+        nn = np.linalg.norm(n)
+        if nn < 1e-9:
+            continue
+        n = n / nn
+        if abs(n[2]) > max_nz:
+            continue
+        inl = np.abs((pts - a) @ n) < thr
+        frac = inl.mean()
+        if frac < min_frac:
+            continue
+        q = pts[inl]
+        n = np.linalg.svd(q - q.mean(0))[2][-1]
+        if abs(n[2]) > max_nz:
+            continue
+        mean_c, max_c = face(n)
+        if max_c < np.cos(max_angle):
+            continue
+        key = (round(mean_c, 2), frac)
+        if best is None or key > best[0]:
+            best = (key, n / np.linalg.norm(n), float(frac))
+    if best is None:
+        return None, 0.0
+    return best[1], best[2]
 
 
 def facing_yaw(normal: np.ndarray, point: np.ndarray, viewer: np.ndarray) -> float:
@@ -199,16 +250,33 @@ def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = 
         p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
         if not np.all(np.isfinite(p)) or np.linalg.norm(p[:2] - bxy) > MAX_RANGE:
             continue
-        pts = vs[c].pixel_to_world(ring(u, v))
-        pts = pts[np.linalg.norm(pts - p, axis=1) < 0.25]
         cam_pos = vs[c].T_world_cam[:3, 3]
-        n, frac = plane_normal(pts, rng, view=p - cam_pos)
+        pts, viewers = [], []
+        for c2, v2 in vs.items():                # every camera with depth that sees p unoccluded
+            if c2 == "wrist" or v2.depth is None:
+                continue
+            uv2, z2 = v2.world_to_pixel(p)
+            u2, w2 = int(round(uv2[0])), int(round(uv2[1]))
+            if z2 <= 0 or not (0 <= u2 < 256 and 0 <= w2 < 256):
+                continue
+            if np.linalg.norm(np.asarray(v2.pixel_to_world([u2, w2]), float).reshape(3) - p) > 0.05:
+                continue
+            q = v2.pixel_to_world(ring(u2, w2, r0=3, r1=30))
+            dq = np.linalg.norm(q - p, axis=1)
+            pts.append(q[(dq > 0.03) & (dq < 0.2)])   # the front around the part, not the part itself
+            viewers.append(v2.T_world_cam[:3, 3])
+        if not viewers:
+            viewers = [cam_pos]
+            q = vs[c].pixel_to_world(ring(u, v, r0=3, r1=30))
+            dq = np.linalg.norm(q - p, axis=1)
+            pts = [q[(dq > 0.03) & (dq < 0.2)]]
+        n, frac = front_plane(np.concatenate(pts), p, viewers, rng)
         if n is not None:
-            psi, ok = facing_yaw(n, p, cam_pos), 1
+            psi, ok = facing_yaw(n, p, np.mean(viewers, 0)), 1
         else:                                    # no plane: assume the part faces the robot
             psi, ok = float(np.arctan2(bxy[1] - p[1], bxy[0] - p[0])), 0
-        out.update(found=True, conf=round(conf, 3), peak=round(pred[c]["peak"], 3), cam=c, uv=[u, v], p=p, psi=psi, facing_ok=ok,
-                   plane_frac=round(frac, 2))
+        out.update(found=True, conf=round(conf, 3), peak=round(pred[c]["peak"], 3), cam=c, uv=[u, v], p=p, psi=psi,
+                   facing_ok=ok, plane_frac=round(frac, 2), n_views=len(viewers))
         break
     if not out["found"]:
         out["conf"] = round(max(pred[c]["vis"] for c in pred), 3)
@@ -319,7 +387,7 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
                 row.update(seen=[round(o[0], 3), round(o[1], 3), round(float(np.degrees(o[2])), 1)],
                            handle_err_cm=round(100 * float(np.linalg.norm(per["p"] - h)), 1),
                            psi_minus_fx_rot_deg=round(float(np.degrees(wrap(per["psi"] - float(fx.rot)))), 1),
-                           facing_ok=per["facing_ok"], plane_frac=per["plane_frac"])
+                           facing_ok=per["facing_ok"], plane_frac=per["plane_frac"], n_views=per["n_views"])
                 xs.append(o)
             rows.append(row)
             print(task, json.dumps(row), flush=True)
