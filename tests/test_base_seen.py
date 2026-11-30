@@ -99,3 +99,29 @@ def test_seen_mode_is_a_home_mode_and_needs_a_pointer():
     s = ladder.Step("OpenDrawer", "Open the left drawer.", lambda e: True)
     with pytest.raises(ValueError):
         ladder.HOMERS["gated_home_base_seen"](None, {}, s)
+
+
+def _fake(monkeypatch):
+    from policy import predrive_eval
+    obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
+    env = type("E", (), {"drawer": object()})()
+    monkeypatch.setattr(base_seen, "oracle_goal", lambda task, o, fx: np.array([0.3, 0.4, 0.0]))
+    monkeypatch.setattr(predrive_eval, "_off", lambda o, fx: "0.60/0.47/-90")
+    monkeypatch.setattr(ladder, "home_arm", lambda e, o, s=None: (o, {"home_steps": 4}))
+    return predrive_eval, env, obs
+
+
+def test_predrive_plain_does_nothing(monkeypatch):
+    pe, env, obs = _fake(monkeypatch)
+    o, cost, s = pe.predrive(env, obs, "OpenDrawer", "Open the right drawer.", "plain")
+    assert s == "Open the right drawer." and cost["pre_steps"] == 0 and cost["oracle_goal_dist_cm"] == 50.0
+
+
+def test_predrive_seen_counts_steps_and_renames_drawer_side(monkeypatch):
+    pe, env, obs = _fake(monkeypatch)
+    c = {k: "" for k in ("search_steps", "looks", "nav_err_m", "goal_err_cm", "goal_err_deg", "seen_conf",
+                         "seen_cam", "facing_ok", "refined", "off_goal")}
+    c.update(nav_steps=30, nav_reason="at_goal", seen_side="left")
+    monkeypatch.setattr(base_seen, "place_base_seen", lambda e, o, t, l, p, fx=None: (o, c))
+    o, cost, s = pe.predrive(env, obs, "OpenDrawer", "Open the right drawer.", "seen", pointer=object())
+    assert s == "Open the left drawer." and cost["pre_steps"] == 34
