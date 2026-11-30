@@ -184,3 +184,10 @@ and C, 3 + 1 GPUs; borrowing only when a track's queue is empty). **Report both 
 GPU shares: interaction layer 4 (pool A), long runs (18-task rows, Diffusion Policy, seeds) 3 (pool B),
 open model / HexaShell run_skill 1 (pool C), borrowing when a pool's queue is empty. The research folder
 (~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/, read-only) is an optional input for the interaction share.
+
+## Multi-step first (Adi, Nov 29 20:30)
+Multi-step is the top priority. Three tasks, report all three:
+1. Classify 30 failed composite episodes by cause and write the breakdown.
+2. Train a policy on varied start states: composite demo segments plus MimicGen data if RoboCasa has it for our tasks.
+3. Test two-step chains with no reset, reset only on high ensemble disagreement, and always reset.
+Reset (homing) is a fallback, not the solution: the goal is a policy that works from the states it actually reaches.
