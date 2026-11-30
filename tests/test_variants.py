@@ -149,3 +149,40 @@ def test_goal_token_masked_for_other_tasks():
     a = [pol.act(None, st, lang=(tok, m), vis_tokens=vis, z0=z0, points=x) for x in (off1, off2, on)]
     assert torch.allclose(a[0], a[1])
     assert not torch.allclose(a[0], a[2])
+
+
+def test_point_map_images_keep_the_training_mask():
+    """A masked sample of a point-map format is masked on the geometric image (the wrapper rebuilds the images
+    from depth, so the RGB mask alone would be lost)."""
+    from policy.masking import GRAY
+    from policy.variants import CommandDataset
+
+    keep = np.zeros((256, 256), bool)
+    keep[100:150, 100:150] = True
+
+    class Store:
+        def mask(self, task, ep, t, c):
+            return keep
+
+    class Base:
+        cams = ("left", "wrist")
+        mask_store = Store()
+
+        def __getitem__(self, i):
+            return {"images": np.zeros((2, 256, 256, 3), np.uint8), "text": "x", "task": 0, "episode": 0,
+                    "frame": 0, "masked": i == 1}
+
+    class PM:
+        def point_map(self, task, ep, t, cam, frame):
+            return np.random.default_rng(0).uniform(-1, 1, (3, 256, 256))
+
+    ds = object.__new__(CommandDataset)
+    ds.base, ds.fmt, ds._pm, ds.rng, ds.noise_m, ds.noise_per_episode = Base(), "points_3d_dist", PM(), None, 0.0, False
+    ds.name_noise, ds.name_dropout, ds.text_aug = 0.0, 0.0, 0.0
+    ds.tasks = ["OpenDrawer"]
+    ds.tables = [{"task": "OpenDrawer", "starts": np.array([0]), "lens": np.array([10]),
+                  "states": np.tile(np.r_[np.zeros(3), 0, 0, 0, 1, np.zeros(9)], (10, 1))}]
+    ds.labels = [{0: {"kv_text": "skill open drawer", "grasp_world": [0.5, 0, 0.9]}}]
+    plain, masked = ds[0]["images"], ds[1]["images"]
+    assert (masked[:, 0, 0] == GRAY).all() and (masked[:, 120, 120] == plain[:, 120, 120]).all()
+    assert not (plain[:, 0, 0] == GRAY).all()
