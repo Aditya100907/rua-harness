@@ -76,3 +76,6 @@ Every decision made without asking Adi (per docs/STANDING_ORDERS.md), with its r
 - Target (b)/(c) runs on William's seeds go on CPU nodes (SAM 3 on CPU): all 8 GPUs under our cap were busy at 20:10. Success, LLM calls and tokens compare with his A40 run; seconds do not (noted in the table).
 - Policy alone through HexaShell uses SKILL_HOME=start (new bridge mode): the first run_skill call at step 0 homes, as in (c); the scripted 30 s re-calls do not re-home (SKILL_HOME=1 would open the gripper and reset the arm every 30 s, which eval.py never does).
 - (c) v3+home jobs start only after the v2+home jobs start (dependency), so the paper row gets the llm slots first.
+
+## Nov 29 21:55 Test 3 (masking): sam3 cells on the unretrained 300k policy cut to target only
+Oracle masks (simulator segmentation, the upper bound for any perception mask) on the 300k sentence policy, never trained on masked images: target 11/150 (vs 81/150 plain), new_style and all_new microwave 2/50 and 1/50 so far. A perception mask can only do as well or worse, so SAM 3 on new_style / all_new for this policy costs about 500 CPU core-hours for a number bounded near 0. Cancelled those two arrays (35132629-30); kept SAM 3 on target (35132628) as the mask-quality check (IoU vs oracle) and pipeline test. SAM 3 runs in full on the masked fine-tune.
