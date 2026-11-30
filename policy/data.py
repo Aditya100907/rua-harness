@@ -308,6 +308,16 @@ class RoboCasaDataset:
             return np.ones(len(self.index))
         return np.where(comp, composite_frac / nc, (1 - composite_frac) / na)
 
+    def self_weights(self, self_frac: float) -> np.ndarray:
+        """Per-sample weights so that a fraction `self_frac` of draws are frames of self-collected tasks
+        (<Task>__self_<tag>, paths.is_self_task), uniform within self frames and within the other frames."""
+        is_self = np.array([paths.is_self_task(tb["task"]) for tb in self.tables])
+        sel = is_self[self.index[:, 0]]
+        ns, no = int(sel.sum()), int((~sel).sum())
+        if ns == 0 or no == 0:
+            return np.ones(len(self.index))
+        return np.where(sel, self_frac / ns, (1 - self_frac) / no)
+
     def instructions(self) -> list[str]:
         return sorted({s for tb in self.tables for s in tb["instr"]})
 
