@@ -200,3 +200,11 @@ Reset (homing) is a fallback, not the solution: the goal is a policy that works 
 - **MeanFlow:** one full-length run only (R2 recipe: batch 256 via grad-accum 4, 2000-step warmup, constant lr 1e-4).
 - **Before launching anything, write one line: which paper table it fills.** Put it as a `#` comment line right above the queue line, and in the autonomous_log line for the launch.
 - Scavenge note (Nov 29 21:15): no scavenge GPU job of ours has started (ReqNodeNotAvail, estimated starts Nov 30 to Dec 2), so the split is applied to the 8 regular GPUs. Of 8: about 5 multi-step, 2 generalization, 1 MeanFlow; the three-way table runs on CPU.
+
+## Framing: the agent brings the world into the policy's training zone (Adi, Nov 29 ~21:10)
+Test three things without retraining the policy (18-task sentence policy, 300k):
+1. Before each call, try several base poses, arm poses and phrasings; pick the one with lowest ensemble disagreement (3 training seeds); compare against a random pick.
+2. Drive the base to the demo-start offset from the fixture before calling, in new-layout kitchens.
+3. Mask everything but the target and fixture, in new-style kitchens (may need a policy trained with masking; that training goes in the new-kitchen bucket).
+Report each as recovery of the gap between all-new kitchens (38/150) and target (81/150): recovery = (score - all-new) / (target - all-new), with the baseline rerun on the same scene set. The agent acts only on images, depth, proprioception and the sentence; simulator poses only as a labelled oracle upper bound.
+TABLE: new-kitchen generalization (agent-side fixes).
