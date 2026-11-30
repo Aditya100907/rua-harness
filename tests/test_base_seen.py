@@ -190,6 +190,7 @@ def test_map_fixtures_turns_only_while_missing_and_faces_back(monkeypatch):
         return obs, 20
     monkeypatch.setattr(base_seen, "lift_peaks", fake_lift)
     monkeypatch.setattr(base_seen, "turn_in_place", fake_turn)
+    monkeypatch.setattr(base_seen, "return_to", lambda env, obs, xy, yaw, max_steps: fake_turn(env, obs, yaw))
     monkeypatch.setattr(base_seen, "_facing", lambda vs, p, c, u, v, by, rng=None: (np.pi, 1, 0.5, 2))
     items = [(1, "OpenCabinet", "Open the cabinet doors."), (2, "OpenDrawer", "Open the left drawer.")]
     obs, fmap, cost = base_seen.map_fixtures(None, {}, items, pointer=None)
