@@ -78,7 +78,7 @@ def test_ring_stays_in_image():
 def test_search_turns_until_found(monkeypatch):
     seen = iter([False, False, True])
     turns = []
-    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s: {"found": next(seen)})
+    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s, **k: {"found": next(seen)})
     monkeypatch.setattr(base_seen, "turn_in_place", lambda env, obs, yaw: (turns.append(yaw) or obs, 10))
     obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
     _, per, steps, looks = base_seen.search(None, obs, None, "Open the drawer.")
@@ -87,7 +87,7 @@ def test_search_turns_until_found(monkeypatch):
 
 
 def test_search_is_bounded(monkeypatch):
-    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s: {"found": False})
+    monkeypatch.setattr(base_seen, "perceive", lambda env, obs, ptr, s, **k: {"found": False})
     monkeypatch.setattr(base_seen, "turn_in_place", lambda env, obs, yaw: (obs, 5))
     obs = {"robot0_base_pos": np.zeros(3), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
     _, per, steps, looks = base_seen.search(None, obs, None, "x")
