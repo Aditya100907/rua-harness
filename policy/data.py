@@ -349,6 +349,7 @@ class RoboCasaDataset:
         if c:
             st_n, ac_n = np.clip(st_n, -c, c), np.clip(ac_n, -c, c)
         imgs = self._images(ti, ep, t, g)
+        masked = False
         ms = getattr(self, "mask_store", None)
         if ms is not None and ti < self.n_atomic:
             import random
@@ -356,6 +357,7 @@ class RoboCasaDataset:
                 # masked fine-tune (test 3): keep only robot + target object + target fixture, gray elsewhere
                 from policy.masking import apply_fill, dilate
                 imgs = imgs.copy()
+                masked = True                    # point-map formats re-apply it (policy/variants.py)
                 for k, c in enumerate(self.cams):
                     m = ms.mask(tb["task"], ep, t, c)
                     if m is not None:
@@ -364,7 +366,7 @@ class RoboCasaDataset:
                 "state": st_n.astype(np.float32),
                 "actions": ac_n.astype(np.float32),
                 "mask": mask, "text": tb["instr"][ep], "task": ti, "episode": ep, "frame": t,
-                "progress": np.float32(t / max(1, n - 1))}
+                "progress": np.float32(t / max(1, n - 1)), "masked": masked}
 
     # raw (un-normalized) access, used by tests and labeling
     def raw(self, i: int) -> dict:
