@@ -459,25 +459,22 @@ def _facing(vs: dict, p: np.ndarray, c: str, u: int, v: int, byaw: float, rng=No
     return wrap(byaw + np.pi), 0, 0.0, len(viewers)
 
 
-def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS2_MIN,
-              role: str = "grasp", near=None, z_range=None, ymax: float | None = None) -> dict:
-    """v2 look: every strong peak of the pointer's map in every camera with vis >= vis_min, lifted with depth;
-    the nearest in front wins (with `near`, a world point: the candidate nearest it). Same return keys as perceive, plus n_cands and rank (0 = the highest peak).
-    Images, depth, camera poses and odometry only."""
+def lift_peaks(env, obs: dict, pointer, sentence: str, role: str = "grasp", vis_min: float = VIS2_MIN,
+               z_range=None, frac: float = PEAK_FRAC) -> tuple[list[dict], dict, dict]:
+    """One look: every peak of the pointer's map holding >= frac of its maximum, in every camera with vis >= vis_min,
+    lifted to a world point with depth (within MAX_RANGE of the base, height in z_range). Returns (candidates
+    {cam, u, v, p, prob, vis, xy (robot frame)}, camera views, heatmaps). Images, depth, camera poses, odometry."""
     from simlib.camera import views
     cams = [c for c in CAMS if f"{CAMS[c]}_image" in obs]
     vs = views(env, obs, [CAMS[c] for c in cams])
     vs = {c: vs[CAMS[c]] for c in cams}
     hm = pointer.heatmaps({c: v.rgb for c, v in vs.items()}, sentence, role)
     bxy, byaw = base_pose(obs)
-    out = {"found": False, "conf": 0.0, "peak": 0.0, "cam": "", "uv": None, "p": None, "psi": None,
-           "facing_ok": 0, "plane_frac": 0.0, "n_cands": 0, "rank": -1,
-           "vis": {c: round(hm[c]["vis"], 3) for c in hm}}
     cands = []
     for c in hm:
         if hm[c]["vis"] < vis_min or vs[c].depth is None:
             continue
-        for r, col, pr in peaks(hm[c]["prob"]):
+        for r, col, pr in peaks(hm[c]["prob"], frac=frac):
             u, v = refine_uv(hm[c]["prob"], r, col)
             u, v = int(round(np.clip(u, 0, 255))), int(round(np.clip(v, 0, 255)))
             p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
@@ -487,6 +484,19 @@ def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float =
                 continue
             cands.append({"cam": c, "u": u, "v": v, "p": p, "prob": pr, "vis": hm[c]["vis"],
                           "xy": to_robot(bxy, byaw, p).tolist()})
+    return cands, vs, hm
+
+
+def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS2_MIN,
+              role: str = "grasp", near=None, z_range=None, ymax: float | None = None) -> dict:
+    """v2 look: every strong peak of the pointer's map in every camera with vis >= vis_min, lifted with depth;
+    the nearest in front wins (with `near`, a world point: the candidate nearest it). Same return keys as perceive, plus n_cands and rank (0 = the highest peak).
+    Images, depth, camera poses and odometry only."""
+    cands, vs, hm = lift_peaks(env, obs, pointer, sentence, role=role, vis_min=vis_min, z_range=z_range)
+    bxy, byaw = base_pose(obs)
+    out = {"found": False, "conf": 0.0, "peak": 0.0, "cam": "", "uv": None, "p": None, "psi": None,
+           "facing_ok": 0, "plane_frac": 0.0, "n_cands": 0, "rank": -1,
+           "vis": {c: round(hm[c]["vis"], 3) for c in hm}}
     out["n_cands"] = len(cands)
     if not cands:
         out["conf"] = round(max(hm[c]["vis"] for c in hm), 3)
@@ -582,6 +592,118 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     bxy, byaw = base_pose(obs)
     cost["seen_side"] = "left" if to_robot(bxy, byaw, p_first)[1] > 0 else "right"
     return obs, cost
+
+
+# ------------------------------------------------------------------ fixture map at the chain start (gated_home_base_map)
+# seen2 (journal Nov 30 02:30) got accurate geometry at the seam (median 5 cm from the oracle2 goal) but the wrong
+# fixture: after step 2 the pointer, asked for "the left/right drawer", sees the target drawer ahead only weakly.
+# The map mode looks once at the chain start, where the sentences were written (the drawer's side word is its
+# side at the start, the chain's fixture is the nearest of its type to the start pose), stores each named fixture
+# as a world point and facing from the robot's own odometry, and at each seam drives to it without looking again.
+MAP_TURNS = (45, -45, 90, -90)        # deg from the start heading, only while a named fixture has no candidate
+MAP_TURN_MAX_STEPS = 200              # turning steps in total for the look-around (then face the start heading)
+# per task: camera visibility gate, height window of the named part (m), peak fraction. Tuned on seeds 7000+ only.
+PART_MAP = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.3, 1.0), "frac": PEAK_FRAC},
+            "OpenCabinet": {"vis_min": VIS2_MIN, "z": None, "frac": PEAK_FRAC}}
+
+
+def pick_map(cands: list[dict], origin_xy, origin_yaw: float, side: str | None = None) -> dict | None:
+    """Rule at the chain start: the candidate nearest the start pose (xy), on the side the sentence names (sign of
+    its left offset in the start frame) when it names one; ties to the stronger peak."""
+    ok = []
+    for c in cands:
+        x, y = to_robot(origin_xy, origin_yaw, c["p"])
+        if side is not None and (y > 0) != (side == "left"):
+            continue
+        ok.append((round(float(np.hypot(x, y)), 2), -c["prob"], id(c), c))
+    return min(ok)[3] if ok else None
+
+
+def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_steps: int = MAP_TURN_MAX_STEPS,
+                 parts=None) -> tuple[dict, dict, dict]:
+    """Build the fixture map at the chain start. items: [(key, task, sentence)]. Look from the start pose; while a
+    named fixture has no candidate (on its sentence's side), turn in place through `turns` (deg from the start
+    heading, at most max_steps turning steps in total), then face the start heading again.
+    Returns (obs, {key: entry}, cost {map_steps, map_looks}); entry: found, p (world 3D), psi (facing yaw),
+    facing_ok, cam, look, n_cands, side, start (x, y, yaw of the start pose). Images, depth, odometry only."""
+    parts = parts or PART_MAP
+    origin_xy, yaw0 = base_pose(obs)
+    pool = {k: [] for k, _, _ in items}
+    sides = {k: _side(s) for k, _, s in items}
+    looks, steps = 0, 0
+
+    def look(o):
+        nonlocal looks
+        _, by = base_pose(o)
+        for k, task, sent in items:
+            part = parts.get(task, PART2_DEFAULT | {"frac": PEAK_FRAC})
+            cands, vs, _ = lift_peaks(env, o, pointer, sent, role=SPEC.get(task, ("", "grasp"))[1],
+                                      vis_min=part["vis_min"], z_range=part["z"], frac=part["frac"])
+            for c in cands:
+                c.update(vs=vs, look=looks, byaw=by)
+            pool[k] += cands
+        looks += 1
+
+    def missing():
+        return [k for k in pool if pick_map(pool[k], origin_xy, yaw0, sides[k]) is None]
+
+    look(obs)
+    turned = False
+    for d in turns:
+        if not missing() or steps >= max_steps:
+            break
+        obs, n = turn_in_place(env, obs, wrap(yaw0 + np.radians(d)), max_steps=max_steps - steps)
+        steps += n
+        turned = True
+        look(obs)
+    if turned:
+        obs, n = turn_in_place(env, obs, yaw0)
+        steps += n
+    fmap = {}
+    for k, task, sent in items:
+        best = pick_map(pool[k], origin_xy, yaw0, sides[k])
+        e = {"found": best is not None, "p": None, "psi": None, "facing_ok": 0, "cam": "", "look": -1,
+             "n_cands": len(pool[k]), "side": sides[k], "start": [float(origin_xy[0]), float(origin_xy[1]), yaw0]}
+        if best is not None:
+            psi, ok, _, _ = _facing(best["vs"], best["p"], best["cam"], best["u"], best["v"], best["byaw"])
+            e.update(p=np.asarray(best["p"], float), psi=psi, facing_ok=ok, cam=best["cam"], look=best["look"])
+        fmap[k] = e
+    return obs, fmap, {"map_steps": steps, "map_looks": looks}
+
+
+def _side(sentence: str) -> str | None:
+    from policy import ladder_home
+    return ladder_home.sentence_side(sentence)
+
+
+def map_goal(task: str, entry: dict, base_xy, side: str | None = None) -> tuple[dict, np.ndarray]:
+    """Base goal that puts the mapped part at its offset (the demo offset as the cameras see the part:
+    ladder_seen_offsets.json; cluster of the sentence's side)."""
+    return choose(task, base_xy, entry["p"], entry["psi"], side=side)
+
+
+def place_base_map(env, obs: dict, task: str, entry: dict | None, side: str | None = None,
+                   fx=None) -> tuple[dict, dict]:
+    """At a seam: drive the base (odometry only, no new look) so the mapped part sits at its offset. fx is used
+    only for grading (oracle2 goal). No map entry: no drive (homing only)."""
+    from policy.nav_controller import navigate
+    cost = {"nav_steps": 0, "search_steps": 0, "looks": 0, "nav_reason": "-", "nav_err_m": "", "off_goal": "-",
+            "goal_err_cm": "", "goal_err_deg": "", "seen_conf": "", "seen_cam": "", "facing_ok": "",
+            "refined": 0, "seen_side": side or "", "n_cands": "", "rank": "", "seen_fx_cm": ""}
+    if not entry or not entry.get("found"):
+        cost["nav_reason"] = "not_mapped"
+        return obs, cost
+    bxy, _ = base_pose(obs)
+    off, goal = map_goal(task, entry, bxy, side)
+    cost.update(off_goal=f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['psi_rel']):.0f}",
+                facing_ok=entry["facing_ok"], seen_cam=entry["cam"], n_cands=entry["n_cands"])
+    if fx is not None:                                   # grading only
+        cost["goal_err_cm"], cost["goal_err_deg"] = goal_error(goal, oracle_goal(task, obs, fx, side=side))
+        cost["seen_fx_cm"] = round(100 * float(np.linalg.norm(entry["p"][:2] - np.asarray(fx.pos, float)[:2])), 1)
+    r = navigate(env, goal_pose=goal, max_steps=NAV_MAX_STEPS, obs=obs, stop_on_success=False, unstick=True,
+                 gripper=-1.0)
+    cost.update(nav_steps=r["steps"], nav_reason=r["reason"], nav_err_m=r.get("final_goal_dist_m", ""))
+    return r["obs"], cost
 
 
 # ------------------------------------------------------------------ calibration at stock resets
