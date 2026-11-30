@@ -1,0 +1,20 @@
+run                                      mode                          N  obs  indep  seam2  step2|1   step3|2
+ladder_compft_sentence_all18_60k_segstats_60000 gated                       115    0    3.1    0.3    2/64     0/2   
+ladder_compft_sentence_all18_60k_segstats_seed1_60000 gated                       114    0    3.3    0.0    1/63     0/1   
+ladder_compft_sentence_all18_60k_segstats_seed2_60000 gated                       109    0    2.9    0.1    3/63     0/3   
+ladder_sentence_all18_300k               gated                       123    0    3.2    0.0    1/74     0/1   
+ladder_sentence_all18_300k               gated_home                  135    1    3.4    2.3   20/81     1/20  
+ladder_sentence_all18_300k_jb            gated_home                  127    2    3.5    3.6   22/78     2/22  
+ladder_sentence_all18_300k_jb            gated_home_base_oracle      127   11    3.5    3.8   30/80    11/30  
+ladder_sentence_all18_300k_jb            gated_home_joint            127    2    3.5    2.0   20/74     2/20  
+ladder_sentence_all18_300k_map           gated_home_base_map         127    3    3.5    3.6   21/70     3/21  
+ladder_sentence_all18_300k_seen          gated_home_base_seen        127    1    3.5    3.6   26/81     1/26  
+ladder_sentence_all18_300k_v2            gated_home_base_oracle2     127    8    3.5    3.7   25/78     8/25  
+ladder_sentence_all18_300k_v2            gated_home_base_seen2       127    2    3.5    3.6   22/78     2/22  
+ladder_unsure_calib_sentence_all18_300k  gated                       152    0    4.2    0.0    1/103    0/1   
+ladder_unsure_sentence_all18_300k        gated                       108    0    2.9    0.0    0/64     0/0   
+ladder_unsure_sentence_all18_300k        gated_home                  108    0    2.9    2.4   16/61     0/16  
+ladder_unsure_sentence_all18_300k        gated_home_ifunsure         108    0    2.9    2.4   20/62     0/20  
+ladder_vs_mg_sentence_all18_60k_60000    gated                       111    0    3.3    0.0    0/52     0/0   
+ladder_vs_selfhome_sentence_all18_25k_25000 gated                       115    2    3.4    1.6   21/76     2/21  
+alone rates (base 300k): {'cab1': 0.89, 'cab2': 0.4, 'cab3': 0.0, 'fix1': 0.53, 'fix2': 0.5, 'fix3': 0.06, 'sink1': 0.46, 'sink2': 0.41, 'sink3': 0.4}
