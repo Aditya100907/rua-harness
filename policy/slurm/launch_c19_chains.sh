@@ -5,7 +5,7 @@
 # gated_home_base_map1 on all 2000-2394, so every mode has the same ~395 scenes (invalid scenes write valid=0).
 set -e
 PROJ=/nfs/roberts/project/pi_dr877/ak3288
-COMMON="--starts-file policy/ladder_starts_v2.json --pointer $PROJ/checkpoints/pointer_v1/pointer.pt"
+COMMON="--starts-file $PWD/policy/ladder_starts_v2.json --pointer $PROJ/checkpoints/pointer_v1/pointer.pt"
 squeue -u ak3288 -h -o '%j %k' | grep -q c19 && { echo "c19 jobs already queued"; exit 1; }
 # 1) extension: home and oracle2, seeds 2095-2394
 CELLS="cab:gated_home fix:gated_home sink:gated_home cab:gated_home_base_oracle2 fix:gated_home_base_oracle2 sink:gated_home_base_oracle2" \
