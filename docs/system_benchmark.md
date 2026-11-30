@@ -188,7 +188,7 @@ repeated until the episode ends. William's CSV writer counts that cell as `llm_c
 
 | condition | checkpoint | OpenDrawer | PickPlaceCounterToCabinet | TurnOnMicrowave | all | OpenDrawer s1000-1006 (William's 7) | mean wall s / episode | LLM calls, tokens |
 |---|---|---|---|---|---|---|---|---|
-| (a) agent alone (William) | none | 0/7 so far | not run yet | not run yet | | 0/7 | his records | his records |
+| (a) agent alone (William) | none | 0/10 [0, 28] | 0/10 [0, 28] | pending (endpoint 502, rerun) | 0/20 [0, 16] (2 tasks) | 0/7 | 936 / 592 / pending | 38.4 calls; 782k in, 89k out (2 tasks) |
 | (b) policy alone | `fs_mse_sentence_all18/ckpt_0300000.pt` | 4/10 | 3/10 | 0/10 | 7/30 | 2/7 | 75.8 / 52.4 / 42.4 | 0, 0 |
 | (b) policy alone | `fs_mse_sentence/ckpt_0020000.pt` (3-task smoke) | 1/10 | 1/10 | 0/10 | 2/30 | 1/7 | 54.9 / 62.0 / 42.0 | 0, 0 |
 | (c) agent plus policy, prompt v2 | all18 300k | 0/10 | 0/10 | 3/10 | 3/30 [3, 26] | 0/7 | 780 / 434 / 314 | 33.3 calls; 633k in, 67k out |
@@ -202,6 +202,43 @@ records in `$ROOT/runs/hexashell_bench/policy_only_*`). 10 episodes per task, so
 PickPlace 41/100, Microwave 51/100; the drop here (Microwave 0/10 for both checkpoints) fits the new kitchens.
 Microwave zero checked on seed 1001: the policy ran (57 chunks, 450 steps, render sane), the arm moved and
 did not press the button.
+
+### (a) agent alone: William's numbers (Sun Nov 29, 20:30)
+
+Read from his records on Bouchet (`/home/wpg7/HexaShell/results/`, read-only; copied to
+`results/parts/william_baseline/`, git-ignored). CSV `2026-11-27_agent_only_pretrain_n10.csv` (his
+`records_to_csv.py`, code 0a2099b). His setup, from `result.json`: pretrain split, seeds 1000-1009,
+Qwen3.8-Flash-Next on ycrc-llm, reasoning high, 8192 max tokens per reply, 40 replies, 2 h wall, `skills: false`,
+SAM 3 on the episode's A40, step limits 750 / 750 / 450. Means per episode.
+
+| task | success | wall s | LLM calls | input tokens | output tokens |
+|---|---|---|---|---|---|
+| OpenDrawer | 0/10 [0, 28] | 936 | 37.9 | 767k | 106k |
+| PickPlaceCounterToCabinet | 0/10 [0, 28] | 592 | 38.9 | 796k | 73k |
+| TurnOnMicrowave | pending (endpoint 502, rerun) | | | | |
+| 2 valid tasks | 0/20 [0, 16] | 764 | 38.4 | 782k | 89k |
+
+TurnOnMicrowave: all 10 rows end `gateway_error` (9 with 0 replies, seed 1000 after 6), so they are not
+agent results; he is rerunning them. Cost columns are 0 in his CSV (Yale-hosted model). Failure analysis:
+`docs/hexashell_agent_alone_failures.md` (20 of 26 valid episodes end at the 40-reply limit with steps left; the
+drawer handle is never grasped; PickPlace grasps in 7/10 but never places).
+
+Scenes: his `result.json` files are now readable. His pretrain seed 1000 kitchens (OpenDrawer 21/20, PickPlace
+27/18, Microwave 49/38) equal ours in `HexaShell_bench`, so the scene check above passes for seed 1000; other
+seeds not compared one by one (same code, same commit).
+
+**Which of our rows match his split.**
+- Match (pretrain, seeds 1000-1009, same HexaShell 0a2099b, same model and limits): every row of the table
+  above: (b) policy alone (both checkpoints) and (c) prompts v2, v3 and v4. v2 is the (c) row for the paper's
+  comparison; v3 and v4 are design variants tuned on these seeds.
+- Do not match: the homing runs (followups item 19: v3 with and without `SKILL_HOME=1`) use pretrain but seeds
+  1010-1019, which he has not run. Our 18-task policy-alone CSVs (`2026-11-28_policy_only_fs_mse_sentence_all18_300000_<task>.csv`)
+  are target split, seeds 1000-1099, our `policy/eval.py` on GPU, not HexaShell.
+- His target run (`results/target_baseline`, job 35105082, running; 35096769 was cancelled at 17:31): 6
+  OpenDrawer episodes so far, 0/6 [0, 39], mean 1415 s, 37.3 calls, 751k / 99k tokens. Kitchens for seeds
+  1000-1004 equal our target evaluation's (layouts 3, 10, 7, 3, 8, as in `docs/hexashell_target_check.md`), and
+  the instructions for 1000-1005 equal those in our CSV. On those 10 seeds our policy alone (eval.py, GPU) scores OpenDrawer 8/10, PickPlace 4/10,
+  Microwave 4/10; a matching (b) and (c) through HexaShell on target is followups item 22.
 
 ### (c) prompt v2 and prompt v3, all 30 episodes (Sun Nov 29)
 
