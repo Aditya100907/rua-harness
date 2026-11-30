@@ -23,7 +23,7 @@ import statistics as stt
 from collections import defaultdict
 from pathlib import Path
 
-MODES = ["gated", "gated_home@1", "gated_home", "gated_home_joint", "gated_home_base_oracle"]
+MODES = ["gated", "gated_home@1", "gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_base_seen"]
 
 
 def wilson(k, n, z=1.96):
@@ -74,14 +74,17 @@ def load(d, tag=""):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ref")
-    ap.add_argument("new")
+    ap.add_argument("new", nargs="+", help="dirs with new cells; a later dir adds modes (e.g. _seen)")
     ap.add_argument("--merge", action="store_true")
     a = ap.parse_args()
     ref = load(a.ref)
     cells = {k: v for k, v in ref.items() if k[1] != "gated_home"}
     cells.update({(c, "gated_home@1"): v for (c, m), v in ref.items() if m == "gated_home"})
-    cells.update(load(a.new))
-    note = Path(a.new).name.replace("ladder_", "")
+    notes = {}
+    for d in a.new:
+        new = load(d)
+        cells.update(new)
+        notes.update({m: Path(d).name.replace("ladder_", "") for _, m in new})
     pooled = defaultdict(lambda: defaultdict(int))
     for chain in sorted({c for c, _ in cells}):
         modes = {m: rows for (c, m), rows in cells.items() if c == chain}
@@ -132,8 +135,8 @@ def main():
             if m.startswith("gated_home") and rows and rows[0].get("home_cap") is not None:
                 c3 = [ints(r["home_cap"])[1] for r in p2 if len(ints(r.get("home_cap", ""))) > 1]
                 P["cap3"] += sum(c3); P["nh3"] += len(c3)
-            if args_merge(a) and m in ("gated_home", "gated_home_joint", "gated_home_base_oracle") and rows:
-                out = Path("results") / f"{dt.date.today()}_policy_only_ladder_{note}_{chain}_{m}.csv"
+            if args_merge(a) and m in notes and m != "gated_home@1" and rows:
+                out = Path("results") / f"{dt.date.today()}_policy_only_ladder_{notes[m]}_{chain}_{m}.csv"
                 w = csv.DictWriter(open(out, "w", newline=""), fieldnames=list(rows[0]))
                 w.writeheader(); w.writerows(rows)
         st1 = [vals(modes[m][s].get("joint_dist_rad", ""))[0] for m in ("gated_home", "gated_home_joint")
@@ -156,6 +159,26 @@ def main():
                 print(f"  oracle base drive before step {k + 1}: n={len(navs)}, nav steps median {med(ns)}, "
                       f"reasons {dict(why)}, final goal err m median {med(err)}; offsets at step start "
                       f"(fwd/left/yaw) e.g. {offs[:4]}; goal {navs[0]['off_goal'].split(',')[k - 1]}")
+        if "gated_home_base_seen" in modes:
+            rows = [modes["gated_home_base_seen"][s] for s in seeds]
+            for k in (1, 2):
+                rs = [r for r in rows if len(ints(r["step_success"])) > k
+                      and len(r.get("nav_reason", "").split(",")) >= k and r["nav_reason"].split(",")[k - 1] != "-"]
+                if not rs:
+                    continue
+                col = lambda r, c: r.get(c, "").split(",")[k - 1] if len(r.get(c, "").split(",")) >= k else ""
+                why = defaultdict(int)
+                for r in rs:
+                    why[col(r, "nav_reason")] += 1
+                fl = lambda c: [float(col(r, c)) for r in rs if col(r, c) not in ("", "-")]
+                ge, gd = fl("goal_err_cm"), fl("goal_err_deg")
+                within = sum(1 for x, y in zip(ge, gd) if x <= 10 and y <= 10)
+                print(f"  seen base before step {k + 1}: n={len(rs)}, reasons {dict(why)}, search steps median "
+                      f"{med(fl('search_steps'))} (searched {sum(1 for x in fl('search_steps') if x > 0)}), "
+                      f"looks median {med(fl('looks'))}, nav steps median {med(fl('nav_steps'))}, "
+                      f"goal err vs oracle median {med(ge)} cm / {med(gd)} deg (within 10 cm and 10 deg "
+                      f"{within}/{len(ge)}), facing from plane {sum(fl('facing_ok')):.0f}/{len(fl('facing_ok'))}, "
+                      f"refined {sum(fl('refined')):.0f}, cams {dict((c, sum(1 for r in rs if col(r, 'seen_cam') == c)) for c in ('left', 'right', 'wrist'))}")
             g = [modes["gated_home"][s] for s in seeds] if "gated_home" in modes else []
             for k in (1, 2):
                 fo = [r["fixture_off"].split(";")[k] for r in g if len(r.get("fixture_off", "").split(";")) > k]
