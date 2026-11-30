@@ -4,7 +4,7 @@ single-step tasks, new kitchens (RUA_SCENES), no retraining.
 Modes (one CSV row per episode, same env and seeds in every mode):
   plain   stock reset, policy called at once (the baseline, rerun on the same scene set).
   seen    before the call, policy/base_seen.py place_base_seen: the pointing model finds the task's anchor
-          (OpenDrawer handle, TurnOnMicrowave button, PickPlaceCounterToCabinet the cabinet = place point) in the
+          (OpenDrawer handle, TurnOnMicrowave button, PickPlaceCounterToCabinet the object: the cabinet is out of the pointer's view at reset) in the
           images, depth gives its 3D point and the fixture front's facing, and the base drives so the anchor sits at
           its perceived stock-reset offset in target kitchens (policy/ladder_seen_offsets.json). Images, depth,
           camera poses, base odometry and the sentence only.
