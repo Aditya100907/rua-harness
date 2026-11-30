@@ -342,6 +342,13 @@ class CommandDataset:
                 s["images"] = np.stack([distmap_to_image(pm, gp, pp) for pm in pms])
             else:
                 s["images"] = np.stack([pointmap_to_image(pm) for pm in pms])
+            if s.get("masked"):          # masked fine-tune on a point map: gray outside robot + target, as RGB
+                from policy.masking import apply_fill, dilate
+                ms = self.base.mask_store
+                for k, c in enumerate(self.base.cams):
+                    m = ms.mask(tb["task"], ep, t, c)
+                    if m is not None:
+                        s["images"][k] = apply_fill(s["images"][k], dilate(m, 2))
         if self.fmt in POINT_FORMATS:
             s["points"] = np.concatenate([np.stack(pts).astype(np.float32),
                                           np.asarray(mask, np.float32)[:, None]], 1)   # [2, 4]
