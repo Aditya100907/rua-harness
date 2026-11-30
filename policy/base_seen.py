@@ -47,6 +47,10 @@ REFINE_MAX_STEPS = 150
 REFINE_POS, REFINE_YAW = 0.05, np.radians(5)
 SAME_FIXTURE = 0.3
 
+# task -> (stock env attribute of the fixture, pointer role whose point anchors the base goal)
+SPEC = {"OpenCabinet": ("fxtr", "grasp"), "OpenDrawer": ("drawer", "grasp"),
+        "TurnOnMicrowave": ("microwave", "grasp"), "PickPlaceCounterToCabinet": ("cab", "place")}
+
 _OFFS: dict | None = None
 
 
@@ -228,7 +232,7 @@ def base_pose(obs: dict) -> tuple[np.ndarray, float]:
     return np.asarray(obs["robot0_base_pos"], float)[:2], yaw_of(np.asarray(obs["robot0_base_quat"], float))
 
 
-def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS_MIN) -> dict:
+def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS_MIN, role: str = "grasp") -> dict:
     """Look for the fixture part the sentence names. Cameras are tried in order of the pointer's visibility
     probability; the first with vis >= vis_min whose pixel lifts to a point within MAX_RANGE wins.
     Returns {found, cam, uv, conf (vis), peak, p (world 3D), psi, facing_ok, plane_frac, vis (per camera)}.
@@ -237,7 +241,7 @@ def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = 
     cams = [c for c in CAMS if f"{CAMS[c]}_image" in obs]
     vs = views(env, obs, [CAMS[c] for c in cams])
     vs = {c: vs[CAMS[c]] for c in cams}
-    pred = pointer.point({c: v.rgb for c, v in vs.items()}, sentence, "grasp")
+    pred = pointer.point({c: v.rgb for c, v in vs.items()}, sentence, role)
     bxy, byaw = base_pose(obs)
     out = {"found": False, "conf": 0.0, "peak": 0.0, "cam": "", "uv": None, "p": None, "psi": None,
            "facing_ok": 0, "plane_frac": 0.0,
@@ -291,10 +295,10 @@ def turn_in_place(env, obs: dict, yaw: float, max_steps: int = TURN_MAX_STEPS) -
     return r["obs"], r["steps"]
 
 
-def search(env, obs: dict, pointer, sentence: str, turns=SEARCH_TURNS) -> tuple[dict, dict, int, int]:
+def search(env, obs: dict, pointer, sentence: str, turns=SEARCH_TURNS, role: str = "grasp"):
     """Look; if not found, turn in place through `turns` (deg from the start heading) until found.
     Returns (obs, percept, search_steps, looks)."""
-    per = perceive(env, obs, pointer, sentence)
+    per = perceive(env, obs, pointer, sentence, role=role)
     looks, steps = 1, 0
     _, y0 = base_pose(obs)
     for d in turns:
@@ -302,9 +306,21 @@ def search(env, obs: dict, pointer, sentence: str, turns=SEARCH_TURNS) -> tuple[
             break
         obs, n = turn_in_place(env, obs, wrap(y0 + np.radians(d)))
         steps += n
-        per = perceive(env, obs, pointer, sentence)
+        per = perceive(env, obs, pointer, sentence, role=role)
         looks += 1
     return obs, per, steps, looks
+
+
+def oracle_goal(task: str, obs: dict, fx) -> np.ndarray:
+    """ORACLE (grading / labelled upper bound): base pose putting the fixture at its stock-reset offset from the
+    fixture's simulator pose (ladder_starts.json for the ladder tasks, else this file's oracle_clusters)."""
+    from policy import ladder_home
+    if task in ladder_home.starts()["fixture_offsets"]:
+        return ladder_home.choose_offset(task, obs, fx)[1]
+    bxy, _ = base_pose(obs)
+    gs = [ladder_home.base_goal(np.asarray(fx.pos, float)[:2], float(fx.rot), o)
+          for o in offsets()[task]["oracle_clusters"]]
+    return min(gs, key=lambda g: float(np.linalg.norm(g[:2] - bxy)))
 
 
 def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) -> tuple[dict, dict]:
@@ -314,7 +330,8 @@ def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) 
     cost = {"nav_steps": 0, "search_steps": 0, "looks": 0, "nav_reason": "-", "nav_err_m": "", "off_goal": "-",
             "goal_err_cm": "", "goal_err_deg": "", "seen_conf": "", "seen_cam": "", "facing_ok": "",
             "refined": 0, "seen_side": ""}
-    obs, per, ss, looks = search(env, obs, pointer, sentence)
+    role = SPEC.get(task, ("", "grasp"))[1]
+    obs, per, ss, looks = search(env, obs, pointer, sentence, role=role)
     cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"])
     if not per["found"]:
         cost["nav_reason"] = "not_found"
@@ -325,15 +342,14 @@ def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) 
                 facing_ok=per["facing_ok"])
     oracle = None
     if fx is not None:                                   # grading only
-        from policy import ladder_home
-        oracle = ladder_home.choose_offset(task, obs, fx)[1]
+        oracle = oracle_goal(task, obs, fx)
     r = navigate(env, goal_pose=goal, max_steps=NAV_MAX_STEPS, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0)
     obs = r["obs"]
     cost["nav_steps"] += r["steps"]
     reason, err = r["reason"], r.get("final_goal_dist_m", "")
     p_first = per["p"]
-    per2 = perceive(env, obs, pointer, sentence)        # look again from the new pose
+    per2 = perceive(env, obs, pointer, sentence, role=role)        # look again from the new pose
     cost["looks"] += 1
     if per2["found"] and np.linalg.norm(per2["p"][:2] - p_first[:2]) < SAME_FIXTURE:
         bxy, _ = base_pose(obs)
@@ -356,28 +372,35 @@ def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) 
 
 
 # ------------------------------------------------------------------ calibration at stock resets
-def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: str = "cpu") -> dict:
-    """Perceived (x, y, psi_rel) of the handle at stock OpenCabinet / OpenDrawer resets (where the demos start).
-    Also logs, for checking only, the perception error against the simulator handle and fixture yaw."""
+def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: str = "cpu",
+              tasks=("OpenCabinet", "OpenDrawer")) -> dict:
+    """Perceived (x, y, psi_rel) of the anchor point (SPEC role) at stock resets of each task (where the demos
+    start), and the ORACLE fixture offset (simulator fixture pose, as ladder_starts.json) for the oracle mode.
+    Also logs, for checking only, the perception error against the simulator part and fixture yaw."""
     from policy import ladder_home, paths, sim
     from policy.pointer import Pointer
     from simlib.truth import target_part
     pointer = Pointer(pointer_ckpt, device=device)
     out = {}
-    for task, attr in ladder_home.FIXTURE_TASKS.items():
+    for task in tasks:
+        attr, role = SPEC[task]
         env = sim.make_env(paths.task_dir(task), cams=list(CAMS), size=256, depth=True)
-        xs, rows = [], []
+        xs, rows, ors = [], [], []
         for i in range(n_resets):
             env.rng = np.random.default_rng(seed0 + i)
             obs = env.reset()
             lang = env.get_ep_meta().get("lang", "")
-            per = perceive(env, obs, pointer, lang, vis_min=0.0)
+            per = perceive(env, obs, pointer, lang, vis_min=0.0, role=role)
             bxy, byaw = base_pose(obs)
             fx = getattr(env, attr)
             part = target_part(env, task)
             eef = np.asarray(obs["robot0_eef_pos"], float)
-            pos = np.asarray(part.positions if getattr(part, "positions", None) is not None else [part.pos], float)
-            h = pos[int(np.argmin(np.linalg.norm(pos - eef, axis=1)))]
+            if role == "place":
+                h = np.asarray(part.dest_pos if part.dest_pos is not None else part.pos, float)
+            else:
+                pos = np.asarray(part.positions if getattr(part, "positions", None) is not None else [part.pos], float)
+                h = pos[int(np.argmin(np.linalg.norm(pos - eef, axis=1)))]
+            ors.append(ladder_home.fixture_offset(obs, fx))
             row = {"seed": seed0 + i, "lang": lang, "found": per["found"], "conf": per["conf"], "cam": per["cam"],
                    "vis_peak": per["vis"],
                    "truth_handle_robot": to_robot(bxy, byaw, h).round(3).tolist(),
@@ -392,9 +415,10 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
             rows.append(row)
             print(task, json.dumps(row), flush=True)
         env.close()
-        out[task] = {"n": len(xs), "n_resets": n_resets, "clusters": clusters(np.array(xs)) if xs else [],
-                     "rows": rows}
-    out["note"] = ("seen handle (pointer_v1 + depth) at stock resets, seeds %d+: x forward, y left (m), psi_rel = "
+        out[task] = {"n": len(xs), "n_resets": n_resets, "role": role,
+                     "clusters": clusters(np.array(xs)) if xs else [],
+                     "oracle_clusters": ladder_home._clusters(np.array(ors)), "rows": rows}
+    out["note"] = ("seen anchor (pointer_v1 + depth) at stock resets, seeds %d+: x forward, y left (m), psi_rel = "
                    "fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only"
                    % seed0)
     return out
@@ -407,9 +431,16 @@ def main(argv=None) -> None:
     ap.add_argument("--pointer", required=True)
     ap.add_argument("--resets", type=int, default=20)
     ap.add_argument("--seed0", type=int, default=3000)
+    ap.add_argument("--tasks", nargs="+", default=["OpenCabinet", "OpenDrawer"])
+    ap.add_argument("--merge", action="store_true", help="add these tasks to an existing --out file")
     ap.add_argument("--out", default=str(OFFSETS_FILE))
     a = ap.parse_args(argv)
-    Path(a.out).write_text(json.dumps(calibrate(a.pointer, a.resets, a.seed0), indent=1))
+    res = calibrate(a.pointer, a.resets, a.seed0, tasks=a.tasks)
+    if a.merge and Path(a.out).exists():
+        old = json.loads(Path(a.out).read_text())
+        old.update(res)
+        res = old
+    Path(a.out).write_text(json.dumps(res, indent=1))
     print("->", a.out)
 
 
