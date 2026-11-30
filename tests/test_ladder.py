@@ -186,3 +186,28 @@ def test_set_step_sentence_unchanged_point_formats_get_the_step_fixture():
     import pytest
     with pytest.raises(ValueError):
         ladder.set_step(_FakeRunner("pose_path"), env, s)
+
+
+def test_map1_builds_the_map_once_at_the_first_seam_and_charges_it_there():
+    built, placed = [], []
+
+    def home(env, obs, step):
+        return obs, {"home_steps": 5}
+
+    def build(env, obs, steps, pointer):
+        built.append(len(steps))
+        return obs, {"map_steps": 20, "map_looks": 1}
+
+    def place(env, obs, step):
+        placed.append(step)
+        return obs, {"home_steps": 3, "home_cap": 0}
+
+    homer, ctx = ladder.map_at_first_seam(pointer="P", build=build, home=home, place=place)
+    steps = [ladder.Step(t, t, lambda e: True) for t in ("A", "B", "C")]
+    ctx.update(steps=steps, mrow=None)
+    _, h1 = homer(None, {}, steps[1])
+    _, h2 = homer(None, {}, steps[2])
+    assert built == [3] and placed == [steps[1], steps[2]]
+    assert h1["home_steps"] == 5 + 20 + 3 and h2["home_steps"] == 3
+    assert ctx["mrow"]["map_steps"] == 20
+    assert "gated_home_base_map1" in ladder.HOME_MODES and "gated_home_base_map1" in ladder.SEEN_MODES

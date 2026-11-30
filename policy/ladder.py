@@ -63,6 +63,9 @@ Modes (one CSV row per episode):
           nav_controller (odometry only, no new look) so the stored part sits at its demo offset as the cameras see
           it (ladder_seen_offsets.json, side cluster from the sentence), home again; the sentence is unchanged.
           Needs --pointer and --starts-file (oracle2 goal for grading). Row: map_* columns (accuracy at the start).
+  gated_home_base_map1  as gated_home_base_map, but the map is built at the first seam (after step 1 passed and
+          the arm is homed), from that pose, so step 1 is untouched (research C19-2). Its cost is charged to step 2
+          (home_steps of the first seam). map_* columns grade it against the seam pose.
 With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
 any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
@@ -107,9 +110,10 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "map_psi_raw_err"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
               "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
-              "gated_home_base_map")
+              "gated_home_base_map", "gated_home_base_map1")
 ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2")
-SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map")
+SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map", "gated_home_base_map1")
+MAP_MODES = ("gated_home_base_map", "gated_home_base_map1")
 SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "search_steps", "looks", "goal_err_cm",
              "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
              "seen_fx_cm"]
@@ -462,7 +466,29 @@ HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_hom
           "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen,
           "gated_home_base_oracle2": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True),
           "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True),   # main() binds the pointer
-          "gated_home_base_map": home_base_map}
+          "gated_home_base_map": home_base_map, "gated_home_base_map1": home_base_map}
+
+
+def map_at_first_seam(pointer, build=None, home=None, place=None):
+    """gated_home_base_map1 homer factory. Returns (homer, ctx). Before each episode set ctx["steps"] = the chain's
+    steps and ctx["mrow"] = None. At the first seam: home the arm, build the fixture map from there (build_map),
+    then place the base as gated_home_base_map; the map's steps count in that seam's home_steps."""
+    build = build or build_map
+    home = home or home_arm
+    place = place or home_base_map
+    ctx = {"steps": None, "mrow": None}
+
+    def homer(env, obs, step):
+        extra = 0
+        if ctx["mrow"] is None:
+            obs, h0 = home(env, obs, step)
+            obs, mrow = build(env, obs, ctx["steps"], pointer)
+            ctx["mrow"] = mrow
+            extra = h0["home_steps"] + mrow["map_steps"]
+        obs, hr = place(env, obs, step)
+        hr["home_steps"] += extra
+        return obs, hr
+    return homer, ctx
 
 
 def ens_disagreement(chunks_norm) -> float:
@@ -591,7 +617,7 @@ def main() -> None:
     if args.starts_file:
         from policy import ladder_home
         ladder_home.set_starts_file(args.starts_file)
-    elif (args.mode.endswith("2") or args.mode == "gated_home_base_map") and args.mode in HOME_MODES:
+    elif (args.mode.endswith("2") or args.mode in MAP_MODES) and args.mode in HOME_MODES:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
     if seen:
@@ -600,7 +626,9 @@ def main() -> None:
         from policy.pointer import Pointer
         pointer = Pointer(args.pointer, device=args.device)
         v2 = args.mode == "gated_home_base_seen2"
-        if args.mode != "gated_home_base_map":
+        if args.mode == "gated_home_base_map1":
+            homer, map1_ctx = map_at_first_seam(pointer)
+        elif args.mode != "gated_home_base_map":
             homer = lambda e, o, s: home_base_seen(e, o, s, pointer, v2=v2)      # noqa: E731
     cams = {"left", "right", "wrist"} if seen else {"left", "right"}
     if args.map_probe:
@@ -662,6 +690,8 @@ def main() -> None:
         row["fixture_base_xy"] = ";".join(
             "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
         first_used = 0
+        if args.mode == "gated_home_base_map1":
+            map1_ctx.update(steps=steps, mrow=None)
         if args.mode == "gated_home_base_map":
             obs, mrow = build_map(env, obs, steps, pointer)
             row.update(mrow)
@@ -688,6 +718,8 @@ def main() -> None:
             todo, gated = steps, args.mode == "gated" or args.mode in HOME_MODES
         obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode in HOME_MODES,
                            homer=homer, ens_fn=ens_fn, thr=thr, first_used=first_used)
+        if args.mode == "gated_home_base_map1" and map1_ctx["mrow"] is not None:
+            row.update(map1_ctx["mrow"])
         if ens_fn is not None:
             row["ens_dis"] = ",".join(str(x) for x in r["ens"])
             row["ens_dis_post"] = ",".join("" if x is None else str(x) for x in r["ens_post"])
