@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+NavigateKitchen,0,1000,0,127.12,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster oven.,19.16,,,sentence,0.0,,,,5.9,mse,1,zero,1,clean
+NavigateKitchen,1,1001,0,114.56,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the fridge.,19.23,,,sentence,0.0,,,,6.7,mse,1,zero,1,clean
+NavigateKitchen,2,1002,0,137.79,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the coffee machine.,18.85,,,sentence,0.0,,,,3.9,mse,1,zero,1,clean
+NavigateKitchen,3,1003,0,115.0,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,19.33,,,sentence,0.0,,,,4.8,mse,1,zero,1,clean
+NavigateKitchen,4,1004,0,118.69,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,19.19,,,sentence,0.0,,,,5.7,mse,1,zero,1,clean
+NavigateKitchen,5,1005,0,123.1,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster oven.,19.72,,,sentence,0.0,,,,5.1,mse,1,zero,1,clean
+NavigateKitchen,6,1006,0,121.73,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the dishwasher.,19.01,,,sentence,0.0,,,,3.9,mse,1,zero,1,clean
+NavigateKitchen,7,1007,0,113.98,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the dishwasher.,19.23,,,sentence,0.0,,,,6.5,mse,1,zero,1,clean
+NavigateKitchen,8,1008,0,107.97,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the sink.,19.48,,,sentence,0.0,,,,6.8,mse,1,zero,1,clean
+NavigateKitchen,9,1009,0,122.14,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster.,18.96,,,sentence,0.0,,,,7.9,mse,1,zero,1,clean
+NavigateKitchen,10,1010,0,140.39,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the range hood.,19.18,,,sentence,0.0,,,,5.3,mse,1,zero,1,clean
+NavigateKitchen,11,1011,1,112.28,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,433,Navigate to the dishwasher.,19.09,,,sentence,0.0,,,,6.8,mse,1,zero,1,clean
+NavigateKitchen,12,1012,0,124.5,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,19.28,,,sentence,0.0,,,,7.9,mse,1,zero,1,clean
+NavigateKitchen,13,1013,0,128.73,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the oven.,19.3,,,sentence,0.0,,,,3.6,mse,1,zero,1,clean
+NavigateKitchen,14,1014,0,123.92,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the shelves.,19.36,,,sentence,0.0,,,,6.1,mse,1,zero,1,clean
+NavigateKitchen,15,1015,0,117.88,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster oven.,20.27,,,sentence,0.0,,,,7.4,mse,1,zero,1,clean
+NavigateKitchen,16,1016,0,140.01,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,19.19,,,sentence,0.0,,,,4.7,mse,1,zero,1,clean
+NavigateKitchen,17,1017,0,115.76,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stove.,19.19,,,sentence,0.0,,,,3.6,mse,1,zero,1,clean
+NavigateKitchen,18,1018,0,131.7,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the oven.,19.9,,,sentence,0.0,,,,5.9,mse,1,zero,1,clean
+NavigateKitchen,19,1019,0,110.18,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster.,19.65,,,sentence,0.0,,,,6.0,mse,1,zero,1,clean
+NavigateKitchen,20,1020,0,137.5,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the dishwasher.,19.34,,,sentence,0.0,,,,2.7,mse,1,zero,1,clean
+NavigateKitchen,21,1021,0,118.11,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,19.04,,,sentence,0.0,,,,5.8,mse,1,zero,1,clean
+NavigateKitchen,22,1022,0,136.49,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,19.52,,,sentence,0.0,,,,6.2,mse,1,zero,1,clean
+NavigateKitchen,23,1023,0,94.71,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the sink.,19.71,,,sentence,0.0,,,,4.5,mse,1,zero,1,clean
+NavigateKitchen,24,1024,0,126.05,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the sink.,19.45,,,sentence,0.0,,,,6.4,mse,1,zero,1,clean
+NavigateKitchen,25,1025,0,118.33,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the shelves.,19.16,,,sentence,0.0,,,,4.8,mse,1,zero,1,clean
+NavigateKitchen,26,1026,0,132.55,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,19.36,,,sentence,0.0,,,,5.9,mse,1,zero,1,clean
+NavigateKitchen,27,1027,0,136.19,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,19.36,,,sentence,0.0,,,,6.3,mse,1,zero,1,clean
+NavigateKitchen,28,1028,0,132.5,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster.,19.14,,,sentence,0.0,,,,6.5,mse,1,zero,1,clean
+NavigateKitchen,29,1029,0,133.46,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the fridge.,19.17,,,sentence,0.0,,,,7.0,mse,1,zero,1,clean
+NavigateKitchen,30,1030,0,120.35,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,18.99,,,sentence,0.0,,,,5.4,mse,1,zero,1,clean
+NavigateKitchen,31,1031,0,134.31,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster.,19.02,,,sentence,0.0,,,,5.8,mse,1,zero,1,clean
+NavigateKitchen,32,1032,0,121.45,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the electric kettle.,19.14,,,sentence,0.0,,,,5.0,mse,1,zero,1,clean
+NavigateKitchen,33,1033,0,128.38,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the electric kettle.,19.23,,,sentence,0.0,,,,7.1,mse,1,zero,1,clean
+NavigateKitchen,34,1034,0,138.55,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the sink.,18.95,,,sentence,0.0,,,,5.5,mse,1,zero,1,clean
+NavigateKitchen,35,1035,0,124.0,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the electric kettle.,19.56,,,sentence,0.0,,,,2.8,mse,1,zero,1,clean
+NavigateKitchen,36,1036,0,103.81,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the oven.,19.26,,,sentence,0.0,,,,4.9,mse,1,zero,1,clean
+NavigateKitchen,37,1037,0,116.77,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the sink.,18.8,,,sentence,0.0,,,,6.2,mse,1,zero,1,clean
+NavigateKitchen,38,1038,0,120.83,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the shelves.,18.65,,,sentence,0.0,,,,5.5,mse,1,zero,1,clean
+NavigateKitchen,39,1039,0,122.78,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the fridge.,19.22,,,sentence,0.0,,,,8.8,mse,1,zero,1,clean
+NavigateKitchen,40,1040,0,110.63,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the fridge.,19.59,,,sentence,0.0,,,,7.1,mse,1,zero,1,clean
+NavigateKitchen,41,1041,0,133.43,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster.,18.7,,,sentence,0.0,,,,3.3,mse,1,zero,1,clean
+NavigateKitchen,42,1042,0,119.38,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,18.57,,,sentence,0.0,,,,6.0,mse,1,zero,1,clean
+NavigateKitchen,43,1043,0,148.08,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stove.,20.05,,,sentence,0.0,,,,6.0,mse,1,zero,1,clean
+NavigateKitchen,44,1044,0,114.3,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the coffee machine.,19.38,,,sentence,0.0,,,,4.5,mse,1,zero,1,clean
+NavigateKitchen,45,1045,0,115.75,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the toaster oven.,18.75,,,sentence,0.0,,,,4.1,mse,1,zero,1,clean
+NavigateKitchen,46,1046,0,121.76,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the coffee machine.,18.37,,,sentence,0.0,,,,8.8,mse,1,zero,1,clean
+NavigateKitchen,47,1047,0,120.8,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the dishwasher.,19.16,,,sentence,0.0,,,,6.1,mse,1,zero,1,clean
+NavigateKitchen,48,1048,0,111.32,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the microwave.,18.08,,,sentence,0.0,,,,7.7,mse,1,zero,1,clean
+NavigateKitchen,49,1049,0,114.89,0,0,0,0,24c1267f-dirty,250000,sentence,fs_mse_sentence_all18_seed2,450,Navigate to the stand mixer.,17.96,,,sentence,0.0,,,,6.8,mse,1,zero,1,clean

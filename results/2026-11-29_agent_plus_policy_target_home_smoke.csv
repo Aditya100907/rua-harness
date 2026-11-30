@@ -1,0 +1,5 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit
+OpenDrawer,0,1000,0,2784.0,40,873394,122176,0,0a2099b-dirty rua-harness be9e099f-dirty
+PickPlaceCounterToCabinet,0,1000,0,2106.3,14,210362,53531,0,0a2099b-dirty rua-harness be9e099f-dirty
+TurnOnMicrowave,0,1000,1,2156.7,37,622096,53350,0,0a2099b-dirty rua-harness be9e099f-dirty
+TurnOnMicrowave,1,1001,1,258.2,28,464971,24446,0,0a2099b-dirty rua-harness be9e099f-dirty
