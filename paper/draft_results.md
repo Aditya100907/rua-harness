@@ -14,12 +14,14 @@ William's setup: HexaShell 0a2099b, RoboCasa *pretrain* split (kitchens outside 
 
 | Condition | OpenDrawer | PickPlace | Microwave | All 3 | Wall s / ep | LLM calls / ep | Prompt / completion tokens / ep |
 |---|---|---|---|---|---|---|---|
-| (a) Agent alone (William) | 0/7 [0, 35] | not reported | not reported | n/a | not readable | 23 to 40 | not readable |
+| (a) Agent alone (William) | 0/10 [0, 28] | 0/10 [0, 28] | pending (endpoint 502, rerun) | 0/20, 0% [0, 16] (2 tasks) | 764 | 38.4 | 782k / 89k |
 | (b) Policy alone | 4/10 | 3/10 | 0/10 | 7/30, 23% [12, 41] | 57 | 0 | 0 |
 | (c) Agent + policy, prompt v2 | 0/10 | 0/10 | 3/10 | 3/30, 10% [3, 26] | 509 | 33.3 | 633k / 67k |
 | (c) Agent + policy, prompt v3 | 6/10 | 1/10 | 0/10 | 7/30, 23% [12, 41] | 229 | 20.7 | 348k / 30k |
 
 One policy seed, one LLM run per episode, 10 episodes per cell. On William's 7 OpenDrawer seeds: (a) 0/7, (b) 2/7, (c) v2 0/7.
+
+- **Agent alone fails on contact, and on its reply budget:** 16 of 20 episodes end at the 40-reply limit with 57 to 592 steps left. It never grasps a drawer handle (closes empty within 2 cm in 3 of 10, otherwise blocked by joint limits 14 to 22 cm away); on PickPlace it holds the object in 7 of 10 but never reaches the high cabinet shelf with it. Most replies go to reachability dry runs and pixel-to-3-D scans (`docs/hexashell_agent_alone_failures.md`).
 
 - **Under v2 the agent rarely hands over:** `run_skill` in 7 of 30 episodes, late (median step 287 of 750), from a moved base. It tries the job by hand first and runs out of replies or steps.
 - **v3 changes behaviour, not success:** `run_skill` in 24 of 30, at step 0 in 20; tokens and time halve; total equals policy alone. v3 loses Microwave (0/10 vs v2's 3/10, which came from the agent pressing by hand where the policy scores 0/10). On PickPlace the agent rewrote the sentence and capped the skill at 20 to 30 s.
