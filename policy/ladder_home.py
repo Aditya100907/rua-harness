@@ -217,14 +217,14 @@ def choose_offset(task: str, obs: dict, fx, file=None, side: str | None = None) 
 
 
 def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
-               side: str | None = None) -> tuple[dict, dict]:
+               side: str | None = None, plan: bool = False) -> tuple[dict, dict]:
     """ORACLE: drive the base so that fx sits at the task's demo-median offset (of `side` when given and the
     offsets file has side clusters). Returns (obs, cost)."""
     from policy.nav_controller import navigate
     x0, y0, w0 = fixture_offset(obs, fx)
     off, goal = choose_offset(task, obs, fx, side=side)
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
-                 gripper=-1.0)
+                 gripper=-1.0, plan=plan)
     obs = r["obs"]
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
