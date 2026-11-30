@@ -87,6 +87,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 
 - (Track A, Nov 29 21:20, seam; CORRECTED 23:20: the oracle offsets came from one kitchen, drawer always 0.47 m left, not a demo median; successes are real, the 'demo offset' reading is not) With the arm homed and the base placed (oracle), chain step 2 equals step 2 alone (24/58 vs 24/58) and all 3 steps rise 1/98 -> 8/98. Arm joints do not matter (joint home 16/52 vs Cartesian 18/56). The remaining multi-step blocker is base placement: the agent needs a base goal from images.
 
+- (Track A, Nov 30 00:40, varied starts) Fine-tuning on composite demo segments does not make chain step 2 work without a reset: 2/59 after a passed step 1 (300k policy 1/64); step 2 alone 56/108 vs 49/108. Homing stays required at seams.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
