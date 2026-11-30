@@ -120,6 +120,11 @@ def parse_args(argv=None):
                     help="unseen-kitchen fix (b): also train on these pretrain-split human demos (<Task>__pre, "
                          "policy/paths.py), with the source task's statistics; left out of config 'tasks', so the "
                          "watcher scores only the real tasks. Episode subsets via --episodes-json")
+    ap.add_argument("--mg-tasks", nargs="*", default=[],
+                    help="varied starts (docs/varied_starts.md): also train on RoboCasa's MimicGen demos of these tasks "
+                         "(<Task>__mg, pretrain split, policy/paths.py), the first --mg-episodes of each, with the "
+                         "source task's statistics; left out of config 'tasks', so the watcher scores only the real tasks")
+    ap.add_argument("--mg-episodes", type=int, default=500, help="MimicGen demos per task (the first N)")
     ap.add_argument("--img-aug", type=float, default=0.0,
                     help="unseen-kitchen fix (a): probability per image of random shift/zoom (crop 0.85..1) and color "
                          "jitter (+-30%% brightness, contrast, saturation; policy/img_aug.py). RGB formats only")
@@ -217,10 +222,14 @@ def main(argv=None) -> None:
     stats = load_norm_stats(out / "norm_stats.json") if resuming else None
     if args.init_from and not resuming:
         stats = load_norm_stats(Path(args.init_from).parent / "norm_stats.json")
-        missing = [t for t in args.tasks + [paths.source_task(t) for t in args.self_tasks]
+        missing = [t for t in args.tasks + [paths.source_task(t) for t in list(args.self_tasks) + list(args.mg_tasks)]
                    if t not in stats["per_task"]]
         if missing:
             raise ValueError(f"--init-from stats lack tasks {missing}")
+    os.environ["RUA_MG_EPISODES"] = str(args.mg_episodes)   # read by policy.data (inherited by workers)
+    if args.init_from and not resuming:
+        for t in args.mg_tasks:            # MimicGen demos share the source task's stage-1 quantiles
+            stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
     if args.self_tasks:
         if not args.init_from:
             raise ValueError("--self-tasks needs --init-from (statistics must not be recomputed over own rollouts)")
@@ -228,7 +237,7 @@ def main(argv=None) -> None:
             stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
     episodes = json.loads(Path(args.episodes_json).read_text()) if args.episodes_json else None
     from policy.model import wrap_dataset
-    ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
+    ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks) + list(args.mg_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
                          composite=args.composite_tasks, composite_holdout=args.composite_holdout,
                          segment_stats=args.composite_seg_stats)
@@ -239,6 +248,7 @@ def main(argv=None) -> None:
     cfg = dict(vars(args), code_commit=paths.code_commit(), n_samples=len(ds), world_size=world,
                global_batch=args.batch * world * args.grad_accum,
                n_episodes=int(sum(len(t["lens"]) for t in ds.tables if not t.get("composite"))),
+               n_mg_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_mg_task(t["task"]))),
                n_self_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_self_task(t["task"]))),
                n_composite_segments=int(sum(len(t["lens"]) for t in ds.tables if t.get("composite"))), instructions=len(ds.instructions()))
     if is_main:
