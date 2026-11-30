@@ -1,3 +1,46 @@
+# Daily report: Sun Nov 29, 2026, 9 pm
+
+All counts are episodes; intervals are 95% Wilson. Full numbers in docs/research_journal.md (entries Nov 29 15:00 to 20:55) and docs/findings.md.
+
+## Most surprising
+1. **Multi-step chains die at the seam, and the cause is the arm pose.** In 2-step chains of tasks the policy already does, step 2 after a passed step 1 succeeds 1/64; alone it succeeds 49/108. Seam factor about 0.03 (the concurrent paper 2610.10810 reports 0.55 on average, 0.37 worst case). Step 2 fails just as often after a failed step 1, so it is not the earlier step's outcome: step 2 starts with the hand 44 to 61 cm from where its demos start. Homing the arm between steps raises it to 16/61 = 26% [17, 38], seam factor about 0.6. Seed 2046 is the first chain of the session to finish all 3 steps.
+2. **MeanFlow learns with Xiatao's recipe.** Batch 256, 2000-step warmup, lr held at 1e-4: 78/300 at 20k (drawer 41/100, microwave 32/100, pick-place 5/100), from 4/300 without warmup. The cause of the earlier failure is the schedule (cosine to 0, no warmup) plus fine-tuning the vision tower; written up as a finding.
+3. **Point-map input survives unseen kitchens far better than text.** In kitchens with new layout and new style, points_3d_dist keeps 64% of its training-kitchen success and points_3d 62%, against 29% for the sentence (20k smoke checkpoints, 150 episodes each). That supports the 3D input for the real arm.
+
+## Track A: the system
+**Worked**
+- **Homing before hand-off** (no LLM, 150 paired episodes each): agent hand-off poses 15% to 44%, arm 5 to 20 cm off path 27% to 44%, clean start 48% to 44% (n.s.). On 18 tasks: 35% to 50% (450 paired, p = 2e-8).
+- **Finish-the-job:** after a short skill call leaves a drawer or door partly open, re-calling from where the arm stopped finishes 53/57 (93%). Homing first drops it to 28/57.
+- **Jitter retries** (small action noise, oracle check): the only retry that helps inside one skill's time, +3.7 points on 18 tasks (900 episodes, 56 gained / 23 lost).
+- **Target three-way, first row:** policy alone through HexaShell on William's target seeds 1000-1009: 18/30 [42, 75] (drawer 9/10, pick-place 4/10, microwave 5/10), 62 s per episode. Agent plus policy (prompt v2 and v3, homing on) is running.
+
+**Failed**
+- **Agent alone (William's runs, pretrain split):** 0/20 on drawer and pick-place (microwave pending, endpoint 502). 764 s, 38 LLM calls and 870k tokens per episode. It runs out of its 40 replies, not its steps: about 6 real moves against 34 to 63 reachability checks per episode. It never grasps the drawer handle; it holds the pick-place object in 7/10 but never places it. Target drawer so far 0/7.
+- **Agent-side robustness on composites** (plan, verify, retry, all; 800 valid episodes after throttling): 0/100 composites in every condition; smoke tasks 19 to 28 of 60 vs 25 plain, none significant. The agent's "done" judgement is wrong 36 of 40 times.
+- **Oracle retries with homing:** 39% within one horizon vs 51% re-commanding in place (homing eats the skill's time).
+- **Self-improvement round 1:** training on its own successes 125/300 vs 137/300 for the same extra steps on demos only. The surprise inside it: 5k more low-lr steps alone add 7 points (115 to 137); a refresh of the 18-task policy is queued.
+- **Homing inside HexaShell** (seeds 1010-1019): v3 3/30, v3 + home 7/30, p = 0.22. Not a homing effect: 21/22 homings ran at step 0; the agent's choice to call the skill varies too much to see it in 30 episodes.
+- **Progress monitor** dropped: its "done" fires on 68% of failures.
+
+**Running for multi-step (Adi's order, 20:30)**
+1. Failure breakdown of 30 failed composite episodes by cause (docs/composite_failures.md).
+2. Training on varied start states: composite segments, plus MimicGen if RoboCasa v1.0.1 has it for our tasks (checking first).
+3. Two-step chains with no reset, reset only on high ensemble disagreement (3 seeds), always reset; paired.
+Also: joint-space homing and an oracle base placement (9 chain cells, running); composite fine-tune with per-subtask normalization (running on an H100).
+
+## Track B: the interaction layer
+- **Unseen kitchens, factors** (18-task sentence policy, 150 per cell): new style 34% and new layout 39% against 54% target; new objects 52% and new pairings of seen layouts and styles 51% cost nothing. Under new style, 32 of 35 pick-place failures never reach the object.
+- **Point-map formats on all-new kitchens:** see surprise 3. B line for A: the real-arm 3D input is also the best bet for kitchens we did not train in.
+- **P-4 / P-5 (point noise, name noise)** and the 18-task generalization runs on split v2 are training; first checkpoints scored, summaries when they finish.
+- Endpoint sharing fixed: at most 4 requests in flight cluster-wide, with backoff; rate-limited episodes are marked invalid and rerun, not counted as failures.
+
+## Needs Adi
+- decisions_needed 8 to 11 (lab facts for the xArm, split for the system table, endpoint, gate-1 definition).
+- A request for William, drafted in docs/for_william.md: share the 4-slot limiter folder so his and our agent jobs do not rate-limit each other.
+- PR #1 updated for tonight (not merged).
+
+---
+
 # Daily report: Sun Nov 29, 2026, 9 am (supersedes the 04:05 version below)
 
 ## Track B: the interaction layer
