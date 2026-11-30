@@ -27,7 +27,7 @@ states, one cluster per side word of the demo sentence ("left" / "right" drawer)
 selects it with `--starts-file`. The oracle then picks the cluster whose side matches the step's sentence
 (nearest cluster when the sentence names no side).
 
-    python -m policy.ladder_home starts2 --tasks OpenDrawer --demos 200 --out part_OpenDrawer.json
+    python -m policy.ladder_home starts2 --tasks OpenDrawer --demos 150 --shard 0 --nshards 6 --out part_OpenDrawer_0.json
     python -m policy.ladder_home merge part_*.json --out policy/ladder_starts_v2.json
 """
 from __future__ import annotations
@@ -333,78 +333,91 @@ def side_clusters(xs: np.ndarray, sides: list) -> list[dict]:
     return out
 
 
-def compute_starts2(tasks: list[str], n_demos: int = 200, n_resets: int = 20, seed0: int = 3000) -> dict:
-    """Fixture offsets from the demos' saved initial states (robot frame), per side word of the demo sentence,
-    plus the same at (fixed) stock resets for comparison, and the demo median arm joints."""
+def collect_starts2(task: str, episodes: list[int], resets: list[int]) -> dict:
+    """Raw rows for one task: demo frame-0 fixture offsets (sim body pose, robot frame) and arm joints for the
+    given demo episodes, and fixture offsets at stock resets with the given seeds (episode metadata unset).
+    Writes one JSON line per demo to stdout as it goes (progress)."""
     from policy import ladder, paths, sim
-    out = {"joints": {}, "fixture_offsets": {}, "stock_offsets": {}}
-    for task in tasks:
-        env = ladder.make_env(task, None)
-        attr = DEMO_FIXTURE[task]
-        q, rows = [], []
-        for ep in range(n_demos):
-            try:
-                obs = sim.reset_to_episode(env, paths.task_dir(task), ep)
-            except Exception as e:                  # noqa: BLE001  (missing extras for an episode)
-                print(task, ep, "skip", repr(e)[:120], flush=True)
-                continue
-            fx = getattr(env, attr)
-            lang = env._ep_meta.get("lang", "")    # the demo's saved sentence (get_ep_meta() recomputes it)
-            o_sim, o_py = fixture_offset_sim(obs, env, fx), fixture_offset(obs, fx)
-            rows.append({"ep": ep, "lang": lang, "side": sentence_side(lang) or "", "fixture": fx.name,
-                         "fx_type": type(fx).__name__, "width": round(float(getattr(fx, "width", np.nan)), 3),
-                         "off": np.round(o_sim, 4).tolist(),
-                         "py_minus_sim_cm": round(100 * float(np.hypot(o_py[0] - o_sim[0], o_py[1] - o_sim[1])), 2)})
-            q.append(arm_q(env))
-        xs = np.array([r["off"] for r in rows])
-        sides = [r["side"] for r in rows]
-        w = xs[:, 2]
-        c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
-        pooled = {"x": float(np.median(xs[:, 0])), "y_abs": float(np.median(np.abs(xs[:, 1]))),
-                  "yaw_rel": c, "n": len(xs), "spread": _spread(np.c_[xs[:, :2], np.degrees([wrap(a - c) for a in w])])}
-        types = {}
-        for r in rows:
-            types[r["fx_type"]] = types.get(r["fx_type"], 0) + 1
-        agree = [int((r["side"] == "left") == (r["off"][1] > 0)) for r in rows if r["side"]]
-        out["fixture_offsets"][task] = {"n": len(xs), "source": "demo frame 0 (extras states), sim body pose",
-                                        "side_word_matches_sign_y": f"{sum(agree)}/{len(agree)}",
-                                        "clusters": side_clusters(xs, sides), "pooled": pooled,
-                                        "fx_types": types,
-                                        "py_minus_sim_cm_max": max(r["py_minus_sim_cm"] for r in rows),
-                                        "rows": rows}
-        qa = np.array(q)
-        med = np.median(qa, 0)
-        out["joints"][task] = {"demo_median": med.round(5).tolist(), "n_demos": len(qa),
-                               "demo_spread_rad_median": round(float(np.median(np.linalg.norm(qa - med, axis=1))), 4)}
-        env.unset_ep_meta()
-        st = []
-        for i in range(n_resets):
-            env.rng = np.random.default_rng(seed0 + i)
-            obs = env.reset()
-            fx = getattr(env, attr)
-            st.append(list(np.round(fixture_offset_sim(obs, env, fx), 4)) + [sentence_side(env.get_ep_meta().get("lang", "")) or ""])
-        sx = np.array([r[:3] for r in st], float)
-        out["stock_offsets"][task] = {"n": len(st), "seeds": f"{seed0}-{seed0 + n_resets - 1}",
-                                      "clusters": side_clusters(sx, [r[3] for r in st]),
-                                      "n_distinct": int(len({tuple(np.round(r[:3], 3)) for r in st})), "all": st}
-        print(task, json.dumps(out["fixture_offsets"][task]["clusters"]), "stock",
-              json.dumps(out["stock_offsets"][task]["clusters"]), flush=True)
-        env.close()
-    return out
+    env = ladder.make_env(task, None)
+    attr = DEMO_FIXTURE[task]
+    rows, stock = [], []
+    for ep in episodes:
+        try:
+            obs = sim.reset_to_episode(env, paths.task_dir(task), ep)
+        except Exception as e:                  # noqa: BLE001  (missing extras for an episode)
+            print(task, ep, "skip", repr(e)[:120], flush=True)
+            continue
+        fx = getattr(env, attr)
+        # the demo's saved sentence from its extras file (get_ep_meta() recomputes it from the live env, and
+        # env._ep_meta gave the other side word for demo 0 in one local run)
+        lang = sim.episode_extras(paths.task_dir(task), ep)[2].get("lang", "")
+        o_sim, o_py = fixture_offset_sim(obs, env, fx), fixture_offset(obs, fx)
+        rows.append({"ep": ep, "lang": lang, "side": sentence_side(lang) or "", "fixture": fx.name,
+                     "fx_type": type(fx).__name__, "width": round(float(getattr(fx, "width", np.nan)), 3),
+                     "off": np.round(o_sim, 4).tolist(), "q": arm_q(env).round(5).tolist(),
+                     "py_minus_sim_cm": round(100 * float(np.hypot(o_py[0] - o_sim[0], o_py[1] - o_sim[1])), 2)})
+        print(json.dumps({k: rows[-1][k] for k in ("ep", "side", "off")}), flush=True)
+    env.unset_ep_meta()                         # the v1 bug: without this every reset rebuilds the last demo
+    for seed in resets:
+        env.rng = np.random.default_rng(seed)
+        obs = env.reset()
+        fx = getattr(env, attr)
+        stock.append({"seed": seed, "off": np.round(fixture_offset_sim(obs, env, fx), 4).tolist(),
+                      "side": sentence_side(env.get_ep_meta().get("lang", "")) or "", "fixture": fx.name})
+    env.close()
+    return {"task": task, "rows": rows, "stock": stock}
+
+
+def summarize_starts2(task: str, rows: list[dict], stock: list[dict]) -> tuple[dict, dict, dict]:
+    """(fixture_offsets entry, joints entry, stock_offsets entry) for one task from collected rows."""
+    xs = np.array([r["off"] for r in rows])
+    sides = [r["side"] for r in rows]
+    w = xs[:, 2]
+    c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
+    pooled = {"x": float(np.median(xs[:, 0])), "y_abs": float(np.median(np.abs(xs[:, 1]))),
+              "yaw_rel": c, "n": len(xs), "spread": _spread(np.c_[xs[:, :2], np.degrees([wrap(a - c) for a in w])])}
+    types = {}
+    for r in rows:
+        types[r["fx_type"]] = types.get(r["fx_type"], 0) + 1
+    agree = [int((r["side"] == "left") == (r["off"][1] > 0)) for r in rows if r["side"]]
+    fo = {"n": len(xs), "source": "demo frame 0 (extras states), fixture root body pose",
+          "side_word_matches_sign_y": f"{sum(agree)}/{len(agree)}",
+          "clusters": side_clusters(xs, sides), "pooled": pooled, "fx_types": types,
+          "py_minus_sim_cm_max": max(r["py_minus_sim_cm"] for r in rows),
+          "rows": [{k: v for k, v in r.items() if k != "q"} for r in rows]}
+    qa = np.array([r["q"] for r in rows])
+    med = np.median(qa, 0)
+    jt = {"demo_median": med.round(5).tolist(), "n_demos": len(qa),
+          "demo_spread_rad_median": round(float(np.median(np.linalg.norm(qa - med, axis=1))), 4)}
+    st = {}
+    if stock:
+        sx = np.array([r["off"] for r in stock], float)
+        st = {"n": len(stock), "seeds": f"{stock[0]['seed']}-{stock[-1]['seed']}",
+              "clusters": side_clusters(sx, [r["side"] for r in stock]),
+              "n_distinct": int(len({tuple(np.round(r["off"], 3)) for r in stock})), "all": stock}
+    return fo, jt, st
 
 
 def merge_parts(parts: list[str]) -> dict:
-    out = {"joints": {}, "fixture_offsets": {}, "stock_offsets": {}}
+    """Merge collect_starts2 part files (any number of shards per task) into the v2 offsets file."""
+    by = {}
     for f in parts:
         d = json.loads(Path(f).read_text())
-        for k in out:
-            out[k].update(d.get(k, {}))
+        b = by.setdefault(d["task"], {"rows": [], "stock": []})
+        b["rows"] += d["rows"]
+        b["stock"] += d["stock"]
+    out = {"joints": {}, "fixture_offsets": {}, "stock_offsets": {}}
+    for task, b in sorted(by.items()):
+        rows = sorted(b["rows"], key=lambda r: r["ep"])
+        stock = sorted(b["stock"], key=lambda r: r["seed"])
+        out["fixture_offsets"][task], out["joints"][task], out["stock_offsets"][task] = \
+            summarize_starts2(task, rows, stock)
     allq = [np.asarray(v["demo_median"]) for v in out["joints"].values()]
     out["joints"]["default"] = {"demo_median": np.median(allq, 0).round(5).tolist(), "n_tasks": len(allq)}
     out["note"] = ("v2 (Nov 29): fixture (x forward, y left m, yaw_rel rad) in the robot frame at demo frame 0 "
                    "(saved initial states, fixture root body pose), one cluster per side word of the demo "
-                   "sentence (or per sign of y when the sentences name no side); stock_offsets: the same at "
-                   "stock resets with the episode metadata unset (the v1 bug), for comparison")
+                   "sentence (side word and sign of y agree; or per sign of y when the sentences name no side); "
+                   "stock_offsets: the same at stock resets with the episode metadata unset (the v1 bug)")
     return out
 
 
@@ -416,10 +429,13 @@ def main(argv=None) -> None:
     ap.add_argument("--tasks", nargs="*", default=STARTS_TASKS)
     ap.add_argument("--demos", type=int, default=30)
     ap.add_argument("--resets", type=int, default=20)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--out", default=str(STARTS_FILE))
     a = ap.parse_args(argv)
     if a.cmd == "starts2":
-        res = compute_starts2(a.tasks, a.demos, a.resets)
+        eps = list(range(a.demos))[a.shard::a.nshards]
+        res = collect_starts2(a.tasks[0], eps, list(range(3000, 3000 + a.resets)) if a.shard == 0 else [])
     elif a.cmd == "merge":
         res = merge_parts(a.parts)
     else:
