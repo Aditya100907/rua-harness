@@ -128,6 +128,10 @@ def parse_args(argv=None):
     ap.add_argument("--img-aug", type=float, default=0.0,
                     help="unseen-kitchen fix (a): probability per image of random shift/zoom (crop 0.85..1) and color "
                          "jitter (+-30%% brightness, contrast, saturation; policy/img_aug.py). RGB formats only")
+    ap.add_argument("--mask-dir", default=None,
+                    help="test 3: training keep-masks from policy/mask_render.py (simulator segmentation, training "
+                         "kitchens); a frame of a rendered demo is masked (gray outside robot + target) with --mask-frac")
+    ap.add_argument("--mask-frac", type=float, default=1.0, help="probability a frame of a rendered demo is masked")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
     if a.all_tasks:
@@ -241,6 +245,9 @@ def main(argv=None) -> None:
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
                          composite=args.composite_tasks, composite_holdout=args.composite_holdout,
                          segment_stats=args.composite_seg_stats)
+    if args.mask_dir:
+        from policy.mask_render import MaskStore
+        ds.mask_store, ds.mask_frac = MaskStore(Path(args.mask_dir)), args.mask_frac
     ds = wrap_dataset(ds, args)
     stats = ds.norm_stats
     if not resuming and is_main:
