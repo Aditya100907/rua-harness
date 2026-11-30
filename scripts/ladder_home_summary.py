@@ -23,7 +23,8 @@ import statistics as stt
 from collections import defaultdict
 from pathlib import Path
 
-MODES = ["gated", "gated_home@1", "gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_base_seen"]
+MODES = ["gated", "gated_home@1", "gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_base_seen",
+         "gated_home_base_oracle2", "gated_home_base_seen2"]
 
 
 def wilson(k, n, z=1.96):
@@ -142,8 +143,10 @@ def main():
         st1 = [vals(modes[m][s].get("joint_dist_rad", ""))[0] for m in ("gated_home", "gated_home_joint")
                if m in modes for s in seeds if modes[m][s].get("joint_dist_rad")]
         print(f"joint dist at step 1 start (stock reset vs step-1 task demo median), median {med(st1)} rad")
-        if "gated_home_base_oracle" in modes:
-            rows = [modes["gated_home_base_oracle"][s] for s in seeds]
+        for om in ("gated_home_base_oracle", "gated_home_base_oracle2"):
+            if om not in modes:
+                continue
+            rows = [modes[om][s] for s in seeds]
             for k in (1, 2):
                 rs = [r for r in rows if len(ints(r["step_success"])) > k]
                 navs = [r for r in rs if r.get("nav_steps") and len(r["nav_steps"].split(",")) >= k
@@ -156,11 +159,13 @@ def main():
                     why[r["nav_reason"].split(",")[k - 1]] += 1
                 err = [vals(r["nav_err_m"])[k - 1] for r in navs]
                 offs = [r["fixture_off"].split(";")[k] for r in navs]
-                print(f"  oracle base drive before step {k + 1}: n={len(navs)}, nav steps median {med(ns)}, "
+                print(f"  {om} drive before step {k + 1}: n={len(navs)}, nav steps median {med(ns)}, "
                       f"reasons {dict(why)}, final goal err m median {med(err)}; offsets at step start "
                       f"(fwd/left/yaw) e.g. {offs[:4]}; goal {navs[0]['off_goal'].split(',')[k - 1]}")
-        if "gated_home_base_seen" in modes:
-            rows = [modes["gated_home_base_seen"][s] for s in seeds]
+        for sm in ("gated_home_base_seen", "gated_home_base_seen2"):
+            if sm not in modes:
+                continue
+            rows = [modes[sm][s] for s in seeds]
             for k in (1, 2):
                 rs = [r for r in rows if len(ints(r["step_success"])) > k
                       and len(r.get("nav_reason", "").split(",")) >= k and r["nav_reason"].split(",")[k - 1] != "-"]
@@ -173,7 +178,14 @@ def main():
                 fl = lambda c: [float(col(r, c)) for r in rs if col(r, c) not in ("", "-")]
                 ge, gd = fl("goal_err_cm"), fl("goal_err_deg")
                 within = sum(1 for x, y in zip(ge, gd) if x <= 10 and y <= 10)
-                print(f"  seen base before step {k + 1}: n={len(rs)}, reasons {dict(why)}, search steps median "
+                fo = [r["fixture_off"].split(";")[k] for r in rs if len(r.get("fixture_off", "").split(";")) > k]
+                ahead = sum(1 for x in fo if x and x != "-" and abs(float(x.split("/")[1])) < 0.2)
+                sfx = fl("seen_fx_cm")
+                print(f"  {sm} before step {k + 1}: target fixture ahead (|left| < 0.2 m) at step start "
+                      f"{ahead}/{len(fo)}; seen point to target fixture centre median {med(sfx)} cm "
+                      f"(<= 30 cm {sum(1 for x in sfx if x <= 30)}/{len(sfx)}); candidates median {med(fl('n_cands'))}, "
+                      f"chosen not the top peak {sum(1 for x in fl('rank') if x > 0)}/{len(fl('rank'))}")
+                print(f"  {sm} before step {k + 1}: n={len(rs)}, reasons {dict(why)}, search steps median "
                       f"{med(fl('search_steps'))} (searched {sum(1 for x in fl('search_steps') if x > 0)}), "
                       f"looks median {med(fl('looks'))}, nav steps median {med(fl('nav_steps'))}, "
                       f"goal err vs oracle median {med(ge)} cm / {med(gd)} deg (within 10 cm and 10 deg "
