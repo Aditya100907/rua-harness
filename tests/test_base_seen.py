@@ -193,7 +193,7 @@ def test_map_fixtures_turns_only_while_missing_and_faces_back(monkeypatch):
     monkeypatch.setattr(base_seen, "_facing", lambda vs, p, c, u, v, by, rng=None: (np.pi, 1, 0.5, 2))
     items = [(1, "OpenCabinet", "Open the cabinet doors."), (2, "OpenDrawer", "Open the left drawer.")]
     obs, fmap, cost = base_seen.map_fixtures(None, {}, items, pointer=None)
-    assert calls["turn"] == [45, 0]                       # one look-around turn, then back to the start heading
+    assert calls["turn"] == [45, 0]                       # the first look-around turn, then back to the start heading
     assert cost == {"map_steps": 40, "map_looks": 2}
     assert fmap[1]["found"] and fmap[2]["found"] and fmap[2]["side"] == "left"
     assert np.allclose(fmap[2]["p"], [0.3, 0.6, 0.8]) and fmap[2]["look"] == 1
