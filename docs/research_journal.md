@@ -1108,3 +1108,18 @@ Fine-tunes from the 20k checkpoint, 5k steps, batch 64, lr 3e-5 head / 1.5e-5 vi
 | R3 mfx_r3_shift4 | 9/150 | 23/150 (Drawer 16) | **4/150** | pending |
 - **Train curves (raw_mse median per 1k steps):** R2 1.17 (1k), 1.49 (5k), 0.71 (10k), 0.70 (15k), 0.39 (20k): falling once the constant lr has run a few thousand steps. R3 1.17, 2.41, 1.72 (10k), then 11.7 (13k), 61 (14k), 111 (18k): the loss blows up and success falls from 23 to 4 of 150. The one-demo run with shift4 (mfx_of_r3) blew up the same way at about 5k (raw_mse mean 4,138), while the R2-sampler one-demo run did not (0.24).
 - **Means:** the shift4 sampler speeds learning early (best 10k score of any MeanFlow run here) but makes MeanFlow unstable at constant lr 1e-4 with our clip 1.0. File 47 Sec. 4 item 9 anticipates this ("if raw_mse spikes, switch to the iMF target or a Pseudo-Huber loss"). Not tried yet. No validation loss exists: R0 trained on all demos, so every rung does too; the open-loop and probe numbers are on training frames.
+
+### Sun Nov 29 19:00 Agent robustness ablation, rerun throttled: no agent layer helps; composites 0/100 in every condition (followups items 10, 15)
+What ran: the Nov 29 15:23 ablation (invalid, 29 to 46% of episodes ended on HTTP 429) rerun with at most 4 requests in flight to Yale's Flash-Next endpoint across all our jobs (lock-directory slots, docs/vlm_commander.md "Sharing Yale's endpoint") and backoff with jitter on 429/5xx. Valid episodes from the first run were kept (code 8a94cee); only the 315 episodes that ended on `llm_error` were rerun (code bcd52af1 / 6f58e171, same prompts and flags). 6 CPU jobs, about 2 h 15 min. Result: 800/800 valid episodes, 0 HTTP retries needed at 4 slots (each call about 85 s; episodes waited about 11 min each for a slot). Policy: fs_mse_sentence_all18 300k; all conditions use --canon. 5 composite tasks x demo scenes 0-19, 3 smoke tasks x seeds 1000-1019. CSVs results/2026-11-29_agent_plus_policy_robust_robust_<cond>_throttled.csv; table `python scripts/robust_agent_summary.py results/*robust_robust_*_throttled.csv`.
+
+| condition | composite success | composite stages | atomic success [95% CI] | atomic paired vs base (gained/lost) | LLM calls (comp / atomic) | in tok (comp) |
+|---|---|---|---|---|---|---|
+| base | 0/100 [0, 4] | 3% | 25/60 [30, 54] | | 5.0 / 2.1 | 12.5k |
+| plan | 0/100 [0, 4] | 3% | 19/60 [21, 44] | 1 / 7 (p = 0.07) | 1.0 / 1.0 | 1.5k |
+| plan_verify | 0/100 [0, 4] | 3% | 24/60 [29, 53] | 4 / 5 | 3.1 / 1.8 | 7.2k |
+| plan_verify_retry | 0/100 [0, 4] | 4% | 28/60 [35, 59] | 9 / 6 (p = 0.61) | 4.5 / 2.2 | 12.5k |
+| full | 0/100 [0, 4] | 4% | 23/60 [27, 51] | 4 / 6 | 5.6 / 2.7 | 17.8k |
+
+Atomic per task (of 20): base PickPlace 8, Drawer 11, Microwave 6; plan_verify_retry 7, 12, 9; full 5, 11, 7.
+Judge (step verification, composite): "not done" was right 189/196 (plan_verify), 318/330 (retry), 381/391 (full); "done" was wrong 10/12, 15/16, 11/12. Atomic: every "done" after a non-final step was wrong (18/18 plan_verify). The agent catches failures and over-reports success, as in the invalid run. Retries (256 composite, 58 atomic) and recoveries (135) do not convert into stages: the deterministic MSE policy repeats its failure (followups item 14).
+Reading: planning, verification, retries, recovery and a final check add 0 to 3 atomic successes of 60 or lose up to 6, none significant; on composites the policy, not the agent, is the limit (3 to 4% of stages in every condition). Plan alone cuts calls 5x and loses 6 atomic successes net (p = 0.07). Not run: other policies, other models, more seeds.
