@@ -122,13 +122,26 @@ def main() -> None:
         if rows:
             print(f"  median dis0 on {sc}: {np.median([float(r['dis0']) for r in rows]):.3f}")
     # within a tour: does the lowest-disagreement candidate differ from the stock start, and by how much
-    print("\nTour spread (min-pick cells): median of (stock-start score - chosen score) / stock-start score")
+    print("\nPaired by episode (same seed): lowest disagreement vs random pick, and vs plain (gained / lost)")
+    for sc in ("all_new", "target"):
+        for mode in ("phrase", "base", "arm", "combo"):
+            mn, rd, pl = (cells.get((sc, mode, "min")) or {}), (cells.get((sc, mode, "rand")) or {}), \
+                (cells.get((sc, "plain", "min")) or {})
+            for name, other in (("random", rd), ("plain", pl)):
+                ks = set(mn) & set(other)
+                if ks:
+                    g = sum(1 for k in ks if mn[k]["success"] == "1" and other[k]["success"] == "0")
+                    l = sum(1 for k in ks if mn[k]["success"] == "0" and other[k]["success"] == "1")
+                    print(f"  {sc} {mode} min vs {name}: +{g} / -{l} (n {len(ks)})")
+    print("\nTour spread (min-pick cells): median of (tour-start score - chosen score) / tour-start score "
+          "(tour start = dis_open after the gripper-open hold, else dis0)")
     for sc in ("all_new", "target"):
         for mode in ("phrase", "base", "arm", "combo"):
             rows = list((cells.get((sc, mode, "min")) or {}).values())
             if not rows:
                 continue
-            red = [(float(r["dis0"]) - float(r["dis_handoff"])) / max(1e-9, float(r["dis0"])) for r in rows]
+            ref = [float(r.get("dis_open") or r["dis0"]) for r in rows]
+            red = [(a - float(r["dis_handoff"])) / max(1e-9, a) for a, r in zip(ref, rows)]
             print(f"  {sc} {mode}: {np.median(red):+.2f} (n {len(rows)})")
 
 
