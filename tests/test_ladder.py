@@ -143,3 +143,46 @@ def test_ensemble_normalizes_with_acting_runner_and_drops_constant_dims():
     main, m1, m2 = R(0.0), R(1.0), R(2.0)
     d = ladder.Ensemble(main, [m1, m2])(None, {}, ladder.Step("T", "do it", None))
     assert abs(d - (1 + 2 + 1) / 3) < 1e-3 and m2.tasks == [("T", "do it")]
+
+
+class _FakeRunner:
+    def __init__(self, fmt):
+        self.format, self.env, self.calls = fmt, None, []
+
+    def set_task(self, task, instruction, env=None, **kw):
+        self.calls.append((task, instruction, env))
+        return {"text": instruction}
+
+
+class _FakeEnv:
+    def __init__(self):
+        self.drawer = "base env drawer"
+        self.sim = "sim"
+
+
+def test_fixture_view_overrides_only_the_step_fixture():
+    env = _FakeEnv()
+    v = ladder.FixtureView(env, {"drawer": "chosen drawer", "fxtr": "chosen cabinet"})
+    assert v.drawer == "chosen drawer" and v.fxtr == "chosen cabinet" and v.sim == "sim"
+    s = ladder.Step("OpenCabinet", "Open the cabinet door.", lambda e: True, fixture="cab fx")
+    assert ladder.step_env(env, s).fxtr == "cab fx"               # simlib.truth: OpenCabinet -> "fxtr"
+    s = ladder.Step("OpenDrawer", "Open the left drawer.", lambda e: True, fixture="drawer fx")
+    assert ladder.step_env(env, s).drawer == "drawer fx"
+    s = ladder.Step("PickPlaceCounterToCabinet", "Pick ...", lambda e: True, fixture=None)
+    assert ladder.step_env(env, s) is env                          # base task: the env itself
+
+
+def test_set_step_sentence_unchanged_point_formats_get_the_step_fixture():
+    env = _FakeEnv()
+    s = ladder.Step("OpenDrawer", "Open the left drawer.", lambda e: True, fixture="drawer fx")
+    r = _FakeRunner("sentence")
+    ladder.set_step(r, env, s)
+    assert r.calls == [("OpenDrawer", "Open the left drawer.", None)] and r.env is None
+    for fmt in ladder.POINT_FORMATS:
+        r = _FakeRunner(fmt)
+        ladder.set_step(r, env, s)
+        (task, _, e), = r.calls
+        assert task == "OpenDrawer" and e.drawer == "drawer fx" and r.env is env
+    import pytest
+    with pytest.raises(ValueError):
+        ladder.set_step(_FakeRunner("pose_path"), env, s)
