@@ -49,7 +49,9 @@ SAME_FIXTURE = 0.3
 
 # task -> (stock env attribute of the fixture, pointer role whose point anchors the base goal)
 SPEC = {"OpenCabinet": ("fxtr", "grasp"), "OpenDrawer": ("drawer", "grasp"),
-        "TurnOnMicrowave": ("microwave", "grasp"), "PickPlaceCounterToCabinet": ("cab", "place")}
+        "TurnOnMicrowave": ("microwave", "grasp"), "PickPlaceCounterToCabinet": ("cab", "grasp")}
+# PickPlaceCounterToCabinet anchors on the object (grasp), not the cabinet: at stock resets the pointer's place
+# visibility for the cabinet is 0.000-0.025 in every camera (calibration job 35130292, 20/20 resets).
 
 _OFFS: dict | None = None
 
