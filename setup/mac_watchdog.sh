@@ -5,6 +5,14 @@
 #   bash setup/mac_watchdog.sh attach   # watch or type into Claude (detach: Ctrl-b then d)
 #   bash setup/mac_watchdog.sh status   # heartbeat age, last watchdog actions
 #   bash setup/mac_watchdog.sh stop     # stop everything (Claude exits; helpers it started stop too)
+#   bash setup/mac_watchdog.sh ensure   # start unless running or STOP file present (launchd runs this every 5 min)
+#   bash setup/mac_watchdog.sh install  # LaunchAgent com.rua.watchdog: survives the Claude session, logout, reboot
+#   bash setup/mac_watchdog.sh uninstall
+#
+# Standby (Nov 30): when the loop starts while another Claude session is active (heartbeat fresher than
+# STALE_MIN), it does not start a second Claude; it waits until the heartbeat goes stale (that session ended or
+# stalled), then starts `claude --continue`, which picks up the newest conversation. Nudges and restarts only
+# act on the tmux Claude ($RUNF present), never on a session outside tmux.
 #
 # Heartbeat: the modification time of the newest main-session transcript in Claude's project folder
 # (~/.claude/projects/<repo>/*.jsonl; subagent transcripts live in subfolders and do not count). It changes
@@ -24,6 +32,9 @@ CHECK_S=${CHECK_S:-60}
 LOGD=${LOGD:-$HOME/apollo-lab/runs}
 LOGF=$LOGD/mac_watchdog.log
 STOPF=$LOGD/mac_watchdog.STOP
+RUNF=$LOGD/mac_watchdog.RUNNING
+PLIST=$HOME/Library/LaunchAgents/com.rua.watchdog.plist
+export PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 CLAUDE_CMD=${CLAUDE_CMD:-claude --permission-mode auto}
 TMUX_BIN=${TMUX_BIN:-/opt/homebrew/bin/tmux}
 NUDGE="Watchdog (outside your session): no activity for ${STALE_MIN} minutes. Resume the standing-orders cycle now: read docs/STANDING_ORDERS.md if needed, check running helpers and the cluster, restart your 10-minute timer, and keep working. Log the gap in docs/autonomous_log.md."
@@ -44,10 +55,19 @@ heartbeat_age_s() {
 claude_loop() {   # runs in tmux window "claude"
   cd "$REPO" || exit 1
   local n=0 recent=()
+  rm -f "$RUNF"
+  while [ ! -e "$STOPF" ] && [ "$(heartbeat_age_s)" -lt $((STALE_MIN * 60)) ]; do
+    [ $n = 0 ] && log "loop: standby, another session is active (heartbeat $(heartbeat_age_s)s)"
+    n=-1; sleep "$CHECK_S"
+  done
+  [ $n = -1 ] && alert "The outside session went quiet. Starting Claude in tmux with continue."
+  n=0
   while true; do
     [ -e "$STOPF" ] && { log "loop: STOP file present, not restarting"; break; }
     n=$((n+1)); log "loop: start claude ($n) with --continue"
+    touch "$RUNF"
     $CLAUDE_CMD --continue || $CLAUDE_CMD
+    rm -f "$RUNF"
     log "loop: claude exited rc=$?"
     local now; now=$(date +%s)
     recent=($(for t in "${recent[@]}" $now; do [ $((now - t)) -lt 900 ] && echo $t; done))
@@ -61,7 +81,9 @@ watchdog_loop() {   # runs in tmux window "watchdog"
   log "watchdog: started (stale ${STALE_MIN} min, check every ${CHECK_S} s)"
   while [ ! -e "$STOPF" ]; do
     local age now; age=$(heartbeat_age_s); now=$(date +%s)
-    if [ "$age" -lt $((STALE_MIN * 60)) ]; then
+    if [ ! -e "$RUNF" ]; then
+      nudges=0                                # standby or between restarts: nothing in tmux to nudge
+    elif [ "$age" -lt $((STALE_MIN * 60)) ]; then
       [ $nudges -gt 0 ] && log "watchdog: heartbeat fresh again (${age}s) after $nudges nudge(s)"
       nudges=0
     elif [ $((now - last_action)) -ge $((NUDGE_GAP_MIN * 60)) ] || [ $last_action = 0 ]; then
@@ -89,6 +111,31 @@ case "${1:-}" in
     "$TMUX_BIN" new-window -d -t "$SESSION" -n awake "caffeinate -i -s"
     log "start: tmux session $SESSION (claude, watchdog, awake)"
     echo "started tmux session '$SESSION'. Attach: bash $0 attach   (detach: Ctrl-b then d)";;
+  ensure)
+    [ -e "$STOPF" ] && exit 0
+    "$TMUX_BIN" has-session -t "$SESSION" 2>/dev/null && exit 0
+    log "ensure: session $SESSION missing, starting"
+    exec bash "$0" start;;
+  install)
+    mkdir -p "$(dirname "$PLIST")"
+    cat > "$PLIST" <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.rua.watchdog</string>
+  <key>ProgramArguments</key><array><string>/bin/bash</string><string>$REPO/setup/mac_watchdog.sh</string><string>ensure</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>300</integer>
+  <key>AbandonProcessGroup</key><true/>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$PATH</string><key>HOME</key><string>$HOME</string></dict>
+  <key>StandardOutPath</key><string>$LOGD/mac_watchdog.launchd.log</string>
+  <key>StandardErrorPath</key><string>$LOGD/mac_watchdog.launchd.log</string>
+</dict></plist>
+PL
+    launchctl bootout gui/$(id -u)/com.rua.watchdog 2>/dev/null
+    launchctl bootstrap gui/$(id -u) "$PLIST" && log "install: LaunchAgent loaded" && echo "installed $PLIST";;
+  uninstall)
+    launchctl bootout gui/$(id -u)/com.rua.watchdog 2>/dev/null; rm -f "$PLIST"; log "uninstall"; echo removed;;
   attach) exec "$TMUX_BIN" attach -t "$SESSION";;
   status)
     a=$(heartbeat_age_s); echo "heartbeat age: $((a / 60)) min $((a % 60)) s"
