@@ -91,3 +91,6 @@ Oracle masks (simulator segmentation, the upper bound for any perception mask) o
 - Dropped base-mapping variants (Adi): cancelled map1 array 35230527 before it started; no further mapping modes. The C19 home/oracle2 power runs and the scene-restore control stay (not mapping).
 - Pending CPU evals moved to day,scavenge (day queue had them pending since 09:30).
 - Mon Nov 30 16:50 launch_train.sh: short runs may use any >=40 GB GPU type on the regular partitions (was l40s/a40 on gpu only; those nodes were held for others for hours, 4 runs idle). 24 GB cards stay excluded (training takes ~28 GB).
+
+## Mon Nov 30 17:16
+- Adopted the research agent's DIRECTIVES as binding (Adi's quote, ~16:45, in STANDING_ORDERS.md). Order: D1 self-homing seeds 1-2 (running/queued, waiters 35231211-2); D2 product-model check (doing now, analysis); D3 narrow4 per-save rates (watcher scores saves); D4 fix-chain seam collection (CPU); D5 self-homing + oracle2 chains.

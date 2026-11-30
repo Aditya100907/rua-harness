@@ -208,3 +208,10 @@ Test three things without retraining the policy (18-task sentence policy, 300k):
 3. Mask everything but the target and fixture, in new-style kitchens (may need a policy trained with masking; that training goes in the new-kitchen bucket).
 Report each as recovery of the gap between all-new kitchens (38/150) and target (81/150): recovery = (score - all-new) / (target - all-new), with the baseline rerun on the same scene set. The agent acts only on images, depth, proprioception and the sentence; simulator poses only as a labelled oracle upper bound.
 TABLE: new-kitchen generalization (agent-side fixes).
+
+## Research agent directs experiments (Adi, Mon Nov 30 ~16:45, relayed verbatim by the research agent)
+"ur job is to keep running as a loop every day doing this over and over setting research direction and analysis of results with the goal of in the end making some interesting finding. u are able to tell the experiment agent what to do based off what u find and analysis of results"
+Rule: the DIRECTIVES block at the top of ~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/PROPOSALS.md is binding for the experiment agent, run in order inside the GPU cap and Adi's split. Adi's own direct instructions win on any conflict. Spending, messaging people, merging, deleting and the final claim stay with Adi. Record what was run under "Research-agent proposals run" in docs/findings.md.
+
+## Adi to the experiment agent (Mon Nov 30, about 17:15)
+"reminder ur job is to keep running analyzing and experimenting autonomously endlessly. please go find me publishable breakthrough results"

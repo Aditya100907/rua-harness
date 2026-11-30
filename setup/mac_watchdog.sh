@@ -46,8 +46,12 @@ alert() {
   osascript -e "display notification \"$*\" with title \"rua watchdog\"" >/dev/null 2>&1 || true
   say "rua watchdog. $*" >/dev/null 2>&1 &
 }
+# Other sessions that share this project folder (the research agent, Nov 30) must not count as our heartbeat:
+# $EXCLF lists their session ids, one per line. $SIDF holds our session id; restarts resume it.
+EXCLF=$LOGD/mac_watchdog.exclude
+SIDF=$LOGD/mac_watchdog.session_id
 heartbeat_age_s() {
-  local f; f=$(ls -t "$PROJ_DIR"/*.jsonl 2>/dev/null | head -1)
+  local f; f=$(ls -t "$PROJ_DIR"/*.jsonl 2>/dev/null | grep -v -F -f <(cat "$EXCLF" 2>/dev/null; echo __none__) | head -1)
   [ -n "$f" ] || { echo 999999; return; }
   echo $(( $(date +%s) - $(stat -f %m "$f") ))
 }
@@ -66,7 +70,8 @@ claude_loop() {   # runs in tmux window "claude"
     [ -e "$STOPF" ] && { log "loop: STOP file present, not restarting"; break; }
     n=$((n+1)); log "loop: start claude ($n) with --continue"
     touch "$RUNF"
-    $CLAUDE_CMD --continue || $CLAUDE_CMD
+    if [ -s "$SIDF" ]; then $CLAUDE_CMD --resume "$(head -1 "$SIDF")" || $CLAUDE_CMD --continue || $CLAUDE_CMD
+    else $CLAUDE_CMD --continue || $CLAUDE_CMD; fi
     rm -f "$RUNF"
     log "loop: claude exited rc=$?"
     local now; now=$(date +%s)
