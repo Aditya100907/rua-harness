@@ -90,3 +90,4 @@ Oracle masks (simulator segmentation, the upper bound for any perception mask) o
 - Queue order: Adi's two new runs first, then the seeds (masked FT 1-2, self-homing 1-2), then the 18-task 3D seed 1 (300k, moved to pool B, last). 2 running + 7 queued: 8 GPUs, the last waits for a short run to finish.
 - Dropped base-mapping variants (Adi): cancelled map1 array 35230527 before it started; no further mapping modes. The C19 home/oracle2 power runs and the scene-restore control stay (not mapping).
 - Pending CPU evals moved to day,scavenge (day queue had them pending since 09:30).
+- Mon Nov 30 16:50 launch_train.sh: short runs may use any >=40 GB GPU type on the regular partitions (was l40s/a40 on gpu only; those nodes were held for others for hours, 4 runs idle). 24 GB cards stay excluded (training takes ~28 GB).
