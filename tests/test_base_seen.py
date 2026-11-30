@@ -23,6 +23,14 @@ def test_plane_normal_recovers_vertical_front_and_rejects_floor():
     assert base_seen.plane_normal(floor, rng)[0] is None    # horizontal planes are not fixture fronts
 
 
+def test_plane_normal_skips_edge_on_planes():
+    rng = np.random.default_rng(2)
+    a, b = rng.uniform(-0.2, 0.2, 300), rng.uniform(-0.2, 0.2, 300)
+    side = np.c_[np.zeros(300), a, b]                         # plane x = 0, normal +-x
+    assert base_seen.plane_normal(side, rng, view=[1.0, 0.0, 0.0])[0] is not None    # seen face-on
+    assert base_seen.plane_normal(side, rng, view=[0.0, 1.0, 0.0])[0] is None        # seen edge-on
+
+
 def test_goal_puts_seen_point_at_its_offset():
     off = {"x": 0.63, "y": 0.47, "psi_rel": -np.pi / 2 + 0.1}
     p, psi = np.array([2.0, -1.0]), 1.2

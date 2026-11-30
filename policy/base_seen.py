@@ -5,17 +5,18 @@ fixture's simulator pose (journal Nov 29 21:20). This module gets the same goal 
 
   1. look: the pointing model (policy/pointer.py, pointer_v1, trained on OpenCabinet / OpenDrawer handles among
      other parts) reads the step's sentence ("Open the left drawer.") on the left, right and wrist images and
-     gives a pixel per camera with a confidence (visibility x heatmap peak); the most confident camera wins.
+     gives a pixel and a visibility probability per camera; the most visible camera whose pixel lifts wins.
   2. lift: that pixel goes to 3D with the camera's metric depth and its pose (camera extrinsics from the robot's
      own kinematics, as the commander does), then into the robot base frame with the base odometry.
   3. facing: the fixture front is the vertical plane around the point: depth pixels in a ring around the pixel,
-     lifted to 3D, RANSAC plane fit with near-horizontal normals only, normal oriented toward the camera.
+     lifted to 3D, RANSAC plane fit with near-horizontal normals within 70 deg of face-on to the camera only
+     (side panels and walls seen edge-on are skipped), normal oriented toward the camera.
      Its yaw psi is the fixture's outward facing.
   4. goal: the base pose that puts the seen handle at its median offset at stock resets, also measured by
      perception (`calibrate`, stock OpenCabinet / OpenDrawer resets, seeds 3000+, saved in
      policy/ladder_seen_offsets.json): forward x, left y and the facing relative to the robot heading,
      psi_rel. Goal heading = psi - psi_rel, goal position = handle - R(heading) [x, y].
-  5. search: when no camera is confident (or the point does not lift), turn the base in place by
+  5. search: when no camera has visibility >= 0.5 (or the point does not lift), turn the base in place by
      +45, -45, +90, -90, +135, -135 deg from the start heading and look again (bounded: 6 turns).
   6. drive with policy/nav_controller.navigate (odometry only, no map), look again from the new pose and
      correct once if the goal moved by more than 5 cm or 5 deg and the new point is within 0.3 m of the first.
@@ -34,7 +35,8 @@ import numpy as np
 
 OFFSETS_FILE = Path(__file__).with_name("ladder_seen_offsets.json")
 CAMS = {"left": "robot0_agentview_left", "right": "robot0_agentview_right", "wrist": "robot0_eye_in_hand"}
-CONF_MIN = 0.15          # visibility x peak below this in every camera = not in view
+VIS_MIN = 0.5            # pointer visibility probability below this in every camera = not in view
+MAX_VIEW_ANGLE = np.radians(70)   # a fixture front is seen within this angle of face-on (side panels are not)
 MAX_RANGE = 2.0          # a lifted point farther than this (m) from the base is rejected
 SEARCH_TURNS = (45, -45, 90, -90, 135, -135)     # deg from the heading at the start of the search
 TURN_MAX_STEPS = 80
@@ -60,9 +62,18 @@ def offsets(file=None) -> dict:
 
 
 # ------------------------------------------------------------------ geometry (pure numpy)
-def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01, max_nz: float = 0.3):
-    """RANSAC plane through 3D points [N, 3] whose normal is near horizontal (|n_z| <= max_nz).
+def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01, max_nz: float = 0.3,
+                 view=None, max_angle: float = MAX_VIEW_ANGLE):
+    """RANSAC plane through 3D points [N, 3] whose normal is near horizontal (|n_z| <= max_nz) and, given the
+    horizontal viewing direction `view` (camera to point), within max_angle of face-on.
     Returns (unit normal, inlier fraction) or (None, 0)."""
+    def ok(n):
+        if abs(n[2]) > max_nz:
+            return False
+        if view is None:
+            return True
+        h, v = np.asarray(n[:2], float), np.asarray(view, float)[:2]
+        return abs(h @ v) >= np.cos(max_angle) * np.linalg.norm(h) * np.linalg.norm(v)
     pts = np.asarray(pts, float)
     pts = pts[np.all(np.isfinite(pts), 1)]
     if len(pts) < 20:
@@ -76,7 +87,7 @@ def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01,
         if nn < 1e-9:
             continue
         n = n / nn
-        if abs(n[2]) > max_nz:
+        if not ok(n):
             continue
         inl = np.abs((pts - a) @ n) < thr
         k = int(inl.sum())
@@ -86,7 +97,7 @@ def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01,
         return None, 0.0
     q = pts[best]
     n = np.linalg.svd(q - q.mean(0))[2][-1]
-    if abs(n[2]) > max_nz:
+    if not ok(n):
         return None, 0.0
     return n / np.linalg.norm(n), bn / len(pts)
 
@@ -166,20 +177,23 @@ def base_pose(obs: dict) -> tuple[np.ndarray, float]:
     return np.asarray(obs["robot0_base_pos"], float)[:2], yaw_of(np.asarray(obs["robot0_base_quat"], float))
 
 
-def perceive(env, obs: dict, pointer, sentence: str, rng=None) -> dict:
-    """Look for the fixture part the sentence names. Returns {found, cam, uv, conf, p (world 3D), psi, facing_ok,
-    plane_frac}. Uses the camera images, depth and poses and the base odometry only."""
+def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS_MIN) -> dict:
+    """Look for the fixture part the sentence names. Cameras are tried in order of the pointer's visibility
+    probability; the first with vis >= vis_min whose pixel lifts to a point within MAX_RANGE wins.
+    Returns {found, cam, uv, conf (vis), peak, p (world 3D), psi, facing_ok, plane_frac, vis (per camera)}.
+    Uses the camera images, depth and poses and the base odometry only."""
     from simlib.camera import views
     cams = [c for c in CAMS if f"{CAMS[c]}_image" in obs]
     vs = views(env, obs, [CAMS[c] for c in cams])
     vs = {c: vs[CAMS[c]] for c in cams}
     pred = pointer.point({c: v.rgb for c, v in vs.items()}, sentence, "grasp")
     bxy, byaw = base_pose(obs)
-    out = {"found": False, "conf": 0.0, "cam": "", "uv": None, "p": None, "psi": None, "facing_ok": 0,
-           "plane_frac": 0.0}
-    for c in sorted(pred, key=lambda c: -pred[c]["vis"] * pred[c]["peak"]):
-        conf = pred[c]["vis"] * pred[c]["peak"]
-        if conf < CONF_MIN or vs[c].depth is None:
+    out = {"found": False, "conf": 0.0, "peak": 0.0, "cam": "", "uv": None, "p": None, "psi": None,
+           "facing_ok": 0, "plane_frac": 0.0,
+           "vis": {c: [round(pred[c]["vis"], 3), round(pred[c]["peak"], 3)] for c in pred}}
+    for c in sorted(pred, key=lambda c: -pred[c]["vis"]):
+        conf = pred[c]["vis"]
+        if conf < vis_min or vs[c].depth is None:
             break
         u, v = int(round(np.clip(pred[c]["u"], 0, 255))), int(round(np.clip(pred[c]["v"], 0, 255)))
         p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
@@ -187,17 +201,17 @@ def perceive(env, obs: dict, pointer, sentence: str, rng=None) -> dict:
             continue
         pts = vs[c].pixel_to_world(ring(u, v))
         pts = pts[np.linalg.norm(pts - p, axis=1) < 0.25]
-        n, frac = plane_normal(pts, rng)
         cam_pos = vs[c].T_world_cam[:3, 3]
+        n, frac = plane_normal(pts, rng, view=p - cam_pos)
         if n is not None:
             psi, ok = facing_yaw(n, p, cam_pos), 1
         else:                                    # no plane: assume the part faces the robot
             psi, ok = float(np.arctan2(bxy[1] - p[1], bxy[0] - p[0])), 0
-        out.update(found=True, conf=round(conf, 3), cam=c, uv=[u, v], p=p, psi=psi, facing_ok=ok,
+        out.update(found=True, conf=round(conf, 3), peak=round(pred[c]["peak"], 3), cam=c, uv=[u, v], p=p, psi=psi, facing_ok=ok,
                    plane_frac=round(frac, 2))
         break
     if not out["found"]:
-        out["conf"] = round(max(pred[c]["vis"] * pred[c]["peak"] for c in pred), 3)
+        out["conf"] = round(max(pred[c]["vis"] for c in pred), 3)
     return out
 
 
@@ -289,7 +303,7 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
             env.rng = np.random.default_rng(seed0 + i)
             obs = env.reset()
             lang = env.get_ep_meta().get("lang", "")
-            per = perceive(env, obs, pointer, lang)
+            per = perceive(env, obs, pointer, lang, vis_min=0.0)
             bxy, byaw = base_pose(obs)
             fx = getattr(env, attr)
             part = target_part(env, task)
@@ -297,6 +311,7 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
             pos = np.asarray(part.positions if getattr(part, "positions", None) is not None else [part.pos], float)
             h = pos[int(np.argmin(np.linalg.norm(pos - eef, axis=1)))]
             row = {"seed": seed0 + i, "lang": lang, "found": per["found"], "conf": per["conf"], "cam": per["cam"],
+                   "vis_peak": per["vis"],
                    "truth_handle_robot": to_robot(bxy, byaw, h).round(3).tolist(),
                    "fx_yaw_rel_deg": round(float(np.degrees(wrap(float(fx.rot) - byaw))), 1)}
             if per["found"]:
