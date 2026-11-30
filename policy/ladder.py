@@ -103,7 +103,8 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "nav_err_m", "off_goal", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
-        "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look"]
+        "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
+        "map_psi_raw_err"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
               "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
               "gated_home_base_map")
@@ -395,7 +396,8 @@ def build_map(env, obs: dict, steps: list, pointer) -> tuple[dict, dict]:
     obs0 = obs
     obs, fmap, cost = base_seen.map_fixtures(env, obs, items, pointer)
     out = {"map_steps": cost["map_steps"], "map_looks": cost["map_looks"]}
-    cols = {k: [] for k in ("found", "err_cm", "err_deg", "fx_ok", "fx_cm", "psi_err", "facing_ok", "cam", "look")}
+    cols = {k: [] for k in ("found", "err_cm", "err_deg", "fx_ok", "fx_cm", "psi_err", "facing_ok", "cam", "look",
+                            "z", "psi_raw_err")}
     for i, s in enumerate(steps):
         e = fmap.get(i)
         if e is None:
@@ -408,6 +410,9 @@ def build_map(env, obs: dict, steps: list, pointer) -> tuple[dict, dict]:
         for k in ("err_cm", "err_deg", "fx_ok", "fx_cm", "psi_err"):
             cols[k].append(g[k])
         cols["facing_ok"].append(e["facing_ok"]); cols["cam"].append(e["cam"]); cols["look"].append(e["look"])
+        cols["z"].append(round(float(e["p"][2]), 3) if e["found"] else "")
+        cols["psi_raw_err"].append(round(float(np.degrees(base_seen.wrap(e["psi_raw"] - float(s.fixture.rot)
+                                                                         + np.pi / 2))), 1) if e["found"] else "")
     out.update({f"map_{k}": ",".join(str(x) for x in v) for k, v in cols.items()})
     return obs, out
 
