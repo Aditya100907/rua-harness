@@ -83,3 +83,10 @@ Oracle masks (simulator segmentation, the upper bound for any perception mask) o
 ## Mon Nov 30 16:40 (experiment agent)
 - Queue was empty 05:00-16:30 (6 of 8 GPUs idle; Mac session down, SSH expired). Added (A): mask_ft_sentence_all18_30k_seed1/2 (three seeds before claiming the masked-FT recovery 0.37), fsc_points_3d_dist_all18_seed1 (second seed of the 18-task point map), vs_selfhome_sentence_all18_25k_seed1/2 (seed 0 step 2|1 without reset 18/71 vs 1/63). Reason: each is the cheapest step to a three-seed claim in a priority bucket; fills 7 of 8 GPUs.
 - Launched C19-1/2/4 chain array (CPU): home + oracle2 on seeds 2095-2394, map1 and restore on 2000-2394 (jobs 35230526-8). Reason: research C19-1 (chain table underpowered, oracle2 6/98 rests on 5 drawers).
+
+## Mon Nov 30 15:58 (experiment agent, Adi's new items)
+- Narrow policy tasks: Adi said "the 4 tasks from the best chain". Chains have 3 steps, so: the cab chain (best: step 1 and step 2 after a pass highest in every mode) plus TurnOnSinkFaucet, which together with OpenCabinet and OpenDrawer also covers the fix chain. From scratch (a narrow policy, not a fine-tune of the 18-task one), 150k so the 80% target has room; the watcher's per-save scores show when it is reached.
+- 3D point map + masks: from scratch 20k as the unmasked 3D seed 0 (one change: masks). Found and fixed a bug first: the point-map wrapper rebuilt the images after the RGB mask, so --mask-dir did nothing for point-map formats.
+- Queue order: Adi's two new runs first, then the seeds (masked FT 1-2, self-homing 1-2), then the 18-task 3D seed 1 (300k, moved to pool B, last). 2 running + 7 queued: 8 GPUs, the last waits for a short run to finish.
+- Dropped base-mapping variants (Adi): cancelled map1 array 35230527 before it started; no further mapping modes. The C19 home/oracle2 power runs and the scene-restore control stay (not mapping).
+- Pending CPU evals moved to day,scavenge (day queue had them pending since 09:30).
