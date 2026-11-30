@@ -13,6 +13,10 @@ Candidates (all from the robot's own view: images, proprioception and the task s
           sentence (policy/hexashell_tool/canon.TRAINING_SENTENCE). Scored on the start observation, no motion.
   combo   phrase, then base (with the chosen phrase), then arm (at the chosen base).
   plain   no search (the ensemble disagreement at the start is still logged, for the AUROC).
+Before a motion tour (base, arm, combo) the robot holds still for PRE_OPEN steps with the gripper commanded open,
+and the start is scored there: every motion step commands the gripper open, and the reset finger opening (about
+4 cm) cannot be returned to, so the start must be scored in the same gripper state as the other candidates
+(a smoke run scored the untouched start 0.10 and the same base pose after a tour 0.33). These steps count too.
 Pick: `min` takes the lowest disagreement; `rand` takes a random candidate from the same tour (per-episode
 seed), after the same physical tour, so the two differ only in the choice. Every step spent touring and moving
 counts against the task's horizon (the policy gets horizon minus search steps).
@@ -40,7 +44,8 @@ BASE_OFFSETS = [(0.0, 0.0, 0.0), (0.0, 0.10, 0.0), (0.0, -0.10, 0.0), (-0.10, 0.
                 (0.0, 0.0, np.radians(8)), (0.0, 0.0, -np.radians(8))]        # (forward m, left m, yaw rad)
 ARM_OFFSETS = [None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.05), (0.0, 0.04, 0.0), (0.0, -0.04, 0.0)]   # None = as at reset
 K_PHRASE = 5
-LEG_MAX, ARM_MAX, SETTLE = 60, 60, 3
+LEG_MAX, ARM_MAX, SETTLE = 80, 60, 3
+PRE_OPEN = 15     # steps with the gripper commanded open before a motion tour (see below)
 # the sentence's object / target in the training vocabulary, for name swaps (words only, never sim state)
 TASK_NAMES = {"OpenDrawer": ("drawer", None), "TurnOnMicrowave": ("microwave start button", None),
               "PickPlaceCounterToCabinet": (None, "cabinet")}
@@ -95,9 +100,9 @@ class Searcher:
         for _ in range(LEG_MAX):
             st = sim.state16(obs)
             f = goal_features(st[0:2], yaw_of(st[3:7]), goal[:2], float(goal[2]))
-            if f[4] < 0.02 and abs(np.arctan2(f[2], f[3])) < 0.03:
+            if f[4] < 0.01 and abs(np.arctan2(f[2], f[3])) < 0.02:
                 break
-            obs = self.step(base_command(st, goal, gripper=-1.0, vmin=0.4, tol=0.02))
+            obs = self.step(base_command(st, goal, gripper=-1.0, vmin=0.4, tol=0.01))
         return self.settle(obs)
 
     def drive_arm(self, obs, pose) -> dict:
@@ -148,6 +153,12 @@ def search(S: Searcher, obs, task: str, lang: str, mode: str, pick: str, seed: i
     sentence = lang
     stages = ["phrase", "base", "arm"] if mode == "combo" else [mode] if mode != "plain" else []
     for stage in stages:
+        if stage in ("base", "arm") and "dis_open" not in log:
+            for _ in range(PRE_OPEN):
+                a = np.zeros(12)
+                a[4], a[11] = homing.ARM_MODE, -1.0
+                obs = S.step(a)
+            log["dis_open"] = S.disagreement(obs, sentence)
         if stage == "phrase":
             cands = phrasings(task, lang, np.random.default_rng(seed + 17))
             sc = [S.disagreement(obs, c) for c in cands]
@@ -184,7 +195,7 @@ def search(S: Searcher, obs, task: str, lang: str, mode: str, pick: str, seed: i
 
 COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tokens", "output_tokens", "cost_usd",
         "code_commit", "checkpoint_step", "format", "run_id", "steps", "instruction", "mode", "pick", "scenes",
-        "layout_id", "style_id", "lang", "dis0", "dis_handoff", "search_steps", "policy_steps", "horizon",
+        "layout_id", "style_id", "lang", "dis0", "dis_open", "dis_handoff", "search_steps", "policy_steps", "horizon",
         "search_success", "phrase_scores", "phrase_k", "phrase_min_k", "base_scores", "base_k", "base_min_k",
         "arm_scores", "arm_k", "arm_min_k", "members"]
 
