@@ -601,19 +601,34 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
 # side at the start, the chain's fixture is the nearest of its type to the start pose), stores each named fixture
 # as a world point and facing from the robot's own odometry, and at each seam drives to it without looking again.
 MAP_TURNS = (45, -45, 90, -90)        # deg from the start heading, only while a named fixture has no candidate
+MAP_TURNS_SIDE = (45, 90, 135)        # when every missing fixture's sentence names the same side: turn toward it
 MAP_TURN_MAX_STEPS = 200              # turning steps in total for the look-around (then face the start heading)
-# per task: camera visibility gate, height window of the named part (m), peak fraction. Tuned on seeds 7000+ only.
-PART_MAP = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.3, 1.0), "frac": PEAK_FRAC},
+# Rules below were tuned on seeds 7000+ only (journal Nov 30, seam map entry), never on the test seeds 2000-2094.
+# per task: camera visibility gate, height window of the named part (m), peak fraction. Drawers: z <= 0.9 m drops
+# points on the counter top (0.92-0.97 m; tuning seed 7002 picked one).
+PART_MAP = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.3, 0.9), "frac": PEAK_FRAC},
             "OpenCabinet": {"vis_min": VIS2_MIN, "z": None, "frac": PEAK_FRAC}}
+SIDE_MARGIN = 0.10    # m: a drawer named "right" may sit up to this far left of the start heading (and vice versa);
+                      # the side word comes from the drawer centre's sign, ambiguous for a drawer straight ahead
+                      # (tuning seeds 7004, 7007, 7017: |left| 0.03-0.06 m, missed), neighbours are >= 0.4 m apart
+SNAP_FACING = True    # Manhattan prior: kitchen fixtures face along the axes the robot's start heading is aligned
+                      # with (stock starts face a fixture squarely), so the seen facing is rounded to the start
+                      # heading's 90-deg grid (plane fits at the start leaned 6-20 deg toward the viewing camera)
 
 
-def pick_map(cands: list[dict], origin_xy, origin_yaw: float, side: str | None = None) -> dict | None:
-    """Rule at the chain start: the candidate nearest the start pose (xy), on the side the sentence names (sign of
-    its left offset in the start frame) when it names one; ties to the stronger peak."""
+def snap(psi: float, yaw0: float) -> float:
+    """psi rounded to the nearest of yaw0 + k * 90 deg."""
+    return wrap(yaw0 + np.round(wrap(psi - yaw0) / (np.pi / 2)) * (np.pi / 2))
+
+
+def pick_map(cands: list[dict], origin_xy, origin_yaw: float, side: str | None = None,
+             margin: float = SIDE_MARGIN) -> dict | None:
+    """Rule at the chain start: the candidate nearest the start pose (xy), on the side the sentence names (its left
+    offset in the start frame, with `margin` m of slack) when it names one; ties to the stronger peak."""
     ok = []
     for c in cands:
         x, y = to_robot(origin_xy, origin_yaw, c["p"])
-        if side is not None and (y > 0) != (side == "left"):
+        if side is not None and (y < -margin if side == "left" else y > margin):
             continue
         ok.append((round(float(np.hypot(x, y)), 2), -c["prob"], id(c), c))
     return min(ok)[3] if ok else None
@@ -649,6 +664,10 @@ def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_step
 
     look(obs)
     turned = False
+    if turns is MAP_TURNS:
+        ms = {sides[k] for k in missing()}
+        if len(ms) == 1 and None not in ms:
+            turns = tuple(d if ms == {"left"} else -d for d in MAP_TURNS_SIDE)
     for d in turns:
         if not missing() or steps >= max_steps:
             break
@@ -666,7 +685,8 @@ def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_step
              "n_cands": len(pool[k]), "side": sides[k], "start": [float(origin_xy[0]), float(origin_xy[1]), yaw0]}
         if best is not None:
             psi, ok, _, _ = _facing(best["vs"], best["p"], best["cam"], best["u"], best["v"], best["byaw"])
-            e.update(p=np.asarray(best["p"], float), psi=psi, facing_ok=ok, cam=best["cam"], look=best["look"])
+            e.update(p=np.asarray(best["p"], float), psi=snap(psi, yaw0) if SNAP_FACING else psi, psi_raw=psi,
+                     facing_ok=ok, cam=best["cam"], look=best["look"])
         fmap[k] = e
     return obs, fmap, {"map_steps": steps, "map_looks": looks}
 
@@ -678,8 +698,20 @@ def _side(sentence: str) -> str | None:
 
 def map_goal(task: str, entry: dict, base_xy, side: str | None = None) -> tuple[dict, np.ndarray]:
     """Base goal that puts the mapped part at its offset (the demo offset as the cameras see the part:
-    ladder_seen_offsets.json; cluster of the sentence's side)."""
-    return choose(task, base_xy, entry["p"], entry["psi"], side=side)
+    ladder_seen_offsets.json; cluster of the sentence's side). With SNAP_FACING the offset's relative facing is
+    rounded to 90 deg as well (the demos face the fixture squarely: yaw_rel -90 deg in every demo)."""
+    if not SNAP_FACING:
+        return choose(task, base_xy, entry["p"], entry["psi"], side=side)
+    cl = offsets()[task]["clusters"]
+    sel = [c for c in cl if side is None or (c["y"] > 0) == (side == "left")] or cl
+    best = None
+    for off in sel:
+        o = dict(off, psi_rel=snap(off["psi_rel"], 0.0))
+        g = goal_from(entry["p"], entry["psi"], o)
+        d = float(np.linalg.norm(g[:2] - np.asarray(base_xy, float)[:2]))
+        if best is None or d < best[0]:
+            best = (d, off, g)
+    return best[1], best[2]
 
 
 def place_base_map(env, obs: dict, task: str, entry: dict | None, side: str | None = None,
