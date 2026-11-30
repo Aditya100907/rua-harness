@@ -38,6 +38,7 @@ def _cpu_only():
     for name in ("zeros", "ones", "empty", "full", "arange", "tensor", "linspace", "rand", "randn", "as_tensor"):
         setattr(torch, name, wrap(getattr(torch, name)))
     torch.Tensor.cuda = lambda self, *a, **k: self
+    torch.Tensor.pin_memory = lambda self, *a, **k: self      # geometry_encoders.py pins box scales
 
 
 class Sam3CPU:
