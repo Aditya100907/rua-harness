@@ -528,3 +528,7 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Mon Nov 30 04:49 All-new eval for fsc_points_3d_seed2 20k submitted. TABLE: new-kitchen generalization.
 - Mon Nov 30 04:52 Masking helper (TABLE: new-kitchen generalization (agent-side fixes)): masked fine-tune 30k scored plain + oracle: oracle all_new 54/150 vs 38 (recovery 0.37, paired p 0.007), target 82, new_style 56 (= its unmasked 57). SAM 3 cells of the fine-tune pending on day.
 - Mon Nov 30 04:59 Queued fsc_points_3d_dist_seed3/4 (A). TABLE: new-kitchen generalization (seed spread on all-new kitchens). Their all-new evals to submit at 20k.
+
+## Mon Nov 30 15:33 session (experiment agent, resumed)
+- 15:33 Stall found: no activity 04:59 -> 15:32 (10.5 h; previous session ended, watchdog tmux session `rua` not running). Bouchet SSH expired (keyboard-interactive denied): Duo needed. Sent macOS notification + spoken alert. Working from the offline list until SSH returns; retry every 10 min.
+- 15:35 Synced CSVs found uncommitted: fsc_points_3d_dist_seed1 20k target: OpenDrawer 86/100, PickPlace 36/100, Microwave 29/100; seed2 Microwave 9/100. Committing.
