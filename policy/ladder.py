@@ -237,9 +237,50 @@ def shift(obs0: dict, obs: dict) -> tuple[float, float, float, float]:
     return float(np.linalg.norm((b - b0)[:2])), float(yaw), float(np.linalg.norm(e - e0)), g
 
 
+# command formats whose perfect command is built from simulator truth at the start of each step (policy/commands_gt.py)
+POINT_FORMATS = ("kv_text", "points_2d", "points_3d", "points_3d_rgb", "points_3d_dist")
+DEPTH_FORMATS = ("points_3d", "points_3d_dist")      # the policy input is built from live depth
+
+
+class FixtureView:
+    """The env, except that the step task's fixture attribute (simlib.truth.TASK_TARGETS, e.g. OpenDrawer "drawer",
+    OpenCabinet "fxtr") is the fixture the chain chose for this step. The base env is another task, so it either
+    lacks that attribute or holds a different fixture under it. Everything else reads through to the env."""
+
+    def __init__(self, env, over: dict):
+        self._env, self._over = env, dict(over)
+
+    def __getattr__(self, k):
+        over = self.__dict__.get("_over", {})
+        if k in over:
+            return over[k]
+        return getattr(self.__dict__["_env"], k)
+
+
+def step_env(env, step: Step):
+    if step.fixture is None:          # the base env's own task: its attributes are already right
+        return env
+    from simlib.truth import TASK_TARGETS
+    return FixtureView(env, {TASK_TARGETS[step.task]["fixture"]: step.fixture})
+
+
+def set_step(runner, env, step: Step) -> dict:
+    """Give the runner step k's command. Sentence checkpoints get the sentence. Point formats get the perfect command
+    for the step's own fixture at this moment (grasp = the part nearest the gripper now), as eval.py gives atomic
+    episodes; the simulator is read for the command only (the scripted commander's role), as in eval.py."""
+    fmt = getattr(runner, "format", "sentence")
+    if fmt == "pose_path":
+        raise ValueError("ladder: pose_path needs a demo future; not supported")
+    if fmt not in POINT_FORMATS:
+        return runner.set_task(step.task, step.sentence)
+    out = runner.set_task(step.task, step.sentence, env=step_env(env, step))
+    runner.env = env                  # images (point maps) are read from the real env
+    return out
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
-    runner.set_task(step.task, step.sentence)
+    set_step(runner, env, step)
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
@@ -443,7 +484,7 @@ class Ensemble:
     def __call__(self, env, obs: dict, step: Step) -> float:
         rs = [self.runner] + self.members
         for r in rs:
-            r.set_task(step.task, step.sentence)
+            set_step(r, env, step)
         qa = self.runner.quant[1]
         ch = np.stack([qa.normalize(np.asarray(r.act(obs))) for r in rs])
         return round(ens_disagreement(ch[:, :, qa.valid]), 4)
@@ -565,7 +606,7 @@ def main() -> None:
     if args.map_probe:
         env = make_env(base, sorted(cams), depth=True)
     else:
-        env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=seen and not args.probe)
+        env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=(seen or (runner is not None and runner.format in DEPTH_FORMATS)) and not args.probe)
     step_ckpt = ""
     if args.ckpt:
         import re
