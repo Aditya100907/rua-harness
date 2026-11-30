@@ -1,5 +1,5 @@
 """Test-time masking (Adi's test 3, new-kitchen generalization): show the policy only the target object, the
-target fixture and the robot; every other pixel becomes a constant gray (or a blur). docs/masking.md.
+target fixture and the robot; every other pixel becomes a constant gray (or a blur). docs/research_journal.md, test 3.
 
 Two sources of the keep-mask:
 * oracle: MuJoCo geom segmentation (simulator ground truth). A LABELLED upper bound, never the agent's input.
@@ -170,7 +170,8 @@ class Masker:
         self.fixture_score, self.object_score, self.transfer_cm = fixture_score, object_score, transfer_cm
         self.sam3 = sam3 if mode == "sam3" else None
         if mode == "sam3" and self.sam3 is None:
-            self.sam3 = Sam3Client()
+            self.sam3 = Sam3Client(threads=int(os.environ.get("SAM3_THREADS", "0")),
+                                   resolution=int(os.environ.get("SAM3_RES", "1008")))
         self.snap_dir = snap_dir
 
     def reset(self, env, task: str, sentence: str, tag: str = ""):
