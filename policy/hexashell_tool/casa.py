@@ -114,7 +114,8 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
 
     `home`: before the policy's first chunk, drive the arm to the task's demo frame-0 pose (policy/homing.py)
     with the env's arm controller, through CasaSim.step (so the steps count in HexaShell's episode). None (the
-    default) reads $RUA_SKILL_HOME: unset or 0 is off (behaviour unchanged), 1 is on; $RUA_SKILL_HOME_GRIP
+    default) reads $RUA_SKILL_HOME: unset or 0 is off (behaviour unchanged), 1 is on, `start` is on only for a
+    call at the episode's first step; $RUA_SKILL_HOME_GRIP
     (open, keep; default open), $RUA_SKILL_HOME_LIFT (m, default 0) and $RUA_SKILL_HOME_STEPS (default 100)
     set its options. The policy's step limit is then capped by the steps left after homing."""
     t0 = time.time()
@@ -152,7 +153,10 @@ def run_on_casa(sim, *, skill, object=None, target=None, source=None, direction=
     cams = list(info["cams"])
     env = sim.env
     if home is None:
-        home = os.environ.get("RUA_SKILL_HOME", "0") not in ("", "0")
+        mode = os.environ.get("RUA_SKILL_HOME", "0")
+        # "start": home only on a call at the episode's first step (policy alone through HexaShell, whose
+        # scripted cell re-calls run_skill every 30 s: later calls go on from where the policy is, as in eval.py)
+        home = mode not in ("", "0") and not (mode == "start" and int(sim.steps) > 0)
     home_res = None
     if home:
         from policy import homing

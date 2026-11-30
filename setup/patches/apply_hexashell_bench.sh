@@ -1,7 +1,8 @@
 #!/bin/bash
 # The benchmark HexaShell clone (William's setup: HexaShell 0a2099b, its vendored RoboCasa b4684e6 patched by
-# its own scripts/patch_third_party.py, split pretrain) plus our run_skill bridge only
-# (setup/patches/hexashell_run_skill.patch; no target-split patch). docs/system_benchmark.md.
+# its own scripts/patch_third_party.py, split pretrain) plus our run_skill bridge
+# (setup/patches/hexashell_run_skill.patch) and, since Nov 29 evening, the target split
+# (hexashell_target_split.patch, for William's target run; pretrain is unchanged). docs/system_benchmark.md.
 #
 #   bash setup/patches/apply_hexashell_bench.sh [HEXASHELL_DIR]   (default $PROJ/apollo-lab/HexaShell_bench)
 #
@@ -28,6 +29,16 @@ else
     git apply --check "$CPU"
     git apply "$CPU"
     echo "sam3_cpu applied to $HX"
+fi
+# Independent of all the others (protocol.py, sim.py, run.py): split "target" (docs/hexashell_changes.md 1), used
+# only with --split target; pretrain and pretrain50 take the same code paths as before. Same text as William's tree.
+TSPLIT=$HERE/hexashell_target_split.patch
+if git apply --reverse --check "$TSPLIT" 2>/dev/null; then
+    echo "target_split already applied in $HX"
+else
+    git apply --check "$TSPLIT"
+    git apply "$TSPLIT"
+    echo "target_split applied to $HX"
 fi
 if git apply --reverse --check "$V4" 2>/dev/null; then
     echo "run_skill, skill_first and skill_v4 already applied in $HX"; exit 0
