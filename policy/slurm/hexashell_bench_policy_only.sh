@@ -4,15 +4,25 @@
 # 30 s at a time (our interface's cap), until the episode ends (success or the horizon). Policy on CPU (float64
 # chunks), as in (c). CPU node:
 #   sbatch --time=06:00:00 --export=ALL,CKPT=...,TASK=OpenDrawer,SEEDS="1000 1001",TAG=sentence_all18_300k,CMD="bash $REPO/policy/slurm/hexashell_bench_policy_only.sh" policy/slurm/cpu_job.sbatch
-# Records: $ROOT/runs/hexashell_bench/policy_only_<TAG>/; CSV (William's records_to_csv.py format):
-# results/<date>_policy_only_hexashell_pretrain_<TAG>.csv. Skips a seed that already has a result.json.
+# Records: $ROOT/runs/hexashell_bench/policy_only_<TAG>/ (pretrain) or policy_only_<SPLIT>_<TAG>/; CSV (William's
+# records_to_csv.py format): results/<date>_policy_only_hexashell_<SPLIT>_<TAG>.csv. Skips a seed that already has
+# a result.json. SPLIT=pretrain (default) or target (setup/patches/hexashell_target_split.patch).
+# SKILL_HOME (default 0) goes to the bridge as $RUA_SKILL_HOME (docs/hexashell_changes.md 2e). Use SKILL_HOME=start
+# to match an agent-plus-policy run with SKILL_HOME=1 whose first call is at step 0: the first call homes the arm
+# (5 still steps plus a few motion steps), and the later 30 s calls go on from where the policy is, as eval.py does
+# (SKILL_HOME=1 would re-home, and open the gripper, every 30 s).
 set -uo pipefail
 HX=$PROJ/apollo-lab/HexaShell_bench
 source "$REPO/setup/hexashell_bench_env.sh"
 HPY=$HEXASHELL_ROBOCASA_PYTHON
 CKPT=${CKPT:?}; TASK=${TASK:?}; TAG=${TAG:?}
 SEEDS=${SEEDS:-$(seq 1000 1009)}
-OUT=$ROOT/runs/hexashell_bench/policy_only_$TAG
+SPLIT=${SPLIT:-pretrain}
+SKILL_HOME=${SKILL_HOME:-0}
+case $SPLIT in pretrain) OUT=$ROOT/runs/hexashell_bench/policy_only_$TAG ;;
+               target) OUT=$ROOT/runs/hexashell_bench/policy_only_${SPLIT}_$TAG ;;
+               *) echo "SPLIT is pretrain or target, not $SPLIT"; exit 2 ;; esac
+echo "=== $(date '+%F %T') split=$SPLIT skill_home=$SKILL_HOME task=$TASK tag=$TAG ckpt=$CKPT seeds=$(echo $SEEDS)"
 mkdir -p "$OUT/dumps" "$OUT/logs"
 SOCK=/tmp/rua_policy_${SLURM_JOB_ID:-$$}.sock
 bash "$REPO/setup/patches/apply_hexashell_bench.sh" "$HX" || exit 1
@@ -27,7 +37,7 @@ for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
 
 ENVF=$OUT/bench-env_${TASK}_${SLURM_JOB_ID:-$$}.sh
 cp "$HEXASHELL_ROBOCASA_ENV" "$ENVF"
-{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; } >> "$ENVF"
+{ echo "export RUA_HARNESS=$REPO"; echo "export RUA_POLICY_SOCKET=$SOCK"; echo "export RUA_SKILL_DUMP=$OUT/dumps"; echo "export RUA_SKILL_HOME=$SKILL_HOME"; } >> "$ENVF"
 
 case $TASK in   # the sentence checkpoints read only the instruction; the fields just pass validation
     OpenDrawer) FIELDS='"open", object="drawer"' ;;
@@ -50,8 +60,8 @@ for s in $SEEDS; do
     if compgen -G "$OUT/${TASK}_s${s}-*/result.json" > /dev/null; then echo "=== skip $TASK $s"; continue; fi
     echo "=== $(date '+%F %T') start $TASK seed $s"
     ( set -a; source "$ENVF"; set +a; cd "$HX"
-      "$HPY" -m hexashell.benches.run --bench robocasa --split pretrain --task "$TASK" --seed "$s" --python "$HPY" \
+      "$HPY" -m hexashell.benches.run --bench robocasa --split "$SPLIT" --task "$TASK" --seed "$s" --python "$HPY" \
           --env-file "$ENVF" --out "$OUT" --set script="$SCRIPT" --set sam3_url= 2>&1 | tail -2 )
 done
 python "$REPO/scripts/william/records_to_csv.py" --records "$OUT" --commit-file "$OUT/code_commit.txt" \
-    --out "$REPO/results/$(date +%F)_policy_only_hexashell_pretrain_${TAG}.csv"
+    --out "$REPO/results/$(date +%F)_policy_only_hexashell_${SPLIT}_${TAG}.csv"

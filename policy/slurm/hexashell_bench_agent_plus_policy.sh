@@ -6,7 +6,12 @@
 # as in (b)), and RUA_POLICY_SOCKET / RUA_HARNESS for HexaShell's simulator server, which switch the prompt
 # to 03_api.skill.md and make robot.run_skill public.
 #   sbatch --export=ALL,TASKS=OpenDrawer,SEEDS="1000" policy/slurm/hexashell_bench_agent_plus_policy.sh
-# Records: $HX/results/agent_plus_policy_pretrain/<TAG>/; skips a seed that has a result.json, like his.
+# Records: $HX/results/agent_plus_policy_<SPLIT>/<TAG>/; skips a seed that has a result.json, like his.
+# SPLIT=pretrain (default, William's first baseline) or target (his target run, job 35105082; needs
+# setup/patches/hexashell_target_split.patch, which apply_hexashell_bench.sh applies):
+#   sbatch --export=ALL,SPLIT=target,SKILL_HOME=1,TAG=target_sentence_all18_300k_home,CONDITION=agent_plus_policy_target_home ...
+# Each job holds one of the 4 shared ycrc-llm slots for its whole run (policy/slurm/llm_slots.sh,
+# docs/vlm_commander.md "Sharing Yale's endpoint"), so at most 4 of our endpoint users run at once.
 # PROMPT_VARIANT=skill (prompt v2, default), skill_first (prompt v3, docs/hexashell_changes.md 2b) or skill_v4 (prompt v4, 2c);
 # give each variant its own TAG:
 #   sbatch --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 ...
@@ -34,7 +39,9 @@ CKPT=${CKPT:-$PROJ/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt}
 TAG=${TAG:-sentence_all18_300k}
 PROMPT_VARIANT=${PROMPT_VARIANT:-skill}
 SKILL_HOME=${SKILL_HOME:-0}
-CONDITION=${CONDITION:-agent_plus_policy_hexashell_pretrain_${TAG}}
+SPLIT=${SPLIT:-pretrain}
+case $SPLIT in pretrain|target) ;; *) echo "SPLIT is pretrain or target, not $SPLIT"; exit 2 ;; esac
+CONDITION=${CONDITION:-agent_plus_policy_hexashell_${SPLIT}_${TAG}}
 TASKS=${TASKS:-OpenDrawer PickPlaceCounterToCabinet TurnOnMicrowave}
 SEEDS=${SEEDS:-$(seq 1000 1009)}
 HX_DEVICE=${HX_DEVICE:-gpu}
@@ -48,12 +55,16 @@ fi
 cd "$HX"
 module reset
 module load ycrc-llm
+export ROOT=${ROOT:-$PROJ/apollo-lab}
+# shellcheck disable=SC1091
+source "$REPO/policy/slurm/llm_slots.sh"
+llm_slot_hold
 export HEXASHELL_ENV=$REPO/setup/hexashell_bench_env.sh
 # shellcheck disable=SC1091
 source "$HEXASHELL_ENV"
 export HEXASHELL_API_BASE="${OPENAI_BASE_URL:?module load ycrc-llm did not set OPENAI_BASE_URL}"
 export HEXASHELL_MODEL="Qwen3.8-Flash-Next"
-export HEXASHELL_ROBOCASA_SPLIT=pretrain
+export HEXASHELL_ROBOCASA_SPLIT=$SPLIT
 unset HEXASHELL_RUN_SKILL   # William's stub switch: not used, his stub patch is not applied here
 
 key="$HOME/.config/hexashell/api-key"
@@ -63,7 +74,7 @@ if [ -e "$key" ]; then
 fi
 
 bash "$REPO/setup/patches/apply_hexashell_bench.sh" "$HX" || exit 1
-OUT=results/agent_plus_policy_pretrain/$TAG
+OUT=results/agent_plus_policy_$SPLIT/$TAG
 mkdir -p "$OUT/dumps" logs
 sha="$(git rev-parse --short HEAD)"
 git diff --quiet || sha="${sha}-dirty"
@@ -71,7 +82,7 @@ printf '%s rua-harness %s\n' "$sha" "$(cat "$REPO/COMMIT" 2>/dev/null || echo un
 
 echo "=== $(date '+%F %T') host=$(hostname) job=${SLURM_JOB_ID:-local}"
 echo "device=$HX_DEVICE sam3_port=$SAM3_PORT cpu=$(lscpu | sed -n 's/^Model name: *//p' | head -1) nproc=$(nproc)"
-echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=pretrain commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT skill_home=$SKILL_HOME tasks=$TASKS seeds=$(echo $SEEDS)"
+echo "model=$HEXASHELL_MODEL api_base=$HEXASHELL_API_BASE split=$SPLIT commit=$sha ckpt=$CKPT prompt_variant=$PROMPT_VARIANT skill_home=$SKILL_HOME tasks=$TASKS seeds=$(echo $SEEDS)"
 if [ "$HX_DEVICE" = cpu ]; then
     GPU=""
     export HEXASHELL_SAM3_URL=http://127.0.0.1:$SAM3_PORT
@@ -113,7 +124,7 @@ requeue_self() {
     local n=$(( ${REQUEUES:-0} + 1 ))
     if [ "$n" -gt "${REQUEUE_MAX:-48}" ]; then echo "=== $(date '+%F %T') endpoint still down after $n tries, giving up"; return; fi
     sbatch --begin=now+30minutes --time=24:00:00 --job-name="${SLURM_JOB_NAME:-hx_agent_policy}" \
-        --export=ALL,REQUEUES=$n,CKPT="$CKPT",TAG="$TAG",PROMPT_VARIANT="$PROMPT_VARIANT",CONDITION="$CONDITION",SKILL_HOME="$SKILL_HOME",TASKS="$TASKS",SEEDS="$(echo $SEEDS)" \
+        --export=ALL,REQUEUES=$n,CKPT="$CKPT",TAG="$TAG",PROMPT_VARIANT="$PROMPT_VARIANT",CONDITION="$CONDITION",SKILL_HOME="$SKILL_HOME",SPLIT="$SPLIT",TASKS="$TASKS",SEEDS="$(echo $SEEDS)" \
         "$SELF"
     echo "=== $(date '+%F %T') endpoint down: submitted a copy for 30 min from now (try $n)"
 }
@@ -125,7 +136,7 @@ SOCK=/tmp/rua_policy_${SLURM_JOB_ID:-$$}.sock
   exec $PROJ/envs/dem/bin/python -m policy.hexashell_tool.service --ckpt "$CKPT" --socket "$SOCK" --device cpu ) \
     > "$OUT/service_${SLURM_JOB_ID:-local}.log" 2>&1 &
 SVC=$!
-cleanup() { bash scripts/sam3_service.sh stop "$SAM3_PORT" || true; kill $SVC 2>/dev/null; rm -f "$SOCK"; }
+cleanup() { bash scripts/sam3_service.sh stop "$SAM3_PORT" || true; kill $SVC 2>/dev/null; rm -f "$SOCK"; llm_slots_cleanup; }
 trap cleanup EXIT
 for _ in $(seq 300); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "policy service did not start"; cat "$OUT"/service_*.log; exit 1; }
@@ -158,7 +169,7 @@ run_one() {
     wait_endpoint || { echo "=== $(date '+%F %T') endpoint down for 30 min, stopping"; return 2; }
     echo "=== $(date '+%F %T') start $task seed $seed"
     if "$HEXASHELL_PYTHON" -m hexashell.benches.run \
-        --bench robocasa --task "$task" --seed "$seed" --split pretrain ${GPU:+--egl "$GPU"} \
+        --bench robocasa --task "$task" --seed "$seed" --split "$SPLIT" ${GPU:+--egl "$GPU"} \
         --python "$HEXASHELL_ROBOCASA_PYTHON" --env-file "$HEXASHELL_ROBOCASA_ENV" --out "$OUT"
     then
         echo "=== $(date '+%F %T') done $task seed $seed"

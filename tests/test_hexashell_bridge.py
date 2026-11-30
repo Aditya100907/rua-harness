@@ -183,3 +183,10 @@ def test_home_off_by_default_and_on_by_env(monkeypatch):
     assert out["steps"] == 20 and s.steps == 55
     a0 = psim.lerobot_to_env_action(np.r_[np.zeros(4), -1.0, np.zeros(7)])
     assert np.allclose(s.actions[0][7:], a0[7:]) and s.actions[0][6] == -1.0      # base still, arm mode, gripper open
+    monkeypatch.setenv("RUA_SKILL_HOME", "start")   # only a call at step 0 homes
+    s = _Sim()
+    s.env = _EnvQ()
+    out = casa.run_on_casa(s, skill="open", object="drawer", max_seconds=1.0, policy=_Client())
+    assert out["home"]["home_steps"] == 35 and s.steps == 55
+    out = casa.run_on_casa(s, skill="open", object="drawer", max_seconds=1.0, policy=_Client())
+    assert out["home"] is None and s.steps == 75
