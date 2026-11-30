@@ -1,0 +1,1477 @@
+{
+ "OpenCabinet": {
+  "n": 20,
+  "n_resets": 20,
+  "clusters": [
+   {
+    "x": 0.382,
+    "y": -0.0275,
+    "psi_rel": 3.1381019950858047,
+    "n": 20
+   }
+  ],
+  "rows": [
+   {
+    "seed": 3000,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.124
+     ],
+     "right": [
+      1.0,
+      0.16
+     ],
+     "wrist": [
+      0.012,
+      0.041
+     ]
+    },
+    "truth_handle_robot": [
+     0.365,
+     0.002
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.344,
+     -0.005,
+     179.2
+    ],
+    "handle_err_cm": 2.4,
+    "psi_minus_fx_rot_deg": -90.8,
+    "facing_ok": 1,
+    "plane_frac": 0.8,
+    "n_views": 2
+   },
+   {
+    "seed": 3001,
+    "lang": "Open the cabinet door.",
+    "found": true,
+    "conf": 0.996,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.81,
+      0.155
+     ],
+     "right": [
+      0.996,
+      0.127
+     ],
+     "wrist": [
+      0.001,
+      0.008
+     ]
+    },
+    "truth_handle_robot": [
+     0.394,
+     0.133
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.384,
+     0.123,
+     -177.6
+    ],
+    "handle_err_cm": 1.4,
+    "psi_minus_fx_rot_deg": -87.6,
+    "facing_ok": 1,
+    "plane_frac": 0.26,
+    "n_views": 2
+   },
+   {
+    "seed": 3002,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 0.998,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.995,
+      0.141
+     ],
+     "right": [
+      0.998,
+      0.12
+     ],
+     "wrist": [
+      0.003,
+      0.069
+     ]
+    },
+    "truth_handle_robot": [
+     0.34,
+     0.065
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.32,
+     0.059,
+     -178.9
+    ],
+    "handle_err_cm": 2.2,
+    "psi_minus_fx_rot_deg": -88.9,
+    "facing_ok": 1,
+    "plane_frac": 0.72,
+    "n_views": 2
+   },
+   {
+    "seed": 3003,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.119
+     ],
+     "right": [
+      1.0,
+      0.07
+     ],
+     "wrist": [
+      0.003,
+      0.032
+     ]
+    },
+    "truth_handle_robot": [
+     0.355,
+     0.017
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.336,
+     -0.07,
+     180.0
+    ],
+    "handle_err_cm": 9.0,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 1,
+    "plane_frac": 0.83,
+    "n_views": 2
+   },
+   {
+    "seed": 3004,
+    "lang": "Open the cabinet door.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.973,
+      0.133
+     ],
+     "right": [
+      0.999,
+      0.158
+     ],
+     "wrist": [
+      0.0,
+      0.025
+     ]
+    },
+    "truth_handle_robot": [
+     0.39,
+     0.238
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.376,
+     0.233,
+     -172.4
+    ],
+    "handle_err_cm": 1.5,
+    "psi_minus_fx_rot_deg": -82.4,
+    "facing_ok": 1,
+    "plane_frac": 0.27,
+    "n_views": 2
+   },
+   {
+    "seed": 3005,
+    "lang": "Open the cabinet door.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.993,
+      0.098
+     ],
+     "right": [
+      0.999,
+      0.148
+     ],
+     "wrist": [
+      0.003,
+      0.011
+     ]
+    },
+    "truth_handle_robot": [
+     0.402,
+     0.125
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.387,
+     0.124,
+     -166.4
+    ],
+    "handle_err_cm": 1.9,
+    "psi_minus_fx_rot_deg": -76.4,
+    "facing_ok": 1,
+    "plane_frac": 0.54,
+    "n_views": 2
+   },
+   {
+    "seed": 3006,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.988,
+      0.138
+     ],
+     "right": [
+      1.0,
+      0.133
+     ],
+     "wrist": [
+      0.011,
+      0.058
+     ]
+    },
+    "truth_handle_robot": [
+     0.359,
+     -0.048
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.344,
+     -0.056,
+     -180.0
+    ],
+    "handle_err_cm": 1.8,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 1,
+    "plane_frac": 0.83,
+    "n_views": 2
+   },
+   {
+    "seed": 3007,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.993,
+      0.137
+     ],
+     "right": [
+      0.999,
+      0.148
+     ],
+     "wrist": [
+      0.114,
+      0.059
+     ]
+    },
+    "truth_handle_robot": [
+     0.387,
+     0.062
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.371,
+     0.053,
+     -179.3
+    ],
+    "handle_err_cm": 1.9,
+    "psi_minus_fx_rot_deg": -89.3,
+    "facing_ok": 1,
+    "plane_frac": 0.74,
+    "n_views": 2
+   },
+   {
+    "seed": 3008,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.116
+     ],
+     "right": [
+      0.999,
+      0.145
+     ],
+     "wrist": [
+      0.018,
+      0.03
+     ]
+    },
+    "truth_handle_robot": [
+     0.369,
+     0.004
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.398,
+     -0.001,
+     179.2
+    ],
+    "handle_err_cm": 2.9,
+    "psi_minus_fx_rot_deg": -90.8,
+    "facing_ok": 1,
+    "plane_frac": 0.84,
+    "n_views": 2
+   },
+   {
+    "seed": 3009,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.132
+     ],
+     "right": [
+      0.999,
+      0.15
+     ],
+     "wrist": [
+      0.004,
+      0.039
+     ]
+    },
+    "truth_handle_robot": [
+     0.386,
+     -0.071
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.38,
+     -0.08,
+     174.9
+    ],
+    "handle_err_cm": 1.1,
+    "psi_minus_fx_rot_deg": -95.1,
+    "facing_ok": 1,
+    "plane_frac": 0.75,
+    "n_views": 2
+   },
+   {
+    "seed": 3010,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.149
+     ],
+     "right": [
+      0.999,
+      0.147
+     ],
+     "wrist": [
+      0.001,
+      0.011
+     ]
+    },
+    "truth_handle_robot": [
+     0.38,
+     -0.039
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.36,
+     -0.044,
+     179.5
+    ],
+    "handle_err_cm": 2.1,
+    "psi_minus_fx_rot_deg": -90.5,
+    "facing_ok": 1,
+    "plane_frac": 0.7,
+    "n_views": 2
+   },
+   {
+    "seed": 3011,
+    "lang": "Open the cabinet door.",
+    "found": true,
+    "conf": 0.992,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.992,
+      0.133
+     ],
+     "right": [
+      0.783,
+      0.125
+     ],
+     "wrist": [
+      0.001,
+      0.007
+     ]
+    },
+    "truth_handle_robot": [
+     0.358,
+     -0.258
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.348,
+     -0.25,
+     172.2
+    ],
+    "handle_err_cm": 1.4,
+    "psi_minus_fx_rot_deg": -97.8,
+    "facing_ok": 1,
+    "plane_frac": 0.4,
+    "n_views": 2
+   },
+   {
+    "seed": 3012,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.098
+     ],
+     "right": [
+      1.0,
+      0.119
+     ],
+     "wrist": [
+      0.042,
+      0.041
+     ]
+    },
+    "truth_handle_robot": [
+     0.371,
+     -0.019
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.393,
+     -0.024,
+     179.5
+    ],
+    "handle_err_cm": 2.3,
+    "psi_minus_fx_rot_deg": -90.5,
+    "facing_ok": 1,
+    "plane_frac": 0.84,
+    "n_views": 2
+   },
+   {
+    "seed": 3013,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.149
+     ],
+     "right": [
+      1.0,
+      0.177
+     ],
+     "wrist": [
+      0.002,
+      0.009
+     ]
+    },
+    "truth_handle_robot": [
+     0.384,
+     0.007
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.365,
+     -0.0,
+     -178.3
+    ],
+    "handle_err_cm": 2.1,
+    "psi_minus_fx_rot_deg": -88.3,
+    "facing_ok": 1,
+    "plane_frac": 0.85,
+    "n_views": 2
+   },
+   {
+    "seed": 3014,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.097
+     ],
+     "right": [
+      1.0,
+      0.074
+     ],
+     "wrist": [
+      0.001,
+      0.022
+     ]
+    },
+    "truth_handle_robot": [
+     0.42,
+     -0.032
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.398,
+     -0.038,
+     179.9
+    ],
+    "handle_err_cm": 2.3,
+    "psi_minus_fx_rot_deg": -90.1,
+    "facing_ok": 1,
+    "plane_frac": 0.79,
+    "n_views": 2
+   },
+   {
+    "seed": 3015,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.12
+     ],
+     "right": [
+      1.0,
+      0.173
+     ],
+     "wrist": [
+      0.071,
+      0.02
+     ]
+    },
+    "truth_handle_robot": [
+     0.411,
+     -0.006
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.398,
+     -0.012,
+     179.6
+    ],
+    "handle_err_cm": 1.5,
+    "psi_minus_fx_rot_deg": -90.4,
+    "facing_ok": 1,
+    "plane_frac": 0.72,
+    "n_views": 2
+   },
+   {
+    "seed": 3016,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.089
+     ],
+     "right": [
+      0.997,
+      0.061
+     ],
+     "wrist": [
+      0.009,
+      0.022
+     ]
+    },
+    "truth_handle_robot": [
+     0.397,
+     -0.029
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.419,
+     -0.031,
+     179.7
+    ],
+    "handle_err_cm": 2.3,
+    "psi_minus_fx_rot_deg": -90.3,
+    "facing_ok": 1,
+    "plane_frac": 0.84,
+    "n_views": 2
+   },
+   {
+    "seed": 3017,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.987,
+      0.115
+     ],
+     "right": [
+      0.999,
+      0.153
+     ],
+     "wrist": [
+      0.009,
+      0.031
+     ]
+    },
+    "truth_handle_robot": [
+     0.419,
+     -0.084
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.397,
+     -0.084,
+     -180.0
+    ],
+    "handle_err_cm": 2.2,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 1,
+    "plane_frac": 0.78,
+    "n_views": 2
+   },
+   {
+    "seed": 3018,
+    "lang": "Open the cabinet door.",
+    "found": true,
+    "conf": 0.992,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.992,
+      0.117
+     ],
+     "right": [
+      0.988,
+      0.154
+     ],
+     "wrist": [
+      0.011,
+      0.102
+     ]
+    },
+    "truth_handle_robot": [
+     0.36,
+     -0.277
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.501,
+     -0.031,
+     172.4
+    ],
+    "handle_err_cm": 28.4,
+    "psi_minus_fx_rot_deg": -97.6,
+    "facing_ok": 1,
+    "plane_frac": 0.43,
+    "n_views": 2
+   },
+   {
+    "seed": 3019,
+    "lang": "Open the cabinet doors.",
+    "found": true,
+    "conf": 0.995,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.995,
+      0.198
+     ],
+     "right": [
+      0.982,
+      0.155
+     ],
+     "wrist": [
+      0.002,
+      0.017
+     ]
+    },
+    "truth_handle_robot": [
+     0.413,
+     -0.103
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.437,
+     -0.115,
+     178.6
+    ],
+    "handle_err_cm": 2.8,
+    "psi_minus_fx_rot_deg": -91.4,
+    "facing_ok": 1,
+    "plane_frac": 0.79,
+    "n_views": 2
+   }
+  ]
+ },
+ "OpenDrawer": {
+  "n": 20,
+  "n_resets": 20,
+  "clusters": [
+   {
+    "x": 0.306,
+    "y": 0.476,
+    "psi_rel": -3.057816849494065,
+    "n": 7
+   },
+   {
+    "x": 0.283,
+    "y": -0.476,
+    "psi_rel": 3.0455995447301056,
+    "n": 13
+   }
+  ],
+  "rows": [
+   {
+    "seed": 3000,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.992,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.016,
+      0.096
+     ],
+     "right": [
+      0.992,
+      0.15
+     ],
+     "wrist": [
+      0.001,
+      0.016
+     ]
+    },
+    "truth_handle_robot": [
+     0.261,
+     -0.451
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.246,
+     -0.456,
+     175.7
+    ],
+    "handle_err_cm": 1.9,
+    "psi_minus_fx_rot_deg": -94.3,
+    "facing_ok": 1,
+    "plane_frac": 0.41,
+    "n_views": 1
+   },
+   {
+    "seed": 3001,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.997,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.012,
+      0.166
+     ],
+     "right": [
+      0.997,
+      0.168
+     ],
+     "wrist": [
+      0.003,
+      0.103
+     ]
+    },
+    "truth_handle_robot": [
+     0.314,
+     -0.403
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.309,
+     -0.404,
+     -180.0
+    ],
+    "handle_err_cm": 1.3,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 1,
+    "plane_frac": 0.64,
+    "n_views": 1
+   },
+   {
+    "seed": 3002,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.136
+     ],
+     "right": [
+      0.521,
+      0.084
+     ],
+     "wrist": [
+      0.003,
+      0.022
+     ]
+    },
+    "truth_handle_robot": [
+     0.314,
+     0.454
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.306,
+     0.446,
+     -178.2
+    ],
+    "handle_err_cm": 1.4,
+    "psi_minus_fx_rot_deg": -88.2,
+    "facing_ok": 1,
+    "plane_frac": 0.47,
+    "n_views": 1
+   },
+   {
+    "seed": 3003,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.848,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.848,
+      0.136
+     ],
+     "right": [
+      0.006,
+      0.057
+     ],
+     "wrist": [
+      0.008,
+      0.088
+     ]
+    },
+    "truth_handle_robot": [
+     0.234,
+     0.446
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.272,
+     0.457,
+     -175.2
+    ],
+    "handle_err_cm": 5.8,
+    "psi_minus_fx_rot_deg": -85.2,
+    "facing_ok": 1,
+    "plane_frac": 0.39,
+    "n_views": 1
+   },
+   {
+    "seed": 3004,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.998,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.264,
+      0.162
+     ],
+     "right": [
+      0.998,
+      0.166
+     ],
+     "wrist": [
+      0.003,
+      0.023
+     ]
+    },
+    "truth_handle_robot": [
+     0.237,
+     -0.438
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.256,
+     -0.449,
+     177.5
+    ],
+    "handle_err_cm": 2.6,
+    "psi_minus_fx_rot_deg": -92.5,
+    "facing_ok": 1,
+    "plane_frac": 0.46,
+    "n_views": 1
+   },
+   {
+    "seed": 3005,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.998,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.082,
+      0.057
+     ],
+     "right": [
+      0.998,
+      0.147
+     ],
+     "wrist": [
+      0.0,
+      0.017
+     ]
+    },
+    "truth_handle_robot": [
+     0.316,
+     -0.407
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.302,
+     -0.405,
+     179.9
+    ],
+    "handle_err_cm": 1.5,
+    "psi_minus_fx_rot_deg": -90.1,
+    "facing_ok": 1,
+    "plane_frac": 0.64,
+    "n_views": 1
+   },
+   {
+    "seed": 3006,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.989,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.622,
+      0.108
+     ],
+     "right": [
+      0.989,
+      0.12
+     ],
+     "wrist": [
+      0.003,
+      0.137
+     ]
+    },
+    "truth_handle_robot": [
+     0.45,
+     -0.39
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.433,
+     -0.388,
+     168.6
+    ],
+    "handle_err_cm": 1.8,
+    "psi_minus_fx_rot_deg": -101.4,
+    "facing_ok": 1,
+    "plane_frac": 0.29,
+    "n_views": 2
+   },
+   {
+    "seed": 3007,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.979,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.979,
+      0.177
+     ],
+     "right": [
+      0.012,
+      0.131
+     ],
+     "wrist": [
+      0.004,
+      0.012
+     ]
+    },
+    "truth_handle_robot": [
+     0.245,
+     0.479
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.237,
+     0.476,
+     -175.5
+    ],
+    "handle_err_cm": 1.3,
+    "psi_minus_fx_rot_deg": -85.5,
+    "facing_ok": 1,
+    "plane_frac": 0.38,
+    "n_views": 1
+   },
+   {
+    "seed": 3008,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.896,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.012,
+      0.032
+     ],
+     "right": [
+      0.896,
+      0.188
+     ],
+     "wrist": [
+      0.001,
+      0.047
+     ]
+    },
+    "truth_handle_robot": [
+     0.26,
+     -0.481
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.288,
+     -0.488,
+     173.8
+    ],
+    "handle_err_cm": 5.5,
+    "psi_minus_fx_rot_deg": -96.2,
+    "facing_ok": 1,
+    "plane_frac": 0.31,
+    "n_views": 1
+   },
+   {
+    "seed": 3009,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.016,
+      0.136
+     ],
+     "right": [
+      0.999,
+      0.181
+     ],
+     "wrist": [
+      0.002,
+      0.007
+     ]
+    },
+    "truth_handle_robot": [
+     0.298,
+     -0.475
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.283,
+     -0.476,
+     175.9
+    ],
+    "handle_err_cm": 2.0,
+    "psi_minus_fx_rot_deg": -94.1,
+    "facing_ok": 1,
+    "plane_frac": 0.37,
+    "n_views": 1
+   },
+   {
+    "seed": 3010,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.99,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.99,
+      0.138
+     ],
+     "right": [
+      0.007,
+      0.047
+     ],
+     "wrist": [
+      0.002,
+      0.01
+     ]
+    },
+    "truth_handle_robot": [
+     0.291,
+     0.485
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.314,
+     0.491,
+     -172.7
+    ],
+    "handle_err_cm": 3.2,
+    "psi_minus_fx_rot_deg": -82.7,
+    "facing_ok": 1,
+    "plane_frac": 0.36,
+    "n_views": 1
+   },
+   {
+    "seed": 3011,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.986,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.03,
+      0.144
+     ],
+     "right": [
+      0.986,
+      0.154
+     ],
+     "wrist": [
+      0.0,
+      0.046
+     ]
+    },
+    "truth_handle_robot": [
+     0.311,
+     -0.555
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.295,
+     -0.556,
+     170.5
+    ],
+    "handle_err_cm": 1.9,
+    "psi_minus_fx_rot_deg": -99.5,
+    "facing_ok": 1,
+    "plane_frac": 0.3,
+    "n_views": 1
+   },
+   {
+    "seed": 3012,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.882,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.742,
+      0.108
+     ],
+     "right": [
+      0.882,
+      0.154
+     ],
+     "wrist": [
+      0.001,
+      0.079
+     ]
+    },
+    "truth_handle_robot": [
+     0.294,
+     0.481
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.317,
+     -0.522,
+     173.6
+    ],
+    "handle_err_cm": 100.4,
+    "psi_minus_fx_rot_deg": -96.4,
+    "facing_ok": 1,
+    "plane_frac": 0.37,
+    "n_views": 1
+   },
+   {
+    "seed": 3013,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.943,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.083,
+      0.052
+     ],
+     "right": [
+      0.943,
+      0.185
+     ],
+     "wrist": [
+      0.001,
+      0.069
+     ]
+    },
+    "truth_handle_robot": [
+     0.246,
+     -0.478
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.282,
+     -0.488,
+     174.5
+    ],
+    "handle_err_cm": 6.0,
+    "psi_minus_fx_rot_deg": -95.5,
+    "facing_ok": 1,
+    "plane_frac": 0.4,
+    "n_views": 1
+   },
+   {
+    "seed": 3014,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.981,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.049,
+      0.137
+     ],
+     "right": [
+      0.981,
+      0.197
+     ],
+     "wrist": [
+      0.003,
+      0.094
+     ]
+    },
+    "truth_handle_robot": [
+     0.267,
+     -0.444
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.254,
+     -0.441,
+     178.7
+    ],
+    "handle_err_cm": 1.7,
+    "psi_minus_fx_rot_deg": -91.3,
+    "facing_ok": 1,
+    "plane_frac": 0.52,
+    "n_views": 1
+   },
+   {
+    "seed": 3015,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.69,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.225,
+      0.152
+     ],
+     "right": [
+      0.69,
+      0.181
+     ],
+     "wrist": [
+      0.001,
+      0.01
+     ]
+    },
+    "truth_handle_robot": [
+     0.29,
+     -0.668
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.277,
+     -0.67,
+     166.7
+    ],
+    "handle_err_cm": 1.5,
+    "psi_minus_fx_rot_deg": -103.3,
+    "facing_ok": 1,
+    "plane_frac": 0.25,
+    "n_views": 1
+   },
+   {
+    "seed": 3016,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.985,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.985,
+      0.144
+     ],
+     "right": [
+      0.039,
+      0.179
+     ],
+     "wrist": [
+      0.005,
+      0.098
+     ]
+    },
+    "truth_handle_robot": [
+     0.282,
+     0.478
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.305,
+     0.49,
+     -172.7
+    ],
+    "handle_err_cm": 3.2,
+    "psi_minus_fx_rot_deg": -82.7,
+    "facing_ok": 1,
+    "plane_frac": 0.35,
+    "n_views": 1
+   },
+   {
+    "seed": 3017,
+    "lang": "Open the right drawer.",
+    "found": true,
+    "conf": 0.992,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.005,
+      0.071
+     ],
+     "right": [
+      0.992,
+      0.161
+     ],
+     "wrist": [
+      0.001,
+      0.007
+     ]
+    },
+    "truth_handle_robot": [
+     0.242,
+     -0.687
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.225,
+     -0.678,
+     165.2
+    ],
+    "handle_err_cm": 2.3,
+    "psi_minus_fx_rot_deg": -104.8,
+    "facing_ok": 1,
+    "plane_frac": 0.28,
+    "n_views": 1
+   },
+   {
+    "seed": 3018,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.996,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.996,
+      0.155
+     ],
+     "right": [
+      0.015,
+      0.141
+     ],
+     "wrist": [
+      0.002,
+      0.01
+     ]
+    },
+    "truth_handle_robot": [
+     0.318,
+     0.431
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.308,
+     0.425,
+     -179.9
+    ],
+    "handle_err_cm": 1.6,
+    "psi_minus_fx_rot_deg": -89.9,
+    "facing_ok": 1,
+    "plane_frac": 0.65,
+    "n_views": 1
+   },
+   {
+    "seed": 3019,
+    "lang": "Open the left drawer.",
+    "found": true,
+    "conf": 0.417,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.417,
+      0.177
+     ],
+     "right": [
+      0.049,
+      0.117
+     ],
+     "wrist": [
+      0.003,
+      0.019
+     ]
+    },
+    "truth_handle_robot": [
+     0.326,
+     0.703
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.362,
+     0.717,
+     -164.5
+    ],
+    "handle_err_cm": 5.2,
+    "psi_minus_fx_rot_deg": -74.5,
+    "facing_ok": 1,
+    "plane_frac": 0.27,
+    "n_views": 1
+   }
+  ]
+ },
+ "note": "seen handle (pointer_v1 + depth) at stock resets, seeds 3000+: x forward, y left (m), psi_rel = fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only"
+}
