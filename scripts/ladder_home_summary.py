@@ -24,7 +24,7 @@ from collections import defaultdict
 from pathlib import Path
 
 MODES = ["gated", "gated_home@1", "gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_base_seen",
-         "gated_home_base_oracle2", "gated_home_base_seen2"]
+         "gated_home_base_oracle2", "gated_home_base_seen2", "gated_home_base_map"]
 
 
 def wilson(k, n, z=1.96):
@@ -162,7 +162,28 @@ def main():
                 print(f"  {om} drive before step {k + 1}: n={len(navs)}, nav steps median {med(ns)}, "
                       f"reasons {dict(why)}, final goal err m median {med(err)}; offsets at step start "
                       f"(fwd/left/yaw) e.g. {offs[:4]}; goal {navs[0]['off_goal'].split(',')[k - 1]}")
-        for sm in ("gated_home_base_seen", "gated_home_base_seen2"):
+        if "gated_home_base_map" in modes:            # map accuracy at the chain start (graded, every mapped step)
+            rows = [modes["gated_home_base_map"][s] for s in seeds]
+            items = []
+            for r in rows:
+                cols = {c: r.get(f"map_{c}", "").split(",") for c in ("found", "fx_ok", "err_cm", "err_deg", "fx_cm")}
+                for k, fnd in enumerate(cols["found"]):
+                    if fnd not in ("-", ""):
+                        items.append((k, int(fnd), int(cols["fx_ok"][k] or 0), cols["err_cm"][k], cols["err_deg"][k]))
+            ms = [int(r.get("map_steps") or 0) for r in rows]
+            for k in sorted({i[0] for i in items}):
+                q = [i for i in items if i[0] == k]
+                fo = [i for i in q if i[1]]
+                ge = [float(i[3]) for i in fo]
+                gd = [float(i[4]) for i in fo]
+                ok = [i for i in fo if i[2]]
+                print(f"  map at start, step {k + 1} fixture: found {len(fo)}/{len(q)}, right fixture {len(ok)}/{len(q)}; "
+                      f"goal vs oracle2 median {med(ge)} cm / {med(gd)} deg (right fixture: "
+                      f"{med([float(i[3]) for i in ok])} cm / {med([float(i[4]) for i in ok])} deg), within 10 cm and "
+                      f"10 deg {sum(1 for x, y in zip(ge, gd) if x <= 10 and y <= 10)}/{len(ge)}")
+            print(f"  map look-around steps (charged to step 1): median {med(ms)}, > 0 in {sum(1 for x in ms if x)}/"
+                  f"{len(ms)}, max {max(ms) if ms else '-'}")
+        for sm in ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map"):
             if sm not in modes:
                 continue
             rows = [modes[sm][s] for s in seeds]
