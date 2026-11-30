@@ -66,6 +66,8 @@ def test_clusters_split_by_side_and_wrap_yaw():
     c = base_seen.clusters(xs)
     assert len(c) == 1 and c[0]["n"] == 12
     assert abs(base_seen.wrap(c[0]["psi_rel"] - np.pi)) < 0.02             # not the arithmetic mean (~0)
+    both = np.r_[xs, xs * [1, -1, 1]]
+    assert len(base_seen.clusters(both)) == 2 and len(base_seen.clusters(both, split=False)) == 1
 
 
 def test_ring_stays_in_image():

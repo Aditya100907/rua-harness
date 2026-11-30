@@ -211,13 +211,16 @@ def goal_error(g, g_ref) -> tuple[float, float]:
             round(float(np.degrees(abs(wrap(float(g[2]) - float(g_ref[2]))))), 1))
 
 
-def clusters(xs: np.ndarray) -> list[dict]:
-    """Median (x, y, psi_rel) per side (sign of y) for each side holding >= 20% of the samples
-    (psi_rel median taken as a circular mean around the per-side median)."""
+SPLIT_SIDES = ("OpenDrawer",)    # demos start with the drawer on either side; other fixtures sit in front
+
+
+def clusters(xs: np.ndarray, split: bool = True) -> list[dict]:
+    """Median (x, y, psi_rel) per side (sign of y) for each side holding >= 20% of the samples, or one pooled
+    median with split=False (psi_rel: circular median)."""
     out = []
     xs = np.asarray(xs, float)
-    for sgn in (1, -1):
-        m = (np.sign(xs[:, 1]) == sgn) | ((xs[:, 1] == 0) & (sgn == 1))
+    for sgn in ((1, -1) if split else (0,)):
+        m = (np.sign(xs[:, 1]) == sgn) | ((xs[:, 1] == 0) & (sgn == 1)) if split else np.ones(len(xs), bool)
         if m.mean() >= 0.2:
             w = xs[m, 2]
             c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
@@ -416,7 +419,7 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
             print(task, json.dumps(row), flush=True)
         env.close()
         out[task] = {"n": len(xs), "n_resets": n_resets, "role": role,
-                     "clusters": clusters(np.array(xs)) if xs else [],
+                     "clusters": clusters(np.array(xs), split=task in SPLIT_SIDES) if xs else [],
                      "oracle_clusters": ladder_home._clusters(np.array(ors)), "rows": rows}
     out["note"] = ("seen anchor (pointer_v1 + depth) at stock resets, seeds %d+: x forward, y left (m), psi_rel = "
                    "fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only"
@@ -427,14 +430,23 @@ def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: 
 def main(argv=None) -> None:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["calibrate"])
-    ap.add_argument("--pointer", required=True)
+    ap.add_argument("cmd", choices=["calibrate", "recluster"])
+    ap.add_argument("--pointer", default="")
     ap.add_argument("--resets", type=int, default=20)
     ap.add_argument("--seed0", type=int, default=3000)
     ap.add_argument("--tasks", nargs="+", default=["OpenCabinet", "OpenDrawer"])
     ap.add_argument("--merge", action="store_true", help="add these tasks to an existing --out file")
     ap.add_argument("--out", default=str(OFFSETS_FILE))
     a = ap.parse_args(argv)
+    if a.cmd == "recluster":                  # recompute clusters from the saved rows (no simulator)
+        res = json.loads(Path(a.out).read_text())
+        for t, v in res.items():
+            if isinstance(v, dict) and "rows" in v:
+                xs = [[r["seen"][0], r["seen"][1], np.radians(r["seen"][2])] for r in v["rows"] if r.get("seen")]
+                v["clusters"] = clusters(np.array(xs), split=t in SPLIT_SIDES)
+        Path(a.out).write_text(json.dumps(res, indent=1))
+        print({t: v["clusters"] for t, v in res.items() if isinstance(v, dict) and "clusters" in v})
+        return
     res = calibrate(a.pointer, a.resets, a.seed0, tasks=a.tasks)
     if a.merge and Path(a.out).exists():
         old = json.loads(Path(a.out).read_text())
