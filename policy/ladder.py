@@ -71,6 +71,9 @@ Modes (one CSV row per episode):
           to change (a done step's fixture doors / sink handles; the pick-place object). Removes step 1's side
           effects (bumped objects, half-moved doors) so step 2 sees the start scene plus step 1's intended effect.
           Row: restored (joints moved more than 1 mm / 1 deg and put back), restored_cm (largest object shift).
+  gated_home_base_oracle2_plan  ORACLE (research D9): as gated_home_base_oracle2, but the base drive follows A*
+          waypoints on the fixture-footprint map (nav_controller plan=True, after backing out 0.3 m) instead of a
+          straight line. One change: the path. Needs --starts-file.
   alone2_oracle2, alone3_oracle2  ORACLE (research D8): as alone2/alone3 (earlier steps' effects set by the
           simulator), but first drive the base to step k's oracle2 demo pose (home_base_oracle, side-aware; needs
           --starts-file); the drive counts against step k's budget. Gives each step's reachable ceiling.
@@ -118,8 +121,8 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "map_psi_raw_err", "restored", "restored_cm"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
               "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
-              "gated_home_base_map", "gated_home_base_map1", "gated_home_restore")
-ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2")
+              "gated_home_base_map", "gated_home_base_map1", "gated_home_restore", "gated_home_base_oracle2_plan")
+ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2", "gated_home_base_oracle2_plan")
 SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map", "gated_home_base_map1")
 MAP_MODES = ("gated_home_base_map", "gated_home_base_map1")
 SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "search_steps", "looks", "goal_err_cm",
@@ -353,7 +356,7 @@ def home_arm_joint(env, obs: dict, step: Step) -> tuple[dict, dict]:
     return obs, hr
 
 
-def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False) -> tuple[dict, dict]:
+def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan: bool = False) -> tuple[dict, dict]:
     """gated_home_base_oracle (ORACLE): Cartesian home; for a cabinet or drawer step, drive the base to the demo
     offset from the fixture's simulator pose, home again, and rebuild a drawer sentence for the new side.
     side_aware (gated_home_base_oracle2, with --starts-file policy/ladder_starts_v2.json): the offset cluster is
@@ -363,7 +366,7 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False) -> tu
     hr.update(nav_steps=0, nav_reason="-", nav_err_m="", off_goal="-")
     if step.task in ladder_home.FIXTURE_TASKS and step.fixture is not None:
         side = ladder_home.sentence_side(step.sentence) if side_aware else None
-        obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture, side=side)
+        obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture, side=side, plan=plan)
         obs, h2 = home_arm(env, obs, step)
         hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
                   off_goal=nr["off_goal"])
@@ -473,6 +476,7 @@ def build_map(env, obs: dict, steps: list, pointer) -> tuple[dict, dict]:
 HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle,
           "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen,
           "gated_home_base_oracle2": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True),
+          "gated_home_base_oracle2_plan": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True, plan=True),
           "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True),   # main() binds the pointer
           "gated_home_base_map": home_base_map, "gated_home_base_map1": home_base_map,
           "gated_home_restore": home_arm}                                    # main() binds the restore
@@ -693,7 +697,7 @@ def main() -> None:
     if args.starts_file:
         from policy import ladder_home
         ladder_home.set_starts_file(args.starts_file)
-    elif (args.mode.endswith("2") or args.mode in MAP_MODES) and args.mode in HOME_MODES:
+    elif (args.mode.endswith("2") or "oracle2" in args.mode or args.mode in MAP_MODES) and args.mode in HOME_MODES:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
     if args.mode.startswith("alone") and args.mode.endswith("_oracle2") and not args.starts_file:
