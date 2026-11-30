@@ -66,6 +66,11 @@ Modes (one CSV row per episode):
   gated_home_base_map1  as gated_home_base_map, but the map is built at the first seam (after step 1 passed and
           the arm is homed), from that pose, so step 1 is untouched (research C19-2). Its cost is charged to step 2
           (home_steps of the first seam). map_* columns grade it against the seam pose.
+  gated_home_restore  CONTROL (simulator state, research C19-4): Cartesian home, then put every non-robot joint
+          (objects, doors, drawers, knobs) back to its chain-start value, except the joints earlier steps were meant
+          to change (a done step's fixture doors / sink handles; the pick-place object). Removes step 1's side
+          effects (bumped objects, half-moved doors) so step 2 sees the start scene plus step 1's intended effect.
+          Row: restored (joints moved more than 1 mm / 1 deg and put back), restored_cm (largest object shift).
 With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
 any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
@@ -107,10 +112,10 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
-        "map_psi_raw_err"]
+        "map_psi_raw_err", "restored", "restored_cm"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
               "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
-              "gated_home_base_map", "gated_home_base_map1")
+              "gated_home_base_map", "gated_home_base_map1", "gated_home_restore")
 ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2")
 SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map", "gated_home_base_map1")
 MAP_MODES = ("gated_home_base_map", "gated_home_base_map1")
@@ -466,7 +471,75 @@ HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_hom
           "gated_home_ifunsure": home_arm, "gated_home_base_seen": home_base_seen,
           "gated_home_base_oracle2": lambda e, o, s: home_base_oracle(e, o, s, side_aware=True),
           "gated_home_base_seen2": lambda e, o, s: home_base_seen(e, o, s, None, v2=True),   # main() binds the pointer
-          "gated_home_base_map": home_base_map, "gated_home_base_map1": home_base_map}
+          "gated_home_base_map": home_base_map, "gated_home_base_map1": home_base_map,
+          "gated_home_restore": home_arm}                                    # main() binds the restore
+
+
+ROBOT_PREFIXES = ("robot0_", "mobilebase0_", "gripper0_")
+_QSIZE = {0: (7, 6), 1: (4, 3), 2: (1, 1), 3: (1, 1)}       # mujoco joint type -> (qpos, dof) sizes
+
+
+def scene_joints(env) -> dict:
+    """{joint name: qpos copy} for every non-robot joint (objects, fixture doors, drawers, knobs)."""
+    m, d = env.sim.model, env.sim.data
+    out = {}
+    for j in range(m.njnt):
+        name = m.joint_id2name(j)
+        if name is None or name.startswith(ROBOT_PREFIXES):
+            continue
+        a, n = int(m.jnt_qposadr[j]), _QSIZE[int(m.jnt_type[j])][0]
+        out[name] = np.array(d.qpos[a:a + n], copy=True)
+    return out
+
+
+def step_keep(env, step: Step) -> set:
+    """Joints a done step was meant to change: its fixture's joints (doors, drawer slide, sink handles), or for the
+    base pick-place task the object it moves."""
+    if step.fixture is not None:
+        pre = step.fixture.name
+        return {n for n in scene_joints(env) if n.startswith(pre)}
+    return {n for name, o in getattr(env, "objects", {}).items() if name == "obj" for n in o.joints}
+
+
+def restore_scene(env, q0: dict, keep: set, tol: float = 1e-3) -> tuple[list, float]:
+    """Set every joint of q0 not in keep back to its q0 value (velocities zeroed) when it moved more than tol.
+    Returns (restored joint names, largest free-joint position shift in cm)."""
+    m, d = env.sim.model, env.sim.data
+    done, big = [], 0.0
+    for name, q in q0.items():
+        if name in keep:
+            continue
+        j = m.joint_name2id(name)
+        a, b = int(m.jnt_qposadr[j]), int(m.jnt_dofadr[j])
+        nq, nv = _QSIZE[int(m.jnt_type[j])]
+        if float(np.max(np.abs(d.qpos[a:a + nq] - q))) <= tol:
+            continue
+        if nq == 7:
+            big = max(big, 100 * float(np.linalg.norm(d.qpos[a:a + 3] - q[:3])))
+        d.qpos[a:a + nq] = q
+        d.qvel[b:b + nv] = 0
+        done.append(name)
+    env.sim.forward()
+    return done, round(big, 1)
+
+
+def restore_homer(home=None, keep_fn=None, restore=None):
+    """gated_home_restore homer factory. Returns (homer, ctx); per episode set ctx["steps"] and ctx["q0"]
+    (scene_joints at the chain start). Home the arm, then restore everything earlier steps were not meant to move."""
+    home = home or home_arm
+    keep_fn = keep_fn or step_keep
+    restore = restore or restore_scene
+    ctx = {"steps": None, "q0": None}
+
+    def homer(env, obs, step):
+        obs, hr = home(env, obs, step)
+        k = ctx["steps"].index(step)
+        keep = set().union(*[keep_fn(env, s) for s in ctx["steps"][:k]]) if k else set()
+        names, cm = restore(env, ctx["q0"], keep)
+        hr["restored"] = len(names)
+        hr["restored_cm"] = cm
+        return (refresh(env) if names else obs), hr
+    return homer, ctx
 
 
 def map_at_first_seam(pointer, build=None, home=None, place=None):
@@ -620,6 +693,8 @@ def main() -> None:
     elif (args.mode.endswith("2") or args.mode in MAP_MODES) and args.mode in HOME_MODES:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
+    if args.mode == "gated_home_restore":
+        homer, restore_ctx = restore_homer()
     if seen:
         if not args.pointer:
             raise SystemExit("gated_home_base_seen needs --pointer")
@@ -692,6 +767,8 @@ def main() -> None:
         first_used = 0
         if args.mode == "gated_home_base_map1":
             map1_ctx.update(steps=steps, mrow=None)
+        if args.mode == "gated_home_restore":
+            restore_ctx.update(steps=steps, q0=scene_joints(env))
         if args.mode == "gated_home_base_map":
             obs, mrow = build_map(env, obs, steps, pointer)
             row.update(mrow)
@@ -732,6 +809,8 @@ def main() -> None:
         if r["home"]:
             keys = ["home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap",
                     "home_jfrom_rad"]
+            if args.mode == "gated_home_restore":
+                keys += ["restored", "restored_cm"]
             if args.mode in ORACLE_MODES:
                 keys += ["nav_steps", "nav_reason", "nav_err_m", "off_goal"]
             if seen:
