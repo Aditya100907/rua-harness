@@ -162,7 +162,7 @@ class Masker:
     """mode 'oracle' or 'sam3'. Call reset() after each env reset, then masked = masker(env, obs, imgs, cams)."""
 
     def __init__(self, mode: str, fill: str = "gray", dilate_px: int = 2, refresh: int = 1, fixture_score: float = 0.5,
-                 object_score: float = 0.1, transfer_cm: float = 2.0, sam3: Sam3Client | None = None,
+                 object_score: float = 0.05, transfer_cm: float = 2.0, sam3: Sam3Client | None = None,
                  snap_dir: Path | None = None):
         if mode not in ("oracle", "sam3"):
             raise ValueError(mode)
@@ -200,7 +200,7 @@ class Masker:
         need = self.calls % self.refresh == 0 or not self.last_target
         sam_cams = [c for c in cams if c != "wrist"] if "left" in cams else list(cams)
         if need and self.prompts:
-            res = self.sam3.segment(imgs[[cams.index(c) for c in sam_cams]], self.prompts, min_score=0.05)
+            res = self.sam3.segment(imgs[[cams.index(c) for c in sam_cams]], self.prompts, min_score=0.03)
             self.stats["sam_calls"] += 1
             for c, per_prompt in zip(sam_cams, res):
                 m = np.zeros(imgs.shape[1:3], bool)
@@ -210,7 +210,7 @@ class Masker:
                     sel = [k for k in range(len(sc)) if sc[k] >= thr]
                     if is_obj:
                         sel = sel[:1]                       # one object instance: the best
-                    elif not sel and len(sc) and sc[0] >= self.object_score:
+                    elif not sel and len(sc) and sc[0] >= 0.03:
                         sel = [0]                           # weak fixture match: keep the best one only
                     self.stats["found_obj" if is_obj else "found_fix"].append(int(bool(sel)))
                     for k in sel:
