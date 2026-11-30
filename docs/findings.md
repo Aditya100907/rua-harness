@@ -85,6 +85,8 @@ Each claim, evidence for, evidence against, confidence. Revised as results arriv
 - (Track A, Nov 29 19:00, robustness ablation rerun throttled; journal) Agent-side robustness (plan, verify, retry, recover, final check) does not raise success with the 18-task sentence policy: composites 0/100 in all 5 conditions (3 to 4% of stages), smoke tasks 19 to 28 of 60 against 25 for the plain agent (paired, none significant). The judge says 'not done' correctly 96 to 97% of the time but 'done' is wrong 83 to 94%. Track A: put the agent's effort into a better or stochastic skill, not more agent loops; use the judge only to catch failures, never to accept a step.
 - (Track A, Nov 29, varied starts) RoboCasa's MimicGen data (pretrain split, 17 of 18 tasks, 107 GB) starts every demo from the reset pose (1.3 cm median from home, same as human demos); composite segments start 41 cm median from home, the seam's range. Track A: varied-start training for run_skill comes from composite segments (compft, running); MimicGen is queued only as a more-data change (vs_mg_sentence_all18_60k). Key test: ladder step 2 after a passed step 1 without homing, vs 1/64 now and 16/61 with homing.
 
+- (Track A, Nov 29 21:20, seam) With the arm homed and the base placed (oracle) so the next fixture is at its demo offset, chain step 2 equals step 2 alone (24/58 vs 24/58) and all 3 steps rise 1/98 -> 8/98. Arm joints do not matter (joint home 16/52 vs Cartesian 18/56). The remaining multi-step blocker is base placement: the agent needs a base goal from images.
+
 ## Frontier gate (all three must hold before asking Adi for frontier-model API use)
 | Condition | Threshold | Current | Evidence |
 |---|---|---|---|
