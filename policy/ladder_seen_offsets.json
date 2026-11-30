@@ -1473,5 +1473,1503 @@
    }
   ]
  },
- "note": "seen handle (pointer_v1 + depth) at stock resets, seeds 3000+: x forward, y left (m), psi_rel = fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only"
+ "note": "seen anchor (pointer_v1 + depth) at stock resets, seeds 3000+: x forward, y left (m), psi_rel = fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only",
+ "TurnOnMicrowave": {
+  "n": 20,
+  "n_resets": 20,
+  "role": "grasp",
+  "clusters": [
+   {
+    "x": 0.3409519966855956,
+    "y": -0.3158449981746797,
+    "psi_rel": 3.1205732545221716,
+    "n": 20
+   }
+  ],
+  "oracle_clusters": [
+   {
+    "x": 0.5410594851895165,
+    "y": 0.038507834482796564,
+    "yaw_rel": -1.5707961236558192,
+    "n": 8
+   },
+   {
+    "x": 0.5696704850191837,
+    "y": -0.07484758952093659,
+    "yaw_rel": -1.5707961444700602,
+    "n": 12
+   }
+  ],
+  "rows": [
+   {
+    "seed": 3000,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.531,
+      0.14
+     ],
+     "right": [
+      1.0,
+      0.162
+     ],
+     "wrist": [
+      0.0,
+      0.014
+     ]
+    },
+    "truth_handle_robot": [
+     0.443,
+     -0.191
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.445,
+     -0.197,
+     176.4
+    ],
+    "handle_err_cm": 0.7,
+    "psi_minus_fx_rot_deg": -93.6,
+    "facing_ok": 1,
+    "plane_frac": 0.75,
+    "n_views": 2
+   },
+   {
+    "seed": 3001,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.998,
+      0.141
+     ],
+     "right": [
+      1.0,
+      0.116
+     ],
+     "wrist": [
+      0.001,
+      0.008
+     ]
+    },
+    "truth_handle_robot": [
+     0.311,
+     -0.315
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.311,
+     -0.311,
+     -179.7
+    ],
+    "handle_err_cm": 1.0,
+    "psi_minus_fx_rot_deg": -89.7,
+    "facing_ok": 1,
+    "plane_frac": 0.88,
+    "n_views": 2
+   },
+   {
+    "seed": 3002,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.469,
+      0.116
+     ],
+     "right": [
+      1.0,
+      0.148
+     ],
+     "wrist": [
+      0.0,
+      0.02
+     ]
+    },
+    "truth_handle_robot": [
+     0.369,
+     -0.21
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.373,
+     -0.217,
+     179.9
+    ],
+    "handle_err_cm": 0.9,
+    "psi_minus_fx_rot_deg": -90.1,
+    "facing_ok": 1,
+    "plane_frac": 0.64,
+    "n_views": 2
+   },
+   {
+    "seed": 3003,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.144
+     ],
+     "right": [
+      1.0,
+      0.149
+     ],
+     "wrist": [
+      0.001,
+      0.02
+     ]
+    },
+    "truth_handle_robot": [
+     0.277,
+     -0.313
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.282,
+     -0.324,
+     174.5
+    ],
+    "handle_err_cm": 1.2,
+    "psi_minus_fx_rot_deg": -95.5,
+    "facing_ok": 1,
+    "plane_frac": 0.26,
+    "n_views": 2
+   },
+   {
+    "seed": 3004,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.99,
+      0.172
+     ],
+     "right": [
+      1.0,
+      0.136
+     ],
+     "wrist": [
+      0.001,
+      0.018
+     ]
+    },
+    "truth_handle_robot": [
+     0.341,
+     -0.267
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.341,
+     -0.272,
+     178.5
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -91.5,
+    "facing_ok": 1,
+    "plane_frac": 0.35,
+    "n_views": 2
+   },
+   {
+    "seed": 3005,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.136
+     ],
+     "right": [
+      1.0,
+      0.139
+     ],
+     "wrist": [
+      0.001,
+      0.052
+     ]
+    },
+    "truth_handle_robot": [
+     0.423,
+     -0.311
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.424,
+     -0.319,
+     179.6
+    ],
+    "handle_err_cm": 1.0,
+    "psi_minus_fx_rot_deg": -90.4,
+    "facing_ok": 1,
+    "plane_frac": 0.77,
+    "n_views": 2
+   },
+   {
+    "seed": 3006,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.154
+     ],
+     "right": [
+      1.0,
+      0.161
+     ],
+     "wrist": [
+      0.001,
+      0.014
+     ]
+    },
+    "truth_handle_robot": [
+     0.281,
+     -0.308
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.283,
+     -0.313,
+     174.7
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -95.3,
+    "facing_ok": 1,
+    "plane_frac": 0.33,
+    "n_views": 2
+   },
+   {
+    "seed": 3007,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.149
+     ],
+     "right": [
+      0.999,
+      0.178
+     ],
+     "wrist": [
+      0.001,
+      0.023
+     ]
+    },
+    "truth_handle_robot": [
+     0.271,
+     -0.314
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.276,
+     -0.324,
+     177.2
+    ],
+    "handle_err_cm": 1.2,
+    "psi_minus_fx_rot_deg": -92.8,
+    "facing_ok": 1,
+    "plane_frac": 0.31,
+    "n_views": 2
+   },
+   {
+    "seed": 3008,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.002,
+      0.005
+     ],
+     "right": [
+      1.0,
+      0.115
+     ],
+     "wrist": [
+      0.0,
+      0.019
+     ]
+    },
+    "truth_handle_robot": [
+     0.374,
+     -0.445
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.376,
+     -0.449,
+     176.7
+    ],
+    "handle_err_cm": 0.7,
+    "psi_minus_fx_rot_deg": -93.3,
+    "facing_ok": 1,
+    "plane_frac": 0.91,
+    "n_views": 1
+   },
+   {
+    "seed": 3009,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.131
+     ],
+     "right": [
+      0.999,
+      0.132
+     ],
+     "wrist": [
+      0.002,
+      0.03
+     ]
+    },
+    "truth_handle_robot": [
+     0.449,
+     -0.338
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.451,
+     -0.345,
+     179.7
+    ],
+    "handle_err_cm": 1.0,
+    "psi_minus_fx_rot_deg": -90.3,
+    "facing_ok": 1,
+    "plane_frac": 0.78,
+    "n_views": 2
+   },
+   {
+    "seed": 3010,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.008,
+      0.177
+     ],
+     "right": [
+      0.999,
+      0.142
+     ],
+     "wrist": [
+      0.001,
+      0.008
+     ]
+    },
+    "truth_handle_robot": [
+     0.316,
+     -0.415
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.32,
+     -0.424,
+     180.0
+    ],
+    "handle_err_cm": 1.0,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 1,
+    "plane_frac": 0.78,
+    "n_views": 1
+   },
+   {
+    "seed": 3011,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.998,
+      0.143
+     ],
+     "right": [
+      0.999,
+      0.153
+     ],
+     "wrist": [
+      0.0,
+      0.009
+     ]
+    },
+    "truth_handle_robot": [
+     0.263,
+     -0.303
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.268,
+     -0.31,
+     178.6
+    ],
+    "handle_err_cm": 0.9,
+    "psi_minus_fx_rot_deg": -91.4,
+    "facing_ok": 1,
+    "plane_frac": 0.5,
+    "n_views": 2
+   },
+   {
+    "seed": 3012,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.008,
+      0.056
+     ],
+     "right": [
+      1.0,
+      0.138
+     ],
+     "wrist": [
+      0.001,
+      0.012
+     ]
+    },
+    "truth_handle_robot": [
+     0.338,
+     -0.405
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.341,
+     -0.405,
+     179.7
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -90.3,
+    "facing_ok": 1,
+    "plane_frac": 0.85,
+    "n_views": 1
+   },
+   {
+    "seed": 3013,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.14
+     ],
+     "right": [
+      1.0,
+      0.145
+     ],
+     "wrist": [
+      0.001,
+      0.008
+     ]
+    },
+    "truth_handle_robot": [
+     0.284,
+     -0.231
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.287,
+     -0.234,
+     172.5
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -97.5,
+    "facing_ok": 1,
+    "plane_frac": 0.29,
+    "n_views": 2
+   },
+   {
+    "seed": 3014,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.148
+     ],
+     "right": [
+      1.0,
+      0.135
+     ],
+     "wrist": [
+      0.0,
+      0.042
+     ]
+    },
+    "truth_handle_robot": [
+     0.388,
+     -0.336
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.39,
+     -0.34,
+     151.7
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -118.3,
+    "facing_ok": 1,
+    "plane_frac": 0.27,
+    "n_views": 2
+   },
+   {
+    "seed": 3015,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.998,
+      0.123
+     ],
+     "right": [
+      1.0,
+      0.139
+     ],
+     "wrist": [
+      0.001,
+      0.022
+     ]
+    },
+    "truth_handle_robot": [
+     0.368,
+     -0.277
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.369,
+     -0.278,
+     176.5
+    ],
+    "handle_err_cm": 0.3,
+    "psi_minus_fx_rot_deg": -93.5,
+    "facing_ok": 1,
+    "plane_frac": 0.32,
+    "n_views": 2
+   },
+   {
+    "seed": 3016,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.031,
+      0.079
+     ],
+     "right": [
+      0.999,
+      0.126
+     ],
+     "wrist": [
+      0.001,
+      0.016
+     ]
+    },
+    "truth_handle_robot": [
+     0.295,
+     -0.358
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.297,
+     -0.359,
+     179.6
+    ],
+    "handle_err_cm": 0.3,
+    "psi_minus_fx_rot_deg": -90.4,
+    "facing_ok": 1,
+    "plane_frac": 0.87,
+    "n_views": 1
+   },
+   {
+    "seed": 3017,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.264,
+      0.13
+     ],
+     "right": [
+      1.0,
+      0.135
+     ],
+     "wrist": [
+      0.001,
+      0.022
+     ]
+    },
+    "truth_handle_robot": [
+     0.458,
+     -0.129
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.461,
+     -0.132,
+     -168.3
+    ],
+    "handle_err_cm": 0.5,
+    "psi_minus_fx_rot_deg": -78.3,
+    "facing_ok": 1,
+    "plane_frac": 0.5,
+    "n_views": 1
+   },
+   {
+    "seed": 3018,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.126
+     ],
+     "right": [
+      1.0,
+      0.15
+     ],
+     "wrist": [
+      0.001,
+      0.019
+     ]
+    },
+    "truth_handle_robot": [
+     0.436,
+     -0.296
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.438,
+     -0.296,
+     179.0
+    ],
+    "handle_err_cm": 0.6,
+    "psi_minus_fx_rot_deg": -91.0,
+    "facing_ok": 1,
+    "plane_frac": 0.74,
+    "n_views": 2
+   },
+   {
+    "seed": 3019,
+    "lang": "Press the start button on the microwave.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.009,
+      0.02
+     ],
+     "right": [
+      1.0,
+      0.138
+     ],
+     "wrist": [
+      0.001,
+      0.015
+     ]
+    },
+    "truth_handle_robot": [
+     0.259,
+     -0.393
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.262,
+     -0.393,
+     179.6
+    ],
+    "handle_err_cm": 1.0,
+    "psi_minus_fx_rot_deg": -90.4,
+    "facing_ok": 1,
+    "plane_frac": 0.84,
+    "n_views": 1
+   }
+  ]
+ },
+ "PickPlaceCounterToCabinet": {
+  "n": 20,
+  "n_resets": 20,
+  "role": "grasp",
+  "clusters": [
+   {
+    "x": 0.4240980333995461,
+    "y": 0.028544037896297746,
+    "psi_rel": -3.141592653589793,
+    "n": 20
+   }
+  ],
+  "oracle_clusters": [
+   {
+    "x": 0.6025627775335182,
+    "y": 0.03565073998836188,
+    "yaw_rel": -1.5707965320289947,
+    "n": 11
+   },
+   {
+    "x": 0.620184517170173,
+    "y": -0.05834088266055915,
+    "yaw_rel": -1.5707964953822935,
+    "n": 9
+   }
+  ],
+  "rows": [
+   {
+    "seed": 3000,
+    "lang": "Pick the ladle from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.137
+     ],
+     "right": [
+      0.997,
+      0.117
+     ],
+     "wrist": [
+      0.997,
+      0.114
+     ]
+    },
+    "truth_handle_robot": [
+     0.619,
+     0.096
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.47,
+     0.177,
+     -180.0
+    ],
+    "handle_err_cm": 94.4,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3001,
+    "lang": "Pick the corn from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.134
+     ],
+     "right": [
+      1.0,
+      0.138
+     ],
+     "wrist": [
+      0.999,
+      0.165
+     ]
+    },
+    "truth_handle_robot": [
+     0.601,
+     -0.025
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.342,
+     0.016,
+     -180.0
+    ],
+    "handle_err_cm": 92.7,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3002,
+    "lang": "Pick the mustard from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.998,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.97,
+      0.124
+     ],
+     "right": [
+      0.968,
+      0.097
+     ],
+     "wrist": [
+      0.998,
+      0.124
+     ]
+    },
+    "truth_handle_robot": [
+     0.639,
+     -0.08
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.442,
+     -0.166,
+     -180.0
+    ],
+    "handle_err_cm": 84.3,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3003,
+    "lang": "Pick the turmeric from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.987,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.825,
+      0.128
+     ],
+     "right": [
+      0.987,
+      0.149
+     ],
+     "wrist": [
+      0.974,
+      0.143
+     ]
+    },
+    "truth_handle_robot": [
+     0.646,
+     0.022
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.433,
+     -0.216,
+     -180.0
+    ],
+    "handle_err_cm": 89.5,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 1
+   },
+   {
+    "seed": 3004,
+    "lang": "Pick the marshmallow from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.969,
+      0.116
+     ],
+     "right": [
+      1.0,
+      0.135
+     ],
+     "wrist": [
+      0.996,
+      0.124
+     ]
+    },
+    "truth_handle_robot": [
+     0.624,
+     -0.071
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.415,
+     -0.237,
+     -180.0
+    ],
+    "handle_err_cm": 95.4,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3005,
+    "lang": "Pick the boxed food from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.999,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.98,
+      0.106
+     ],
+     "right": [
+      0.736,
+      0.125
+     ],
+     "wrist": [
+      0.999,
+      0.114
+     ]
+    },
+    "truth_handle_robot": [
+     0.63,
+     -0.058
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.407,
+     -0.078,
+     166.6
+    ],
+    "handle_err_cm": 82.0,
+    "psi_minus_fx_rot_deg": -103.4,
+    "facing_ok": 1,
+    "plane_frac": 0.28,
+    "n_views": 1
+   },
+   {
+    "seed": 3006,
+    "lang": "Pick the wooden spoon from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.112
+     ],
+     "right": [
+      0.994,
+      0.102
+     ],
+     "wrist": [
+      0.999,
+      0.067
+     ]
+    },
+    "truth_handle_robot": [
+     0.604,
+     0.106
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.417,
+     0.259,
+     -180.0
+    ],
+    "handle_err_cm": 95.2,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3007,
+    "lang": "Pick the paprika from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.58,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.58,
+      0.129
+     ],
+     "right": [
+      0.27,
+      0.035
+     ],
+     "wrist": [
+      0.009,
+      0.017
+     ]
+    },
+    "truth_handle_robot": [
+     0.608,
+     -0.024
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.603,
+     -0.046,
+     -179.9
+    ],
+    "handle_err_cm": 27.7,
+    "psi_minus_fx_rot_deg": -89.9,
+    "facing_ok": 1,
+    "plane_frac": 0.42,
+    "n_views": 2
+   },
+   {
+    "seed": 3008,
+    "lang": "Pick the lemon from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.925,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.22,
+      0.044
+     ],
+     "right": [
+      0.925,
+      0.127
+     ],
+     "wrist": [
+      0.007,
+      0.027
+     ]
+    },
+    "truth_handle_robot": [
+     0.572,
+     0.02
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.45,
+     -0.689,
+     -180.0
+    ],
+    "handle_err_cm": 114.1,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 1
+   },
+   {
+    "seed": 3009,
+    "lang": "Pick the shaker from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.126
+     ],
+     "right": [
+      0.989,
+      0.103
+     ],
+     "wrist": [
+      0.856,
+      0.129
+     ]
+    },
+    "truth_handle_robot": [
+     0.576,
+     0.014
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.29,
+     0.041,
+     -180.0
+    ],
+    "handle_err_cm": 90.6,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3010,
+    "lang": "Pick the peeler from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.988,
+      0.115
+     ],
+     "right": [
+      0.953,
+      0.093
+     ],
+     "wrist": [
+      1.0,
+      0.146
+     ]
+    },
+    "truth_handle_robot": [
+     0.622,
+     -0.046
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.401,
+     -0.083,
+     -180.0
+    ],
+    "handle_err_cm": 94.3,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3011,
+    "lang": "Pick the tomato from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.119
+     ],
+     "right": [
+      0.341,
+      0.106
+     ],
+     "wrist": [
+      0.986,
+      0.086
+     ]
+    },
+    "truth_handle_robot": [
+     0.603,
+     0.055
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.336,
+     0.143,
+     -180.0
+    ],
+    "handle_err_cm": 92.0,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 1
+   },
+   {
+    "seed": 3012,
+    "lang": "Pick the candle from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.997,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.997,
+      0.125
+     ],
+     "right": [
+      0.911,
+      0.177
+     ],
+     "wrist": [
+      0.997,
+      0.124
+     ]
+    },
+    "truth_handle_robot": [
+     0.623,
+     0.018
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.409,
+     -0.123,
+     -180.0
+    ],
+    "handle_err_cm": 92.4,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3013,
+    "lang": "Pick the shaker from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.994,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.992,
+      0.132
+     ],
+     "right": [
+      0.121,
+      0.142
+     ],
+     "wrist": [
+      0.994,
+      0.122
+     ]
+    },
+    "truth_handle_robot": [
+     0.584,
+     0.036
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.431,
+     0.079,
+     -180.0
+    ],
+    "handle_err_cm": 86.5,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 1
+   },
+   {
+    "seed": 3014,
+    "lang": "Pick the ice cube from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 0.984,
+    "cam": "left",
+    "vis_peak": {
+     "left": [
+      0.984,
+      0.128
+     ],
+     "right": [
+      0.984,
+      0.059
+     ],
+     "wrist": [
+      0.974,
+      0.106
+     ]
+    },
+    "truth_handle_robot": [
+     0.635,
+     0.094
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.466,
+     -0.039,
+     -180.0
+    ],
+    "handle_err_cm": 95.3,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3015,
+    "lang": "Pick the sweet potato from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.136
+     ],
+     "right": [
+      0.974,
+      0.106
+     ],
+     "wrist": [
+      1.0,
+      0.141
+     ]
+    },
+    "truth_handle_robot": [
+     0.615,
+     -0.091
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.444,
+     0.13,
+     -180.0
+    ],
+    "handle_err_cm": 94.2,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3016,
+    "lang": "Pick the lime from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "right",
+    "vis_peak": {
+     "left": [
+      0.999,
+      0.138
+     ],
+     "right": [
+      1.0,
+      0.139
+     ],
+     "wrist": [
+      1.0,
+      0.119
+     ]
+    },
+    "truth_handle_robot": [
+     0.575,
+     0.012
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.369,
+     0.119,
+     -180.0
+    ],
+    "handle_err_cm": 91.4,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3017,
+    "lang": "Pick the lemon from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      1.0,
+      0.119
+     ],
+     "right": [
+      0.999,
+      0.142
+     ],
+     "wrist": [
+      1.0,
+      0.134
+     ]
+    },
+    "truth_handle_robot": [
+     0.638,
+     -0.059
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.372,
+     0.123,
+     180.0
+    ],
+    "handle_err_cm": 92.6,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3018,
+    "lang": "Pick the mayonnaise from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.957,
+      0.112
+     ],
+     "right": [
+      0.976,
+      0.117
+     ],
+     "wrist": [
+      1.0,
+      0.12
+     ]
+    },
+    "truth_handle_robot": [
+     0.645,
+     -0.042
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.448,
+     0.05,
+     -180.0
+    ],
+    "handle_err_cm": 83.0,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   },
+   {
+    "seed": 3019,
+    "lang": "Pick the mustard from the counter and place it in the cabinet.",
+    "found": true,
+    "conf": 1.0,
+    "cam": "wrist",
+    "vis_peak": {
+     "left": [
+      0.8,
+      0.056
+     ],
+     "right": [
+      0.957,
+      0.12
+     ],
+     "wrist": [
+      1.0,
+      0.1
+     ]
+    },
+    "truth_handle_robot": [
+     0.612,
+     0.087
+    ],
+    "fx_yaw_rel_deg": -90.0,
+    "seen": [
+     0.526,
+     0.266,
+     -180.0
+    ],
+    "handle_err_cm": 86.4,
+    "psi_minus_fx_rot_deg": -90.0,
+    "facing_ok": 0,
+    "plane_frac": 0.0,
+    "n_views": 2
+   }
+  ]
+ }
 }
