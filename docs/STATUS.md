@@ -72,6 +72,7 @@ Stock DEM trained with the MeanFlow recipe does not learn usable actions here: r
 See `docs/agent_port_spec.md`.
 
 ## Blocked
+- Watcher restart to load block 2e (varied-start scoring) was refused by the permission system for a helper (Nov 29 ~21:00); not done on its behalf. Workaround in followups item 24 (multistep_when_ready.sbatch by hand). Adi can restart: scancel -n watcher; sbatch policy/slurm/watcher.sbatch.
 - (Nov 29 06:55) Yale's hosted LLM endpoint (module ycrc-llm, Qwen3.8-Flash-Next) returns "upstream unavailable" since about 03:45. Blocks agent-plus-policy HexaShell episodes (gateway errors are set aside, the job skips finished seeds) and the Flash-Next composite run (probe job 35036077 starts it when the endpoint answers). William's baseline uses the same endpoint. Fallback for our own experiments: self-hosted Flash-Next (vlm_server_flash.sbatch, fusion pass off, not yet confirmed to start) or Qwen3-VL-8B/32B.
 - (Nov 28 17:05) Failure analysis of William's 7 OpenDrawer episodes: his records in /home/wpg7/HexaShell/results/baseline/ are not readable from Adi's account. Needs William to copy them to $PROJ/apollo-lab/runs/hexashell_baseline/ or open group read (asked in docs/for_william.md).
 - Backlog 9 (session on Bouchet's agent partition): built and dry-run tested; needs Adi's Claude login on Bouchet and a GitHub push credential (`docs/decisions_needed.md` item 6, `setup/agent_session_README.md`).
