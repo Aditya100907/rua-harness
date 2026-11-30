@@ -451,3 +451,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Sun Nov 29 20:01 William-baseline helper: wrote docs/hexashell_agent_alone_failures.md + scripts/hexashell_agent_alone_analysis.py; filled (a) row in system_benchmark.md and paper/draft_results.md (0/10, 0/10, Microwave pending); findings line. His target run is job 35105082 (35096769 cancelled 17:31), 0/6 OpenDrawer so far.
 - Sun Nov 29 20:02 William-baseline helper: followups 22 (target three-way table with homing, jobs listed). Journal entry next, then commit.
 - Sun Nov 29 20:05 William-baseline helper: journal entry Nov 29 20:30 written; committing docs + analysis script.
+- Sun Nov 29 20:09 Followups 19/20/22 helper: item 19 done. v3+home 7/30 [12, 41] vs v3 3/30 [3, 26] on pretrain seeds 1010-1019 (paired 1/5, p = 0.22); homing ran at step 0 in 21 of 22 calls, so the gain is agent variation. Merged CSVs, system_benchmark rows, journal 20:15, findings line; item 19 removed.

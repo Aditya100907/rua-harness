@@ -231,7 +231,7 @@ seeds not compared one by one (same code, same commit).
 - Match (pretrain, seeds 1000-1009, same HexaShell 0a2099b, same model and limits): every row of the table
   above: (b) policy alone (both checkpoints) and (c) prompts v2, v3 and v4. v2 is the (c) row for the paper's
   comparison; v3 and v4 are design variants tuned on these seeds.
-- Do not match: the homing runs (followups item 19: v3 with and without `SKILL_HOME=1`) use pretrain but seeds
+- Do not match: the homing runs (v3 with and without `SKILL_HOME=1`, section "(c) prompt v3 with and without homing" below) use pretrain but seeds
   1010-1019, which he has not run. Our 18-task policy-alone CSVs (`2026-11-28_policy_only_fs_mse_sentence_all18_300000_<task>.csv`)
   are target split, seeds 1000-1099, our `policy/eval.py` on GPU, not HexaShell.
 - His target run (`results/target_baseline`, job 35105082, running; 35096769 was cancelled at 17:31): 6
@@ -315,6 +315,53 @@ Commands:
 sbatch policy/slurm/hexashell_bench_agent_plus_policy.sh   # v2, all 3 tasks, 1000-1009; skips finished seeds
 sbatch --time=24:00:00 --job-name=hx_agent_policy_v3 --export=ALL,PROMPT_VARIANT=skill_first,TAG=sentence_all18_300k_prompt_v3,CONDITION=agent_plus_policy_pretrain_prompt_v3 policy/slurm/hexashell_bench_agent_plus_policy.sh
 ```
+
+### (c) prompt v3 with and without homing, fresh seeds 1010-1019 (Sun Nov 29, followups item 19)
+
+Prompt v3 (skill first) with `SKILL_HOME=1` (run_skill homes the arm first, `docs/hexashell_changes.md` 2e)
+against plain v3, on seeds 1010-1019 that no prompt was tuned on. Pretrain split, 3 smoke tasks,
+Qwen3.8-Flash-Next on ycrc-llm (reasoning high, 8192 tokens per reply, 40 replies), 18-task sentence policy
+at 300k (CPU, float64), CPU nodes with SAM 3 on the CPU, so the seconds column is not comparable with the A40
+rows above or with William's. William has not run these seeds. Jobs: v3 35086723-5, 35093708/10/12; v3+home
+35089458-60, 35093709/11/13 (all COMPLETED). Code 0a2099b-dirty, rua-harness 24c1267f-dirty. Means per episode.
+
+| condition | task | success [95% CI] | mean wall s (CPU) | LLM calls | prompt tokens | completion tokens | run_skill calls (episodes using it) | step at first call |
+|---|---|---|---|---|---|---|---|---|
+| v3 | OpenDrawer | 2/10 [6, 51] | 1832 | 19.8 | 378k | 53.4k | 1.40 (10/10) | 0 in 8, 114, 169 |
+| v3 | PickPlaceCounterToCabinet | 0/10 [0, 28] | 2342 | 33.7 | 654k | 72.3k | 0.20 (2/10) | 59, 174 |
+| v3 | TurnOnMicrowave | 1/10 [2, 40] | 1580 | 20.3 | 316k | 22.6k | 0.60 (6/10) | 0 in all 6 |
+| v3 | all | 3/30 [3, 26] | 1918 | 24.6 | 449k | 49.4k | 0.73 (18/30) | 0 in 14 of 18 |
+| v3 + home | OpenDrawer | 2/10 [6, 51] | 1455 | 16.6 | 288k | 44.2k | 1.40 (10/10) | about 0 in 8 (0-9: homing steps), 159, 385 |
+| v3 + home | PickPlaceCounterToCabinet | 3/10 [11, 60] | 2124 | 26.0 | 487k | 58.6k | 0.60 (6/10) | 0, 0, 23, 73, 161, 462 |
+| v3 + home | TurnOnMicrowave | 2/10 [6, 51] | 1297 | 17.0 | 240k | 17.1k | 0.50 (5/10) | about 0 in all 5 (5-9) |
+| v3 + home | all | 7/30 [12, 41] | 1626 | 19.9 | 339k | 40.0k | 0.83 (21/30) | about 0 in 15 of 21 |
+
+"Step at first call" for v3 + home counts the homing steps (5 still steps plus 0 to 4 motion steps when the
+call comes at the start).
+
+Paired by seed: OpenDrawer same 2 successes (1013, 1018) in both; PickPlace gained 1012, 1015, 1017; Microwave
+lost 1017, gained 1011 and 1015. 1 lost, 5 gained, exact McNemar p = 0.22: not a significant difference.
+
+What it shows:
+- Homing itself changed little. 21 of 22 homings ran at or near the episode start, from 0.7 to 2.8 cm and 2 to 5
+  deg off the home pose (the reset pose is not exactly the demo median), and took 5 to 9 steps. One real
+  off-path hand-off: PickPlace 1017, the agent called run_skill at step 462 with the arm 31 cm and 19 deg off;
+  homing took 31 steps (ended 1.2 cm off) and the policy then succeeded.
+- The other gains are the agent's choices, not homing: PickPlace 1012 and 1015 succeed in v3 + home from a
+  run_skill call at step 0, while plain v3 never called run_skill on those seeds; Microwave 1011 and 1015 succeed
+  in v3 + home without any run_skill call (pressed by hand). Run-to-run variation of the LLM agent (how often it
+  calls the skill: 18 against 21 of 30 episodes) is as large as the effect being measured.
+- v3 on fresh seeds is weaker than on the tuning seeds (3/30 against 7/30 on 1000-1009; OpenDrawer 2/10 against
+  6/10), as expected for a prompt chosen on those seeds. Policy alone has not been run on 1010-1019 through
+  HexaShell, so there is no matched (b) row for these seeds.
+- Two (task, seed) pairs have two records (two jobs overlapped: v3 Microwave 1017, both successes; v3 + home
+  Microwave 1018, both failures). The newest record is used; outcomes do not change either way.
+
+CSVs: `results/2026-11-29_agent_plus_policy_pretrain_prompt_v3_s1010.csv`,
+`results/2026-11-29_agent_plus_policy_pretrain_prompt_v3_home_s1010.csv` (`scripts/william/records_to_csv.py
+--seeds 1010-1019`; per-job CSVs are on Bouchet in `results/`). Records:
+`$PROJ/apollo-lab/HexaShell_bench/results/agent_plus_policy_pretrain/sentence_all18_300k_prompt_v3{,_home}_s1010/`.
+Summary: `python3 scripts/hexashell_skill_summary.py <records dir> --seeds 1010-1019 --episodes`.
 
 ## Our 7 agent-plus-policy episodes: failure analysis (Sun Nov 29)
 
