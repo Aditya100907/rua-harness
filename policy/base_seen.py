@@ -12,7 +12,8 @@ fixture's simulator pose (journal Nov 29 21:20). This module gets the same goal 
      in the left and right cameras that see it unoccluded, lifted to 3D and pooled; RANSAC planes with a
      near-horizontal normal holding >= 25% of the points; the most face-on to the cameras on average wins
      (a side panel or wall is seen edge-on from one side; first try, largest plane only, picked side panels
-     in 3 of 11 calibration resets). Normal oriented toward the cameras.
+     in 3 of 11 calibration resets). Normal oriented toward the cameras. No such plane (an object on the
+     counter, 18/20 pick-place resets): keep the current heading (facing = heading + 180 deg).
      Its yaw psi is the fixture's outward facing.
   4. goal: the base pose that puts the seen handle at its median offset at stock resets, also measured by
      perception (`calibrate`, stock OpenCabinet / OpenDrawer resets, seeds 3000+, saved in
@@ -282,8 +283,8 @@ def perceive(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = 
         n, frac = front_plane(np.concatenate(pts), p, viewers, rng)
         if n is not None:
             psi, ok = facing_yaw(n, p, np.mean(viewers, 0)), 1
-        else:                                    # no plane: assume the part faces the robot
-            psi, ok = float(np.arctan2(bxy[1] - p[1], bxy[0] - p[0])), 0
+        else:                                    # no front plane (e.g. an object on a counter): keep the heading
+            psi, ok = wrap(byaw + np.pi), 0
         out.update(found=True, conf=round(conf, 3), peak=round(pred[c]["peak"], 3), cam=c, uv=[u, v], p=p, psi=psi,
                    facing_ok=ok, plane_frac=round(frac, 2), n_views=len(viewers))
         break
