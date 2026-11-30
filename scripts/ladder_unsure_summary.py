@@ -192,6 +192,8 @@ def table(ch, seeds, rows, pooled) -> None:
     line("AUROC: disagreement before reset predicts step-2 failure",
          lambda R: f"{auroc([x['d'] for x in R if x['s1'] and not x['s2']], [x['d'] for x in R if x['s1'] and x['s2']]):.2f}"
          f" (fail {sum(1 for x in R if x['s1'] and not x['s2'])}, pass {sum(1 for x in R if x['s1'] and x['s2'])})")
+    line("AUROC: disagreement after reset predicts step-2 failure",
+         lambda R: f"{auroc([x['dpost'] for x in R if x['s1'] and x['reset'] and not x['s2']], [x['dpost'] for x in R if x['s1'] and x['reset'] and x['s2']]):.2f}")
     cl = clean_dis(rows["alone2"]) if rows is not None else pooled["alone2"]["dis"]
     print(f"\nstep 2 alone, all scenes: {wilson(sum(alone_s), len(alone_s))}")
     post = [x["d"] for k in keys for x in recs[k] if x["s1"] and x["d"] is not None]
