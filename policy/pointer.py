@@ -232,6 +232,21 @@ class Pointer:
                 for k, c in enumerate(cams)}
 
 
+    @torch.no_grad()
+    def heatmaps(self, images: dict, text: str, role: str = "grasp") -> dict:
+        """As point, but the whole [GRID, GRID] probability map per camera: camera -> {prob, vis}."""
+        cams = [c for c in CAMS if c in images]
+        x = torch.stack([torch.from_numpy(np.ascontiguousarray(images[c])).permute(2, 0, 1) for c in cams])
+        x = x.to(self.device).float() / 255
+        feats = self.bb.image_feats(x)
+        tok, m = self.bb.text([role_text(role, text)] * len(cams))
+        logits, vis = self.head(feats, tok, m, torch.tensor([CAMS.index(c) for c in cams], device=self.device))
+        B = logits.shape[0]
+        p = logits.flatten(1).softmax(-1).reshape(B, GRID, GRID).float().cpu().numpy()
+        vp = torch.sigmoid(vis).float().cpu().numpy()
+        return {c: {"prob": p[k], "vis": float(vp[k])} for k, c in enumerate(cams)}
+
+
 def choose_camera(pred: dict, cams=("left", "right", "wrist")) -> str:
     """The camera whose prediction is most trusted: visibility probability times heatmap peak."""
     return max([c for c in cams if c in pred], key=lambda c: pred[c]["vis"] * pred[c]["peak"])
