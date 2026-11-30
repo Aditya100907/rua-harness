@@ -17,6 +17,18 @@ gated_home_base_oracle (ORACLE upper bound, not the system): Cartesian homing as
 Joint distances are logged in every homed mode (also plain gated_home) against the next task's demo median.
 
     python -m policy.ladder_home starts --out policy/ladder_starts.json      # needs the datasets (CPU, ~15 min)
+
+Correction (Nov 29, 23:20 journal): the first ladder_starts.json had the same fixture offset in all 20 "stock
+resets", because the stock resets ran right after sim.reset_to_episode, which leaves the last demo's episode
+metadata set on the env (layout, style, fixture refs, robot base pose; robosuite set_ep_meta persists until
+unset_ep_meta). Every reset rebuilt demo 29's kitchen. compute_starts now unsets it. Version 2 of the file
+(policy/ladder_starts_v2.json, `starts2` below) takes the fixture offsets from the demos' own saved initial
+states, one cluster per side word of the demo sentence ("left" / "right" drawer), with spread; the ladder
+selects it with `--starts-file`. The oracle then picks the cluster whose side matches the step's sentence
+(nearest cluster when the sentence names no side).
+
+    python -m policy.ladder_home starts2 --tasks OpenDrawer --demos 200 --out part_OpenDrawer.json
+    python -m policy.ladder_home merge part_*.json --out policy/ladder_starts_v2.json
 """
 from __future__ import annotations
 
@@ -34,7 +46,24 @@ FIXTURE_TASKS = {"OpenCabinet": "fxtr", "OpenDrawer": "drawer"}     # stock env 
 STARTS_TASKS = ["OpenCabinet", "OpenDrawer", "PickPlaceCounterToCabinet", "PickPlaceSinkToCounter",
                 "TurnOnSinkFaucet"]
 
+# fixture whose offset the demos fix, per task (stock env attribute)
+DEMO_FIXTURE = {"OpenCabinet": "fxtr", "OpenDrawer": "drawer", "TurnOnSinkFaucet": "sink",
+                "PickPlaceCounterToCabinet": "cab", "PickPlaceSinkToCounter": "sink"}
+
 _STARTS: dict | None = None
+
+
+def set_starts_file(file: Path | str) -> None:
+    """Use another offsets file (e.g. ladder_starts_v2.json) for every later starts() call."""
+    global STARTS_FILE, _STARTS
+    STARTS_FILE, _STARTS = Path(file), None
+
+
+def sentence_side(sentence: str) -> str | None:
+    """'left' / 'right' when the sentence names exactly one side, else None."""
+    import re
+    w = set(re.findall(r"\b(left|right)\b", (sentence or "").lower()))
+    return w.pop() if len(w) == 1 else None
 
 
 def starts(file: Path | str | None = None) -> dict:
@@ -171,11 +200,15 @@ def base_goal(fx_xy, fx_yaw: float, off: dict) -> np.ndarray:
     return np.array([p[0], p[1], yb])
 
 
-def choose_offset(task: str, obs: dict, fx, file=None) -> tuple[dict, np.ndarray]:
-    """The demo offset cluster (one per side of the robot when both sides occur) whose base pose is nearest."""
+def choose_offset(task: str, obs: dict, fx, file=None, side: str | None = None) -> tuple[dict, np.ndarray]:
+    """The demo offset cluster (one per side of the robot when both sides occur) whose base pose is nearest, or,
+    when `side` is given and the clusters carry side labels (v2 file), the cluster of that side."""
     bp = np.asarray(obs["robot0_base_pos"], float)[:2]
     best = None
-    for off in starts(file)["fixture_offsets"][task]["clusters"]:
+    cl = starts(file)["fixture_offsets"][task]["clusters"]
+    if side is not None and any(c.get("side") == side for c in cl):
+        cl = [c for c in cl if c.get("side") == side]
+    for off in cl:
         g = base_goal(np.asarray(fx.pos, float)[:2], float(fx.rot), off)
         d = float(np.linalg.norm(g[:2] - bp))
         if best is None or d < best[0]:
@@ -183,11 +216,13 @@ def choose_offset(task: str, obs: dict, fx, file=None) -> tuple[dict, np.ndarray
     return best[1], best[2]
 
 
-def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS) -> tuple[dict, dict]:
-    """ORACLE: drive the base so that fx sits at the task's demo-median offset. Returns (obs, cost)."""
+def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
+               side: str | None = None) -> tuple[dict, dict]:
+    """ORACLE: drive the base so that fx sits at the task's demo-median offset (of `side` when given and the
+    offsets file has side clusters). Returns (obs, cost)."""
     from policy.nav_controller import navigate
     x0, y0, w0 = fixture_offset(obs, fx)
-    off, goal = choose_offset(task, obs, fx)
+    off, goal = choose_offset(task, obs, fx, side=side)
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0)
     obs = r["obs"]
@@ -220,6 +255,7 @@ def compute_starts(n_demos: int = 30, n_resets: int = 20, seed0: int = 3000) -> 
             sim.reset_to_episode(env, paths.task_dir(task), ep)
             demo.append(arm_q(env))
         stock, offs = [], []
+        env.unset_ep_meta()          # else every reset rebuilds the last demo's kitchen (the v1 bug)
         for i in range(n_resets):
             env.rng = np.random.default_rng(seed0 + i)
             obs = env.reset()
@@ -246,15 +282,151 @@ def compute_starts(n_demos: int = 30, n_resets: int = 20, seed0: int = 3000) -> 
                     "y left, yaw_rel rad) in the robot frame at stock reset of that task (seeds %d+)" % seed0}
 
 
+def fixture_offset_sim(obs: dict, env, fx) -> tuple[float, float, float]:
+    """As fixture_offset, from the fixture root body's simulator pose (xpos, xmat) instead of the python object's
+    pos / rot (after reset_to_episode the python object comes from the layout, the bodies from the demo's xml)."""
+    try:
+        bid = env.sim.model.body_name2id(fx.root_body)
+    except Exception:
+        return fixture_offset(obs, fx)
+    from policy.variants import yaw_of
+    p = np.asarray(env.sim.data.body_xpos[bid], float)
+    Rm = np.asarray(env.sim.data.body_xmat[bid], float).reshape(3, 3)
+    bp = np.asarray(obs["robot0_base_pos"], float)
+    yb = yaw_of(np.asarray(obs["robot0_base_quat"], float))
+    d = p[:2] - bp[:2]
+    c, s_ = np.cos(-yb), np.sin(-yb)
+    return float(c * d[0] - s_ * d[1]), float(s_ * d[0] + c * d[1]), wrap(float(np.arctan2(Rm[1, 0], Rm[0, 0])) - yb)
+
+
+def _spread(xs: np.ndarray) -> dict:
+    xs = np.asarray(xs, float)
+    q = np.percentile(xs, [10, 25, 75, 90], axis=0)
+    return {"p10": q[0].round(3).tolist(), "p25": q[1].round(3).tolist(), "p75": q[2].round(3).tolist(),
+            "p90": q[3].round(3).tolist(),
+            "mad": np.median(np.abs(xs - np.median(xs, 0)), 0).round(3).tolist()}
+
+
+def side_clusters(xs: np.ndarray, sides: list) -> list[dict]:
+    """One cluster per side word of the demo sentence ('left' / 'right'), or per sign of y when the sentences
+    name no side (each side holding >= 20%). Median x, y, yaw_rel (circular), n, spread [x, y, yaw]."""
+    xs = np.asarray(xs, float)
+    out = []
+    groups = []
+    if any(s for s in sides):
+        # a side word whose fixture sits on the other side of the robot (a few demos) is left out of the median
+        for sd, sgn in (("left", 1), ("right", -1)):
+            m = np.array([s == sd for s in sides]) & (np.sign(xs[:, 1]) == sgn)
+            if m.any():
+                groups.append((sd, m))
+    else:
+        for sgn, sd in ((1, "left"), (-1, "right")):
+            m = (np.sign(xs[:, 1]) == sgn) | ((xs[:, 1] == 0) & (sgn == 1))
+            if m.mean() >= 0.2:
+                groups.append((sd + "_of_robot", m))
+    for sd, m in groups:
+        w = xs[m, 2]
+        c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
+        out.append({"side": sd, "x": float(np.median(xs[m, 0])), "y": float(np.median(xs[m, 1])),
+                    "yaw_rel": wrap(c + float(np.median([wrap(a - c) for a in w]))), "n": int(m.sum()),
+                    "spread": _spread(np.c_[xs[m, :2], np.degrees([wrap(a - c) for a in w])])})
+    return out
+
+
+def compute_starts2(tasks: list[str], n_demos: int = 200, n_resets: int = 20, seed0: int = 3000) -> dict:
+    """Fixture offsets from the demos' saved initial states (robot frame), per side word of the demo sentence,
+    plus the same at (fixed) stock resets for comparison, and the demo median arm joints."""
+    from policy import ladder, paths, sim
+    out = {"joints": {}, "fixture_offsets": {}, "stock_offsets": {}}
+    for task in tasks:
+        env = ladder.make_env(task, None)
+        attr = DEMO_FIXTURE[task]
+        q, rows = [], []
+        for ep in range(n_demos):
+            try:
+                obs = sim.reset_to_episode(env, paths.task_dir(task), ep)
+            except Exception as e:                  # noqa: BLE001  (missing extras for an episode)
+                print(task, ep, "skip", repr(e)[:120], flush=True)
+                continue
+            fx = getattr(env, attr)
+            lang = env._ep_meta.get("lang", "")    # the demo's saved sentence (get_ep_meta() recomputes it)
+            o_sim, o_py = fixture_offset_sim(obs, env, fx), fixture_offset(obs, fx)
+            rows.append({"ep": ep, "lang": lang, "side": sentence_side(lang) or "", "fixture": fx.name,
+                         "fx_type": type(fx).__name__, "width": round(float(getattr(fx, "width", np.nan)), 3),
+                         "off": np.round(o_sim, 4).tolist(),
+                         "py_minus_sim_cm": round(100 * float(np.hypot(o_py[0] - o_sim[0], o_py[1] - o_sim[1])), 2)})
+            q.append(arm_q(env))
+        xs = np.array([r["off"] for r in rows])
+        sides = [r["side"] for r in rows]
+        w = xs[:, 2]
+        c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
+        pooled = {"x": float(np.median(xs[:, 0])), "y_abs": float(np.median(np.abs(xs[:, 1]))),
+                  "yaw_rel": c, "n": len(xs), "spread": _spread(np.c_[xs[:, :2], np.degrees([wrap(a - c) for a in w])])}
+        types = {}
+        for r in rows:
+            types[r["fx_type"]] = types.get(r["fx_type"], 0) + 1
+        agree = [int((r["side"] == "left") == (r["off"][1] > 0)) for r in rows if r["side"]]
+        out["fixture_offsets"][task] = {"n": len(xs), "source": "demo frame 0 (extras states), sim body pose",
+                                        "side_word_matches_sign_y": f"{sum(agree)}/{len(agree)}",
+                                        "clusters": side_clusters(xs, sides), "pooled": pooled,
+                                        "fx_types": types,
+                                        "py_minus_sim_cm_max": max(r["py_minus_sim_cm"] for r in rows),
+                                        "rows": rows}
+        qa = np.array(q)
+        med = np.median(qa, 0)
+        out["joints"][task] = {"demo_median": med.round(5).tolist(), "n_demos": len(qa),
+                               "demo_spread_rad_median": round(float(np.median(np.linalg.norm(qa - med, axis=1))), 4)}
+        env.unset_ep_meta()
+        st = []
+        for i in range(n_resets):
+            env.rng = np.random.default_rng(seed0 + i)
+            obs = env.reset()
+            fx = getattr(env, attr)
+            st.append(list(np.round(fixture_offset_sim(obs, env, fx), 4)) + [sentence_side(env.get_ep_meta().get("lang", "")) or ""])
+        sx = np.array([r[:3] for r in st], float)
+        out["stock_offsets"][task] = {"n": len(st), "seeds": f"{seed0}-{seed0 + n_resets - 1}",
+                                      "clusters": side_clusters(sx, [r[3] for r in st]),
+                                      "n_distinct": int(len({tuple(np.round(r[:3], 3)) for r in st})), "all": st}
+        print(task, json.dumps(out["fixture_offsets"][task]["clusters"]), "stock",
+              json.dumps(out["stock_offsets"][task]["clusters"]), flush=True)
+        env.close()
+    return out
+
+
+def merge_parts(parts: list[str]) -> dict:
+    out = {"joints": {}, "fixture_offsets": {}, "stock_offsets": {}}
+    for f in parts:
+        d = json.loads(Path(f).read_text())
+        for k in out:
+            out[k].update(d.get(k, {}))
+    allq = [np.asarray(v["demo_median"]) for v in out["joints"].values()]
+    out["joints"]["default"] = {"demo_median": np.median(allq, 0).round(5).tolist(), "n_tasks": len(allq)}
+    out["note"] = ("v2 (Nov 29): fixture (x forward, y left m, yaw_rel rad) in the robot frame at demo frame 0 "
+                   "(saved initial states, fixture root body pose), one cluster per side word of the demo "
+                   "sentence (or per sign of y when the sentences name no side); stock_offsets: the same at "
+                   "stock resets with the episode metadata unset (the v1 bug), for comparison")
+    return out
+
+
 def main(argv=None) -> None:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["starts"])
+    ap.add_argument("cmd", choices=["starts", "starts2", "merge"])
+    ap.add_argument("parts", nargs="*")
+    ap.add_argument("--tasks", nargs="*", default=STARTS_TASKS)
     ap.add_argument("--demos", type=int, default=30)
     ap.add_argument("--resets", type=int, default=20)
     ap.add_argument("--out", default=str(STARTS_FILE))
     a = ap.parse_args(argv)
-    Path(a.out).write_text(json.dumps(compute_starts(a.demos, a.resets), indent=1))
+    if a.cmd == "starts2":
+        res = compute_starts2(a.tasks, a.demos, a.resets)
+    elif a.cmd == "merge":
+        res = merge_parts(a.parts)
+    else:
+        res = compute_starts(a.demos, a.resets)
+    if Path(a.out).resolve() == Path(__file__).with_name("ladder_starts.json").resolve() and Path(a.out).exists():
+        raise SystemExit("refusing to overwrite policy/ladder_starts.json (v1 record); write ladder_starts_v2.json")
+    Path(a.out).write_text(json.dumps(res, indent=1))
     print("->", a.out)
 
 
