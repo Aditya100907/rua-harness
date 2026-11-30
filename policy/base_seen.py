@@ -603,10 +603,14 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
 MAP_TURNS = (45, -45, 90, -90)        # deg from the start heading, only while a named fixture has no candidate
 MAP_TURNS_SIDE = (45, 90, 135)        # when every missing fixture's sentence names the same side: turn toward it
 MAP_TURN_MAX_STEPS = 200              # turning steps in total for the look-around (then face the start heading)
+MAP_ALWAYS_FIRST = True               # always take the first turn of the look-around and pool both looks: from the
+                                      # start pose the drawer straight ahead is often unseen and a neighbour 0.5 m
+                                      # to the side is (tuning seeds 7002, 7021, 7026 picked the neighbour)
 # Rules below were tuned on seeds 7000+ only (journal Nov 30, seam map entry), never on the test seeds 2000-2094.
 # per task: camera visibility gate, height window of the named part (m), peak fraction. Drawers: z <= 0.9 m drops
 # points on the counter top (0.92-0.97 m; tuning seed 7002 picked one).
-PART_MAP = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.3, 0.9), "frac": PEAK_FRAC},
+# z >= 0.65 m drops lower drawers (handles 0.37-0.51 m; top-drawer handles 0.72-0.80 m on tuning seeds).
+PART_MAP = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.65, 0.9), "frac": PEAK_FRAC},
             "OpenCabinet": {"vis_min": VIS2_MIN, "z": None, "frac": PEAK_FRAC}}
 SIDE_MARGIN = 0.10    # m: a drawer named "right" may sit up to this far left of the start heading (and vice versa);
                       # the side word comes from the drawer centre's sign, ambiguous for a drawer straight ahead
@@ -665,11 +669,11 @@ def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_step
     look(obs)
     turned = False
     if turns is MAP_TURNS:
-        ms = {sides[k] for k in missing()}
+        ms = {sides[k] for k in (missing() or list(pool))}     # turn toward the side the sentences name
         if len(ms) == 1 and None not in ms:
             turns = tuple(d if ms == {"left"} else -d for d in MAP_TURNS_SIDE)
-    for d in turns:
-        if not missing() or steps >= max_steps:
+    for j, d in enumerate(turns):
+        if (not missing() and not (j == 0 and MAP_ALWAYS_FIRST)) or steps >= max_steps:
             break
         obs, n = turn_in_place(env, obs, wrap(yaw0 + np.radians(d)), max_steps=max_steps - steps)
         steps += n
