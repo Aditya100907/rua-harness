@@ -390,10 +390,17 @@ def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) 
 # front of the robot (the instance the plan means: the chain's fixture is the nearest of its type). The
 # sentence's side word then picks the offset cluster (the side the drawer must end up on), as the oracle v2
 # does. Search is capped at SEARCH2_MAX_STEPS turning steps in total.
-FRONT_XMIN, FRONT_XMAX = 0.2, 1.5     # m, forward window of the robot frame for candidate points
+FRONT_XMIN, FRONT_XMAX = 0.05, 1.5    # m, forward window of the robot frame (drawer handles sit ~0.15-0.25 m ahead)
 PEAK_FRAC = 0.25                      # a peak must hold >= this fraction of its map's maximum
 SEARCH2_TURNS = (45, -45)
 SEARCH2_MAX_STEPS = 100
+VIS2_MIN = 0.02      # v2 keeps peaks from cameras with low visibility too: the target drawer ahead is often seen
+                     # only by the camera whose overall visibility is low (local probe, cab seeds, Nov 30)
+# per task: camera visibility gate, height range of the named part (m; top-drawer handles sit at ~0.8 m) and
+# lateral window (|left| m) for "in front". Drawers: the target is the nearest top drawer, straight ahead after the
+# pick-place step; a drawer beside the robot (|left| ~0.35-0.8 m) is the v1 failure. Cabinets keep v1's gate.
+PART2 = {"OpenDrawer": {"vis_min": VIS2_MIN, "z": (0.3, 1.0), "ymax": 0.3}}
+PART2_DEFAULT = {"vis_min": VIS_MIN, "z": None, "ymax": None}
 
 
 def peaks(prob: np.ndarray, frac: float = PEAK_FRAC, nms: int = 5) -> list[tuple[int, int, float]]:
@@ -416,9 +423,10 @@ def refine_uv(prob: np.ndarray, r: int, c: int, size: int = 256) -> tuple[float,
     return float((cf + 0.5) * size / G - 0.5), float((rf + 0.5) * size / G - 0.5)
 
 
-def nearest_front(cands: list[dict], xmin: float = FRONT_XMIN, xmax: float = FRONT_XMAX) -> dict | None:
+def nearest_front(cands: list[dict], xmin: float = FRONT_XMIN, xmax: float = FRONT_XMAX,
+                  ymax: float | None = None) -> dict | None:
     """The candidate (with robot-frame 'xy') nearest the base among those in the forward window."""
-    ok = [c for c in cands if xmin <= c["xy"][0] <= xmax]
+    ok = [c for c in cands if xmin <= c["xy"][0] <= xmax and (ymax is None or abs(c["xy"][1]) <= ymax)]
     if not ok:
         return None
     return min(ok, key=lambda c: (round(float(np.hypot(*c["xy"])), 2), -c["prob"]))
@@ -451,8 +459,8 @@ def _facing(vs: dict, p: np.ndarray, c: str, u: int, v: int, byaw: float, rng=No
     return wrap(byaw + np.pi), 0, 0.0, len(viewers)
 
 
-def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS_MIN,
-              role: str = "grasp", near=None) -> dict:
+def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float = VIS2_MIN,
+              role: str = "grasp", near=None, z_range=None, ymax: float | None = None) -> dict:
     """v2 look: every strong peak of the pointer's map in every camera with vis >= vis_min, lifted with depth;
     the nearest in front wins (with `near`, a world point: the candidate nearest it). Same return keys as perceive, plus n_cands and rank (0 = the highest peak).
     Images, depth, camera poses and odometry only."""
@@ -475,6 +483,8 @@ def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float =
             p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
             if not np.all(np.isfinite(p)) or np.linalg.norm(p[:2] - bxy) > MAX_RANGE:
                 continue
+            if z_range is not None and not (z_range[0] <= p[2] <= z_range[1]):
+                continue
             cands.append({"cam": c, "u": u, "v": v, "p": p, "prob": pr, "vis": hm[c]["vis"],
                           "xy": to_robot(bxy, byaw, p).tolist()})
     out["n_cands"] = len(cands)
@@ -484,7 +494,7 @@ def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float =
     if near is not None:
         best = min(cands, key=lambda c: float(np.linalg.norm(c["p"][:2] - np.asarray(near, float)[:2])))
     else:
-        best = nearest_front(cands)
+        best = nearest_front(cands, ymax=ymax)
     if best is None:
         out["conf"] = round(max(hm[c]["vis"] for c in hm), 3)
         return out
@@ -497,9 +507,11 @@ def perceive2(env, obs: dict, pointer, sentence: str, rng=None, vis_min: float =
 
 
 def search2(env, obs: dict, pointer, sentence: str, role: str = "grasp", turns=SEARCH2_TURNS,
-            max_steps: int = SEARCH2_MAX_STEPS):
+            max_steps: int = SEARCH2_MAX_STEPS, part=None):
     """Look; if not found, turn in place through `turns` until found or max_steps turning steps are spent."""
-    per = perceive2(env, obs, pointer, sentence, role=role)
+    part = part or PART2_DEFAULT
+    kw = dict(role=role, vis_min=part["vis_min"], z_range=part["z"], ymax=part["ymax"])
+    per = perceive2(env, obs, pointer, sentence, **kw)
     looks, steps = 1, 0
     _, y0 = base_pose(obs)
     for d in turns:
@@ -507,7 +519,7 @@ def search2(env, obs: dict, pointer, sentence: str, role: str = "grasp", turns=S
             break
         obs, n = turn_in_place(env, obs, wrap(y0 + np.radians(d)), max_steps=max_steps - steps)
         steps += n
-        per = perceive2(env, obs, pointer, sentence, role=role)
+        per = perceive2(env, obs, pointer, sentence, **kw)
         looks += 1
     return obs, per, steps, looks
 
@@ -523,11 +535,16 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
             "refined": 0, "seen_side": "", "n_cands": "", "rank": "", "seen_fx_cm": ""}
     role = SPEC.get(task, ("", "grasp"))[1]
     side = ladder_home.sentence_side(sentence)
-    obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role)
+    part = PART2.get(task, PART2_DEFAULT)
+    _, yaw0 = base_pose(obs)
+    obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role, part=part)
     cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"],
                 n_cands=per["n_cands"], rank=per["rank"])
     if not per["found"]:
         cost["nav_reason"] = "not_found"
+        if ss > 0:                                       # face the way the robot faced before the search
+            obs, n = turn_in_place(env, obs, yaw0)
+            cost["nav_steps"] += n
         return obs, cost
     bxy, _ = base_pose(obs)
     off, goal = choose(task, bxy, per["p"], per["psi"], side=side)
@@ -545,7 +562,8 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     p_first = per["p"]
     # after the drive the part sits beside the robot (drawer) or ahead (cabinet): re-find the same point, not the
     # nearest in front, so take the candidate nearest the first point
-    per2 = perceive2(env, obs, pointer, sentence, role=role, near=p_first)
+    per2 = perceive2(env, obs, pointer, sentence, role=role, near=p_first, vis_min=part["vis_min"],
+                     z_range=part["z"])
     cost["looks"] += 1
     if per2["found"] and np.linalg.norm(per2["p"][:2] - p_first[:2]) < SAME_FIXTURE:
         bxy, _ = base_pose(obs)
