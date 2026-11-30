@@ -1170,3 +1170,12 @@ Reading: planning, verification, retries, recovery and a final check add 0 to 3 
 - **Means for the system:** homing stays on (it costs about 0.3 s at step 0 and saved the one real off-path hand-off), but 30 episodes per arm cannot show a few-point effect when the agent's choice to call the skill varies this much. Next comparisons should script the hand-off (as in the no-LLM hand-off test) or run far more seeds.
 - **Not run:** policy alone through HexaShell on seeds 1010-1019; any A40 run of these seeds (seconds are CPU seconds).
 - CSVs: `results/2026-11-29_agent_plus_policy_pretrain_prompt_v3{,_home}_s1010.csv`.
+
+## Nov 29, 20:55. Target three-way, homing on: policy alone through HexaShell 18/30 (followups item 22, partial)
+- **Question:** on William's target seeds (1000-1009, 3 smoke tasks), what does each condition score? This entry has (b); (a) and (c) are running.
+- **Prep.** `SPLIT=pretrain|target` in our three HexaShell bench scripts; the target-split patch applied to `HexaShell_bench` (check passed, no jobs of ours running); agent jobs hold one ycrc slot each; policy alone homes the arm only on the call at step 0 (`SKILL_HOME=start`, new bridge mode). Scene check: OpenDrawer 1000 is layout 3 / style 3, "Open the right drawer.", in his record and both of ours.
+- **(b) result** (jobs 35121747, 35122070-2, CPU): OpenDrawer 9/10 [60, 98], PickPlace 4/10 [17, 69], Microwave 5/10 [24, 76], all 18/30 [42, 75], 62 s per episode. eval.py on the same seeds (GPU, no homing) 16/30; same outcome on 26 of 30 seeds. On the pretrain split the same path scored 7/30, so the kitchens explain most of that drop.
+- **(a) so far:** William's target OpenDrawer 0/7 [0, 35], 37.7 LLM calls, 756k / 100k tokens, 1349 s (A40) per episode; job 35105082 running.
+- **(c) running:** v2 + home 35121748, 35122073-5; v3 + home 35122076-8 (CPU; 7 agent jobs share 4 llm slots).
+- **Not run yet:** (c) results, his PickPlace and Microwave; A40 seconds for our rows.
+- CSV: `results/2026-11-29_policy_only_hexashell_target_target_sentence_all18_300k_home.csv`.

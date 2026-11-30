@@ -240,6 +240,39 @@ seeds not compared one by one (same code, same commit).
   the instructions for 1000-1005 equal those in our CSV. On those 10 seeds our policy alone (eval.py, GPU) scores OpenDrawer 8/10, PickPlace 4/10,
   Microwave 4/10; a matching (b) and (c) through HexaShell on target is followups item 22.
 
+### Target split, three-way, homing on (Sun Nov 29, followups item 22; partial, (a) and (c) running)
+
+William's target run: HexaShell 0a2099b with the same target-split text, `--split target`, seeds 1000-1009,
+OpenDrawer / PickPlaceCounterToCabinet / TurnOnMicrowave, Qwen3.8-Flash-Next on ycrc-llm (reasoning high, 8192
+tokens per reply, 40 replies, 2 h), SAM 3 on an A40, step limits 750 / 750 / 450 (job 35105082, running). Ours:
+the same clone setup (`HexaShell_bench` + `hexashell_target_split.patch`, applied Nov 29 evening), same seeds, model
+and limits, 18-task sentence policy at 300k (CPU, float64), run_skill homes the arm first (`SKILL_HOME`), CPU nodes
+with SAM 3 on the CPU (all 8 GPUs under our cap were busy), so our wall seconds are not comparable with his.
+Scene check: OpenDrawer seed 1000 builds layout 3 / style 3, "Open the right drawer.", in his record and in both of
+ours. Means per episode.
+
+| condition | OpenDrawer | PickPlace | Microwave | all 3 [95% CI] | wall s / ep | LLM calls / ep | prompt / completion tokens / ep |
+|---|---|---|---|---|---|---|---|
+| (a) agent alone (William) | 0/7 so far [0, 35] | pending | pending | pending | 1349 (A40; OpenDrawer, 7 eps) | 37.7 | 756k / 100k |
+| (b) policy alone via HexaShell, home at step 0 | 9/10 [60, 98] | 4/10 [17, 69] | 5/10 [24, 76] | 18/30 [42, 75] | 62 (CPU) | 0 | 0 / 0 |
+| (c) agent + policy, prompt v2 + home (paper row) | running | running | running | pending | | | |
+| (c) agent + policy, prompt v3 + home (design variant) | running | running | running | pending | | | |
+
+(b) against `policy/eval.py` on the same seeds (GPU, bf16, no homing; `results/2026-11-28_policy_only_fs_mse_sentence_all18_300000_<task>.csv`):
+8/10, 4/10, 4/10 = 16/30 [36, 70]. Same outcome on 26 of 30 seeds (OpenDrawer 1000 and Microwave 1001, 1004 succeed
+only through HexaShell, Microwave 1005 only in eval.py), as expected from chaotic rollouts on another device plus 5 to
+9 homing steps. So the target kitchens restore the policy's own numbers inside HexaShell (pretrain split: 7/30).
+(b) homes only on the call at step 0 (`SKILL_HOME=start`, `docs/hexashell_changes.md` 2e); its later 30 s calls go
+on from where the policy is. Jobs 35121747 (smoke, OpenDrawer 1000) and 35122070-2; records
+`$ROOT/runs/hexashell_bench/policy_only_target_target_sentence_all18_300k_home/`; CSV
+`results/2026-11-29_policy_only_hexashell_target_target_sentence_all18_300k_home.csv` (llm_calls column counts the
+scripted cell as 1, as William's writer does; no model is called).
+
+Running: (c) v2 + home 35121748 (OpenDrawer 1000) and 35122073-5; v3 + home 35122076-8 (records
+`$HX/results/agent_plus_policy_target/target_sentence_all18_300k{,_prompt_v3}_home/`). His job writes
+`2026-11-29_agent_only_target_n10.csv` when it ends (about 05:30 Nov 30). Fill the pending cells from followups
+item 22.
+
 ### (c) prompt v2 and prompt v3, all 30 episodes (Sun Nov 29)
 
 Same setup as above: pretrain split, seeds 1000-1009, Qwen3.8-Flash-Next via ycrc-llm (reasoning high, 40

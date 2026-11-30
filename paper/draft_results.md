@@ -29,6 +29,17 @@ One policy seed, one LLM run per episode, 10 episodes per cell. On William's 7 O
 - **Running:** prompt v4 (skill first on the whole task, default cap, then by hand). It was designed on these 30 seeds, so a gain needs fresh seeds.
 - **Split:** on the target split it trained on, the same checkpoint scores 73, 41 and 51 of 100 on these tasks.
 
+**Target split (the kitchens the policy trained on), same seeds, model and limits; homing on. Partial (Nov 29 evening).**
+
+| Condition | OpenDrawer | PickPlace | Microwave | All 3 | Wall s / ep | LLM calls / ep | Prompt / completion tokens / ep |
+|---|---|---|---|---|---|---|---|
+| (a) Agent alone (William) | 0/7 so far [0, 35] | pending | pending | pending | 1349 (7 eps) | 37.7 | 756k / 100k |
+| (b) Policy alone (via HexaShell) | 9/10 | 4/10 | 5/10 | 18/30, 60% [42, 75] | 62 (CPU) | 0 | 0 |
+| (c) Agent + policy, prompt v2 + home | running | running | running | pending | | | |
+| (c) Agent + policy, prompt v3 + home (design variant) | running | running | running | pending | | | |
+
+Policy alone through HexaShell matches our own evaluation on these seeds (16/30, same outcome on 26 of 30). Our seconds are CPU-node seconds; William's are A40 seconds. Details: `docs/system_benchmark.md`, "Target split, three-way".
+
 ### 1.2 The 18-task policy rows and baselines
 
 Target split, seeds 1000+, 50 episodes per task (100 for sentence 300k). One seed each.
