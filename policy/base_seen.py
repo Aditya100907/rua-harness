@@ -1,0 +1,334 @@
+"""Base goal from perception for the ladder mode gated_home_base_seen (policy/ladder.py).
+
+gated_home_base_oracle drove the base so the next fixture sits at its stock-reset offset, computed from the
+fixture's simulator pose (journal Nov 29 21:20). This module gets the same goal from what the robot sees:
+
+  1. look: the pointing model (policy/pointer.py, pointer_v1, trained on OpenCabinet / OpenDrawer handles among
+     other parts) reads the step's sentence ("Open the left drawer.") on the left, right and wrist images and
+     gives a pixel per camera with a confidence (visibility x heatmap peak); the most confident camera wins.
+  2. lift: that pixel goes to 3D with the camera's metric depth and its pose (camera extrinsics from the robot's
+     own kinematics, as the commander does), then into the robot base frame with the base odometry.
+  3. facing: the fixture front is the vertical plane around the point: depth pixels in a ring around the pixel,
+     lifted to 3D, RANSAC plane fit with near-horizontal normals only, normal oriented toward the camera.
+     Its yaw psi is the fixture's outward facing.
+  4. goal: the base pose that puts the seen handle at its median offset at stock resets, also measured by
+     perception (`calibrate`, stock OpenCabinet / OpenDrawer resets, seeds 3000+, saved in
+     policy/ladder_seen_offsets.json): forward x, left y and the facing relative to the robot heading,
+     psi_rel. Goal heading = psi - psi_rel, goal position = handle - R(heading) [x, y].
+  5. search: when no camera is confident (or the point does not lift), turn the base in place by
+     +45, -45, +90, -90, +135, -135 deg from the start heading and look again (bounded: 6 turns).
+  6. drive with policy/nav_controller.navigate (odometry only, no map), look again from the new pose and
+     correct once if the goal moved by more than 5 cm or 5 deg and the new point is within 0.3 m of the first.
+
+Simulator state is used only for grading: the oracle goal (ladder_home.choose_offset from the fixture's
+simulator pose) is computed alongside and logged as goal_err_cm / goal_err_deg; it is never fed to the drive.
+
+    python -m policy.base_seen calibrate --pointer CKPT --out policy/ladder_seen_offsets.json   # CPU, ~15 min
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+OFFSETS_FILE = Path(__file__).with_name("ladder_seen_offsets.json")
+CAMS = {"left": "robot0_agentview_left", "right": "robot0_agentview_right", "wrist": "robot0_eye_in_hand"}
+CONF_MIN = 0.15          # visibility x peak below this in every camera = not in view
+MAX_RANGE = 2.0          # a lifted point farther than this (m) from the base is rejected
+SEARCH_TURNS = (45, -45, 90, -90, 135, -135)     # deg from the heading at the start of the search
+TURN_MAX_STEPS = 80
+NAV_MAX_STEPS = 300
+REFINE_MAX_STEPS = 150
+REFINE_POS, REFINE_YAW = 0.05, np.radians(5)
+SAME_FIXTURE = 0.3
+
+_OFFS: dict | None = None
+
+
+def wrap(a: float) -> float:
+    return float((a + np.pi) % (2 * np.pi) - np.pi)
+
+
+def offsets(file=None) -> dict:
+    global _OFFS
+    if file is not None:
+        return json.loads(Path(file).read_text())
+    if _OFFS is None:
+        _OFFS = json.loads(OFFSETS_FILE.read_text())
+    return _OFFS
+
+
+# ------------------------------------------------------------------ geometry (pure numpy)
+def plane_normal(pts: np.ndarray, rng=None, iters: int = 200, thr: float = 0.01, max_nz: float = 0.3):
+    """RANSAC plane through 3D points [N, 3] whose normal is near horizontal (|n_z| <= max_nz).
+    Returns (unit normal, inlier fraction) or (None, 0)."""
+    pts = np.asarray(pts, float)
+    pts = pts[np.all(np.isfinite(pts), 1)]
+    if len(pts) < 20:
+        return None, 0.0
+    rng = rng or np.random.default_rng(0)
+    best, bn = None, 0
+    for _ in range(iters):
+        a, b, c = pts[rng.choice(len(pts), 3, replace=False)]
+        n = np.cross(b - a, c - a)
+        nn = np.linalg.norm(n)
+        if nn < 1e-9:
+            continue
+        n = n / nn
+        if abs(n[2]) > max_nz:
+            continue
+        inl = np.abs((pts - a) @ n) < thr
+        k = int(inl.sum())
+        if k > bn:
+            best, bn = inl, k
+    if best is None or bn < 10:
+        return None, 0.0
+    q = pts[best]
+    n = np.linalg.svd(q - q.mean(0))[2][-1]
+    if abs(n[2]) > max_nz:
+        return None, 0.0
+    return n / np.linalg.norm(n), bn / len(pts)
+
+
+def facing_yaw(normal: np.ndarray, point: np.ndarray, viewer: np.ndarray) -> float:
+    """Yaw of the plane normal's horizontal part, oriented toward the viewer (outward from the fixture)."""
+    n = np.asarray(normal, float).copy()
+    if n @ (np.asarray(viewer, float) - np.asarray(point, float)) < 0:
+        n = -n
+    return float(np.arctan2(n[1], n[0]))
+
+
+def ring(u: int, v: int, r0: int = 5, r1: int = 26, step: int = 2, size: int = 256) -> np.ndarray:
+    """Pixels (u, v) in an annulus around (u, v), inside the image."""
+    du, dv = np.meshgrid(np.arange(-r1, r1 + 1, step), np.arange(-r1, r1 + 1, step))
+    d = np.hypot(du, dv)
+    m = (d >= r0) & (d <= r1)
+    uv = np.stack([u + du[m], v + dv[m]], 1)
+    return uv[(uv[:, 0] >= 0) & (uv[:, 0] < size) & (uv[:, 1] >= 0) & (uv[:, 1] < size)].astype(int)
+
+
+def to_robot(base_xy, base_yaw: float, p_xy) -> np.ndarray:
+    d = np.asarray(p_xy, float)[:2] - np.asarray(base_xy, float)[:2]
+    c, s = np.cos(-base_yaw), np.sin(-base_yaw)
+    return np.array([c * d[0] - s * d[1], s * d[0] + c * d[1]])
+
+
+def seen_offset(base_xy, base_yaw: float, p_xy, psi: float) -> tuple[float, float, float]:
+    """(forward, left, psi_rel): the seen point in the robot frame and the facing relative to the heading."""
+    x, y = to_robot(base_xy, base_yaw, p_xy)
+    return float(x), float(y), wrap(psi - base_yaw)
+
+
+def goal_from(p_xy, psi: float, off: dict) -> np.ndarray:
+    """World base pose (x, y, yaw) that puts a point p_xy with facing psi at offset off {x, y, psi_rel}."""
+    yb = wrap(psi - off["psi_rel"])
+    R2 = np.array([[np.cos(yb), -np.sin(yb)], [np.sin(yb), np.cos(yb)]])
+    p = np.asarray(p_xy, float)[:2] - R2 @ np.array([off["x"], off["y"]])
+    return np.array([p[0], p[1], yb])
+
+
+def choose(task: str, base_xy, p_xy, psi: float, file=None) -> tuple[dict, np.ndarray]:
+    """The calibrated offset cluster whose goal is nearest to the robot, and that goal."""
+    best = None
+    for off in offsets(file)[task]["clusters"]:
+        g = goal_from(p_xy, psi, off)
+        d = float(np.linalg.norm(g[:2] - np.asarray(base_xy, float)[:2]))
+        if best is None or d < best[0]:
+            best = (d, off, g)
+    return best[1], best[2]
+
+
+def goal_error(g, g_ref) -> tuple[float, float]:
+    """(cm, deg) between two base poses."""
+    return (round(100 * float(np.linalg.norm(np.asarray(g)[:2] - np.asarray(g_ref)[:2])), 1),
+            round(float(np.degrees(abs(wrap(float(g[2]) - float(g_ref[2]))))), 1))
+
+
+def clusters(xs: np.ndarray) -> list[dict]:
+    """Median (x, y, psi_rel) per side (sign of y) for each side holding >= 20% of the samples
+    (psi_rel median taken as a circular mean around the per-side median)."""
+    out = []
+    xs = np.asarray(xs, float)
+    for sgn in (1, -1):
+        m = (np.sign(xs[:, 1]) == sgn) | ((xs[:, 1] == 0) & (sgn == 1))
+        if m.mean() >= 0.2:
+            w = xs[m, 2]
+            c = float(np.arctan2(np.median(np.sin(w)), np.median(np.cos(w))))
+            out.append({"x": float(np.median(xs[m, 0])), "y": float(np.median(xs[m, 1])),
+                        "psi_rel": wrap(c + float(np.median([wrap(a - c) for a in w]))), "n": int(m.sum())})
+    return out
+
+
+# ------------------------------------------------------------------ perception (images, depth, own pose)
+def base_pose(obs: dict) -> tuple[np.ndarray, float]:
+    from policy.variants import yaw_of
+    return np.asarray(obs["robot0_base_pos"], float)[:2], yaw_of(np.asarray(obs["robot0_base_quat"], float))
+
+
+def perceive(env, obs: dict, pointer, sentence: str, rng=None) -> dict:
+    """Look for the fixture part the sentence names. Returns {found, cam, uv, conf, p (world 3D), psi, facing_ok,
+    plane_frac}. Uses the camera images, depth and poses and the base odometry only."""
+    from simlib.camera import views
+    cams = [c for c in CAMS if f"{CAMS[c]}_image" in obs]
+    vs = views(env, obs, [CAMS[c] for c in cams])
+    vs = {c: vs[CAMS[c]] for c in cams}
+    pred = pointer.point({c: v.rgb for c, v in vs.items()}, sentence, "grasp")
+    bxy, byaw = base_pose(obs)
+    out = {"found": False, "conf": 0.0, "cam": "", "uv": None, "p": None, "psi": None, "facing_ok": 0,
+           "plane_frac": 0.0}
+    for c in sorted(pred, key=lambda c: -pred[c]["vis"] * pred[c]["peak"]):
+        conf = pred[c]["vis"] * pred[c]["peak"]
+        if conf < CONF_MIN or vs[c].depth is None:
+            break
+        u, v = int(round(np.clip(pred[c]["u"], 0, 255))), int(round(np.clip(pred[c]["v"], 0, 255)))
+        p = np.asarray(vs[c].pixel_to_world([u, v]), float).reshape(3)
+        if not np.all(np.isfinite(p)) or np.linalg.norm(p[:2] - bxy) > MAX_RANGE:
+            continue
+        pts = vs[c].pixel_to_world(ring(u, v))
+        pts = pts[np.linalg.norm(pts - p, axis=1) < 0.25]
+        n, frac = plane_normal(pts, rng)
+        cam_pos = vs[c].T_world_cam[:3, 3]
+        if n is not None:
+            psi, ok = facing_yaw(n, p, cam_pos), 1
+        else:                                    # no plane: assume the part faces the robot
+            psi, ok = float(np.arctan2(bxy[1] - p[1], bxy[0] - p[0])), 0
+        out.update(found=True, conf=round(conf, 3), cam=c, uv=[u, v], p=p, psi=psi, facing_ok=ok,
+                   plane_frac=round(frac, 2))
+        break
+    if not out["found"]:
+        out["conf"] = round(max(pred[c]["vis"] * pred[c]["peak"] for c in pred), 3)
+    return out
+
+
+def turn_in_place(env, obs: dict, yaw: float, max_steps: int = TURN_MAX_STEPS) -> tuple[dict, int]:
+    from policy.nav_controller import navigate
+    bxy, _ = base_pose(obs)
+    r = navigate(env, goal_pose=np.array([bxy[0], bxy[1], yaw]), max_steps=max_steps, obs=obs,
+                 stop_on_success=False, gripper=-1.0)
+    return r["obs"], r["steps"]
+
+
+def search(env, obs: dict, pointer, sentence: str, turns=SEARCH_TURNS) -> tuple[dict, dict, int, int]:
+    """Look; if not found, turn in place through `turns` (deg from the start heading) until found.
+    Returns (obs, percept, search_steps, looks)."""
+    per = perceive(env, obs, pointer, sentence)
+    looks, steps = 1, 0
+    _, y0 = base_pose(obs)
+    for d in turns:
+        if per["found"]:
+            break
+        obs, n = turn_in_place(env, obs, wrap(y0 + np.radians(d)))
+        steps += n
+        per = perceive(env, obs, pointer, sentence)
+        looks += 1
+    return obs, per, steps, looks
+
+
+def place_base_seen(env, obs: dict, task: str, sentence: str, pointer, fx=None) -> tuple[dict, dict]:
+    """Drive the base so the seen part sits at its calibrated offset. fx (the step's fixture) is used only to
+    log the oracle goal for grading. Returns (obs, cost)."""
+    from policy.nav_controller import navigate
+    cost = {"nav_steps": 0, "search_steps": 0, "looks": 0, "nav_reason": "-", "nav_err_m": "", "off_goal": "-",
+            "goal_err_cm": "", "goal_err_deg": "", "seen_conf": "", "seen_cam": "", "facing_ok": "",
+            "refined": 0, "seen_side": ""}
+    obs, per, ss, looks = search(env, obs, pointer, sentence)
+    cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"])
+    if not per["found"]:
+        cost["nav_reason"] = "not_found"
+        return obs, cost
+    bxy, _ = base_pose(obs)
+    off, goal = choose(task, bxy, per["p"], per["psi"])
+    cost.update(off_goal=f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['psi_rel']):.0f}",
+                facing_ok=per["facing_ok"])
+    oracle = None
+    if fx is not None:                                   # grading only
+        from policy import ladder_home
+        oracle = ladder_home.choose_offset(task, obs, fx)[1]
+    r = navigate(env, goal_pose=goal, max_steps=NAV_MAX_STEPS, obs=obs, stop_on_success=False, unstick=True,
+                 gripper=-1.0)
+    obs = r["obs"]
+    cost["nav_steps"] += r["steps"]
+    reason, err = r["reason"], r.get("final_goal_dist_m", "")
+    p_first = per["p"]
+    per2 = perceive(env, obs, pointer, sentence)        # look again from the new pose
+    cost["looks"] += 1
+    if per2["found"] and np.linalg.norm(per2["p"][:2] - p_first[:2]) < SAME_FIXTURE:
+        bxy, _ = base_pose(obs)
+        off2, g2 = choose(task, bxy, per2["p"], per2["psi"])
+        if (np.linalg.norm(g2[:2] - goal[:2]) > REFINE_POS or abs(wrap(g2[2] - goal[2])) > REFINE_YAW):
+            r = navigate(env, goal_pose=g2, max_steps=REFINE_MAX_STEPS, obs=obs, stop_on_success=False,
+                         unstick=True, gripper=-1.0)
+            obs = r["obs"]
+            cost["nav_steps"] += r["steps"]
+            reason, err = r["reason"], r.get("final_goal_dist_m", "")
+            cost["refined"] = 1
+            goal = g2
+        per = per2
+    cost.update(nav_reason=reason, nav_err_m=err)
+    if oracle is not None:
+        cost["goal_err_cm"], cost["goal_err_deg"] = goal_error(goal, oracle)
+    bxy, byaw = base_pose(obs)
+    cost["seen_side"] = "left" if to_robot(bxy, byaw, per["p"])[1] > 0 else "right"
+    return obs, cost
+
+
+# ------------------------------------------------------------------ calibration at stock resets
+def calibrate(pointer_ckpt: str, n_resets: int = 20, seed0: int = 3000, device: str = "cpu") -> dict:
+    """Perceived (x, y, psi_rel) of the handle at stock OpenCabinet / OpenDrawer resets (where the demos start).
+    Also logs, for checking only, the perception error against the simulator handle and fixture yaw."""
+    from policy import ladder_home, paths, sim
+    from policy.pointer import Pointer
+    from simlib.truth import target_part
+    pointer = Pointer(pointer_ckpt, device=device)
+    out = {}
+    for task, attr in ladder_home.FIXTURE_TASKS.items():
+        env = sim.make_env(paths.task_dir(task), cams=list(CAMS), size=256, depth=True)
+        xs, rows = [], []
+        for i in range(n_resets):
+            env.rng = np.random.default_rng(seed0 + i)
+            obs = env.reset()
+            lang = env.get_ep_meta().get("lang", "")
+            per = perceive(env, obs, pointer, lang)
+            bxy, byaw = base_pose(obs)
+            fx = getattr(env, attr)
+            part = target_part(env, task)
+            eef = np.asarray(obs["robot0_eef_pos"], float)
+            pos = np.asarray(part.positions if getattr(part, "positions", None) is not None else [part.pos], float)
+            h = pos[int(np.argmin(np.linalg.norm(pos - eef, axis=1)))]
+            row = {"seed": seed0 + i, "lang": lang, "found": per["found"], "conf": per["conf"], "cam": per["cam"],
+                   "truth_handle_robot": to_robot(bxy, byaw, h).round(3).tolist(),
+                   "fx_yaw_rel_deg": round(float(np.degrees(wrap(float(fx.rot) - byaw))), 1)}
+            if per["found"]:
+                o = seen_offset(bxy, byaw, per["p"], per["psi"])
+                row.update(seen=[round(o[0], 3), round(o[1], 3), round(float(np.degrees(o[2])), 1)],
+                           handle_err_cm=round(100 * float(np.linalg.norm(per["p"] - h)), 1),
+                           psi_minus_fx_rot_deg=round(float(np.degrees(wrap(per["psi"] - float(fx.rot)))), 1),
+                           facing_ok=per["facing_ok"], plane_frac=per["plane_frac"])
+                xs.append(o)
+            rows.append(row)
+            print(task, json.dumps(row), flush=True)
+        env.close()
+        out[task] = {"n": len(xs), "n_resets": n_resets, "clusters": clusters(np.array(xs)) if xs else [],
+                     "rows": rows}
+    out["note"] = ("seen handle (pointer_v1 + depth) at stock resets, seeds %d+: x forward, y left (m), psi_rel = "
+                   "fixture facing (depth-plane normal) minus robot heading (rad). rows: truth for checking only"
+                   % seed0)
+    return out
+
+
+def main(argv=None) -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["calibrate"])
+    ap.add_argument("--pointer", required=True)
+    ap.add_argument("--resets", type=int, default=20)
+    ap.add_argument("--seed0", type=int, default=3000)
+    ap.add_argument("--out", default=str(OFFSETS_FILE))
+    a = ap.parse_args(argv)
+    Path(a.out).write_text(json.dumps(calibrate(a.pointer, a.resets, a.seed0), indent=1))
+    print("->", a.out)
+
+
+if __name__ == "__main__":
+    main()
