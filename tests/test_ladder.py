@@ -82,3 +82,64 @@ def test_choose_offset_picks_nearer_side(tmp_path):
     obs = {"robot0_base_pos": np.array([0.4, 0.5, 0]), "robot0_base_quat": np.array([0, 0, 0, 1.0])}
     off, g = ladder_home.choose_offset("OpenDrawer", obs, fx, file=f)
     assert off["y"] == -0.48 and np.allclose(g, [0.4, 0.48, 0.0])
+
+
+def test_ifunsure_homes_only_above_threshold_and_logs_disagreement():
+    """gated_home_ifunsure: disagreement is measured at every step start; the arm is homed before a later step only
+    when it is above thr, and measured again after homing."""
+    steps = [ladder.Step(t, t, lambda e: True) for t in ("A", "B", "C")]
+    dis = {"A": 0.1, "B": 0.9, "C": 0.2}
+    calls, budgets = [], []
+
+    def segment(env, runner, s, obs, budget, gated):
+        budgets.append(budget)
+        return True, True, 10, obs, 0.0
+
+    def homer(env, obs, step):
+        calls.append(step.task)
+        dis[step.task] = 0.05                       # homing makes the members agree
+        return obs, {"home_steps": 7, "home_cap": 0}
+
+    _, r = ladder.run_chain(None, None, steps, _obs(), gated=True, home=True, budget=lambda t: 100,
+                            segment=segment, homer=homer, measure_fn=lambda e, o, s: {"jd": 0.0, "off": "-"},
+                            ens_fn=lambda e, o, s: dis[s.task], thr=0.5)
+    assert calls == ["B"] and r["reset"] == [1, 0]
+    assert r["ens"] == [0.1, 0.9, 0.2] and r["ens_post"] == [None, 0.05, None]
+    assert budgets == [100, 93, 100] and r["nst"] == [10, 17, 10]
+    assert ladder.HOMERS["gated_home_ifunsure"] is ladder.home_arm
+
+
+def test_always_home_with_ensemble_logs_before_and_after():
+    steps = [ladder.Step(t, t, lambda e: True) for t in ("A", "B")]
+    _, r = ladder.run_chain(None, None, steps, _obs(), gated=True, home=True, budget=lambda t: 100,
+                            segment=lambda *a: (True, True, 10, a[3], 0.0),
+                            homer=lambda e, o, s: (o, {"home_steps": 3, "home_cap": 0}),
+                            measure_fn=lambda e, o, s: {"jd": 0.0, "off": "-"}, ens_fn=lambda e, o, s: 0.3)
+    assert r["reset"] == [1] and r["ens"] == [0.3, 0.3] and r["ens_post"] == [None, 0.3]
+
+
+def test_ens_disagreement_mean_pairwise_rms():
+    a = np.zeros((16, 3))
+    c = np.stack([a, a + 1.0, a + 3.0])               # pairwise RMS 1, 3, 2
+    assert np.isclose(ladder.ens_disagreement(c), 2.0)
+    assert ladder.ens_disagreement(np.stack([a, a])) == 0.0
+
+
+def test_ensemble_normalizes_with_acting_runner_and_drops_constant_dims():
+    from policy.data import Quantile
+
+    class R:
+        def __init__(self, off):
+            self.off, self.quant, self.tasks = off, (None, Quantile([0, 0, 5], [2, 2, 5])), []
+
+        def set_task(self, task, sentence):
+            self.tasks.append((task, sentence))
+
+        def act(self, obs):
+            x = np.ones((16, 3)) + self.off
+            x[:, 2] = 5 + 10 * self.off               # constant dimension: ignored
+            return x
+
+    main, m1, m2 = R(0.0), R(1.0), R(2.0)
+    d = ladder.Ensemble(main, [m1, m2])(None, {}, ladder.Step("T", "do it", None))
+    assert abs(d - (1 + 2 + 1) / 3) < 1e-3 and m2.tasks == [("T", "do it")]
