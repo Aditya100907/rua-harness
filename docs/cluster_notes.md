@@ -52,3 +52,4 @@ To stop a pool S run for good: `touch checkpoints/RUN/STOP`, then `scancel -n RU
   - fixed script: `TRAIN STOPPED at 40 (signal)`, train_state.pt written 6 s after the requeue, no resubmit,
     no CRASHED; the requeued job resumed from step 40 (`checkpoints/scavtest_cpu2/jobs.txt`).
 - GPU test on scavenge itself (`scavtest_points_2d`, 3k steps): queued; scavenge had about 700 pending jobs.
+- gpu_b200 QOS (part_gpu_b200): at most 6 jobs per user, 16 GPUs (seen Nov 30). A job asking only for b200 beyond that waits with QOSMaxJobsPerUserLimit.
