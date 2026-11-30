@@ -71,6 +71,9 @@ Modes (one CSV row per episode):
           to change (a done step's fixture doors / sink handles; the pick-place object). Removes step 1's side
           effects (bumped objects, half-moved doors) so step 2 sees the start scene plus step 1's intended effect.
           Row: restored (joints moved more than 1 mm / 1 deg and put back), restored_cm (largest object shift).
+  alone2_oracle2, alone3_oracle2  ORACLE (research D8): as alone2/alone3 (earlier steps' effects set by the
+          simulator), but first drive the base to step k's oracle2 demo pose (home_base_oracle, side-aware; needs
+          --starts-file); the drive counts against step k's budget. Gives each step's reachable ceiling.
 With --ens (any mode) the row also records the ensemble disagreement at the start of every step (ens_dis, before
 any homing) and, after homing, again (ens_dis_post); `reset` says per later step whether the arm was homed.
 In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
@@ -693,6 +696,8 @@ def main() -> None:
     elif (args.mode.endswith("2") or args.mode in MAP_MODES) and args.mode in HOME_MODES:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     homer = HOMERS.get(args.mode)
+    if args.mode.startswith("alone") and args.mode.endswith("_oracle2") and not args.starts_file:
+        raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     if args.mode == "gated_home_restore":
         homer, restore_ctx = restore_homer()
     if seen:
@@ -783,11 +788,16 @@ def main() -> None:
                     w.writerow(row); f.flush()
                 continue
         if args.mode.startswith("alone"):
-            k = int(args.mode[5:]) - 1
+            k = int(args.mode.split("_")[0][5:]) - 1
             for s in steps[:k]:
                 if s.pre is not None:
                     s.pre(env)
             obs = refresh(env)
+            if args.mode.endswith("_oracle2"):    # D8: step k alone, base at its oracle2 demo pose (ORACLE)
+                obs, hr = home_base_oracle(env, obs, steps[k], side_aware=True)
+                first_used = hr["home_steps"]
+                row.update({c: hr.get(c, "") for c in ("home_steps", "nav_steps", "nav_reason", "nav_err_m",
+                                                        "off_goal")})
             todo, gated = [steps[k]], True
             pre_ok = all(s.check(env) for s in steps[:k] if s.pre is not None)
             row["invalid_reason"] = "" if pre_ok else "precondition not set"
