@@ -33,6 +33,14 @@ Modes (one CSV row per episode):
           against the next step's budget. Step 1 is identical to gated (no homing before it). Per later step
           the row records the homing cost, whether it hit the cap, and whether the previous step's check
           still holds after homing (prev_kept).
+  gated_home_joint  as gated_home, but the arm is driven to the next task's demo median initial joint
+          configuration (policy/ladder_home.py drive_joints, cap 200 motion steps), not only its gripper pose.
+  gated_home_base_oracle  ORACLE upper bound: as gated_home, then before an OpenCabinet / OpenDrawer step the base
+          is driven (policy/nav_controller.py) to put that fixture at its stock-reset median offset, using the
+          fixture's simulator pose (policy/ladder_home.py place_base), then the arm is homed again. Not the system.
+In every mode the row records, at the start of each step, the arm's joint distance to that task's demo median
+initial joints (joint_dist_rad) and the step fixture's offset in the robot frame (fixture_off: forward/left m,
+relative yaw deg).
 
 Start-state shift is recorded at the start of each step: base translation (m) and yaw (deg) from the
 episode start, end-effector offset in the base frame against its start value (m), gripper opening.
@@ -64,7 +72,9 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "mode", "valid", "n_steps", "step_success", "step_ever", "step_steps", "fixtures", "fixture_dist",
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
-        "home_cap", "prev_kept"]
+        "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
+        "nav_err_m", "off_goal"]
+HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle")
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
 
 
@@ -209,10 +219,11 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
     return bool(step.check(env)), ever, t, obs, ms
 
 
-def home_arm(env, obs: dict, max_steps: int = HOME_MAX_STEPS) -> tuple[dict, dict]:
+def home_arm(env, obs: dict, step: Step | None = None, max_steps: int = HOME_MAX_STEPS) -> tuple[dict, dict]:
     """Drive the gripper to the pooled demo frame-0 pose, gripper open (policy/homing.py). Returns (obs, cost)."""
     from policy import homing
     box = {"obs": obs}
+    j0 = joint_dist(env, step)
 
     def _step(a12):
         box["obs"] = env.step(sim.lerobot_to_env_action(a12))[0]
@@ -220,26 +231,89 @@ def home_arm(env, obs: dict, max_steps: int = HOME_MAX_STEPS) -> tuple[dict, dic
     hr = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
                            max_steps=max_steps)
     hr["home_cap"] = int(hr["home_move_steps"] >= max_steps)
+    hr["home_jfrom_rad"] = j0
     return box["obs"], hr
 
 
+def joint_dist(env, step: Step | None) -> float:
+    """Arm joint distance (rad, norm over 7) to the step task's demo median initial joints (robot state)."""
+    from policy import ladder_home
+    if env is None or step is None:
+        return float("nan")
+    return round(float(np.linalg.norm(ladder_home.joint_target(step.task) - ladder_home.arm_q(env))), 3)
+
+
+def cart_err(obs: dict) -> tuple[float, float]:
+    """Gripper distance (cm, deg) to the pooled demo frame-0 pose."""
+    from policy import homing
+    p = homing.home_pose(None)
+    e_p, e_r = homing.pose_error(sim.state16(obs), p["pos"], p["quat"])
+    return round(100 * float(np.linalg.norm(e_p)), 1), round(float(np.degrees(np.linalg.norm(e_r))), 1)
+
+
+def home_arm_joint(env, obs: dict, step: Step) -> tuple[dict, dict]:
+    """gated_home_joint: drive the 7 joints to the next task's demo median initial configuration."""
+    from policy import ladder_home
+    c0 = cart_err(obs)
+    obs, hr = ladder_home.drive_joints(env, obs, ladder_home.joint_target(step.task))
+    c1 = cart_err(obs)
+    hr.update(home_from_cm=c0[0], home_from_deg=c0[1], home_err_cm=c1[0], home_err_deg=c1[1],
+              home_jfrom_rad=hr["joint_from_rad"])
+    return obs, hr
+
+
+def home_base_oracle(env, obs: dict, step: Step) -> tuple[dict, dict]:
+    """gated_home_base_oracle (ORACLE): Cartesian home; for a cabinet or drawer step, drive the base to the demo
+    offset from the fixture's simulator pose, home again, and rebuild a drawer sentence for the new side."""
+    from policy import ladder_home
+    obs, hr = home_arm(env, obs, step)
+    hr.update(nav_steps=0, nav_reason="-", nav_err_m="", off_goal="-")
+    if step.task in ladder_home.FIXTURE_TASKS and step.fixture is not None:
+        obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture)
+        obs, h2 = home_arm(env, obs, step)
+        hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
+                  off_goal=nr["off_goal"])
+        hr["home_steps"] += nr["nav_steps"] + h2["home_steps"]
+        hr["home_cap"] = int(hr["home_cap"] or h2["home_cap"])
+        hr["home_err_cm"], hr["home_err_deg"] = h2["home_err_cm"], h2["home_err_deg"]
+        if step.task == "OpenDrawer":
+            step.sentence = drawer_sentence(env, obs, step.fixture)
+    return obs, hr
+
+
+HOMERS = {"gated_home": home_arm, "gated_home_joint": home_arm_joint, "gated_home_base_oracle": home_base_oracle}
+
+
+def measure(env, obs: dict, step: Step) -> dict:
+    """Start-of-step robot state: joint distance to the task's demo start, fixture offset in the robot frame."""
+    from policy import ladder_home
+    off = "-"
+    if step.fixture is not None and hasattr(step.fixture, "rot"):
+        x, y, w = ladder_home.fixture_offset(obs, step.fixture)
+        off = f"{x:.2f}/{y:.2f}/{np.degrees(w):.0f}"
+    return {"jd": joint_dist(env, step), "off": off}
+
+
 def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
-              homer=None):
-    """Run the steps in order; with `home`, home the arm before every step after the first.
-    Returns (obs, per-step dict of lists). `budget(task)`, `segment` and `homer` are injectable for tests."""
+              homer=None, measure_fn=None):
+    """Run the steps in order; with `home`, home the arm before every step after the first (homer(env, obs, step),
+    default Cartesian home_arm). Returns (obs, per-step dict of lists). `budget(task)`, `segment`, `homer` and
+    `measure_fn` are injectable for tests."""
     budget = budget or paths.horizon
     segment = segment or run_segment
     homer = homer or home_arm
+    measure_fn = measure_fn or measure
     obs0 = obs
-    r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept")}
+    r = {k: [] for k in ("succ", "ever", "nst", "sh", "home", "prev_kept", "meas")}
     ms = 0.0
     for i, s in enumerate(todo):
         used = 0
         if home and i > 0:
-            obs, hr = homer(env, obs)
+            obs, hr = homer(env, obs, s)
             used = hr["home_steps"]
             r["home"].append(hr)
             r["prev_kept"].append(int(bool(todo[i - 1].check(env))))
+        r["meas"].append(measure_fn(env, obs, s))
         r["sh"].append(shift(obs0, obs))
         ok, ev, n, obs, m = segment(env, runner, s, obs, max(budget(s.task) - used, 1), gated)
         r["succ"].append(int(ok)); r["ever"].append(int(ev)); r["nst"].append(n + used); ms += m
@@ -253,7 +327,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="")
     ap.add_argument("--chain", required=True, choices=sorted(CHAINS))
-    ap.add_argument("--mode", default="gated", help="gated | gated_home | blind | alone1 | alone2 | alone3")
+    ap.add_argument("--mode", default="gated", help="gated | gated_home | gated_home_joint | gated_home_base_oracle "
+                                                    "| blind | alone1 | alone2 | alone3")
     ap.add_argument("--n-steps", type=int, default=3)
     ap.add_argument("--seed0", type=int, default=2000)
     ap.add_argument("--episodes", type=int, default=70)
@@ -332,15 +407,23 @@ def main() -> None:
             pre_ok = all(s.check(env) for s in steps[:k] if s.pre is not None)
             row["invalid_reason"] = "" if pre_ok else "precondition not set"
         else:
-            todo, gated = steps, args.mode in ("gated", "gated_home")
+            todo, gated = steps, args.mode == "gated" or args.mode in HOME_MODES
         row["fixture_base_xy"] = ";".join(
             "%.2f,%.2f" % tuple(_to_base(obs, _fx_pos(s.fixture))[:2]) if s.fixture is not None else "-" for s in steps)
-        obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode == "gated_home")
+        obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode in HOME_MODES,
+                           homer=HOMERS.get(args.mode))
         succ, ever, nst, sh, ms = r["succ"], r["ever"], r["nst"], r["sh"], r["ms"]
         if r["home"]:
-            row.update({k: ",".join(str(h[k]) for h in r["home"]) for k in
-                        ("home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap")})
+            keys = ["home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg", "home_cap",
+                    "home_jfrom_rad"]
+            if args.mode == "gated_home_base_oracle":
+                keys += ["nav_steps", "nav_reason", "nav_err_m", "off_goal"]
+            row.update({k: ",".join(str(h.get(k, "")) for h in r["home"]) for k in keys})
             row["prev_kept"] = ",".join(map(str, r["prev_kept"]))
+        row["joint_dist_rad"] = ",".join(str(m["jd"]) for m in r["meas"])
+        row["fixture_off"] = ";".join(m["off"] for m in r["meas"])
+        if args.mode == "gated_home_base_oracle":
+            row["instruction"] = " | ".join(s.sentence for s in steps)     # drawer side may change after the drive
         row.update(success=int(len(succ) == len(todo) and all(succ)), steps=sum(nst),
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
                    step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),
