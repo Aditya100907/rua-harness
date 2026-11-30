@@ -1227,3 +1227,42 @@ TABLE: new-kitchen generalization (agent-side fixes).
 - **Masking without retraining breaks the policy everywhere**, as expected for a policy that never saw a gray image: 9 to 11 of 150 on every scene set. Because the masked image is the same kind of image in every kitchen, the three masked rows are equal; masking removes the kitchen dependence but also most of the skill. An oracle mask bounds any perception mask, so the SAM 3 cells on new_style and all_new for this policy were cancelled (decisions_log 21:55); SAM 3 on target runs as the mask-quality check (IoU vs oracle, logged per episode).
 - **Step 2 (running).** `mask_ft_sentence_all18_30k`: fine-tune 30k steps from the 300k checkpoint on all 18 tasks, demos 0-249 of each task masked with simulator segmentation (training kitchens only; policy/mask_render.py, 4500 demos, `$SCR/masks`), demos 250+ unmasked, so about half the frames are masked. GPU job 35132651. Waiter 35136511 submits sam3, oracle and plain evaluations of ckpt 30000 on target / new_style / all_new (NOTE mask_<cond>_<scenes>_maskft_30k). Prediction: the oracle-masked fine-tune scores the same on all three scene sets (masked images look alike), between 40 and 60% of its unmasked target score; SAM 3 masks 5 to 15 points below oracle.
 - **Not run:** blur fill; masking the robot; masks that keep the target's surroundings (counter under the object); a second training seed. NavigateKitchen training frames keep only the robot (its target is often out of view), so its masked frames carry no scene; not evaluated here.
+
+## Nov 29, 22:40. Two-step chains: no reset, reset only when the seed ensemble disagrees, always reset (STANDING_ORDERS multi-step task 3; followups item 23)
+- **Question:** between two chained skills, does a reset (homing) triggered only when the policy is unsure do as well as always resetting, and does the policy's own uncertainty predict whether step 2 fails? Reset is a fallback here, not the solution.
+- **Uncertainty signal.** Three training seeds of the 18-task sentence policy at 300k (fs_mse_sentence_all18 = the acting policy, as in every earlier ladder; _seed1; _seed2, finished 21:12). At the start of each step all three predict a 16-step action chunk on the same observation with that step's sentence; disagreement = mean over the 3 pairs of the RMS difference, in the acting checkpoint's normalized action units, constant dimensions dropped (policy/ladder.py `Ensemble`, `--ens`). Measured once per step start; not every N steps.
+- **Reset** = gated_home's Cartesian homing (pooled demo frame-0 pose, cap 100 motion steps, steps count against step 2's budget). Item 21 showed the joint home is no better (16/52 vs 18/56), so Cartesian.
+- **Threshold, stated before the test:** per chain, the 90th percentile of the step-2 disagreement at clean starts (alone2: robot at its start pose, step 1's effect set by privileged reset), on calibration seeds 5000+ (not the test seeds). CPU jobs 35130097-99. Result: cab 0.134, fix 0.192, sink 0.127 (policy/ladder_unsure_thr.json).
+- **Calibration (seeds 5000+):** clean-start disagreement median 0.088 cab, 0.145 fix, 0.089 sink (60, 46, 46 scenes); right after a passed step 1 0.269, 0.630, 0.631 (52, 23, 28). The two sets do not overlap: AUROC 1.00 in every chain, and every post-step-1 state (103/103) is above its threshold. So the rule predicts (b) resets every time.
+- **Test:** same checkpoint, chains and scenes as the 18:50 gated_home run (seeds in policy/ladder_test_seeds.json: 46 cab, 30 fix, 32 sink), `--n-steps 2`, CPU jobs 35130100 (a, c, alone2) and 35134507 (b), code e096165f. All three rerun with the ensemble attached (needed to log disagreement without a reset); the extra predictions do not touch the simulator. Summary: `python scripts/ladder_unsure_summary.py test results/parts/ladder_unsure_sentence_all18_300k`. CSVs: results/2026-11-29_policy_only_ladder_unsure_sentence_all18_300k_<chain>_<mode>.csv (12) and ..._unsure_calib_..._<chain>_{gated,alone2}.csv (6).
+
+**Pooled over the 3 chains (108 scenes; Wilson 95% intervals)**
+
+| | (a) no reset | (b) reset if unsure | (c) always reset |
+|---|---|---|---|
+| step 1 | 64/108 = 59% [50, 68] | 62/108 = 57% [48, 66] | 61/108 = 56% [47, 66] |
+| step 2 after a passed step 1 | 0/64 = 0% [0, 6] | 20/62 = 32% [22, 45] | 16/61 = 26% [17, 38] |
+| step 2 alone, same scenes as those passes | 28/64 = 44% | 25/62 = 40% | 27/61 = 44% |
+| full 2-step completion | 0/108 = 0% [0, 3] | 20/108 = 19% [12, 27] | 16/108 = 15% [9, 23] |
+| reset rate at step-2 starts | 0/64 | 62/62 = 100% [94, 100] | 61/61 = 100% |
+| reset steps per step-2 start, mean (median) | 0 | 47.9 (45) | 50.0 (45) |
+| disagreement before reset, median | 0.37 | 0.33 | 0.36 |
+| disagreement after reset, median | - | 0.20 | 0.19 |
+| AUROC, disagreement before reset, for step-2 failure | undefined (0 passes) | 0.55 (42 fail, 20 pass) | 0.60 (45, 16) |
+| AUROC, disagreement after reset, for step-2 failure | - | 0.67 | 0.75 |
+
+Step 2 alone on all 108 scenes: 49/108 = 45% [36, 55]. Clean-start disagreement median 0.095 (108) vs 0.352 right after step 1 (187, a/b/c pooled): AUROC 0.99.
+
+**Per chain, step 2 after a passed step 1 / full completion**
+
+| chain | (a) | (b) | (c) | step 2 alone, all scenes |
+|---|---|---|---|---|
+| cab | 0/35 / 0/46 | 13/38 = 34% [21, 50] / 13/46 = 28% [17, 43] | 10/35 = 29% [16, 45] / 10/46 = 22% [12, 36] | 19/46 = 41% |
+| fix | 0/14 / 0/30 | 1/12 = 8% [2, 35] / 1/30 = 3% [1, 17] | 0/14 / 0/30 | 16/30 = 53% |
+| sink | 0/15 / 0/32 | 6/12 = 50% [25, 75] / 6/32 = 19% [9, 35] | 6/12 = 50% [25, 75] / 6/32 = 19% [9, 35] | 14/32 = 44% |
+
+- **(b) is (c).** The rule fired at all 62 step-2 starts, so (b) did exactly what (c) does. Its 20 vs 16 full completions (paired by scene 4 gained, 1 lost, p = 0.38) is run-to-run noise: CPU rollouts are not bit-identical across jobs (cab step 1 passed 38 times in b, 35 in c; sink b and c are identical row for row). (c) reproduces the 18:50 run exactly (10/35, 0/14, 6/12).
+- **Without a reset step 2 never works:** 0/64 after a passed step 1 (the 17:30 run had 1/64). Reset is worth 16 to 20 full completions out of 108 (b vs a: 16 gained, 0 lost, p < 0.001).
+- **What disagreement tells:** it is a near-perfect detector of "this is not a demo-like start" (clean 0.10 vs post-step-1 0.35, AUROC 0.99 on test seeds, 1.00 on calibration), but in the post-step-1 states every case is far off, so a gate has nothing to skip. Before the reset it barely ranks which step-2 attempts will fail (AUROC 0.55 to 0.60). After the reset it ranks better (0.67 to 0.75): homing halves the disagreement (0.35 to 0.20) but leaves it at twice the clean level, and the attempts still above it fail more. This matches 21:20 (base placement, not the arm, is what is left): homing fixes the arm, the remaining disagreement is the scene seen from the wrong place.
+- **Means for the system:** with this policy a disagreement-gated reset saves nothing on two-step chains, because the post-skill state is always out of distribution; always home between skills (cost about 48 steps, 2.4 s). The disagreement after homing is a usable "still unsure" signal (AUROC 0.75 in c) for the agent: e.g. re-place the base or hand back before spending step 2's budget. The real fix stays a policy that works from the states it reaches (varied-start training, STANDING_ORDERS task 2).
+- **Not run:** disagreement every N steps within a step (only at step starts); a gate after the reset (re-place or hand back when still unsure); joint homing in this comparison; other checkpoints; more scenes (fix and sink have 12-15 step-2 cases per cell).
