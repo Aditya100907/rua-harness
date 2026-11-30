@@ -31,6 +31,18 @@ def test_plane_normal_skips_edge_on_planes():
     assert base_seen.plane_normal(side, rng, view=[0.0, 1.0, 0.0])[0] is None        # seen edge-on
 
 
+def test_front_plane_prefers_face_on_over_larger_side_panel():
+    rng = np.random.default_rng(3)
+    p = np.array([0.0, 0.0, 1.0])
+    a, b = rng.uniform(-0.15, 0.15, 400), rng.uniform(-0.15, 0.15, 400)
+    front = np.c_[np.full(150, -0.03), a[:150], b[:150]] + p          # front x = -0.03, normal -x
+    side = np.c_[a[150:] - 0.1, np.full(250, 0.08), b[150:]] + p      # side panel y = 0.08, more points
+    viewers = [np.array([-0.6, -0.5, 1.2]), np.array([-0.6, 0.5, 1.2])]
+    n, frac = base_seen.front_plane(np.r_[front, side], p, viewers, rng)
+    assert n is not None and abs(n[0]) > 0.99
+    assert abs(base_seen.wrap(base_seen.facing_yaw(n, p, np.mean(viewers, 0)) - np.pi)) < 0.02
+
+
 def test_goal_puts_seen_point_at_its_offset():
     off = {"x": 0.63, "y": 0.47, "psi_rel": -np.pi / 2 + 0.1}
     p, psi = np.array([2.0, -1.0]), 1.2
