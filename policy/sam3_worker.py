@@ -57,8 +57,12 @@ class Sam3CPU:
         self.model = model
         self._text = {}
 
-    @torch.inference_mode()
-    def segment(self, rgb: np.ndarray, prompts: list[str], min_score: float, max_masks: int):
+    def segment(self, rgb, prompts, min_score: float, max_masks: int):
+        # sam3's MLP (vitdet addmm_act) runs in bf16, so the CPU path needs bf16 autocast like the GPU one
+        with torch.inference_mode(), torch.autocast("cpu", dtype=torch.bfloat16):
+            return self._segment(rgb, prompts, min_score, max_masks)
+
+    def _segment(self, rgb: np.ndarray, prompts: list[str], min_score: float, max_masks: int):
         from PIL import Image
         state = self.proc.set_image(Image.fromarray(np.ascontiguousarray(rgb)))
         out = []
