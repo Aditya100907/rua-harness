@@ -79,3 +79,7 @@ Every decision made without asking Adi (per docs/STANDING_ORDERS.md), with its r
 
 ## Nov 29 21:55 Test 3 (masking): sam3 cells on the unretrained 300k policy cut to target only
 Oracle masks (simulator segmentation, the upper bound for any perception mask) on the 300k sentence policy, never trained on masked images: target 11/150 (vs 81/150 plain), new_style and all_new microwave 2/50 and 1/50 so far. A perception mask can only do as well or worse, so SAM 3 on new_style / all_new for this policy costs about 500 CPU core-hours for a number bounded near 0. Cancelled those two arrays (35132629-30); kept SAM 3 on target (35132628) as the mask-quality check (IoU vs oracle) and pipeline test. SAM 3 runs in full on the masked fine-tune.
+
+## Mon Nov 30 16:40 (experiment agent)
+- Queue was empty 05:00-16:30 (6 of 8 GPUs idle; Mac session down, SSH expired). Added (A): mask_ft_sentence_all18_30k_seed1/2 (three seeds before claiming the masked-FT recovery 0.37), fsc_points_3d_dist_all18_seed1 (second seed of the 18-task point map), vs_selfhome_sentence_all18_25k_seed1/2 (seed 0 step 2|1 without reset 18/71 vs 1/63). Reason: each is the cheapest step to a three-seed claim in a priority bucket; fills 7 of 8 GPUs.
+- Launched C19-1/2/4 chain array (CPU): home + oracle2 on seeds 2095-2394, map1 and restore on 2000-2394 (jobs 35230526-8). Reason: research C19-1 (chain table underpowered, oracle2 6/98 rests on 5 drawers).
