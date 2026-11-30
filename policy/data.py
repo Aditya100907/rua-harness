@@ -338,7 +338,19 @@ class RoboCasaDataset:
         c = getattr(self, "clip", 0)
         if c:
             st_n, ac_n = np.clip(st_n, -c, c), np.clip(ac_n, -c, c)
-        return {"images": self._images(ti, ep, t, g),
+        imgs = self._images(ti, ep, t, g)
+        ms = getattr(self, "mask_store", None)
+        if ms is not None and ti < self.n_atomic:
+            import random
+            if random.random() < self.mask_frac and ms.has(tb["task"], ep):
+                # masked fine-tune (test 3): keep only robot + target object + target fixture, gray elsewhere
+                from policy.masking import apply_fill, dilate
+                imgs = imgs.copy()
+                for k, c in enumerate(self.cams):
+                    m = ms.mask(tb["task"], ep, t, c)
+                    if m is not None:
+                        imgs[k] = apply_fill(imgs[k], dilate(m, 2))
+        return {"images": imgs,
                 "state": st_n.astype(np.float32),
                 "actions": ac_n.astype(np.float32),
                 "mask": mask, "text": tb["instr"][ep], "task": ti, "episode": ep, "frame": t,
