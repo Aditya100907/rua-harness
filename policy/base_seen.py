@@ -603,9 +603,10 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
 MAP_TURNS = (45, -45, 90, -90)        # deg from the start heading, only while a named fixture has no candidate
 MAP_TURNS_SIDE = (45, 90, 135)        # when every missing fixture's sentence names the same side: turn toward it
 MAP_TURN_MAX_STEPS = 200              # turning steps in total for the look-around (then face the start heading)
-MAP_ALWAYS_FIRST = True               # always take the first turn of the look-around and pool both looks: from the
-                                      # start pose the drawer straight ahead is often unseen and a neighbour 0.5 m
-                                      # to the side is (tuning seeds 7002, 7021, 7026 picked the neighbour)
+MAP_TURN_STEP_CAP = 60                # steps per turn: at the start the base is close to the counter and a turn often
+                                      # stalls until the cap (tuning: 200 of 223 steps spent in one blocked turn)
+MAP_ALWAYS_FIRST = False              # tried on tuning seeds: always taking the first turn fixed 1 of 26 cab scenes
+                                      # (7002) at ~200 more steps per episode; off
 # Rules below were tuned on seeds 7000+ only (journal Nov 30, seam map entry), never on the test seeds 2000-2094.
 # per task: camera visibility gate, height window of the named part (m), peak fraction. Drawers: z <= 0.9 m drops
 # points on the counter top (0.92-0.97 m; tuning seed 7002 picked one).
@@ -675,12 +676,12 @@ def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_step
     for j, d in enumerate(turns):
         if (not missing() and not (j == 0 and MAP_ALWAYS_FIRST)) or steps >= max_steps:
             break
-        obs, n = turn_in_place(env, obs, wrap(yaw0 + np.radians(d)), max_steps=max_steps - steps)
+        obs, n = turn_in_place(env, obs, wrap(yaw0 + np.radians(d)), max_steps=min(MAP_TURN_STEP_CAP, max_steps - steps))
         steps += n
         turned = True
         look(obs)
-    if turned:
-        obs, n = turn_in_place(env, obs, yaw0)
+    if turned:                           # back to the start pose (position too: a stalled turn can drift)
+        obs, n = return_to(env, obs, origin_xy, yaw0, max_steps=2 * MAP_TURN_STEP_CAP)
         steps += n
     fmap = {}
     for k, task, sent in items:
@@ -693,6 +694,13 @@ def map_fixtures(env, obs: dict, items: list, pointer, turns=MAP_TURNS, max_step
                      facing_ok=ok, cam=best["cam"], look=best["look"])
         fmap[k] = e
     return obs, fmap, {"map_steps": steps, "map_looks": looks}
+
+
+def return_to(env, obs: dict, xy, yaw: float, max_steps: int) -> tuple[dict, int]:
+    from policy.nav_controller import navigate
+    r = navigate(env, goal_pose=np.array([xy[0], xy[1], yaw]), max_steps=max_steps, obs=obs, stop_on_success=False,
+                 gripper=-1.0)
+    return r["obs"], r["steps"]
 
 
 def _side(sentence: str) -> str | None:
