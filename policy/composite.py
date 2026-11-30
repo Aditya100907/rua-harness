@@ -202,7 +202,9 @@ def composite_horizon(task: str) -> int:
     return int(COMPOSITE_TASK_DATASETS[task]["horizon"])
 
 
-def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5, budget: str = "demo") -> dict:
+def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5, budget: str = "demo", trace=None) -> dict:
+    """`trace` (optional, diagnosis only): called as trace(env, global_step, k) after every simulator step, after
+    the labeler hook; it must not change the simulation (scripts/composite_failure_trace.py)."""
     from policy.run_skill import run_skill
     obs = reset_composite(env, ds, ep)
     segs = subtask_segments(ds, ep)
@@ -219,6 +221,11 @@ def run_chain(env, ds: Path, ep: int, ckpt: str, slack: float = 1.5, budget: str
         base = steps
         # the labeler needs every step (before Nov 28 16:50 it saw one step per segment, so stages were not valid)
         hook = (lambda e, t, b=base: hist.append(labeler.per_step(e, b + t))) if labeler else None
+        if trace is not None:
+            def hook(e, t, b=base, k=k, inner=hook):
+                if inner is not None:
+                    inner(e, t)
+                trace(e, b + t, k)
         sec = slack * sgm["len"] / 20 if hz is None else hz * sgm["len"] / total / 20
         r = run_skill(env, sgm["lang"], max_seconds=sec, checkpoint=ckpt, task=at, obs=obs, on_step=hook,
                       stats_subtask=sgm["name"])
