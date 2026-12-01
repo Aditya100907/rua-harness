@@ -170,6 +170,24 @@ def build(args, ds_stats: dict, device: str):
     return policy.to(device)
 
 
+def code_hash() -> dict:
+    """Content hash of the code a run trains with (research D39, Dec 1: git tags on the cluster name the checkout, not
+    the rsynced code). sha256 over policy/*.py and the DEM package's .py files, plus a per-file map."""
+    import hashlib
+    files = sorted(Path(__file__).resolve().parent.glob("*.py"))
+    try:
+        import dem
+        files += sorted(Path(dem.__file__).resolve().parent.rglob("*.py"))
+    except Exception:
+        pass
+    h, per = hashlib.sha256(), {}
+    for f in files:
+        b = f.read_bytes()
+        h.update(f.name.encode()); h.update(b)
+        per[f.name] = hashlib.sha256(b).hexdigest()[:12]
+    return {"all": h.hexdigest()[:16], "files": per}
+
+
 def init_from(args, dev: str):
     """Start from a checkpoint (DEM file). Sentence-style formats load it as is; point formats copy its
     weights into a PointDEM and start the point encoder fresh. Normalizers come from the checkpoint."""
@@ -268,7 +286,7 @@ def main(argv=None) -> None:
     stats = ds.norm_stats
     if not resuming and is_main:
         save_norm_stats(stats, out / "norm_stats.json")
-    cfg = dict(vars(args), code_commit=paths.code_commit(), n_samples=len(ds), world_size=world,
+    cfg = dict(vars(args), code_commit=paths.code_commit(), code_hash=code_hash(), n_samples=len(ds), world_size=world,
                global_batch=args.batch * world * args.grad_accum,
                n_episodes=int(sum(len(t["lens"]) for t in ds.tables if not t.get("composite"))),
                n_mg_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_mg_task(t["task"]))),
