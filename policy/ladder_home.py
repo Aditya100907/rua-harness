@@ -42,6 +42,7 @@ JOINT_MAX_STEPS = 200
 JOINT_TOL = 0.05            # rad, norm over the 7 arm joints
 JOINT_STEP = 0.15           # rad, largest per-joint change of the per-step joint goal
 NAV_MAX_STEPS = 300
+HOLD_STEPS = 4          # D34: arm-mode homing steps per hold (RUA_DRIVE_ARM_HOLD=k: one hold every k drive steps)
 # Seam-drive arrival tolerance (research D28, Dec 01): the default 5 cm / 0.03 rad let long drives stop at the edge of the
 # window with 3 deg of yaw, putting the fixture 8-11 cm off its demo offset (fix chain drawer: 0/22 pass vs 9/13 for
 # short drives). RUA_NAV_TOL="pos,yaw" tightens it; the speed floor's tolerance shrinks with it (deadband).
@@ -229,12 +230,31 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
     from policy.nav_controller import navigate
     x0, y0, w0 = fixture_offset(obs, fx)
     off, goal = choose_offset(task, obs, fx, side=side)
+    hold_k = int(os.environ.get("RUA_DRIVE_ARM_HOLD", "0") or 0)
+    hold = {"n": 0}
+
+    def on_step(e, k):
+        # research D34: the arm is not held while the base drives (a long drive moves it 25-39 cm); every hold_k
+        # drive steps, a few arm-mode homing steps put it back (robot state only)
+        if hold_k and k % hold_k == 0:
+            from policy import homing, sim
+            box = {"o": e._get_observations(force_update=True)}
+
+            def _st(a12):
+                box["o"] = e.step(sim.lerobot_to_env_action(a12))[0]
+                return True
+            r_ = homing.drive_home(_st, lambda: sim.state16(box["o"]), homing.home_pose(None), grip="open",
+                                   max_steps=HOLD_STEPS, settle=0)
+            hold["n"] += r_.get("home_move_steps", 0)
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0, plan=plan, pos_tol=NAV_POS_TOL, yaw_tol=NAV_YAW_TOL,
-                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL))
+                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL), on_step=on_step if hold_k else None)
+    if hold_k:
+        r["obs"] = env._get_observations(force_update=True)
     obs = r["obs"]
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
+                 "hold_steps": hold["n"],
                  "off_before": f"{x0:.2f}/{y0:.2f}/{np.degrees(w0):.0f}",
                  "off_after": f"{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}",
                  "off_goal": f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['yaw_rel']):.0f}"}
