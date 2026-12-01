@@ -236,7 +236,7 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
                  "off_before": f"{x0:.2f}/{y0:.2f}/{np.degrees(w0):.0f}",
-                 "off_after": f"{x1:.2f}/{y1:.2f}/{np.degrees(w1):.0f}",
+                 "off_after": f"{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}",
                  "off_goal": f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['yaw_rel']):.0f}"}
 
 
