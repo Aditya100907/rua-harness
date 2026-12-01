@@ -614,3 +614,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 1 09:17 (1f48977e) Unmasked seed1 150k all_new: plain 54/150, oracle 1/150. mask_all18 at 75.3k (150k about 16:45).
 - Tue Dec 01 09:51 D44: eval --waypoint-cm (cap 150 steps, RUA_WAYPOINT_MAX). Local: pick-place reaches the pre-grasp in 26 steps (0.6 cm) and succeeds 2/2; drawer stalls 4-5 cm off even at 400 steps (low side handle at home rotation). Submitted sentence 300k x 4 tasks x 50, seeds 1000-1049.
 - Tue Dec 01 10:24 D43b (last base-perception round): RUA_SEEN2_DRAWER_SIDE side rule; tuning cab seen2 + tuck + cab_vis + snap on 7000-7059, margins 0.05/0.15/0.25. Stop rule: test < 45/246 -> stop, report fixture identity as open problem.
+- Tue Dec 01 11:35 D43b test (side rule 0.15) at 8/59 = 14% (stop line 18%); 3D seed 2 at 130k+; GPUs 8/8.
