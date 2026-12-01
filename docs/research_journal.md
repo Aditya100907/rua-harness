@@ -1707,3 +1707,8 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 
 ## Tue Dec 01 08:19 - D39 note: seed spread in the 3D policy too (from df's masked-run comparison, journal c859c984)
 - fsc_points_3d_dist_all18 seed 0 vs seed 1 (identical args and code era) at 50k, on the 12 tasks seed 0 has scored: 270/600 vs 150/600. At 150k: seed 0 581/850 (68%) vs seed 1 549/900 (61%). The two seeds converge late, so the early spread is large and narrows. Same pattern as the sentence seeds (they separate only after ~100k on loss); supports seed spread over a code change, pending D39b.
+
+## Tue Dec 01 09:11 - D39b (early, 50k): the sentence seed gap is seed spread, not code
+- **Target, 18 tasks x 50, seeds 1000-1049, at 50k.** Sentence seed 0 original 333/900 = 37%; seed 0 retrained on current code (seed0_v2, code_hash in config) 309/733 so far; seed 1 original 225/900 = 25%; seed 2 original 161/900 = 18%; seed 1 retrained 50/155 so far.
+- **Paired.** Seed 0 original vs seed 0 retrained on 756 shared episodes: 297 vs 313 (88 / 104 discordant, identical outcome on 564 = 75%). Seed 0 vs seed 1 original on 900: 333 vs 225, identical on 630 = 70%.
+- **Reading.** Same seed on current code reproduces seed 0's score (slightly higher), so no training-code change explains the gap: the 18-task sentence policy has a large seed spread (at 50k: 37 / 25 / 18%; at 300k: 51 / 31 / 31%). Research prediction (D39b 44-50% at 150k: seed spread, not code) consistent so far; final read at 150k (~14:00). Consequence: 3D vs sentence must be reported per seed and as a mean over 3 seeds, not seed 0 alone. Per seed so far (target, 18 x 50): 3D s0 68% (200k) / s1 61% (150k) / s2 pending; sentence s0 51% / s1 31% / s2 31% (300k).
