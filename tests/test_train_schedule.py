@@ -2,7 +2,9 @@
 import math
 import types
 
-import torch
+import pytest
+
+torch = pytest.importorskip("torch")   # CI runs without torch; full runs use the dem env
 
 from policy.model import set_time_sampler, shifted_sample_rt
 from policy.train import lr_lambda, parse_args

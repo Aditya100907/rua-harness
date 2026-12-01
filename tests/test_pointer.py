@@ -1,6 +1,8 @@
 """Pointing model (policy/pointer.py): heatmap encoding, decoding, head shapes, item selection."""
 import numpy as np
-import torch
+import pytest
+
+torch = pytest.importorskip("torch")   # CI runs without torch; full runs use the dem env
 
 from policy.pointer import GRID, Head, choose_camera, decode, items, role_text, target_map
 

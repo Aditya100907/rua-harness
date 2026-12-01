@@ -1,4 +1,6 @@
-import torch
+import pytest
+
+torch = pytest.importorskip("torch")   # CI runs without torch; full runs use the dem env
 
 from policy.img_aug import augment
 
