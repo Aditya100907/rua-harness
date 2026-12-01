@@ -286,10 +286,10 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
             if video is not None:
                 video.append(np.concatenate(list(sim.images(obs, ["left", "right"])), axis=1))
             if record:
-                traj["eef"].append(np.asarray(obs.get("robot0_eef_pos", np.zeros(3))))
+                traj["eef"].append(np.array(obs.get("robot0_eef_pos", np.zeros(3)), copy=True))
                 traj["grip_cmd"].append(a[6])
                 o = env.objects.get("obj") if hasattr(env, "objects") else None
-                traj["obj"].append(np.asarray(env.sim.data.body_xpos[env.obj_body_id["obj"]])
+                traj["obj"].append(np.array(env.sim.data.body_xpos[env.obj_body_id["obj"]], copy=True)
                                    if o is not None and "obj" in getattr(env, "obj_body_id", {}) else np.zeros(3))
                 # other objects (distractors), for the wrong-object failure class (research D12)
                 ob = getattr(env, "obj_body_id", {})
