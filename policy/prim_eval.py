@@ -126,7 +126,7 @@ def eval_demo(args, runner, task: str, w) -> None:
     env = sim.make_env(ds, cams=sorted(set(runner.cams) | {"left", "right"}), size=256, depth=True)
     runner.env = env
     runner.quant = task_quantiles(runner.stats, task)
-    for ep in _eps(args.eps):
+    for ep in _eps(args.eps)[args.shard::args.nshards]:
         if ep not in labels:
             continue
         states, _, _ = sim.episode_extras(ds, ep)
