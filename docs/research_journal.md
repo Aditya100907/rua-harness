@@ -1665,3 +1665,8 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 ## Tue Dec 01 06:48 - Not-found cases of seen2: target in view or not (D37 seen2 rows, fixture_vis at step start; grading only, no occlusion test)
 - Fix step 2 (cabinet): not found 19, target centre outside both arm cameras in 19/19. Sink step 3 (cabinet): 7/7 outside. Fix step 3 (drawer): 5/9 outside, 4/9 inside. Cab step 3 (drawer): 4/22 outside, 18/22 inside.
 - Reading: research prediction (mostly out of view) holds for cabinets (26/26) but not for the cab drawer (18/22 in view: the pointer misses a visible handle). The robot is already facing the fixture's side after homing, so for wall cabinets the likely cause is height (above the cameras' vertical field of view at 0.5-0.6 m), which a yaw look-around would not fix; backing off or a pitched look would. The pointer peaks were not logged; next single change should be chosen per fixture type.
+
+## Tue Dec 01 06:57 - D40 seed 1 row; D37 sink complete
+- **D40 (target, 18 tasks x 50, seeds 1000-1049, perfect points for 3D).** 3D seed 1 at 150k: 549/900 = 61% [58, 64]; sentence seed 1 at 150k: 250/900 = 28%; at 300k: 280/900 = 31%. Seed 0: 3D 150k 581/850 (68%, 17 tasks) vs sentence 150k 430/900 (48%). The gap per seed pair: seed 0 about +20 points, seed 1 +33 (150k vs 150k). 3D seed 2 still training (150k in a few hours). Journal only (D39: the pairs were trained on different dates).
+- **D37 sink complete (tuck rule, seeds 2000-2394, 179-180 valid).** 3D oracle2 50/180 = 28% (= no-tuck 50/180); 3D seen2 21/179 = 12%; sentence oracle2 4/179 = 2%. The tuck does not change the sink chain (its drives do not pass an open door).
+- **D41 partial (all-new, seed 1):** 3D 150k 338/725 = 47%; sentence 300k 13/212 = 6%.
