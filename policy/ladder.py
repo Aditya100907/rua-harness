@@ -39,7 +39,7 @@ Modes (one CSV row per episode):
           (needs --ens and --ens-thr-file): at the start of the step, the acting checkpoint and the --ens members
           (same recipe, other training seeds) predict an action chunk on the same observation with the step's
           sentence; if their disagreement (ens_disagreement) is above the chain's threshold, home (Cartesian, as
-          gated_home), else hand over as is. Homing is a fallback here, not the solution (STANDING_ORDERS, Nov 29).
+          gated_home), else hand over as is. Homing is a fallback here, not the solution (project plan, Nov 29).
   gated_home_base_oracle  ORACLE upper bound: as gated_home, then before an OpenCabinet / OpenDrawer step the base
           is driven (policy/nav_controller.py) to put that fixture at its stock-reset median offset, using the
           fixture's simulator pose (policy/ladder_home.py place_base), then the arm is homed again. Not the system.
@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -687,6 +687,32 @@ def end_nearest(env, obs: dict, steps: list, k: int) -> str:
         return f"?{type(ex).__name__}"
 
 
+_STATE_SEED = {"seed": None}   # research D52: the chain seed whose step-start states are saved
+
+
+def save_step_state(env, i: int, used: int) -> None:
+    """RUA_SAVE_STEP_STATES=DIR: save the full simulator state at a step start (after homing and base placement,
+    right before the policy acts) as DIR/<seed>_<i>.npz (state, steps already used). Off by default."""
+    out = os.environ.get("RUA_SAVE_STEP_STATES", "")
+    if not out or _STATE_SEED["seed"] is None:
+        return
+    Path(out).mkdir(parents=True, exist_ok=True)
+    np.savez(Path(out) / f"{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
+             used=np.int64(used))
+
+
+def load_step_state(env, seed: int, i: int):
+    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<seed>_<i>.npz). Returns steps used, or None
+    when no state was saved (that step was never reached)."""
+    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{seed}_{i}.npz"
+    if not f.exists():
+        return None
+    z = np.load(f)
+    env.sim.set_state_from_flattened(z["state"])
+    env.sim.forward()
+    return int(z["used"])
+
+
 def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
               homer=None, measure_fn=None, ens_fn=None, thr: float | None = None, first_used: int = 0):
     """Run the steps in order; with `home`, home the arm before every step after the first (homer(env, obs, step),
@@ -723,6 +749,7 @@ def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budge
         r["ens_post"].append(post)
         r["meas"].append(measure_fn(env, obs, s))
         r["sh"].append(shift(obs0, obs))
+        save_step_state(env, i, used)
         ok, ev, n, obs, m = segment(env, runner, s, obs, max(budget(s.task) - used, 1), gated)
         r["succ"].append(int(ok)); r["ever"].append(int(ev)); r["nst"].append(n + used); ms += m
         if gated and not ok:
@@ -872,7 +899,20 @@ def main() -> None:
                 if w:
                     w.writerow(row); f.flush()
                 continue
-        if args.mode.startswith("alone"):
+        _STATE_SEED["seed"] = seed
+        if args.mode.startswith("replay"):     # research D52: step k alone from a saved chain step-start state
+            k = int(args.mode[6:]) - 1
+            used = load_step_state(env, seed, k)
+            if used is None:
+                row.update(valid=0, invalid_reason="no saved state", success=0, steps=0,
+                           seconds=round(time.time() - t0, 2))
+                if w:
+                    w.writerow(row); f.flush()
+                continue
+            obs, first_used = refresh(env), used
+            todo, gated = [steps[k]], True
+            row["replay_from"] = os.environ.get("RUA_REPLAY_DIR", "")
+        elif args.mode.startswith("alone"):
             k = int(args.mode.split("_")[0][5:]) - 1
             for s in steps[:k]:
                 if s.pre is not None:

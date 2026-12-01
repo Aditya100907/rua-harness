@@ -139,7 +139,7 @@ limit):
 
 ## Next
 
-- The varied-starts training (STANDING_ORDERS task 2) should include composite subtask segments with per-subtask
+- The varied-starts training (project plan task 2) should include composite subtask segments with per-subtask
   statistics, since 13 of 30 first failures are target placements no atomic demo has and 6 need base motion the atomic
   statistics forbid. Score the running `compft_sentence_all18_60k_segstats` fine-tune on the same 30 episodes with the
   same classifier (`python scripts/composite_failure_classify.py --dir ... --orig ...`).

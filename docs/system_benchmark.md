@@ -6,7 +6,7 @@ seconds, wall seconds, LLM calls, tokens.
 
 ## The three conditions
 
-Lettering as in Adi's priorities (`docs/STANDING_ORDERS.md`, priority 1).
+Lettering as in Adi's priorities (the project plan, priority 1).
 
 | | condition | who runs it | what acts | code path |
 |---|---|---|---|---|

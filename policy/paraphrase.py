@@ -1,6 +1,6 @@
 """Training-time paraphrase augmentation for the text the policy reads (fix (a) for agent wording).
 
-Problem (docs/research_journal.md, Nov 28 "Agent wording"): with an exact point, changing only the object
+Problem (internal notes, Nov 28 "Agent wording"): with an exact point, changing only the object
 name in the structured command ("drawer" -> "drawer handle", "right drawer", "left drawer handle") cut
 OpenDrawer success from 37/50 to 17, 21 and 0. Training only ever saw one wording per object.
 

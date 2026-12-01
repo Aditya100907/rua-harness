@@ -11,3 +11,6 @@ logs/
 *.key
 COMMIT
 results/parts/
+
+# MuJoCo crash logs
+MUJOCO_LOG.TXT

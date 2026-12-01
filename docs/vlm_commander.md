@@ -21,7 +21,7 @@ CLI and no paid API. Written Sat Nov 28 2026.
 `Qwen/Qwen3-VL-8B-Instruct` (bf16, about 17 GB, fits one gpu_devel GPU). It is trained for pointing and
 answers points in relative coordinates 0 to 1000, which do not depend on the image size. Fallback:
 `Qwen/Qwen2.5-VL-7B-Instruct` (absolute pixels of the image it gets; run the client with `--coords pixel
---img-size 448`). Reason in `docs/decisions_log.md`. Sampling is greedy (temperature 0, seed 0).
+--img-size 448`). Reason in the project decision log. Sampling is greedy (temperature 0, seed 0).
 
 ## The loop (`open_model.py`)
 
@@ -72,7 +72,7 @@ idle for YCRC's 1-hour limit. Clients wait up to 60 minutes for `runs/vlm_server
 
 ## Qwen3.8-Flash-Next (main commander, Nov 28)
 
-The main commander for every agent experiment (docs/STANDING_ORDERS.md, "Commander model"); Qwen3-VL-8B
+The main commander for every agent experiment (the project plan, "Commander model"); Qwen3-VL-8B
 above stays as the weak-agent point. Open weights, Qwen community license, served by us at no cost.
 
 | item | value |

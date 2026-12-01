@@ -1,4 +1,4 @@
-"""Policy-led hand-off: signals that tell, at run time, that the policy is unsure or stuck (STANDING_ORDERS
+"""Policy-led hand-off: signals that tell, at run time, that the policy is unsure or stuck (project plan
 "More avenues" item 2, Nov 29).
 
 The agent today decides when to call the policy and how long to let it run; a failed call runs to its time

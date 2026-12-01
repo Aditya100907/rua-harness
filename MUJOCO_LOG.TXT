@@ -1,3 +1,0 @@
-Sat Nov 28 15:10:45 2026
-WARNING: OpenGL error 0x501 in or before mjr_makeContext
-

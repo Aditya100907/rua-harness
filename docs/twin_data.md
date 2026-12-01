@@ -1,11 +1,11 @@
 # Twin-distractor data (PickPlaceCounterToCabinet)
 
 Code: `policy/twin_data.py`. Tests: `tests/test_twin_data.py`. Cluster job: `policy/slurm/twin_array.sbatch`.
-Decision: docs/decisions_log.md, Sat Nov 28 13:42 (research recommendation 1).
+Decision: the project decision log, Sat Nov 28 13:42 (research recommendation 1).
 
 ## Why
 
-The distractor test (docs/research_journal.md, Nov 28) showed that our point-format policies
+The distractor test (internal notes, Nov 28) showed that our point-format policies
 follow the object name, not the point. In the stock demos the name always picks out one object,
 so the point never has to carry the choice. These data add a second, identical copy of the
 target object (the "twin") to every demo scene. The instruction names a category that now fits
@@ -140,7 +140,7 @@ view: twin outlined magenta, moved target outlined green with a green cross); pe
 `docs/img/twin_swap/twin_swap_checks.jsonl`. Smoke: tw_sentence 20k, 2 episodes, CPU (job 35034976):
 0/2, went_to neither (452) and twin (453, gripper 1.9 cm from the twin).
 
-Results, final 20k checkpoints (Nov 29, research_journal "Swapped twin scenes"), went to target / twin
+Results, final 20k checkpoints (Nov 29, internal notes "Swapped twin scenes"), went to target / twin
 / neither out of 50:
 
 | Checkpoint | normal (point on target) | conflict (point on twin) | swap (point on moved target) |

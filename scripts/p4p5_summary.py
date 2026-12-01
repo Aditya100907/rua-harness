@@ -5,7 +5,7 @@
 Per run (the P-2 baseline and the P-4 / P-5 arms): ordinary success on the 3 smoke tasks (the watcher's
 final eval), the N1 curve (err0/1/2/5/10 cm, success summed over the 3 tasks), and the N2 distractor test on
 PickPlaceCounterToCabinet: the gripper within 5 cm of the commanded distractor ("point") or of the named
-target ("name"), and "decided" = either (closer one wins), as in docs/research_journal.md (N2).
+target ("name"), and "decided" = either (closer one wins), as in internal notes (N2).
 """
 import csv
 import glob

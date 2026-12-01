@@ -1,6 +1,6 @@
 """Home the arm before handing it to the policy.
 
-The hand-off test (docs/research_journal.md, Nov 29 15:00) found that the policy loses 20 to 30 points when the
+The hand-off test (internal notes, Nov 29 15:00) found that the policy loses 20 to 30 points when the
 arm starts off the demo path (5 to 20 cm moves) and 31 points from the poses where HexaShell's agent left it.
 This module drives the gripper back to a demo-like start pose first: the median frame-0 gripper pose in the
 robot base frame over a task's training demos (state16 entries 7:10 position, 10:14 quaternion xyzw), using

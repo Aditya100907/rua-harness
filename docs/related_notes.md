@@ -47,7 +47,7 @@ Results (Table 22): YAM short-horizon pass@1 41.7% / 55.6% / 83.3%; Dexter 29.7%
 
 ## Verification, Nov 29
 
-Standing order: open and verify every paper cited before using a number from it. This section covers every paper that `~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/00_SYNTHESIS.md` and `docs/findings.md` cite for a number or a claim, plus the papers already in this file. It re-checks file 48 of that folder (Nov 28) against the sources rather than trusting it.
+Standing order: open and verify every paper cited before using a number from it. This section covers every paper that `~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/00_SYNTHESIS.md` and the internal findings cite for a number or a claim, plus the papers already in this file. It re-checks file 48 of that folder (Nov 28) against the sources rather than trusting it.
 
 **What was run.** For 62 arXiv IDs: `curl` of arxiv.org/abs (title, authors, date, version, comment field) and arxiv.org/html (full text, converted to plain text), then a search for each number and a read of the table or paragraph around it. GR00T 2: the NVIDIA white paper PDF (pdftotext). HexaShell and the TRI repo: README from GitHub. Venues: the arXiv comment field, then the icml.cc 2026 paper list and oral list. OpenReview's API returned a challenge page, so nothing on OpenReview was opened. No web search was used. Read depth: "table/paragraph" means the table or paragraph holding the claim was read, not the whole paper. All 62 IDs exist and their titles and first authors match what our files say.
 
@@ -64,7 +64,7 @@ Standing order: open and verify every paper cited before using a number from it.
 | W7 | related_notes (X-Harness, RoboDojo) | "calling the VLA scores 40% to 45%" | Table 6(c): 44.7 / 40.0 / 43.3 (Flash / Sonnet / Opus). Also in the table: VLA alone (pi0.5) 50.7, higher than every VLM-plus-VLA row. | Verified; add that the VLA alone scores higher |
 | W8 | file 48 V23 (CAP) | "Oracle single try 83 / 81 / 96 ... Table 1" | 83 / 81 / 96 are Stretch rows of Table 1; the VLM-anchor numbers 81 / 80 / 97 are only in the Sec. 4.1.2 text and Fig. 6, not Table 1. | Verified; cite Sec. 4.1.2 / Fig. 6 for the VLM numbers |
 
-No number in `docs/findings.md` was wrong (see the flag added there).
+No number in the internal findings was wrong (see the flag added there).
 
 ### Verified (number or claim found as stated)
 

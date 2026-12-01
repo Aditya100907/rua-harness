@@ -1,5 +1,5 @@
 #!/bin/bash
-# CPU job array: training keep-masks (policy/mask_render.py) for the masked fine-tune (test 3, docs/research_journal.md, test 3).
+# CPU job array: training keep-masks (policy/mask_render.py) for the masked fine-tune (test 3, internal notes, test 3).
 # One index = one chunk of CHUNK demos of one task; demos 0..MAXEP-1. 18 tasks x (MAXEP/CHUNK) chunks.
 #   MAXEP=250 CHUNK=25 sbatch --array=0-179%90 policy/slurm/mask_render_array.sbatch
 # Output $SCR/masks/<task>/episode_NNNNNN.npz (+ snaps/ for chunk starts). Done episodes are skipped (resume).

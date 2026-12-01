@@ -393,7 +393,7 @@ def main() -> None:
             runner.masker = Masker(args.mask, fill=args.mask_fill, dilate_px=args.mask_dilate,
                                    refresh=args.mask_refresh)
         # a noise-trained checkpoint is scored at its training noise unless a level is given (Nov 29: on clean
-        # depth the d435-trained point-map runs scored 1/300 and 0/300; docs/research_journal.md)
+        # depth the d435-trained point-map runs scored 1/300 and 0/300; internal notes)
         runner.depth_noise = args.depth_noise or (runner.cfg.get("depth_noise") or "")
         fmt = runner.format
         ck = Path(args.ckpt)

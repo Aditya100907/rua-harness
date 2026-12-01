@@ -1,5 +1,5 @@
 """Pre-call search: before handing the task to the policy, try a few candidate starts and keep the one the seed
-ensemble agrees on most (STANDING_ORDERS, Nov 29 "the agent brings the world into the policy's training zone",
+ensemble agrees on most (project plan, Nov 29 "the agent brings the world into the policy's training zone",
 test 1). No retraining.
 
 Candidates (all from the robot's own view: images, proprioception and the task sentence; no simulator state):

@@ -1,7 +1,7 @@
 # Why DEM's MeanFlow head did not train here, and what made it train (finding, Nov 29)
 
-Sources: `docs/research_journal.md` (entries Nov 27 and Nov 29), `docs/xiatao_weights.md`,
-`docs/decisions_log.md`, literature review file 47 (Adi's Mac, not in this repo).
+Sources: the training and evaluation CSVs in `results/`, the DEM authors' shared MeanFlow checkpoints, and
+the project's literature review.
 
 **Terms.** *MeanFlow*: DEM's one-step generative action head and its loss. *R0*: our earlier failed
 batch-256 MeanFlow run (mf_ddp4_bs256). *Open-loop MAE*: mean absolute error of the arm actions over the 8

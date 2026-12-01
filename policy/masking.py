@@ -1,5 +1,5 @@
 """Test-time masking (Adi's test 3, new-kitchen generalization): show the policy only the target object, the
-target fixture and the robot; every other pixel becomes a constant gray (or a blur). docs/research_journal.md, test 3.
+target fixture and the robot; every other pixel becomes a constant gray (or a blur). internal notes, test 3.
 
 Two sources of the keep-mask:
 * oracle: MuJoCo geom segmentation (simulator ground truth). A LABELLED upper bound, never the agent's input.

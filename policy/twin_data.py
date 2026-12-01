@@ -1,7 +1,7 @@
 """Twin-distractor training data for PickPlaceCounterToCabinet.
 
 In the stock demos the object name always picks out one object, so a point command never has
-to carry the choice (docs/research_journal.md, Nov 28: the policy follows the name, not the
+to carry the choice (internal notes, Nov 28: the policy follows the name, not the
 point). Here every demo gets a second copy of its target object (same mesh, same model file,
 body "twin_main") standing still on the same counter. The instruction names a category that now
 fits two objects; only the point (which stays on the true object) says which one to pick.

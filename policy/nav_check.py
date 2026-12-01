@@ -1,4 +1,4 @@
-"""NavigateKitchen diagnostics (STANDING_ORDERS "More avenues" item 6: why NavigateKitchen is 0%).
+"""NavigateKitchen diagnostics (project plan "More avenues" item 6: why NavigateKitchen is 0%).
 
 Three checks, CPU or GPU:
 
