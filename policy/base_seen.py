@@ -548,6 +548,11 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     role = SPEC.get(task, ("", "grasp"))[1]
     side = ladder_home.sentence_side(sentence)
     part = PART2.get(task, PART2_DEFAULT)
+    if task == "OpenCabinet" and os.environ.get("RUA_SEEN2_CAB_VIS"):
+        # research D43a follow-up: the pointer peaks on wall cabinets at the image edge with low per-camera
+        # visibility, which the default gate drops (tuning seeds 7024/7032/7052: top peak = target, not found);
+        # the map mode's tuned cabinet gate is VIS2_MIN
+        part = dict(part, vis_min=float(os.environ["RUA_SEEN2_CAB_VIS"]))
     _, yaw0 = base_pose(obs)
     obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role, part=part)
     cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"],
