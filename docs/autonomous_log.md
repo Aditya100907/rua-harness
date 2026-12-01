@@ -622,3 +622,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 12:46 Held 100k evals 35343733-5 (mask, sentence v2 x2) so seed2 150k eval (Table 1) starts first; release when 35352035 runs.
 - Tue Dec 01 13:06 mask_all18_seed2 running (8/8 GPUs). D43b test 28/219. 3D seed1 300k eval on last tasks; seed2 150k eval pending.
 - Tue Dec 1 13:15 (1f48977e) mask_all18 at 118.9k. Its 100k eval 35343733 is held by the peer (seed2 150k Table 1 eval goes first, 12:46 entry); leaving it. Next check in 1 h; 150k due ~16:00.
+- Tue Dec 01 13:16 seed2 150k eval running; released held evals 35343733-5. D43b 28/223.
