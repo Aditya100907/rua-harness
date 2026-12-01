@@ -233,7 +233,23 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
     hold_k = int(os.environ.get("RUA_DRIVE_ARM_HOLD", "0") or 0)
     hold = {"n": 0}
 
+    log_contacts = bool(os.environ.get("RUA_DRIVE_CONTACTS"))
+    contacts = {}
+
     def on_step(e, k):
+        if log_contacts:
+            # research D34b (grading only): robot geoms touching anything else during the drive, counted per step
+            m, d = e.sim.model, e.sim.data
+            for i in range(d.ncon):
+                c = d.contact[i]
+                n1, n2 = m.geom_id2name(c.geom1) or "", m.geom_id2name(c.geom2) or ""
+                r1, r2 = n1.startswith(("robot0_", "gripper0_", "mobilebase0_")), n2.startswith(("robot0_", "gripper0_", "mobilebase0_"))
+                if r1 == r2:
+                    continue
+                rob, oth = (n1, n2) if r1 else (n2, n1)
+                part = "base" if rob.startswith("mobilebase0_") else ("gripper" if rob.startswith("gripper0_") else "arm")
+                key = f"{part}>{oth.split('_')[0] if oth else 'unnamed'}:{oth[:40]}"
+                contacts[key] = contacts.get(key, 0) + 1
         # research D34: the arm is not held while the base drives (a long drive moves it 25-39 cm); every hold_k
         # drive steps, a few arm-mode homing steps put it back (robot state only)
         if hold_k and k % hold_k == 0:
@@ -248,13 +264,14 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
             hold["n"] += r_.get("home_move_steps", 0)
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0, plan=plan, pos_tol=NAV_POS_TOL, yaw_tol=NAV_YAW_TOL,
-                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL), on_step=on_step if hold_k else None)
+                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL), on_step=on_step if (hold_k or log_contacts) else None)
     if hold_k:
         r["obs"] = env._get_observations(force_update=True)
     obs = r["obs"]
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
                  "hold_steps": hold["n"],
+                 "contacts": ";".join(f"{k}={v}" for k, v in sorted(contacts.items(), key=lambda kv: -kv[1])[:6]),
                  "off_before": f"{x0:.2f}/{y0:.2f}/{np.degrees(w0):.0f}",
                  "off_after": f"{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}",
                  "off_goal": f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['yaw_rel']):.0f}"}

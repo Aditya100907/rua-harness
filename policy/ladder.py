@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "fixture_vis", "end_nearest", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "fixture_vis", "end_nearest", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -386,7 +386,7 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
         else:
             obs, h2 = home_arm(env, obs, step)
         hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
-                  off_goal=nr["off_goal"], off_after_nav=nr.get("off_after", ""))
+                  off_goal=nr["off_goal"], off_after_nav=nr.get("off_after", ""), drive_contacts=nr.get("contacts", ""))
         x1, y1, w1 = ladder_home.fixture_offset(obs, step.fixture)       # D28b: after the second homing
         hr["off_after_home"] = f"{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}"
         if os.environ.get("RUA_NAV_REDRIVE"):
@@ -890,7 +890,7 @@ def main() -> None:
                 keys += ["restored", "restored_cm"]
             if args.mode in ORACLE_MODES:
                 keys += ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "off_after_nav", "off_after_home",
-                         "arm_err_after_drive", "second_home"]
+                         "arm_err_after_drive", "second_home", "drive_contacts"]
             if seen:
                 keys += SEEN_KEYS
             row.update({k: ",".join(str(h.get(k, "")) for h in r["home"]) for k in keys})
