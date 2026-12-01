@@ -54,3 +54,13 @@ Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1)
 | TurnOnMicrowave | 27 | 0 | 28 |
 | PickPlaceCounterToCabinet | 21 | 22 | 32 |
 | PickPlaceCounterToStove | 8 | 5 | 31 |
+
+## Table 6. Is the 3D gain the image or the target? (18 tasks, seed 0, 150k, 900 paired episodes)
+
+| image | command | success |
+|---|---|---|
+| RGB | sentence | 430/900 = 48% |
+| point map (no color) | sentence | 334/900 = 37% |
+| point map (no color) | sentence + 3D target | 614/900 = 68% |
+
+Seed 1 of the middle row is queued. Pick-place drives the drop in the middle row (5 pick-place tasks: 132 -> 16 of 250).
