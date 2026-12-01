@@ -609,3 +609,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 06:49 D43a: RUA_SEEN2_BACKOFF + nf_peak logging. Tuning probe fix + sink seen2 + tuck, seeds 7000-7059, backoff 0.2/0.3/0.4, snap off.
 - Tue Dec 01 07:18 D43c: back-off dropped; tuning arm cab_vis 0.02 + snap submitted (fix+sink, 7000-7059) beside cab_vis 0.02 alone (35320889). Freeze by full-chain passes (tie: fewer changes), then fix+sink+cab seen2 + tuck on 2000-2394; report wrong-fixture picks (seen_fx_cm).
 - Tue Dec 1 08:18 (1f48977e) mask_all18 50k target 257/900 vs unmasked seed1 292/900; seed0 outlier at 50k (270 vs 150 on its 12 tasks). Added unmasked seed1 150k all_new waiter 35323659. Journal entry.
+- Tue Dec 01 08:29 GPUs 7/8, queue empty: relaunched fsc_points_3d_dist_mask_all18_seed1 (D38-2, cancelled at 05:55 only to make room for sentence_seed0_v2); STOP renamed to STOP.cancelled_0555.
