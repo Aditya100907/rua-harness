@@ -102,7 +102,7 @@ class PolicyRunner:
         if self.format == "diffusion_policy":         # no language input: one-hot task id
             self.policy.set_task(stats_task)
             return {"text": instruction}
-        if self.format == "sentence":
+        if self.format in ("sentence", "sentence_pm"):
             if (cmd_opts or {}).get("sentence_rename") and env is not None:
                 # agent-wording test for sentence checkpoints: the sentence run_skill would send
                 # (to_sentence of the command with the given name), optionally canonicalized
@@ -174,7 +174,7 @@ class PolicyRunner:
     def _images(self, obs: dict) -> np.ndarray:
         if getattr(self, "blank_images", False):          # control: no visual input
             return np.zeros((len(self.cams), 256, 256, 3), np.uint8)
-        if self.format in ("points_3d", "points_3d_dist"):   # geometric image from live depth, current base frame
+        if self.format in ("points_3d", "points_3d_dist", "sentence_pm"):   # geometric image from live depth
             from policy.variants import pointmap_to_image
             from simlib.camera import views
             if self.env is None:
@@ -421,7 +421,7 @@ def main() -> None:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
-                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist") or args.mask == "sam3")))
+                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask == "sam3")))
         n_ok = 0
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
