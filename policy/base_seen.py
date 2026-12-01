@@ -554,7 +554,26 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
         # the map mode's tuned cabinet gate is VIS2_MIN
         part = dict(part, vis_min=float(os.environ["RUA_SEEN2_CAB_VIS"]))
     _, yaw0 = base_pose(obs)
-    obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role, part=part)
+    side_m = os.environ.get("RUA_SEEN2_DRAWER_SIDE", "")
+    per = None
+    if task == "OpenDrawer" and side_m and side in ("left", "right"):
+        # research D43b: drawer identity. From the post-homing pose, among drawer-height peaks (0.3-1.0 m) of every
+        # camera, take the nearest on the side the sentence names (left offset > -margin for "left", < margin for
+        # "right"); the v2 rule's |left| <= 0.3 m window drops drawers beside the robot (demo offset ~0.46 m)
+        cands, vs, hm = lift_peaks(env, obs, pointer, sentence, role=role, vis_min=part["vis_min"], z_range=(0.3, 1.0))
+        mg = float(side_m)
+        ok = [c_ for c_ in cands if c_["xy"][0] >= FRONT_XMIN - 0.3 and
+              (c_["xy"][1] > -mg if side == "left" else c_["xy"][1] < mg)]
+        if ok:
+            bxy_, byaw_ = base_pose(obs)
+            best = min(ok, key=lambda c_: (round(float(np.hypot(*c_["xy"])), 2), -c_["prob"]))
+            psi_, okf, frac_, nv_ = _facing(vs, best["p"], best["cam"], best["u"], best["v"], byaw_)
+            per = {"found": True, "conf": round(best["vis"], 3), "peak": round(best["prob"], 3), "cam": best["cam"],
+                   "uv": [best["u"], best["v"]], "p": best["p"], "psi": psi_, "facing_ok": okf, "plane_frac": frac_,
+                   "n_views": nv_, "n_cands": len(cands), "rank": 0}
+            ss, looks = 0, 1
+    if per is None:
+        obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role, part=part)
     cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"],
                 n_cands=per["n_cands"], rank=per["rank"])
     backoff = float(os.environ.get("RUA_SEEN2_BACKOFF", "0") or 0)
