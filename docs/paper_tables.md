@@ -10,13 +10,14 @@ Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1)
 
 | policy (format) | seed 0 | seed 1 | seed 2 | mean (range) |
 |---|---|---|---|---|
-| 3D point map + 3D target, 150k | 614/900 = 68% | 549/900 = 61% | pending (training, ~12:00) | |
+| 3D point map + 3D target, 150k | 614/900 = 68% | 549/900 = 61% | 613/900 = 68% | 66% (61-68) |
 | sentence, 150k | 430/900 = 48% | 250/900 = 28% | 238/900 = 26% | 34% (26-48) |
 | sentence, 300k | 921/1800 = 51% (100 eps/task); same-code rescore 451/900 = 50% | 280/900 = 31% | 275/900 = 31% | 38% (31-51) |
 
 - Same-seed paired (seed 0, 3D 200k vs sentence 300k, same code at eval): 611/900 vs 451/900, 234 gained / 74 lost.
 - Seed spread is large for both formats (journal D39, D39b): the sentence seed 0 retrained on current code reproduces seed 0 (50k: 313 vs 297 of 756 paired), so the spread is training noise, not a code change.
-- Sentence + point-map image without the 3D target (D15, interim at 50k): 160/738 = 22%; the gain comes from the 3D target.
+- Same-seed paired at 150k, 3D vs sentence: seed 0 258 gained / 74 lost; seed 1 354 / 55; seed 2 401 / 26. 3D wins on every seed; its seed spread (61-68) is much smaller than the sentence's (26-48).
+- Sentence + point-map image without the 3D target (D15, seed 0, 150k): 334/900 = 37% (Table 6); the gain comes from the 3D target.
 
 ## Table 2. New kitchens (all-new layouts and styles), 18 tasks x 50, seeds 1000-1049
 
