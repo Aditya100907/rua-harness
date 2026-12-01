@@ -248,14 +248,16 @@ class Masker:
         hit = np.isin(_key(q), keys) & ok
         return hit.reshape(H, W)
 
-    def __call__(self, env, obs, imgs: np.ndarray, cams: list[str]) -> np.ndarray:
+    def __call__(self, env, obs, imgs: np.ndarray, cams: list[str], rgb: np.ndarray | None = None) -> np.ndarray:
+        """Gray out imgs outside robot + target. rgb: the color images SAM 3 should read when imgs are not color
+        (point-map images); default imgs."""
         cams = list(cams)
         orc = self._oracle(env, cams)                       # robot self-model always; target for oracle / grading
         robot = {c: orc[c][0] for c in cams}
         if self.mode == "oracle":
             target = {c: orc[c][1] for c in cams}
         else:
-            target = self._sam_target(env, obs, imgs, cams, robot)
+            target = self._sam_target(env, obs, imgs if rgb is None else rgb, cams, robot)
             self.stats["iou"].append(float(np.mean([iou(target[c], orc[c][1]) for c in cams])))
         out = []
         for k, c in enumerate(cams):

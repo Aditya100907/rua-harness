@@ -200,7 +200,12 @@ class PolicyRunner:
                     out.append(distmap_to_image(pb.transpose(2, 0, 1), gp, pp))
                 else:
                     out.append(pointmap_to_image(pb.transpose(2, 0, 1)))
-            return np.stack(out)
+            pmi = np.stack(out)
+            if getattr(self, "masker", None) is not None:
+                # test-time masking on the point-map image (was skipped before Nov 30 23:58: oracle-mask cells of
+                # point-map checkpoints equalled the unmasked ones); SAM 3 reads the color images
+                pmi = self.masker(self.env, obs, pmi, self.cams, rgb=sim.images(obs, self.cams))
+            return pmi
         imgs = sim.images(obs, self.cams)
         if self.format == "points_2d" and self.cmd is not None:
             from policy.variants import CAM_IN_BASE, base_to_pixel, draw_points, world_to_base
