@@ -1,33 +1,37 @@
-# Daily report: Mon Nov 30, 2026, 9 pm (written 21:55, late)
+# Daily report: Tue Dec 1, 2026, 9 am (written 08:32)
 
-All counts are episodes; intervals are 95% Wilson. Details: docs/research_journal.md (Nov 30 entries), docs/findings.md, docs/autonomous_log.md.
-Cluster state is as of about 18:10: Bouchet SSH expired again and needs Duo, and the session stalled 18:10 to 21:31 (logged).
+Counts are episodes; intervals are 95% Wilson. Details: docs/research_journal.md (Dec 1 entries), docs/findings.md, docs/autonomous_log.md. Three Claude sessions worked overnight: this one (experiments), the research agent (binding directives D1-D43, per your Nov 30 instruction) and a third session that owned the pick-place top-up (D3) and now the 18-task 3D + masks run.
 
 ## Most surprising
-1. **The policy can learn to home itself between steps.** 25k of fine-tuning with 25% scripted homing episodes: step 2 after a passed step 1, with no reset, 18/71 = 25% [17, 37] against 1/63 = 2% [0, 8] for the base policy on the same 108 scenes, about what an external homing call gives (32%). Step 2 alone unchanged (53%). One seed; seed 1 finished training at 18:00, seed 2 waiting for a GPU.
-2. **But it only fixes the seams it was trained on.** From agent hand-off poses, self-homing scores 154/450, the same as the base (156/450); external homing gives 223/450. So run_skill keeps calling homing before a hand-off.
-3. **Chain completion is capped by whether the last step is reachable from where the robot stands.** Predicting full 3-step chains from per-step rates fits every homing mode (predicted 2.0-3.6, observed 1-3 of 108-135); only oracle base placement beats it (11/127 and 8/127 vs 3.8), because step 3 alone from the stock pose almost never works (cab drawer 0/52). Without real base placement the ceiling is about 3% of chains.
+1. **The 3D point-map command beats the sentence at 18 tasks, and much more in new kitchens and in chains.** Same recipe except the command; seed 0 of each.
+   - Target kitchens: 611/900 = 68% vs 451/900 = 50% (paired 234 gained / 74 lost).
+   - All-new kitchens (new layouts and styles): 460/899 = 51% vs 219/899 = 24% (289 / 48).
+   - Three-step chains, base placed by an oracle: cab 30% vs 13%, fix 33% vs 16%, sink 28% vs 2% (~400 scenes each).
+   - Seed 1 agrees (target 61% vs 28%; all-new 44% vs 10%), but see the caveat below.
+2. **The fix chain's failure was a physical collision.** The arm dragged on the cabinet door opened one step earlier during the base drive (contact logged in 5/5 long drives). Tucking the arm low before every base drive lifted full fix chains from 10/94 to 31/94 (same policy and code, p = 0.0002). It is now the single seam rule for all chains.
+3. **A caveat that needs your eye: sentence seeds 1 and 2 score 20 points below seed 0** (31% vs 51% on target), with higher training loss. No code change found (the cluster's git tags are useless: rsync deploys; every run now records a hash of its training code). The 3D seeds show the same early spread (50k: 270 vs 150 of 600, converging to 68% vs 61% by 150k). A retrain of sentence seed 0 on current code is running and decides it this afternoon. Until then, claims say "seed 0 pair".
 
 ## Track A: the system
 **Worked**
-- Self-homing (above). On clean starts (same hand-off protocol, paired 450) it also beats the composite fine-tunes: 270 vs 242 (p 0.013) and 250 (p 0.08). The base policy on that protocol is being scored (35242120).
-- 3D point-map seed 1 on target matches seed 0 (151/300 vs 154/300); it keeps 0.73 of that in all-new kitchens. Seed 2 is weak already on target microwave (9/100).
+- 3D chains with an oracle base: see above. With the base placed by perception (pointer + depth) the 3D policy keeps cab 13%, fix 4%, sink 12%, which already ties or beats the sentence policy with an oracle base on cab and sink.
+- Place point only needs to be within ~20 cm (pick-place 30/50 perfect, 28/50 at 5, 10 and 20 cm off). A place point from the cabinet face (perception) brings a fully perceived pick-place command to 26/50 vs 18/50 with the pointer's own place point.
+- Masked training with oracle masks: new-kitchen gain on 3/3 seeds (sentence 54/54/52 vs 38 of 150); 3D + masks keeps 0.77 of its target score in all-new kitchens.
+- Chain steps fail from where the robot stands, not because of the skill: drawer step alone 0/200 from the stock pose vs 54% at the demo base pose.
 
 **Failed or negative**
-- MimicGen mix costs clean-start skill: 202/450 vs 242-270 for the other fine-tunes (p < 0.01). Literature agrees (research file 109). Relevant to the narrow policy.
-- My own bugs today, all found and fixed: every chain job from 16:20 to 18:00 died at the first scene (relative path); masking was silently skipped for point-map training (fixed before the run); three short runs died of out-of-memory on 24 GB cards; narrow-policy 10k/20k saves were never scored (watcher marker). Each is in the log with its fix.
+- Self-homing (policy learns to home itself) helps chain seams it was trained on, not agent hand-offs.
+- Pick-place top-up (4x MimicGen pick-place data): +5 points, n.s. Pick-place fails before the lift (86-92% of failures never lift the object; no wrong-object grasps).
+- Scene restore at seams, A* paths, re-drive after homing, holding the arm during drives, tucking the arm high: no gain (each logged).
+- SAM 3 masks find small objects in only ~50% of calls; with SAM 3 masks the 3D + mask policy fails pick-place.
+- Bugs found and fixed overnight (all logged): eval trajectories stored the final object position in every frame (failure classes before Dec 1 are unreliable for drops); evals on GPU nodes had no software rendering (~40 cells rerun); test-time masks were skipped for point-map inputs; relative paths killed chain jobs.
 
-**Running or queued (as of 18:10)**
-- Narrow 4-task policy (cab-chain tasks + faucet, human + MimicGen, 150k, about 38k at 18:10 by its rate, not checked), its human-only control (queued, research D6), per-save scoring for both.
-- 3D point map + masking (20k), scored on target and all-new kitchens with oracle masks when done.
-- Seeds: self-homing 1-2, masked fine-tune 1-2, 18-task 3D seed 1.
-- CPU (resubmitted 18:00): chain table on ~395 scenes (home, oracle base), scene-restore control, self-homing + oracle base (D5), each step alone at its oracle base pose (D8), A* base drive at seams (D9).
-
-## Track B: the interaction layer
-- Research agent now sets binding directives (Adi, 16:45); D1-D11 are logged in decisions_log and followups 35-40.
-- Base mapping variants dropped (Adi, 15:58); the A* path test (D9) uses the oracle goal and only changes the path. Adi can veto it.
+**Running**
+- Sentence seeds 0 and 1 retrained on current code (the seed-gap test), 3D 18-task seeds 1-2, 3D + masks (2 seeds), 3D with D435 depth noise in training (real-arm readiness), MeanFlow full run.
+- Perception base placement, tuned (cabinet visibility gate + facing snap): fix chain 6/79 so far; the faucet step (policy) now caps the fix chain.
 
 ## Needs Adi
-- Duo for Bouchet (`ssh bouchet true`).
-- Narrow policy: I read "4 tasks from the best chain" as the cab chain's 3 tasks + TurnOnSinkFaucet (also covers the fix chain). Say if you meant otherwise.
-- PR #1 updated tonight (tests pass), not merged.
+- The seed question (above): please look at journal "Red flag: sentence seeds 1-2" and D39 when the retrain lands (~13:00).
+- D35/D43 tune perception base placement (pointer + depth); you said "drop base-mapping variants" on Nov 30. I read that as the chain-start map, not seen2; say if you meant both.
+- The narrow policy: I read "4 tasks from the best chain" as the cab chain + faucet. It plateaued (pick-place 40%) and is now superseded by the 18-task 3D policy.
+- Bouchet SSH works now; when the 8-hour connection lapses I will alert you for Duo.
+- PR #1 updated last night; not merged.
