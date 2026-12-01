@@ -92,6 +92,7 @@ episode start, end-effector offset in the base frame against its start value (m)
 from __future__ import annotations
 
 import argparse
+import os
 import copy
 import csv
 import json
@@ -372,6 +373,14 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
                   off_goal=nr["off_goal"], off_after_nav=nr.get("off_after", ""))
         x1, y1, w1 = ladder_home.fixture_offset(obs, step.fixture)       # D28b: after the second homing
         hr["off_after_home"] = f"{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}"
+        if os.environ.get("RUA_NAV_REDRIVE"):
+            # D28c: homing after a long drive moves the base (6 cm, 2 deg); drive again from the homed pose, home again
+            obs, nr2 = ladder_home.place_base(env, obs, step.task, step.fixture, side=side)
+            obs, h3 = home_arm(env, obs, step)
+            hr["home_steps"] += nr2["nav_steps"] + h3["home_steps"]
+            hr["nav_steps"] = f'{hr["nav_steps"]}+{nr2["nav_steps"]}'
+            x1, y1, w1 = ladder_home.fixture_offset(obs, step.fixture)
+            hr["off_after_home"] += f"|{x1:.3f}/{y1:.3f}/{np.degrees(w1):.1f}"
         hr["home_steps"] += nr["nav_steps"] + h2["home_steps"]
         hr["home_cap"] = int(hr["home_cap"] or h2["home_cap"])
         hr["home_err_cm"], hr["home_err_deg"] = h2["home_err_cm"], h2["home_err_deg"]
