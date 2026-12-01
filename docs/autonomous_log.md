@@ -579,3 +579,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 00:50 D24 fired (SAM3 object found 0.50 per call on pick-place < 0.6; fixture 0.99). New masker mode sam3_ball; submitted all_new 3dmask 20k x 3 tasks.
 - Tue Dec 01 00:57 D23 prior arm labelled SHORTCUT (command_mode, journal); all_new prior run 35292410.
 - Tue Dec 01 01:27 Chain table written (journal, findings). Submitted D17 sink (35295365) and cab with 3D seed 1 at 100k (35295366).
+- Tue Dec 01 01:37 D24 partial: sam3_ball all_new drawer 17/32, pick-place 1/21, microwave 4/27 (oracle 36/20/7 of 50, plain 28/18/5). Snapshot pick-place ep0 call 10: SAM 3's 'cabinet' mask keeps the target upper cabinet plus a large lower cabinet beside the robot (oracle keeps only the target); hypothesis: the extra visible cabinet misleads placing. D3 at 30k pick-place: top-up 42/85 vs control 38/80 (partial). sentence_pm 50k scoring running.
