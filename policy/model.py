@@ -21,13 +21,13 @@ FORMATS = ("sentence", "kv_text", "points_2d", "points_3d", "points_3d_rgb", "po
 
 
 def build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
-                 dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5):
+                 dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5, head_size: str = "new100m"):
     from dem import DEM, DEMConfig
     if fmt not in FORMATS:
         raise ValueError(f"unknown format {fmt!r}; choose from {FORMATS}")
     cfg = DEMConfig(action_dim=12, proprio_dim=16, chunk=16, num_cameras=cams, freeze_vision=freeze_vision,
                     vision_pretrained=not offline, language_pretrained=not offline,
-                    dispersive_weight=dispersive_weight, ratio_r_eq_t=ratio_r_eq_t)
+                    dispersive_weight=dispersive_weight, ratio_r_eq_t=ratio_r_eq_t, head_size=head_size)
     if fmt in ("sentence", "kv_text", "points_2d", "points_3d_dist", "sentence_spatial", "sentence_pm"):
         return DEM(cfg)
     from policy.variants import PointDEM

@@ -75,6 +75,8 @@ def parse_args(argv=None):
     ap.add_argument("--labels-dir", default=None, help="hindsight command labels (policy/label_commands.py)")
     ap.add_argument("--video", action="store_true", help="decode mp4 directly (slow, no frame store needed)")
     ap.add_argument("--done-head", action="store_true", help="also train a progress / done output (DoneHead)")
+    ap.add_argument("--head-size", default="new100m", choices=["small", "new100m", "large"],
+                    help="action head size (DEM MeanFlowTokenHead.SIZES; research D49 capacity bracket)")
     ap.add_argument("--dispersive-weight", type=float, default=0.25, help="DEM recipe: 0.25")
     ap.add_argument("--objective", default="meanflow", choices=["meanflow", "fm", "mse"],
                     help="meanflow (DEM recipe); fm = plain flow matching (r = t, sample with --nfe > 1); "
@@ -164,7 +166,8 @@ def build(args, ds_stats: dict, device: str):
     policy = build_policy(args.format, cams=len(args.cams), offline=args.offline,
                           freeze_vision=args.freeze_vision,
                           dispersive_weight=getattr(args, "dispersive_weight", 0.25),
-                          ratio_r_eq_t=1.0 if getattr(args, "objective", "meanflow") == "fm" else 0.5)
+                          ratio_r_eq_t=1.0 if getattr(args, "objective", "meanflow") == "fm" else 0.5,
+                          head_size=getattr(args, "head_size", "new100m"))
     a_norm, p_norm = zscore_normalizers(ds_stats)
     policy.action_norm, policy.proprio_norm = a_norm, p_norm
     return policy.to(device)
