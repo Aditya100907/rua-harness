@@ -1,7 +1,28 @@
 # Status
 
 Keep this current. A new session reads it first and continues from "Next".
-Last updated: Sat Nov 28, 2026, 13:34 ET.
+Last updated: Tue Dec 01 11:15 ET (experiment agent). Older sections below are history.
+
+## Current state (Dec 1)
+Read first: docs/DAILY.md (9 am report), docs/paper_tables.md (paper tables), docs/findings.md (one line per result), docs/STANDING_ORDERS.md (incl. the research agent's binding DIRECTIVES in ~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/PROPOSALS.md).
+- **Headline (seed 0 pair unless noted):** 3D point-map commands beat sentences on 18 tasks (68 vs 48-51%), in all-new kitchens (51 vs 24%; seed 1 44 vs 10%) and in 3-step chains with an oracle base (30/33/28% vs 13/16/2%). Sentence seeds spread widely (51/31/31% at 300k); a seed-0 retrain on current code reproduces seed 0, so it is seed noise, not code (D39b, final at 150k ~14:00).
+- **Chain seam rule (paper):** home, tuck the arm low (home -10 cm x, -25 cm z), drive, home (`RUA_DRIVE_TUCK=-0.10,0,-0.25`).
+- **Perception base placement (seen2):** tuned `RUA_SEEN2_CAB_VIS=0.02` + `RUA_SEEN2_SNAP=1`; sink 22%, cab 15%, fix 9%. Last round (drawer side rule, `RUA_SEEN2_DRAWER_SIDE=0.15`) testing; stop rule < 45/246 cab -> report fixture identity as the open problem.
+
+## Running (Dec 1 11:15)
+- GPU (8/8): 3D 18-task seeds 1 (to 300k) and 2 (150k ~12:25); 3D + masks 18-task seeds 0 (df session) and 1; 3D with D435 depth noise (18 tasks); sentence seed 0 and 1 retrains on current code (150k ~14:00); MeanFlow full run.
+- CPU: D43b drawer side-rule test (cab seen2, 2000-2394).
+
+## Next
+1. 3D seed 2 at 150k: fill Table 1 per seed and the 3-seed mean (reporting rule in decisions_log Dec 1).
+2. Sentence seed 0/1 retrains at 150k: close D39b; then findings lines with 3-seed comparisons.
+3. D43b result: apply the stop rule.
+4. Evening: 9 pm DAILY + PR #1 update.
+
+## Blocked / needs Adi
+- Whether base-perception tuning (seen2) is wanted at all ("drop base-mapping variants", Nov 30): research agent capped it at this round.
+- PR #1 merge (never merged by agents).
+
 
 ## Goal for Sun Nov 29, night
 Three conditions on RoboCasa's 18 atomic-seen tasks: policy alone, agent alone, agent plus policy. Success, seconds, LLM calls and tokens per episode.
