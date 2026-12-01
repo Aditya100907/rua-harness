@@ -612,3 +612,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 08:29 GPUs 7/8, queue empty: relaunched fsc_points_3d_dist_mask_all18_seed1 (D38-2, cancelled at 05:55 only to make room for sentence_seed0_v2); STOP renamed to STOP.cancelled_0555.
 - Tue Dec 01 08:30 DAILY.md (9 am) written.
 - Tue Dec 1 09:17 (1f48977e) Unmasked seed1 150k all_new: plain 54/150, oracle 1/150. mask_all18 at 75.3k (150k about 16:45).
+- Tue Dec 01 09:51 D44: eval --waypoint-cm (cap 150 steps, RUA_WAYPOINT_MAX). Local: pick-place reaches the pre-grasp in 26 steps (0.6 cm) and succeeds 2/2; drawer stalls 4-5 cm off even at 400 steps (low side handle at home rotation). Submitted sentence 300k x 4 tasks x 50, seeds 1000-1049.
