@@ -241,6 +241,7 @@ def main():
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
                        format=runner.format, run_id=run_id, steps=r["steps"], instruction=cmd.get("text", instr),
                        model_seconds=r["model_seconds"], command_mode="pointer" + ("" if a.place == "pointer" else "_grasp")
+                       + ("_place_prior_SHORTCUT" if a.place_prior else "") + ("_place_face" if a.place_face else "")
                        + (f"_drop_{a.drop}" if a.drop else ""), demo_episode=demo_ep,
                        pointer_ckpt=str(Path(a.pointer).parent.name), pointer_text=a.text,
                        min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
