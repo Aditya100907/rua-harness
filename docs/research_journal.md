@@ -1772,6 +1772,7 @@ TABLE THIS FILLS: primitives (new top track, Adi Dec 1, after Xiatao's note; res
   - (a) reach 70-90%, carry 55-75%, pull (drawer opens) 70-90%, push (microwave on) 75-90%.
   - (b) reach from random start poses within 6 cm: 50-75% for primitives vs 30-50% for the whole-task 3D policy. Research predicts 70-90% vs 30-50%.
   - (c) target kitchens: sequenced 40-60% vs whole-task 3D about 50% (seed 1 151/300), within 10 points. All-new kitchens: sequenced 30-45% vs whole-task 31% pooled over 3 seeds (seed 0 35%).
+  - Correction, added after research D51: the step-matched control rows already exist. fsc_points_3d_dist is itself a 20k run; seed 0 on the same seeds 1000-1049 scores 83/150 (55%) on target (drawer 42, pick-place 22, microwave 19) and 53/150 (35%) all-new (29/18/6). Those are the (c) comparison rows.
   - If (b) and all-new (c) do not beat the whole-task policy, the smaller skill alone does not buy generalization at this data size.
 - **Not run yet:** training, (b) (needs a random-start reset), (d) chains, the D47 six-task pilot with an atomic control, D47b (RGB vs point map, both with the target), D48 (scripted row), D50 (unseen atomic tasks).
 
