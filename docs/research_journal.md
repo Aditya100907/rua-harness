@@ -1750,3 +1750,27 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **Result.** Sentence 430/900 = 48%; point map + sentence 334/900 = 37% (94 gained / 190 lost vs sentence); point map + 3D target 614/900 = 68% (322 / 42 vs point map + sentence).
 - **Where.** Pick-place collapses without color: CounterToCabinet 22 -> 3, CounterToStove 10 -> 0, DrawerToCounter 12 -> 2, SinkToCounter 22 -> 2, ToasterToCounter 44 -> 9 (of 50); fixture tasks hold or gain (CloseToasterOvenDoor 22 -> 32, OpenStandMixerHead 38 -> 46). The 3D target restores and passes the pick-places (30, 33, 22, 33, 42).
 - **Reading.** Depth-like input without color cannot ground an object name; the 3D target supplies the identity. So the 3D policy's gain is the target, not the point-map image (the image alone is -11 points). Seed 1 of this control queued (fsc_sentence_pm_all18_seed1). Zero check: CounterToStove 0/100 is explained by the missing color (object named, not visible as such), not a bug; the 3D policy on the same images scores 33/50.
+
+## Tue Dec 01 14:01 - Primitives track: segmentation rules, pilot design and predictions (written before training)
+TABLE THIS FILLS: primitives (new top track, Adi Dec 1, after Xiatao's note; research D46-D48). Owner: experiment agent 1f48977e.
+- **Question.** If DEM's skill is smaller than a RoboCasa atomic task (reach, grasp, a constrained move, release, retreat) and the command is a primitive name plus 3D geometry, does it generalize better than the whole-task policy, especially from new start poses and in new kitchens?
+- **Data check.** The atomic human demos and the MimicGen demos carry no subtask labels (parquet: task text and name only; MimicGen meta: dataset statistics and task text). RoboCasa's subtask labelers (robocasa/utils/subtask_labeling) cover composite tasks only.
+- **Segmentation (policy/primitives.py).** The cuts come from the gripper command (action slot 11) and gripper-to-target MuJoCo contacts, found by replaying each demo's states.npz. The target is the object body for pick-like tasks and the fixture's bodies otherwise. A close counts as a grasp only if it starts at most 30 frames before the first target contact; microwave demos close the fingers early and press with them. Points: reach, grasp and release take the target position (the object body or simlib.truth.target_part: handle, button, knob); a move takes its start and end positions; retreat takes the gripper's end position. Each move's displacement is also stored in the fixture frame, so an oracle goal can be built in a kitchen without a demo. Every primitive carries a 3D target, per research D15: without one the point-map policy cannot tell objects apart.
+- **Local check, 10 demos per smoke task:**
+  - All 30 segment cleanly. Medians in frames:
+    - pick-place: reach 66, grasp 10, carry 88, release 9, retreat 38.
+    - drawer: reach 167, grasp 23, pull 64. The demos end holding the handle.
+    - microwave: reach, push, retreat.
+  - 20 demos checked by eye on left and wrist contact sheets; all 20 cuts are plausible. In one drawer demo the grasp includes about 65 frames of the fingers touching the drawer front before they close.
+- **Full trace:** CPU array 35360961 covers 17 arm tasks x 500 demos. NavigateKitchen is skipped because it has no arm contact.
+- **Training (pilot, step 1 of D47):** points_3d_dist, the 3 smoke tasks, 20k steps, the same recipe and demos as fsc_points_3d_dist seed 0 (demos 0-449). One change: the command. Each frame's text is "primitive: <name>", the grasp slot holds the segment's target and the place slot its goal (`--primitives-dir`). The action chunk stops at the segment's end, repeat-padded as at an episode's end. Per-task normalization is unchanged.
+- **Scoring (policy/prim_eval.py):**
+  - (a) Each primitive from held-out demo states (demos 450-499), 2x the demo length.
+  - (c) Oracle sequencer: simulator targets, the most common primitive order, 1.5x the 90th-percentile length per primitive. Seeds 1000-1049, on target kitchens and RUA_SCENES=all_new.
+  - Zero test (untrained checkpoint, local): reach and the moves score 0. Grasp and release pass from demo states because the fingers already touch the target, so those two rows are reported against that floor.
+- **Predictions (Dec 1, before any training):**
+  - (a) reach 70-90%, carry 55-75%, pull (drawer opens) 70-90%, push (microwave on) 75-90%.
+  - (b) reach from random start poses within 6 cm: 50-75% for primitives vs 30-50% for the whole-task 3D policy. Research predicts 70-90% vs 30-50%.
+  - (c) target kitchens: sequenced 40-60% vs whole-task 3D about 50% (seed 1 151/300), within 10 points. All-new kitchens: sequenced 30-45% vs whole-task 31% pooled over 3 seeds (seed 0 35%).
+  - If (b) and all-new (c) do not beat the whole-task policy, the smaller skill alone does not buy generalization at this data size.
+- **Not run yet:** training, (b) (needs a random-start reset), (d) chains, the D47 six-task pilot with an atomic control, D47b (RGB vs point map, both with the target), D48 (scripted row), D50 (unseen atomic tasks).
