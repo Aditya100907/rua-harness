@@ -37,6 +37,18 @@ Per training seed, at matched steps (150k).
 - Seed 0 policies (3D 240k, sentence 300k), perfect per-step 3D points for 3D. Ablation (no tuck): 3D oracle base cab 72/237, fix 10/94, sink 50/180.
 - Paired 3D vs sentence (oracle base): cab 46/6, fix 25/9, sink 47/1.
 
+## Table 3b. Three-step chains across training seeds (3D point map + 3D target, 150k; oracle base; one seam rule: home, tuck the arm low, drive, home; seeds 2000-2394)
+
+| chain | seed 0 | seed 1 | seed 2 | mean (range) |
+|---|---|---|---|---|
+| cab (250) | 82/250 = 33% | 68/250 = 27% | 49/250 = 20% | 26% (20-33) |
+| fix (94) | 35/94 = 37% | 26/94 = 28% | 14/94 = 15% | 27% (15-37) |
+| sink (180) | 46/180 = 26% | 40/180 = 22% | 28/180 = 16% | 21% (16-26) |
+
+- Same checkpoint step for all seeds (150k), so the seed effect is not a training-length effect. Seed 0 at 240k (Table 3): cab 30%, fix 33%, sink 28%.
+- Seed 2 matches seed 0 on the 18 single tasks (68%, Table 1) but is lowest on every chain. Per-step rates show the loss is on steps after a seam (19-47 points below the same task's single-step rate for seed 2, 1-25 for seed 0). A replay test (all seeds from identical saved mid-chain states) is running.
+- Two array tasks ran out of memory on 16 workers / 128 GB; their missing seeds were rerun with 8 workers / 192 GB and merged by seed.
+
 ## Table 4. Pick-place command components (3D 18-task policy 150k, PickPlaceCounterToCabinet, 50 episodes)
 
 | grasp point | place point | success |
