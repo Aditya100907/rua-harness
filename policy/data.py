@@ -338,6 +338,9 @@ class RoboCasaDataset:
         ti, ep, t, g = (int(v) for v in self.index[i])
         tb = self.tables[ti]
         n = int(tb["lens"][ep])
+        fn = getattr(self, "seg_end_fn", None)
+        if fn is not None:          # primitives (policy/primitives.py): the chunk stops at the segment's end
+            n = min(n, int(fn(ti, ep, t)))
         g0 = int(tb["starts"][ep])
         steps = np.arange(t, t + self.chunk)
         mask = steps < n
