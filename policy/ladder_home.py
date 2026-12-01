@@ -42,6 +42,12 @@ JOINT_MAX_STEPS = 200
 JOINT_TOL = 0.05            # rad, norm over the 7 arm joints
 JOINT_STEP = 0.15           # rad, largest per-joint change of the per-step joint goal
 NAV_MAX_STEPS = 300
+# Seam-drive arrival tolerance (research D28, Dec 01): the default 5 cm / 0.03 rad let long drives stop at the edge of the
+# window with 3 deg of yaw, putting the fixture 8-11 cm off its demo offset (fix chain drawer: 0/22 pass vs 9/13 for
+# short drives). RUA_NAV_TOL="pos,yaw" tightens it; the speed floor's tolerance shrinks with it (deadband).
+import os
+_tol = os.environ.get("RUA_NAV_TOL", "")
+NAV_POS_TOL, NAV_YAW_TOL = (float(x) for x in _tol.split(",")) if _tol else (0.05, 0.03)
 FIXTURE_TASKS = {"OpenCabinet": "fxtr", "OpenDrawer": "drawer"}     # stock env attribute of the task's fixture
 STARTS_TASKS = ["OpenCabinet", "OpenDrawer", "PickPlaceCounterToCabinet", "PickPlaceSinkToCounter",
                 "TurnOnSinkFaucet"]
@@ -224,7 +230,8 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
     x0, y0, w0 = fixture_offset(obs, fx)
     off, goal = choose_offset(task, obs, fx, side=side)
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
-                 gripper=-1.0, plan=plan)
+                 gripper=-1.0, plan=plan, pos_tol=NAV_POS_TOL, yaw_tol=NAV_YAW_TOL,
+                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL))
     obs = r["obs"]
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
