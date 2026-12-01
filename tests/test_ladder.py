@@ -227,3 +227,45 @@ def test_restore_homer_keeps_earlier_steps_effects():
     _, h = homer(None, {}, steps[1])
     homer(None, {}, steps[2])
     assert calls == [{"A_j"}, {"A_j", "B_j"}] and h["restored"] == 0 and h["home_steps"] == 4
+
+
+def test_step_states_keyed_by_chain(tmp_path, monkeypatch):
+    """Saved step-start states carry the chain name: chains share seed numbers, so two chains must not overwrite
+    each other's states, and a replay must load its own chain's state."""
+    import numpy as np
+    from policy import ladder
+
+    class _State:
+        def __init__(self, v):
+            self.v = v
+
+        def flatten(self):
+            return np.array([self.v], float)
+
+    class _Sim:
+        def __init__(self, v):
+            self.v, self.loaded = v, None
+
+        def get_state(self):
+            return _State(self.v)
+
+        def set_state_from_flattened(self, x):
+            self.loaded = float(x[0])
+
+        def forward(self):
+            pass
+
+    class _Env:
+        def __init__(self, v):
+            self.sim = _Sim(v)
+
+    monkeypatch.setenv("RUA_SAVE_STEP_STATES", str(tmp_path))
+    for chain, v in (("fix", 1.0), ("cab", 2.0)):
+        ladder._STATE_SEED.update(seed=2005, chain=chain)
+        ladder.save_step_state(_Env(v), 0, 7)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["cab_2005_0.npz", "fix_2005_0.npz"]
+    monkeypatch.setenv("RUA_REPLAY_DIR", str(tmp_path))
+    e = _Env(0.0)
+    assert ladder.load_step_state(e, "fix", 2005, 0) == 7 and e.sim.loaded == 1.0
+    assert ladder.load_step_state(e, "cab", 2005, 1) is None
+    ladder._STATE_SEED.update(seed=None, chain="")

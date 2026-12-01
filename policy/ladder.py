@@ -687,24 +687,25 @@ def end_nearest(env, obs: dict, steps: list, k: int) -> str:
         return f"?{type(ex).__name__}"
 
 
-_STATE_SEED = {"seed": None}   # research D52: the chain seed whose step-start states are saved
+_STATE_SEED = {"seed": None, "chain": ""}   # research D52: the chain seed whose step-start states are saved
 
 
 def save_step_state(env, i: int, used: int) -> None:
     """RUA_SAVE_STEP_STATES=DIR: save the full simulator state at a step start (after homing and base placement,
-    right before the policy acts) as DIR/<seed>_<i>.npz (state, steps already used). Off by default."""
+    right before the policy acts) as DIR/<chain>_<seed>_<i>.npz (state, steps already used). Off by default. The chain
+    is in the name: chains share seed numbers (a first version without it let cab states overwrite fix states)."""
     out = os.environ.get("RUA_SAVE_STEP_STATES", "")
     if not out or _STATE_SEED["seed"] is None:
         return
     Path(out).mkdir(parents=True, exist_ok=True)
-    np.savez(Path(out) / f"{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
+    np.savez(Path(out) / f"{_STATE_SEED['chain']}_{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
              used=np.int64(used))
 
 
-def load_step_state(env, seed: int, i: int):
-    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<seed>_<i>.npz). Returns steps used, or None
+def load_step_state(env, chain: str, seed: int, i: int):
+    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<chain>_<seed>_<i>.npz). Returns steps used, or None
     when no state was saved (that step was never reached)."""
-    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{seed}_{i}.npz"
+    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{chain}_{seed}_{i}.npz"
     if not f.exists():
         return None
     z = np.load(f)
@@ -899,10 +900,10 @@ def main() -> None:
                 if w:
                     w.writerow(row); f.flush()
                 continue
-        _STATE_SEED["seed"] = seed
+        _STATE_SEED["seed"], _STATE_SEED["chain"] = seed, args.chain
         if args.mode.startswith("replay"):     # research D52: step k alone from a saved chain step-start state
             k = int(args.mode[6:]) - 1
-            used = load_step_state(env, seed, k)
+            used = load_step_state(env, args.chain, seed, k)
             if used is None:
                 row.update(valid=0, invalid_reason="no saved state", success=0, steps=0,
                            seconds=round(time.time() - t0, 2))
