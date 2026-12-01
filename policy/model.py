@@ -58,7 +58,8 @@ def wrap_dataset(ds, args):
                           name_dropout=getattr(args, "name_dropout", 0.0),
                           mark_radius=getattr(args, "mark_radius", 4), mark_all_cams=getattr(args, "mark_all_cams", False),
                           noise_per_episode=getattr(args, "noise_per_episode", False),
-                          text_aug=getattr(args, "text_aug", 0.0), name_noise=getattr(args, "name_noise", 0.0))
+                          text_aug=getattr(args, "text_aug", 0.0), name_noise=getattr(args, "name_noise", 0.0),
+                          primitives_dir=getattr(args, "primitives_dir", None))
 
 
 class DoneHead(torch.nn.Module):

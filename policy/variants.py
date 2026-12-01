@@ -184,7 +184,8 @@ class CommandDataset:
 
     def __init__(self, base, fmt: str, labels_dir=None, point_noise_cm: float = 2.0, rot_noise_deg: float = 3.0,
                  name_dropout: float = 0.0, mark_radius: int = 4, mark_all_cams: bool = False,
-                 noise_per_episode: bool = False, text_aug: float = 0.0, name_noise: float = 0.0):
+                 noise_per_episode: bool = False, text_aug: float = 0.0, name_noise: float = 0.0,
+                 primitives_dir=None):
         from pathlib import Path
         from policy import paths
         from policy.label_commands import load_labels
@@ -208,6 +209,14 @@ class CommandDataset:
         self.norm_stats, self.tables, self.tasks = base.norm_stats, base.tables, base.tasks
         self.rng = None          # a fresh generator per sample, so DataLoader workers do not share noise
         self._pm = None
+        # primitives track (policy/primitives.py): each frame's command is its demo segment's primitive name, and
+        # the points are that segment's target (grasp slot) and goal (place slot); the action chunk stops at the
+        # segment's end. Off (None) for every other run.
+        self.prims = None
+        if primitives_dir:
+            from policy.primitives import load_segments
+            self.prims = [load_segments(t, Path(primitives_dir)) for t in base.tasks]
+            base.seg_end_fn = lambda ti, ep, t: self._segment(ti, ep, t)["end"]
 
     def __len__(self):
         return len(self.base)
@@ -253,7 +262,17 @@ class CommandDataset:
                 if n is None or ep < n:
                     yield ti, ep
 
+    def _segment(self, ti: int, ep: int, t: int) -> dict:
+        segs = self.prims[ti][ep]
+        for sg in segs:
+            if t < sg["end"]:
+                return sg
+        return segs[-1]
+
     def instructions(self):
+        if getattr(self, "prims", None) is not None:
+            from policy.primitives import prim_text
+            return sorted({prim_text(sg["name"]) for d in self.prims for segs in d.values() for sg in segs})
         if self.fmt == "sentence":
             texts = set(self.base.instructions())
             if self.text_aug:
@@ -296,6 +315,11 @@ class CommandDataset:
         elif self.text_aug:
             from policy.paraphrase import augment
             s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, np.random.default_rng())
+        if getattr(self, "prims", None) is not None:
+            from policy.primitives import prim_text
+            sg = self._segment(ti, ep, t)
+            s["text"] = prim_text(sg["name"])
+            lb = {"grasp_world": sg.get("target_world"), "place_world": sg.get("goal_world")}
         g = int(tb["starts"][ep]) + t
         state = tb["states"][g]
         rng = np.random.default_rng() if self.rng is None else self.rng

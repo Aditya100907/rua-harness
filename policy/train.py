@@ -142,6 +142,10 @@ def parse_args(argv=None):
     ap.add_argument("--mask-dir", default=None,
                     help="test 3: training keep-masks from policy/mask_render.py (simulator segmentation, training "
                          "kitchens); a frame of a rendered demo is masked (gray outside robot + target) with --mask-frac")
+    ap.add_argument("--primitives-dir", default=None,
+                    help="primitives track (policy/primitives.py): segment label dir; each frame's command is its "
+                         "segment's primitive name + target/goal points. Default off")
+    ap.add_argument("--prim-holdout", type=int, default=50, help="with --primitives-dir: last N demos per task left out")
     ap.add_argument("--mask-frac", type=float, default=1.0, help="probability a frame of a rendered demo is masked")
     ap.add_argument("--clip-norm", type=float, default=0.0, help="clip stage-1 normalized state/actions to +-this (0 = off)")
     a = ap.parse_args(argv)
@@ -273,6 +277,11 @@ def main(argv=None) -> None:
         for t in args.self_tasks:      # own rollouts share the source task's stage-1 quantiles
             stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
     episodes = json.loads(Path(args.episodes_json).read_text()) if args.episodes_json else None
+    if args.primitives_dir:          # primitives track: segmented demos only, last --prim-holdout demos left out
+        from policy.primitives import train_episodes
+        pe = train_episodes(args.tasks, Path(args.primitives_dir), args.prim_holdout)
+        episodes = {t: [e for e in pe[t] if episodes is None or e in set(episodes.get(t, pe[t]))]
+                    for t in args.tasks} | {k: v for k, v in (episodes or {}).items() if k not in pe}
     from policy.model import wrap_dataset
     ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks) + list(args.mg_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
