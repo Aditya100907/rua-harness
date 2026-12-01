@@ -119,14 +119,14 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
-        "map_psi_raw_err", "restored", "restored_cm"]
+        "map_psi_raw_err", "restored", "restored_cm", "backoff", "nf_peak"]
 HOME_MODES = ("gated_home", "gated_home_joint", "gated_home_base_oracle", "gated_home_ifunsure",
               "gated_home_base_seen", "gated_home_base_oracle2", "gated_home_base_seen2",
               "gated_home_base_map", "gated_home_base_map1", "gated_home_restore", "gated_home_base_oracle2_plan")
 ORACLE_MODES = ("gated_home_base_oracle", "gated_home_base_oracle2", "gated_home_base_oracle2_plan")
 SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_map", "gated_home_base_map1")
 MAP_MODES = ("gated_home_base_map", "gated_home_base_map1")
-SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "search_steps", "looks", "goal_err_cm",
+SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "backoff", "nf_peak", "search_steps", "looks", "goal_err_cm",
              "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
              "seen_fx_cm"]
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)

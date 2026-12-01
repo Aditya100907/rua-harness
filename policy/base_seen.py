@@ -552,6 +552,36 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     obs, per, ss, looks = search2(env, obs, pointer, sentence, role=role, part=part)
     cost.update(search_steps=ss, nav_steps=ss, looks=looks, seen_conf=per["conf"], seen_cam=per["cam"],
                 n_cands=per["n_cands"], rank=per["rank"])
+    backoff = float(os.environ.get("RUA_SEEN2_BACKOFF", "0") or 0)
+    if not per["found"] and backoff > 0 and task == "OpenCabinet":
+        # research D43a: a wall cabinet out of the cameras' vertical view; face the start heading, back off along
+        # it, look once more (images, depth, odometry only)
+        from policy.nav_controller import navigate as _nav
+        if ss > 0:
+            obs, n = turn_in_place(env, obs, yaw0)
+            cost["nav_steps"] += n
+        bxy0, _ = base_pose(obs)
+        back = bxy0 - backoff * np.array([np.cos(yaw0), np.sin(yaw0)])
+        rb = _nav(env, goal_pose=np.array([back[0], back[1], yaw0]), max_steps=80, obs=obs, stop_on_success=False,
+                  unstick=True, gripper=-1.0)
+        obs = rb["obs"]
+        cost["nav_steps"] += rb["steps"]
+        per = perceive2(env, obs, pointer, sentence, role=role, vis_min=part["vis_min"], z_range=part["z"])
+        cost["looks"] += 1
+        cost["backoff"] = 1 if per["found"] else -1
+        cost.update(seen_conf=per["conf"], seen_cam=per["cam"], n_cands=per["n_cands"], rank=per["rank"])
+    if not per["found"] and fx is not None:
+        # grading only: what the pointer's strongest peak hit instead
+        try:
+            cands, _, _ = lift_peaks(env, obs, pointer, sentence, role=role, vis_min=0.0, z_range=None)
+            if cands:
+                b = max(cands, key=lambda c_: c_["prob"])
+                near = min(env.fixtures.values(), key=lambda f_: float(np.linalg.norm(np.asarray(f_.pos, float)[:2] - b["p"][:2])))
+                cost["nf_peak"] = f'{b["cam"]}:{b["u"]},{b["v"]}:{b["p"][0]:.2f},{b["p"][1]:.2f},{b["p"][2]:.2f}:{near.name}:{"target" if near is fx else "other"}'
+            else:
+                cost["nf_peak"] = "no_cands"
+        except Exception as ex:
+            cost["nf_peak"] = f"?{type(ex).__name__}"
     if not per["found"]:
         cost["nav_reason"] = "not_found"
         if ss > 0:                                       # face the way the robot faced before the search
