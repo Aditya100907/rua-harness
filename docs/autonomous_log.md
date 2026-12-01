@@ -600,3 +600,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 03:59 D34 probe: arm hold fails (40 cm after drive, 0/23 step 3). Hypothesis: arm contacts the open cabinet door during the drive. Asked research agent.
 - Tue Dec 01 04:00 D34b submitted: contact log during seam drives, fix chain, 5 long + 2 short seeds.
 - Tue Dec 01 04:30 D34c tuck high (-15 cm x, +20 cm z): contacts persist (gripper 163-290 steps with the door), long-drive step 3 1/5. Trying tuck low (-10 cm x, -25 cm z) on the same 7 seeds.
+- Tue Dec 1 04:36 (1f48977e) mask_all18 at 23.9k (~3 it/s, 150k about 16:30). Mean loss 20k-24k 0.284 vs base all18 0.278: masking does not slow learning.
