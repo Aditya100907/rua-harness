@@ -598,3 +598,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 03:39 D34 approved. RUA_DRIVE_ARM_HOLD=k (HOLD_STEPS=4 homing steps every k drive steps; obs refreshed after the drive); arm_err_after_drive now logged for every seam drive. Probes on the 22 long-drive fix seeds: k=5 35309767, k=20 35309768 (3D 240k, oracle2). Target: arm within 2 cm of home after the drive in 18/22.
 - Tue Dec 01 03:46 D36 submitted: all_new 18 tasks x 50, seeds 1000-1049, 3d_all18 150k vs sentence 300k (same commit). D35 waits for D36 and the D34 probe.
 - Tue Dec 01 03:59 D34 probe: arm hold fails (40 cm after drive, 0/23 step 3). Hypothesis: arm contacts the open cabinet door during the drive. Asked research agent.
+- Tue Dec 01 04:00 D34b submitted: contact log during seam drives, fix chain, 5 long + 2 short seeds.
