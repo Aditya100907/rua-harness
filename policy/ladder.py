@@ -368,6 +368,8 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
     if step.task in ladder_home.FIXTURE_TASKS and step.fixture is not None:
         side = ladder_home.sentence_side(step.sentence) if side_aware else None
         obs, nr = ladder_home.place_base(env, obs, step.task, step.fixture, side=side, plan=plan)
+        _ec, _ed = cart_err(obs)
+        hr["arm_err_after_drive"] = f"{_ec}/{_ed}"           # D34: arm drift during the drive
         if os.environ.get("RUA_SEAM_DRIVE_LAST"):
             # D32 seam rule "drive last": the arm was homed before the drive; skip the second homing when the arm is
             # still within the homing tolerance (1 cm, 0.05 rad); else one homing and one short re-drive, no loop
