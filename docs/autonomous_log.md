@@ -584,3 +584,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 1 02:45 (1f48977e) D3 closed: 30k (100 eps) top-up 89/86/48/77 vs control 88/86/43/82; pick-place +5 (p 0.48). findings + journal written.
 - Tue Dec 01 02:07 D3 closed by df (top-up +5 pick-place, p 0.48). Freed GPUs: offered df the 18-task 3D + masked training run (its item); queued A fsc_points_3d_dist_mask_seed1/2 (three seeds for the 3D + mask claim), waiters 35300457-8 score target + all_new (oracle, plain). D28 rerun 35299458-9.
 - Tue Dec 01 02:07 D29: queued B fsc_points_3d_dist_d435_all18 (150k, --depth-noise d435). mask_all18 is df's (told df and research agent).
+- Tue Dec 1 03:05 (1f48977e) Took fsc_points_3d_dist_mask_all18 from rua-harness-aa (end to end). Launched 35300465 (B, pool.txt), scoring waiters 35300466 (masked) and 35300599 (matched base 150k on all_new oracle/plain). 4 other GPU runs, so 5/8 with this.

@@ -1577,3 +1577,9 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - control narrow4_mg_ft30k: cabinet 88, drawer 86, pick-place 43, faucet 82. top-up narrow4_mg_ppmg2k_ft30k: 89, 86, 48, 77. Base 150k: 89, 85, 40, 78.
 - Pick-place top-up minus control: +5 (95% CI -9 to +19, z = 0.71, p = 0.48). Faucet -5 (inside noise). Prediction (55-65% pick-place) missed: 4x MimicGen pick-place data adds at most a few points.
 - **Reading.** The pick-place plateau (40-48% from 120k on, and after 30k more steps with 4x data) is not a data-count limit. Next candidates, by cost: failure classes on these 100 episodes (grasp miss vs wrong object vs drop vs place miss; D12's failures.py with --save-traj), then a change aimed at the dominant class. D3 is closed.
+
+## Tue Dec 1 03:05: 18-task 3D point map + masked training (fsc_points_3d_dist_mask_all18; owner session 1f48977e)
+- **Why.** On the 3 smoke tasks, 3D + masked training with oracle test masks kept 0.77 of target in all-new kitchens vs 0.62 plain (63 vs 51/150, paired 19/7, p 0.03; journal Dec 01 ~00:15). Does it hold for the 18-task policy?
+- **Run.** fsc_points_3d_dist_all18 args with one change, --mask-dir $SCR/masks --mask-frac 1.0 (masks for demos 0-249 of all 18 tasks, checked), and --steps 150000 (compared with the base at its 150k save). Job 35300465, pool B.
+- **Scoring.** Watcher: 18 tasks on target. Waiter 35300466: 3 smoke tasks x 50 eps on all_new, --mask oracle and plain, at 150k (NOTE mask_{oracle,plain}_all_new_3dmask_all18_150k). Matched base: waiter 35300599 does the same for fsc_points_3d_dist_all18 ckpt_0150000 (NOTE ..._3d_all18_150k), which had no all_new mask scoring.
+- **Prediction.** all_new, oracle masks: masked 18-task 50-58/150 vs base 40-47/150 (base plain all-new about 53/150 on seed 0 of the 3-task run; 18-task numbers unknown). Target within 3 points of the base 18-task score at 150k.
