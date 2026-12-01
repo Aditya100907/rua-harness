@@ -1680,3 +1680,17 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 ## Tue Dec 01 07:38 - D43c: tuned and frozen
 - **Tuning (seeds 7000-7059, 3d_all18 240k, seen2 + tuck; all 3 steps).** Default gate: fix 0/18 (cabinet not found 7). cab_vis 0.02: fix 1/18 (not found 2), sink 7/25. cab_vis 0.02 + snap: fix 2/18 (not found 2), sink 9/25. Frozen: RUA_SEEN2_CAB_VIS=0.02 + RUA_SEEN2_SNAP=1 (11 vs 8 passes; snap adds one change but wins).
 - **Test submitted:** cab, fix, sink seen2 + tuck, seeds 2000-2394 (NOTE d43c_seen2_cabvis_snap_3d_240k). Wrong-fixture picks to be reported from seen_fx_cm / nf_peak.
+
+## Tue Dec 01 07:49 - D37: the paper's chain table (one seam rule: home, tuck low, drive, home)
+- **Setup.** Chains cab / fix / sink, seeds 2000-2394 (valid 250 / 94 / 180), one commit; 3d_all18 240k with per-step perfect 3D points; sentence 300k (both seed 0). Base: oracle2 (simulator, side-matched demo offset) or seen2 (pointer + depth; perception). Cartesian homing and the low tuck (home -10 cm x, -25 cm z) at every seam.
+- **All 3 steps (95% Wilson; sentence cab 235/250 rows at writing):**
+
+| chain | 3D + oracle2 base | sentence + oracle2 base | 3D + seen2 base (perception) |
+|---|---|---|---|
+| cab | 75/250 = 30% [25, 36] | 30/235 = 13% [9, 18] | 33/249 = 13% [10, 18] |
+| fix | 31/94 = 33% [24, 43] | 15/94 = 16% [10, 25] | 4/94 = 4% [2, 10] |
+| sink | 50/180 = 28% [22, 35] | 4/180 = 2% [1, 6] | 21/180 = 12% [8, 17] |
+
+- **Paired.** 3D vs sentence (oracle2): cab 46 / 6 (p = 1e-8), fix 25 / 9 (p = 0.009), sink 47 / 1 (p = 3e-13). 3D with perception base vs sentence with oracle base: cab 22 / 20 (n.s.), fix 2 / 13 (p = 0.007), sink 20 / 3 (p = 5e-4).
+- **Ablation row (D30, no tuck):** 3D oracle2 cab 72/237, fix 10/94, sink 50/180 (the tuck only changes fix).
+- **Reading.** Research D37 predictions: 3D oracle2 cab 30-38 (30, hit), fix 25-40 (33, hit), sink 27-33 (28, hit); sentence cab 11-16 (13, hit), fix 8-15 (16, edge), sink 2-5 (2, hit); 3D seen2 cab 12-20 (13, hit), sink 18-25 (12, missed low). Seed 0 pair (sentence seeds 1-2 are weaker; D39). Perception base placement (D43c tuned version) is running on the same seeds.
