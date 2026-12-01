@@ -1738,3 +1738,9 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 ## Tue Dec 01 13:17 - Seed rows for the chain table need the same seam rule
 - The D25 waiters (3D seeds 1 and 2 chains at 150k) were submitted Nov 30, before the tuck rule, and inherit no RUA_DRIVE_TUCK. Seed 1 (no tuck): cab 71/250, sink 41/180; seed 2 running. These are no-tuck rows (comparable to D30's no-tuck ablation), not the paper row.
 - D45 (own step, Adi's three-seeds rule): tuck rule, oracle base, cab/fix/sink, 3D 150k seeds 0/1/2 on 2000-2394 (35356976-8). Gives the chain table a matched 3-seed 3D row at one checkpoint step; the 240k seed-0 row stays as is.
+
+## Tue Dec 01 13:38 - D43b result: drawer side rule does not help; stop rule applies, base-perception work stops
+- **Run.** Cab chain, seen2 base (tuck, cab_vis 0.02, snap) plus the drawer side rule (RUA_SEEN2_DRAWER_SIDE=0.15, frozen on 7000-7059 where all margins tied), 3D 240k, seeds 2000-2394 (35339325). Two shards were OOM-killed (128 GB node, 16 workers): 355 of 395 seeds written, 224 valid.
+- **Result.** 29/224 = 13% all-3. Paired with D43c (same settings without the side rule) on the 221 common valid seeds: 28 vs 33 (0 gained / 5 lost, p = 0.06). Drawer not-found 25 vs 33, but no extra find became a chain.
+- **Stop rule** (research, binding: under 45/246 -> stop). Even if all 26 missing valid seeds succeeded the total would be 55; on the seeds run, the rule is flat to worse. Base-perception (seen2) work stops here. The paper reports it as the open problem: with a perfect base pose the 3D chains reach 30% (cab), with base pose from the pointer 15%; the gap is fixture identity (which of several drawer stacks or cabinets the sentence means), not geometry.
+- **Prediction** (research): not-found 36 -> 15-25 (25 on fewer seeds: at the edge), cab 45-60/246 (missed).
