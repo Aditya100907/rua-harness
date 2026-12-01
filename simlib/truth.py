@@ -1,6 +1,6 @@
 """Ground truth from the simulator. FOR GRADING AND DEBUGGING ONLY.
 
-The agent never acts on anything in this module (CLAUDE.md rule). Use it to score an agent's
+The agent never acts on anything in this module (project rule). Use it to score an agent's
 guess (e.g. "is the 3D point the agent sent within 5 cm of the drawer handle?"), to build masks
 for figures, and to check geometry code.
 

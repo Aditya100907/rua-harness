@@ -5,7 +5,7 @@ interior, the drawer handle and the microwave button are, because it reads them 
 simulator (`simlib.truth` and the fixture's own joints and geoms). No learning, no camera.
 It tells us how far a simple controller gets when the target is known exactly, so it is an
 upper reference for "what if the command were perfect", not an agent result. The agent
-itself never acts on ground truth (CLAUDE.md rule); this file is the one allowed exception,
+itself never acts on ground truth (project rule); this file is the one allowed exception,
 and it is labelled `format = scripted` in every CSV row.
 
 Control: proportional control on the end-effector position and orientation in the robot
