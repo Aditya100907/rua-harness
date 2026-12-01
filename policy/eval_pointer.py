@@ -26,7 +26,8 @@ from policy.nav_controller import holding
 
 
 def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist"),
-                    roles=("grasp", "place"), truth: dict | None = None, min_conf: float = -1.0) -> dict:
+                    roles=("grasp", "place"), truth: dict | None = None, min_conf: float = -1.0,
+                    min_vis: float = -1.0) -> dict:
     """Replace the command's points with the pointing model's. Returns grading info. roles limits which points are
     re-pointed; truth ({key: world point}, grading only) is what errors are measured against (default: cmd itself,
     the perfect command at reset); a point whose confidence is not above min_conf is left unchanged."""
@@ -47,7 +48,7 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
             continue                                   # keep the perfect point; logged as no_lift
         p = np.asarray(v[c].pixel_to_world([u, vv]), np.float64).reshape(3)
         conf = pred[c]["vis"] * pred[c]["peak"]
-        if conf <= min_conf:
+        if conf <= min_conf or pred[c]["vis"] <= min_vis:
             info[f"{role}_skipped"] = 1
             continue
         true = np.asarray((truth or cmd)[key], np.float64)
@@ -83,6 +84,9 @@ def main():
                          "re-run the pointing model on the place target every N policy calls (8 steps each) on the "
                          "current images, lift with depth and update the command's place point when its confidence "
                          "is above 0; 0 = off")
+    ap.add_argument("--repoint-once-vis", type=float, default=0.0,
+                    help="research D18 arm 2: at every policy call, re-point the place target once, the first time "
+                         "the pointer's visibility for it on its chosen camera exceeds this value (e.g. 0.5); 0 = off")
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
@@ -146,7 +150,7 @@ def main():
                     runner.cmd["place_world"] = keep_place
                     info.pop("place_err_cm", None)
             true_p = None if runner.cmd is None or not runner.cmd["has"][1] else np.asarray(runner.cmd["place_world"]).copy()
-            rp = {"n": 0, "upd": 0, "err": None}
+            rp = {"n": 0, "upd": 0, "err": None, "once": False}
 
             def policy_fn(o, t):
                 if (a.repoint and true_p is not None and t > 0 and t % (8 * a.repoint) == 0
@@ -157,6 +161,12 @@ def main():
                     if "place_err_cm" in inf:
                         rp["upd"] += 1
                         rp["err"] = inf["place_err_cm"]
+                if a.repoint_once_vis and true_p is not None and t > 0 and not rp["once"]:
+                    rp["n"] += 1
+                    inf = pointer_command(pointer, env, o, runner.cmd, words, tuple(a.pointer_cams), roles=("place",),
+                                          truth={"place_world": true_p}, min_vis=a.repoint_once_vis)
+                    if "place_err_cm" in inf:
+                        rp["once"], rp["upd"], rp["err"] = True, 1, inf["place_err_cm"]
                 return runner.act(o)
             track = {"cmd": [], "true": []}
             g_cmd = runner.cmd["grasp_world"] if runner.cmd is not None and runner.cmd["has"][0] else None
@@ -168,7 +178,7 @@ def main():
                 if true_g is not None:
                     track["true"].append(np.linalg.norm(e - true_g))
             r = run_episode(env, task, seed, policy_fn, H, reset_obs=obs0, on_step=on_step)
-            if a.repoint:
+            if a.repoint or a.repoint_once_vis:
                 info.update(repoint_calls=rp["n"], repoint_updates=rp["upd"], place_err_final_cm=rp["err"] if rp["err"] is not None else info.get("place_err_cm", ""))
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
