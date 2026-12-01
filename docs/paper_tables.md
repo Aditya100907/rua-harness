@@ -45,3 +45,12 @@ Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1)
 | pointer | perfect | 27/50 |
 | pointer | cabinet face (perception) | 26/50 |
 | pointer | pointer | 18/50 |
+
+## Table 5. Control: is the 3D gain just being brought near the target? (seed 0, 50 episodes per task, seeds 1000-1049)
+
+| task | sentence | scripted move to 8 cm short of the grasp point, then sentence | 3D (200k) |
+|---|---|---|---|
+| OpenDrawer | 33 | 0 | 42 |
+| TurnOnMicrowave | 27 | 0 | 28 |
+| PickPlaceCounterToCabinet | 21 | 22 | 32 |
+| PickPlaceCounterToStove | 8 | 5 | 31 |
