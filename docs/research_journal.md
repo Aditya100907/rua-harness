@@ -1734,3 +1734,7 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 
 ## Tue Dec 01 10:54 - D43b tuning (seeds 7000-7059, cab, seen2 + tuck + cab_vis 0.02 + snap)
 - Side rule margins 0.05 / 0.15 / 0.25 m: all 10/39 all-3, drawer not found 5 each; reference without the side rule (snap only) 10/40, not found 5. The rule runs (it changes the chosen peak, e.g. seed 7004 rank 1 -> 0) but does not change outcomes on the tuning seeds. Frozen 0.15 (no difference; middle value); test on 2000-2394 submitted. Stop rule (research): under 45/246 -> stop base-perception work, report fixture identity as the open problem.
+
+## Tue Dec 01 13:17 - Seed rows for the chain table need the same seam rule
+- The D25 waiters (3D seeds 1 and 2 chains at 150k) were submitted Nov 30, before the tuck rule, and inherit no RUA_DRIVE_TUCK. Seed 1 (no tuck): cab 71/250, sink 41/180; seed 2 running. These are no-tuck rows (comparable to D30's no-tuck ablation), not the paper row.
+- D45 (own step, Adi's three-seeds rule): tuck rule, oracle base, cab/fix/sink, 3D 150k seeds 0/1/2 on 2000-2394 (35356976-8). Gives the chain table a matched 3-seed 3D row at one checkpoint step; the 240k seed-0 row stays as is.
