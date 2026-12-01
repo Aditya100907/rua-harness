@@ -64,6 +64,23 @@ def labels_path(task: str, base: Path | None = None) -> Path:
     return (base or paths.frames_base().parent / "primitives" / "labels") / f"{task}.json"
 
 
+def load_segments(task: str, base: Path | None = None) -> dict[int, list[dict]]:
+    """{episode: segments} from the label file (episodes that failed segmentation are absent)."""
+    d = json.loads(labels_path(task, base).read_text())["episodes"]
+    return {int(k): v for k, v in d.items()}
+
+
+def train_episodes(tasks: list[str], base: Path | None, holdout: int) -> dict[str, list[int]]:
+    """Segmented episodes per task, minus the last `holdout` demos (kept for primitive scoring from demo states)."""
+    from policy import paths
+    from policy.extract_frames import episode_lengths
+    out = {}
+    for t in tasks:
+        n = len(episode_lengths(paths.task_dir(t)))
+        out[t] = sorted(e for e in load_segments(t, base) if e < n - holdout)
+    return out
+
+
 # ---------------------------------------------------------------- simulator replay
 def _target_bodies(env, task: str) -> tuple[set[int], str]:
     m = env.sim.model
