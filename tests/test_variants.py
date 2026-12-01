@@ -186,3 +186,32 @@ def test_point_map_images_keep_the_training_mask():
     plain, masked = ds[0]["images"], ds[1]["images"]
     assert (masked[:, 0, 0] == GRAY).all() and (masked[:, 120, 120] == plain[:, 120, 120]).all()
     assert not (plain[:, 0, 0] == GRAY).all()
+
+
+def test_sentence_pm_keeps_the_sentence_and_uses_the_point_map_image():
+    """D15: sentence_pm = points_3d's xyz point-map image + the demo sentence, no point tokens."""
+    from policy.variants import CommandDataset, pointmap_to_image
+
+    pm = np.random.default_rng(0).uniform(-1, 1, (3, 256, 256))
+
+    class Base:
+        cams = ("left", "wrist")
+
+        def __getitem__(self, i):
+            return {"images": np.zeros((2, 256, 256, 3), np.uint8), "text": "Open the left drawer.", "task": 0,
+                    "episode": 0, "frame": 0}
+
+    class PM:
+        def point_map(self, task, ep, t, cam, frame):
+            return pm
+
+    ds = object.__new__(CommandDataset)
+    ds.base, ds.fmt, ds._pm, ds.rng, ds.noise_m, ds.noise_per_episode = Base(), "sentence_pm", PM(), None, 0.0, False
+    ds.name_noise, ds.name_dropout, ds.text_aug = 0.0, 0.0, 0.0
+    ds.tasks = ["OpenDrawer"]
+    ds.tables = [{"task": "OpenDrawer", "starts": np.array([0]), "lens": np.array([10]),
+                  "states": np.tile(np.r_[np.zeros(3), 0, 0, 0, 1, np.zeros(9)], (10, 1))}]
+    ds.labels = [{0: {"kv_text": "skill open object drawer", "grasp_world": [0.5, 0, 0.9]}}]
+    s = ds[0]
+    assert s["text"] == "Open the left drawer." and "points" not in s
+    assert np.array_equal(s["images"][0], pointmap_to_image(pm))
