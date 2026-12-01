@@ -617,3 +617,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 11:35 D43b test (side rule 0.15) at 8/59 = 14% (stop line 18%); 3D seed 2 at 130k+; GPUs 8/8.
 - Tue Dec 01 11:45 3D seed 1 reached 300k; GPUs 7/8 with empty queue. Queued fsc_points_3d_dist_mask_all18_seed2 (pool B, same args as seed 1) to fill the 8th GPU. D43b test 10/77.
 - Tue Dec 01 12:05 Watcher launched mask_all18_seed2 (35345852, pending on h100/b200/h200). D43b test 13/113 = 12%.
+- Tue Dec 01 12:25 D43b test 19/147 = 13%. mask seed2 still pending (Priority). 3D seed2 just short of 150k.
