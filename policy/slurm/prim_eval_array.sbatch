@@ -30,7 +30,7 @@ mkdir -p $D; rm -f $D/shard*.csv
 echo "task $TASK mode $MODE note $NOTE eps ${EPS:-} scenes ${SCENES:-target} on $(hostname)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.prim_eval --ckpt $CKPT --tasks $TASK --mode $MODE --eps ${EPS:-0-0} --episodes ${EPISODES:-50} \
-    --seed0 ${SEED0:-1000} --shard $s --nshards $NPROC --out $D/shard$s.csv > $D/shard$s.log 2>&1 &
+    --seed0 ${SEED0:-1000} ${PRIM_ARGS:-} --shard $s --nshards $NPROC --out $D/shard$s.csv > $D/shard$s.log 2>&1 &
 done
 wait
 python - <<PY
