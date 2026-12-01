@@ -164,12 +164,12 @@ class Masker:
     def __init__(self, mode: str, fill: str = "gray", dilate_px: int = 2, refresh: int = 1, fixture_score: float = 0.5,
                  object_score: float = 0.05, transfer_cm: float = 2.0, sam3: Sam3Client | None = None,
                  snap_dir: Path | None = None):
-        if mode not in ("oracle", "sam3"):
+        if mode not in ("oracle", "sam3", "sam3_ball"):
             raise ValueError(mode)
         self.mode, self.fill, self.dilate_px, self.refresh = mode, fill, dilate_px, max(1, refresh)
         self.fixture_score, self.object_score, self.transfer_cm = fixture_score, object_score, transfer_cm
-        self.sam3 = sam3 if mode == "sam3" else None
-        if mode == "sam3" and self.sam3 is None:
+        self.sam3 = sam3 if mode in ("sam3", "sam3_ball") else None
+        if mode in ("sam3", "sam3_ball") and self.sam3 is None:
             self.sam3 = Sam3Client(threads=int(os.environ.get("SAM3_THREADS", "0")),
                                    resolution=int(os.environ.get("SAM3_RES", "1008")))
         self.snap_dir = snap_dir
@@ -178,6 +178,9 @@ class Masker:
         self.tables = geom_tables(env, task)
         self.obj, self.fixture = parse_names(sentence)
         self.prompts = [p for p in (self.obj, self.fixture) if p]
+        if self.mode == "sam3_ball":          # research D24: SAM 3 for the fixture only; the object is a 3D ball
+            self.prompts = [p for p in (self.fixture,) if p]
+        self.ball_center, self.ball_m = None, 0.06    # sam3_ball: set by the caller to the command's grasp point
         self.calls, self.tag = 0, tag
         self.last_target: dict[str, np.ndarray] = {}
         self.target_pts = None
@@ -231,6 +234,18 @@ class Masker:
             out["wrist"] = self._transfer(env, obs)
         return out
 
+    def _ball(self, env, obs, cams):
+        """Pixels whose depth point lies within ball_m of ball_center (world), per camera."""
+        from simlib.camera import views
+        from policy.sim import CAMERAS
+        v = views(env, obs, [CAMERAS[c] for c in cams])
+        out = {}
+        for c in cams:
+            pm = v[CAMERAS[c]].point_map()
+            d = np.linalg.norm(pm - np.asarray(self.ball_center, float)[None, None, :], axis=-1)
+            out[c] = np.isfinite(d) & (d <= self.ball_m)
+        return out
+
     def _transfer(self, env, obs):
         from simlib.camera import views
         from policy.sim import CAMERAS
@@ -258,6 +273,9 @@ class Masker:
             target = {c: orc[c][1] for c in cams}
         else:
             target = self._sam_target(env, obs, imgs if rgb is None else rgb, cams, robot)
+            if self.mode == "sam3_ball" and self.ball_center is not None:
+                ball = self._ball(env, obs, cams)
+                target = {c: target.get(c, np.zeros(imgs.shape[1:3], bool)) | ball[c] for c in cams}
             self.stats["iou"].append(float(np.mean([iou(target[c], orc[c][1]) for c in cams])))
         out = []
         for k, c in enumerate(cams):
