@@ -291,6 +291,11 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
                 o = env.objects.get("obj") if hasattr(env, "objects") else None
                 traj["obj"].append(np.asarray(env.sim.data.body_xpos[env.obj_body_id["obj"]])
                                    if o is not None and "obj" in getattr(env, "obj_body_id", {}) else np.zeros(3))
+                # other objects (distractors), for the wrong-object failure class (research D12)
+                ob = getattr(env, "obj_body_id", {})
+                traj.setdefault("others", []).append(np.stack(
+                    [np.asarray(env.sim.data.body_xpos[ob[k]]) for k in sorted(ob) if k != "obj"])
+                    if len(ob) > 1 else np.zeros((0, 3)))
             if env._check_success():
                 success = True
                 break
