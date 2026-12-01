@@ -1697,3 +1697,10 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 
 ## Tue Dec 01 07:49 - D41: all-new kitchens, seed 1 pair (journal only, D39 rule)
 - 18 tasks x 50, seeds 1000-1049, RUA_SCENES=all_new: 3D seed 1 150k 394/900 = 44% [41, 47] vs sentence seed 1 300k 93/900 = 10% [8, 13]. Seed 0 pair: 51% vs 24%. Research prediction (3D 40-50, sentence 12-20): 3D hit, sentence missed low.
+
+## Tue Dec 1 08:18: fsc_points_3d_dist_mask_all18 at 50k, target (18 tasks x 50) and a seed check
+- Masked 18-task 3D at 50k: 257/900 (29%). Against seed 0 of the unmasked run (only 12 tasks scored at 50k) it looked 20 points worse (148 vs 270 of 600 on those 12). Checked before believing it (surprise over 15 points):
+  - Against unmasked **seed 1** at 50k, all 18 tasks: 257 vs 292/900 (-4 points), mixed per task (losses OpenCabinet 7 vs 27, faucet 10 vs 21, dishwasher 9 vs 20; gains toaster pick-place 25 vs 16, TurnOffStove 11 vs 4, coffee 20 vs 14).
+  - On the 12 tasks seed 0 has: seed 0 270, seed 1 150, masked 148. Seed 0 and seed 1 differ only in --seed (args diffed) and were scored with the same eval settings (perfect commands, clean depth, seeds 1000-1049). So at 50k the 18-task 3D recipe has a seed spread of 120/600; seed 0 is the outlier.
+  - Masks are not broken: the same masks gave 942 and 928/1800 on target for the masked sentence fine-tunes, and the 3-task 3D masked run at 20k scored 80/39/37 vs 85/35/34 unmasked.
+- **Reading.** No evidence yet that masked training costs target skill; a single unmasked seed is not a usable reference at 50k. For the 150k all_new comparison I added the matched cells for unmasked seed 1 (waiter 35323659, NOTE mask_{oracle,plain}_all_new_3d_all18_seed1_150k), so the masked run is compared with two unmasked seeds (seed 0 plain 66/150).
