@@ -97,3 +97,6 @@ Oracle masks (simulator segmentation, the upper bound for any perception mask) o
 - Mon Nov 30 21:58 Ownership split with session rua-harness-df: it owns D3 only (pick-place MG top-up: 2,000-demo extraction into $SCR/frames_pp_mg2k, then narrow4_mg_ppmg2k_ft30k from the 150k checkpoint, 1 GPU inside the cap). This session owns everything else. Both push to overnight-nov26 with pull --rebase.
 - Mon Nov 30 23:48 Stopped narrow4_human_sentence_150k at 120k to free a GPU for D19 (research D15 rule; D6 answered: MG 107 vs human 92 of 150 on the non-pick-place skills at 50k). Checkpoints kept.
 - Tue Dec 01 04:51 Paper chain table = D37 (seam rule: Cartesian home, tuck the arm low (home -10 cm x, -25 cm z) before any seam base drive, drive, home). Reason: the open door from a prior step drags an untucked arm on long drives (contacts 5/5, D34b). D30 (no tuck) is kept as the ablation row.
+
+## Tue Dec 01 09:11
+- Reporting rule (research agent, binding; D39 hold lifted after D39b): 3D vs sentence per seed at matched steps (150k both) plus the 3-seed mean and range; sentence 300k (51/31/31%) as a second row; same-seed paired counts labelled as such. 3D seed 0 150k PickPlaceSinkToCounter scored to complete its 18-task 150k row.
