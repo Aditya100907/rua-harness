@@ -2,6 +2,8 @@
 
 Each `<task>_epNNN_traj.npz` holds per-step eef position, gripper command (+1 close) and the target
 object's position. Categories, checked in order:
+  wrong_object    (needs "others" in the npz, eval.py since Nov 30) the target never rose 3 cm while another
+                  object rose 3 cm or moved 5 cm (grasped or pushed the wrong object)
   never_reached   the gripper never came within 6 cm of the object
   missed_grasp    it came close but the object never rose 3 cm above its start
   dropped         the object rose 3 cm or more, then ended within 3 cm of its start height
@@ -26,6 +28,12 @@ def classify(z) -> str:
         return "no_data"
     d = np.linalg.norm(eef - obj, axis=1)
     lift = obj[:, 2] - obj[0, 2]
+    others = z["others"] if "others" in z.files and np.size(z["others"]) else None
+    if others is not None and others.ndim == 3 and others.shape[0] == len(eef):
+        o_lift = (others[:, :, 2] - others[0, :, 2]).max(axis=0)          # per other object
+        o_move = np.linalg.norm(others - others[0], axis=2).max(axis=0)
+        if lift.max() < 0.03 and (np.any(o_lift > 0.03) or np.any(o_move > 0.05)):
+            return "wrong_object"           # D12: another object was lifted or pushed 5 cm, the target never lifted
     if d.min() > 0.06:
         return "never_reached"
     if lift.max() < 0.03:

@@ -46,3 +46,12 @@ def test_train_flags():
     from policy.train import parse_args
     a = parse_args(["--out", "/tmp/x", "--mg-tasks", "OpenDrawer__mg", "--mg-episodes", "200"])
     assert a.mg_tasks == ["OpenDrawer__mg"] and a.mg_episodes == 200
+
+
+def test_mg_episodes_per_task_override(monkeypatch):
+    from policy import paths
+    monkeypatch.setenv("RUA_MG_EPISODES", "500")
+    monkeypatch.setenv("RUA_MG_EPISODES_TASK", "PickPlaceCounterToCabinet__mg=2000")
+    assert paths.mg_episodes("PickPlaceCounterToCabinet__mg") == 2000
+    assert paths.mg_episodes("OpenDrawer__mg") == 500
+    assert paths.mg_episodes() == 500

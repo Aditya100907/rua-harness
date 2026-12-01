@@ -165,7 +165,7 @@ def load_task_table(task: str) -> dict:
     ds = paths.task_dir(task)
     lens = episode_lengths(ds)
     if paths.is_mg_task(task):          # MimicGen: only the first mg_episodes() demos (frames extracted for those)
-        lens = lens[: paths.mg_episodes()]
+        lens = lens[: paths.mg_episodes(task)]
     with open(ds / "meta" / "tasks.jsonl") as f:
         texts = {d["task_index"]: d["task"] for d in map(json.loads, filter(str.strip, f))}
     states, actions, instr = [], [], []
