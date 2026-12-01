@@ -1694,3 +1694,6 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **Paired.** 3D vs sentence (oracle2): cab 46 / 6 (p = 1e-8), fix 25 / 9 (p = 0.009), sink 47 / 1 (p = 3e-13). 3D with perception base vs sentence with oracle base: cab 22 / 20 (n.s.), fix 2 / 13 (p = 0.007), sink 20 / 3 (p = 5e-4).
 - **Ablation row (D30, no tuck):** 3D oracle2 cab 72/237, fix 10/94, sink 50/180 (the tuck only changes fix).
 - **Reading.** Research D37 predictions: 3D oracle2 cab 30-38 (30, hit), fix 25-40 (33, hit), sink 27-33 (28, hit); sentence cab 11-16 (13, hit), fix 8-15 (16, edge), sink 2-5 (2, hit); 3D seen2 cab 12-20 (13, hit), sink 18-25 (12, missed low). Seed 0 pair (sentence seeds 1-2 are weaker; D39). Perception base placement (D43c tuned version) is running on the same seeds.
+
+## Tue Dec 01 07:49 - D41: all-new kitchens, seed 1 pair (journal only, D39 rule)
+- 18 tasks x 50, seeds 1000-1049, RUA_SCENES=all_new: 3D seed 1 150k 394/900 = 44% [41, 47] vs sentence seed 1 300k 93/900 = 10% [8, 13]. Seed 0 pair: 51% vs 24%. Research prediction (3D 40-50, sentence 12-20): 3D hit, sentence missed low.
