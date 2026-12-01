@@ -139,6 +139,10 @@ def main(argv=None) -> None:
     ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--home-cap", type=int, default=200)
     ap.add_argument("--no-step2", action="store_true", help="record the homing only")
+    ap.add_argument("--seam", type=int, default=1, choices=[1, 2],
+                    help="1: the seam after step 1 (default). 2 (research D4): run step 1 (its effect set by the "
+                         "simulator if the policy misses), home without recording, run step 2, then record the home "
+                         "toward step 3 under step 3's sentence, and step 3")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--note", default="seamcollect")
     ap.add_argument("--out", required=True)
@@ -153,7 +157,8 @@ def main(argv=None) -> None:
     env = ladder.make_env(base, sorted(set(runner.cams) | set(REC_CAMS)))
     out = Path(a.out)
     (out / "csv").mkdir(parents=True, exist_ok=True)
-    csv_p = out / "csv" / f"{a.chain}_s{a.seed0}_shard{a.shard}.csv"
+    tag = "" if a.seam == 1 else f"_seam{a.seam}"
+    csv_p = out / "csv" / f"{a.chain}{tag}_s{a.seed0}_shard{a.shard}.csv"
     done = {int(r["seed"]) for r in csv.DictReader(open(csv_p))} if csv_p.exists() else set()
     f = open(csv_p, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
@@ -173,13 +178,23 @@ def main(argv=None) -> None:
         row = dict(task=f"seam_{a.chain}", episode=seed - a.seed0, seed=seed, success=0, llm_calls=0, input_tokens=0,
                    output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=int(m.group(1)) if m else "",
                    format=runner.format, run_id=a.note, chain=a.chain, valid=int(steps is not None),
-                   invalid_reason=why, step1_task=tasks[0], step2_task=tasks[1], saved="", frames=0, kind="")
+                   invalid_reason=why, step1_task=tasks[a.seam - 1], step2_task=tasks[a.seam], saved="", frames=0,
+                   kind="")
         if steps is None:
             row.update(steps=0, seconds=round(time.time() - t0, 2))
             w.writerow(row); f.flush()
             continue
-        s1, s2 = steps[0], steps[1]
         obs = ladder.refresh(env)
+        n0 = 0
+        for k, s in enumerate(steps[:a.seam - 1]):     # seam 2: earlier steps, not recorded
+            ok, _, n, obs, _ = ladder.run_segment(env, runner, s, obs, paths.horizon(s.task), gated=True)
+            n0 += n
+            if not ok and s.pre is not None:
+                s.pre(env)
+                obs = ladder.refresh(env)
+            obs, h = ladder.home_arm(env, obs, steps[k + 1])
+            n0 += h["home_steps"]
+        s1, s2 = steps[a.seam - 1], steps[a.seam]
         row["instruction"] = f"{s1.sentence} | {s2.sentence}"
         ok1, _, n1, obs, _ = ladder.run_segment(env, runner, s1, obs, paths.horizon(s1.task), gated=True)
         rec = Recorder()
@@ -190,14 +205,14 @@ def main(argv=None) -> None:
         ok2, n2 = False, 0
         if not hr["home_cap"] and not a.no_step2:
             ok2, n2, obs = record_step(env, runner, s2, obs, max(paths.horizon(s2.task) - n_home, 1), rec)
-        row.update(step2_success=int(ok2), step2_steps=n2, success=int(ok1 and ok2), steps=n1 + n_home + n2)
+        row.update(step2_success=int(ok2), step2_steps=n2, success=int(ok1 and ok2), steps=n0 + n1 + n_home + n2)
         if not hr["home_cap"] and n_home > 0:
             n_keep = len(rec) if ok2 else n_home
             rec.states, rec.actions = rec.states[:n_keep], rec.actions[:n_keep]
             rec.jpegs = {c: v[:n_keep] for c, v in rec.jpegs.items()}
             d = out / s2.task
             d.mkdir(parents=True, exist_ok=True)
-            p = d / f"seed{seed:06d}_{a.chain}.npz"
+            p = d / f"seed{seed:06d}_{a.chain}{tag}.npz"
             save_episode(p, rec.states, rec.actions, rec.jpegs, s2.sentence, seed, s2.task)
             row.update(saved=p.name, frames=n_keep, kind="home_do" if ok2 else "home")
         row["seconds"] = round(time.time() - t0, 2)
