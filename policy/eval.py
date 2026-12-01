@@ -366,7 +366,7 @@ def main() -> None:
     ap.add_argument("--twin-swap", action="store_true",
                     help="swapped twin scenes (evaluation only): the twin at the target's demo start pose, the "
                          "true target moved to the twin's off-path spot; the command points at the moved target")
-    ap.add_argument("--mask", default="", choices=["", "oracle", "sam3"],
+    ap.add_argument("--mask", default="", choices=["", "oracle", "sam3", "sam3_ball"],
                     help="test-time masking (policy/masking.py): keep only the target object, target fixture and "
                          "robot. oracle = simulator segmentation (labelled upper bound); sam3 = SAM 3 on the images "
                          "with the sentence's names")
@@ -428,7 +428,7 @@ def main() -> None:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
-                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask == "sam3")))
+                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask in ("sam3", "sam3_ball"))))
         n_ok = 0
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
@@ -527,6 +527,8 @@ def main() -> None:
                 if runner.masker is not None:
                     runner.masker.snap_dir = (outdir / "mask_snaps") if i < max(args.video, 3) else None
                     runner.masker.reset(env, task, instr, tag=f"{task}_ep{i:03d}")
+                    if args.mask == "sam3_ball":
+                        runner.masker.ball_center = cmd.get("grasp_world")
                 track = {"cmd": [], "true": [], "twin": []}
                 g_cmd, g_true = cmd.get("grasp_world"), cmd.get("true_grasp_world")
                 if twin:
