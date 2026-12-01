@@ -630,3 +630,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 13:45 GPUs 7/8 (3D seed2 done at 150k). Offered the slot to df's primitive run until 14:20; then fill with a table seed. D45 chains running (no OOM so far). Seed2 150k eval 700/966.
 - Tue Dec 01 13:47 df asked to fill the free slot now (primitive traces on CPU first; its 20k run takes the 14:45 slots). Queued fsc_sentence_pm_all18_seed1 (D15 control, seed 1).
 - Tue Dec 1 14:01 (1f48977e) Primitives track (Adi's new top item): no subtask labels in atomic or MG demos; segmenter policy/primitives.py (gripper command + replayed contacts), training mode --primitives-dir, scorer policy/prim_eval.py; 20/20 eye check plausible; trace array 35360961 (17 tasks); predictions in the journal before training.
+- Tue Dec 01 14:07 sentence_pm seed1 running (8/8). Seed2 150k eval 1198/1741, 4 tasks left. D45 chains running.
