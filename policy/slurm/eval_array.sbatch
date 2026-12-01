@@ -15,6 +15,13 @@ TASK=${T[$SLURM_ARRAY_TASK_ID]}
 NPROC=${NPROC:-12}
 # CPU node: software EGL rendering and the policy on CPU, 2 threads per process
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
+# scavenge can place this CPU job on a GPU node, where hardware EGL fails without a GPU allocation (Nov 30: every
+# cell that landed there after the D13 partition change died at env creation): mesa's software EGL device there
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 EPISODES=${EPISODES:-50}
 if [ -n "${CKPT:-}" ]; then
   RUNID=$(basename $(dirname $CKPT)); STEP=$(basename $CKPT .pt | sed 's/ckpt_0*//'); STEP=${STEP:-0}
