@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+CoffeeSetupMug,0,1000,1,20.2,0,0,0,0,f5a1b2e7-dirty,,,replay,105,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,477,242,120,480,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,1,1001,0,21.64,0,0,0,0,f5a1b2e7-dirty,,,replay,122,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,478,243,121,479,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,2,1002,0,22.46,0,0,0,0,f5a1b2e7-dirty,,,replay,129,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,479,257,128,472,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,3,1003,0,19.72,0,0,0,0,f5a1b2e7-dirty,,,replay,108,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,480,215,107,493,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,4,1004,0,22.95,0,0,0,0,f5a1b2e7-dirty,,,replay,112,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,481,222,110,490,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,5,1005,1,23.67,0,0,0,0,f5a1b2e7-dirty,,,replay,158,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,482,348,174,426,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,6,1006,0,18.37,0,0,0,0,f5a1b2e7-dirty,,,replay,101,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,483,201,100,500,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,7,1007,1,17.19,0,0,0,0,f5a1b2e7-dirty,,,replay,93,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,484,217,108,492,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,8,1008,0,25.91,0,0,0,0,f5a1b2e7-dirty,,,replay,155,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,485,309,154,446,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,9,1009,0,19.67,0,0,0,0,f5a1b2e7-dirty,,,replay,100,Pick the mug from the counter and place it under the coffee machine dispenser.,mid50,0.5,486,198,98,502,0,0.0,1,,,,,,,replay
+CoffeeSetupMug,0,1000,1,47.86,0,0,0,0,f5a1b2e7-dirty,,,replay,226,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,477,242,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,1,1001,0,46.75,0,0,0,0,f5a1b2e7-dirty,,,replay,243,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,478,243,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,2,1002,1,47.43,0,0,0,0,f5a1b2e7-dirty,,,replay,241,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,479,257,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,3,1003,1,39.63,0,0,0,0,f5a1b2e7-dirty,,,replay,199,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,480,215,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,4,1004,1,47.3,0,0,0,0,f5a1b2e7-dirty,,,replay,206,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,481,222,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,5,1005,1,55.33,0,0,0,0,f5a1b2e7-dirty,,,replay,332,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,482,348,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,6,1006,1,36.16,0,0,0,0,f5a1b2e7-dirty,,,replay,185,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,483,201,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,7,1007,1,40.05,0,0,0,0,f5a1b2e7-dirty,,,replay,201,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,484,217,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,8,1008,1,58.23,0,0,0,0,f5a1b2e7-dirty,,,replay,297,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,485,309,0,600,0,0.0,0,,,,,,,replay
+CoffeeSetupMug,9,1009,1,39.02,0,0,0,0,f5a1b2e7-dirty,,,replay,182,Pick the mug from the counter and place it under the coffee machine dispenser.,start,0.0,486,198,0,600,0,0.0,0,,,,,,,replay

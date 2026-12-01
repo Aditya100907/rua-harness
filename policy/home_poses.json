@@ -1,0 +1,401 @@
+{
+ "CloseBlenderLid": {
+  "pos": [
+   0.24612,
+   -0.00457,
+   0.59711
+  ],
+  "quat": [
+   -0.98957,
+   -0.03174,
+   -0.13882,
+   0.0217
+  ],
+  "n": 502,
+  "pos_spread_cm_median": 1.32,
+  "pos_spread_cm_p90": 2.23,
+  "rot_spread_deg_median": 2.54,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "CloseFridge": {
+  "pos": [
+   0.24653,
+   -0.00509,
+   0.59597
+  ],
+  "quat": [
+   -0.9895,
+   -0.0329,
+   -0.13906,
+   0.02183
+  ],
+  "n": 513,
+  "pos_spread_cm_median": 1.4,
+  "pos_spread_cm_p90": 2.38,
+  "rot_spread_deg_median": 2.72,
+  "gripper_qpos": [
+   0.0205,
+   -0.0205
+  ]
+ },
+ "CloseToasterOvenDoor": {
+  "pos": [
+   0.247,
+   -0.00317,
+   0.59669
+  ],
+  "quat": [
+   -0.98936,
+   -0.03342,
+   -0.14001,
+   0.02109
+  ],
+  "n": 505,
+  "pos_spread_cm_median": 1.35,
+  "pos_spread_cm_p90": 2.34,
+  "rot_spread_deg_median": 2.56,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "CoffeeSetupMug": {
+  "pos": [
+   0.24694,
+   -0.00411,
+   0.59574
+  ],
+  "quat": [
+   -0.98959,
+   -0.03353,
+   -0.13829,
+   0.0217
+  ],
+  "n": 502,
+  "pos_spread_cm_median": 1.41,
+  "pos_spread_cm_p90": 2.41,
+  "rot_spread_deg_median": 2.71,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "NavigateKitchen": {
+  "pos": [
+   0.24619,
+   -0.00431,
+   0.59513
+  ],
+  "quat": [
+   -0.98977,
+   -0.03241,
+   -0.1373,
+   0.02148
+  ],
+  "n": 500,
+  "pos_spread_cm_median": 1.35,
+  "pos_spread_cm_p90": 2.26,
+  "rot_spread_deg_median": 2.62,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "OpenCabinet": {
+  "pos": [
+   0.24752,
+   -0.00424,
+   0.5962
+  ],
+  "quat": [
+   -0.98962,
+   -0.03251,
+   -0.13827,
+   0.02175
+  ],
+  "n": 500,
+  "pos_spread_cm_median": 1.37,
+  "pos_spread_cm_p90": 2.47,
+  "rot_spread_deg_median": 2.66,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "OpenDrawer": {
+  "pos": [
+   0.24727,
+   -0.00417,
+   0.59548
+  ],
+  "quat": [
+   -0.98976,
+   -0.0319,
+   -0.13749,
+   0.0214
+  ],
+  "n": 514,
+  "pos_spread_cm_median": 1.34,
+  "pos_spread_cm_p90": 2.32,
+  "rot_spread_deg_median": 2.68,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "OpenStandMixerHead": {
+  "pos": [
+   0.24656,
+   -0.00455,
+   0.59679
+  ],
+  "quat": [
+   -0.98938,
+   -0.03258,
+   -0.14014,
+   0.0207
+  ],
+  "n": 502,
+  "pos_spread_cm_median": 1.36,
+  "pos_spread_cm_p90": 2.2,
+  "rot_spread_deg_median": 2.59,
+  "gripper_qpos": [
+   0.0205,
+   -0.0205
+  ]
+ },
+ "PickPlaceCounterToCabinet": {
+  "pos": [
+   0.24622,
+   -0.00414,
+   0.59788
+  ],
+  "quat": [
+   -0.98927,
+   -0.03186,
+   -0.14096,
+   0.02135
+  ],
+  "n": 502,
+  "pos_spread_cm_median": 1.36,
+  "pos_spread_cm_p90": 2.37,
+  "rot_spread_deg_median": 2.66,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "PickPlaceCounterToStove": {
+  "pos": [
+   0.24705,
+   -0.00426,
+   0.59534
+  ],
+  "quat": [
+   -0.98974,
+   -0.03268,
+   -0.13751,
+   0.02102
+  ],
+  "n": 501,
+  "pos_spread_cm_median": 1.39,
+  "pos_spread_cm_p90": 2.37,
+  "rot_spread_deg_median": 2.57,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "PickPlaceDrawerToCounter": {
+  "pos": [
+   0.24714,
+   -0.00388,
+   0.5962
+  ],
+  "quat": [
+   -0.98962,
+   -0.03262,
+   -0.13838,
+   0.02103
+  ],
+  "n": 501,
+  "pos_spread_cm_median": 1.42,
+  "pos_spread_cm_p90": 2.32,
+  "rot_spread_deg_median": 2.73,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "PickPlaceSinkToCounter": {
+  "pos": [
+   0.24658,
+   -0.00343,
+   0.59655
+  ],
+  "quat": [
+   -0.98946,
+   -0.03392,
+   -0.13924,
+   0.02066
+  ],
+  "n": 501,
+  "pos_spread_cm_median": 1.42,
+  "pos_spread_cm_p90": 2.37,
+  "rot_spread_deg_median": 2.6,
+  "gripper_qpos": [
+   0.0205,
+   -0.0205
+  ]
+ },
+ "PickPlaceToasterToCounter": {
+  "pos": [
+   0.24674,
+   -0.0043,
+   0.5957
+  ],
+  "quat": [
+   -0.98977,
+   -0.03192,
+   -0.13752,
+   0.02081
+  ],
+  "n": 512,
+  "pos_spread_cm_median": 1.33,
+  "pos_spread_cm_p90": 2.26,
+  "rot_spread_deg_median": 2.66,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "SlideDishwasherRack": {
+  "pos": [
+   0.24644,
+   -0.00432,
+   0.59719
+  ],
+  "quat": [
+   -0.98937,
+   -0.03288,
+   -0.14016,
+   0.02068
+  ],
+  "n": 502,
+  "pos_spread_cm_median": 1.42,
+  "pos_spread_cm_p90": 2.35,
+  "rot_spread_deg_median": 2.6,
+  "gripper_qpos": [
+   0.0205,
+   -0.0205
+  ]
+ },
+ "TurnOffStove": {
+  "pos": [
+   0.24654,
+   -0.00548,
+   0.59502
+  ],
+  "quat": [
+   -0.98966,
+   -0.03147,
+   -0.13813,
+   0.02227
+  ],
+  "n": 500,
+  "pos_spread_cm_median": 1.48,
+  "pos_spread_cm_p90": 2.34,
+  "rot_spread_deg_median": 2.8,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "TurnOnElectricKettle": {
+  "pos": [
+   0.24681,
+   -0.00409,
+   0.59574
+  ],
+  "quat": [
+   -0.98962,
+   -0.03229,
+   -0.13849,
+   0.02052
+  ],
+  "n": 520,
+  "pos_spread_cm_median": 1.39,
+  "pos_spread_cm_p90": 2.3,
+  "rot_spread_deg_median": 2.66,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "TurnOnMicrowave": {
+  "pos": [
+   0.2466,
+   -0.00363,
+   0.59619
+  ],
+  "quat": [
+   -0.98951,
+   -0.03305,
+   -0.13905,
+   0.02098
+  ],
+  "n": 543,
+  "pos_spread_cm_median": 1.35,
+  "pos_spread_cm_p90": 2.46,
+  "rot_spread_deg_median": 2.67,
+  "gripper_qpos": [
+   0.0205,
+   -0.0205
+  ]
+ },
+ "TurnOnSinkFaucet": {
+  "pos": [
+   0.24723,
+   -0.00479,
+   0.59574
+  ],
+  "quat": [
+   -0.98952,
+   -0.03183,
+   -0.13913,
+   0.02206
+  ],
+  "n": 506,
+  "pos_spread_cm_median": 1.34,
+  "pos_spread_cm_p90": 2.33,
+  "rot_spread_deg_median": 2.61,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ },
+ "default": {
+  "pos": [
+   0.2467,
+   -0.00424,
+   0.5962
+  ],
+  "quat": [
+   -0.98956,
+   -0.03253,
+   -0.13877,
+   0.02128
+  ],
+  "n": 9126,
+  "pos_spread_cm_median": 1.37,
+  "pos_spread_cm_p90": 2.35,
+  "rot_spread_deg_median": 2.65,
+  "gripper_qpos": [
+   0.0206,
+   -0.0205
+  ]
+ }
+}

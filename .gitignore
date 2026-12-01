@@ -9,3 +9,5 @@ runs/
 logs/
 .env
 *.key
+COMMIT
+results/parts/

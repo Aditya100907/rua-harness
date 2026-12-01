@@ -1,0 +1,67 @@
+# Paper tables (hand-maintained; numbers from docs/research_journal.md)
+
+Success = episodes passed / episodes, 95% Wilson interval. Perfect commands = 3D targets from the simulator
+labels (the policy side of the format question); the pointing model's commands are reported separately.
+Last updated: Tue Dec 1, 09:25 (by date).
+
+## Table 1. Command format, 18 RoboCasa tasks (target kitchens, 50 episodes per task, seeds 1000-1049)
+
+Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1).
+
+| policy (format) | seed 0 | seed 1 | seed 2 | mean (range) |
+|---|---|---|---|---|
+| 3D point map + 3D target, 150k | 614/900 = 68% | 549/900 = 61% | 613/900 = 68% | 66% (61-68) |
+| sentence, 150k | 430/900 = 48% | 250/900 = 28% | 238/900 = 26% | 34% (26-48) |
+| sentence, 300k | 921/1800 = 51% (100 eps/task); same-code rescore 451/900 = 50% | 280/900 = 31% | 275/900 = 31% | 38% (31-51) |
+
+- Same-seed paired (seed 0, 3D 200k vs sentence 300k, same code at eval): 611/900 vs 451/900, 234 gained / 74 lost.
+- Seed spread is large for both formats (journal D39, D39b): the sentence seed 0 retrained on current code reproduces seed 0 (50k: 313 vs 297 of 756 paired), so the spread is training noise, not a code change.
+- Same-seed paired at 150k, 3D vs sentence: seed 0 258 gained / 74 lost; seed 1 354 / 55; seed 2 401 / 26. 3D wins on every seed; its seed spread (61-68) is much smaller than the sentence's (26-48).
+- Sentence + point-map image without the 3D target (D15, seed 0, 150k): 334/900 = 37% (Table 6); the gain comes from the 3D target.
+
+## Table 2. New kitchens (all-new layouts and styles), 18 tasks x 50, seeds 1000-1049
+
+| policy | seed 0 | seed 1 |
+|---|---|---|
+| 3D, 150k | 460/899 = 51% | 394/900 = 44% |
+| sentence | 219/899 = 24% (300k) | 93/900 = 10% (300k) |
+
+## Table 3. Three-step chains (seeds 2000-2394; one seam rule: home, tuck the arm low, drive, home)
+
+| chain | 3D + oracle base | sentence + oracle base | 3D + perception base (seen2) | 3D + perception base, tuned (cab vis 0.02 + facing snap) |
+|---|---|---|---|---|
+| cab (250) | 75/250 = 30% [25, 36] | 30/235 = 13% [9, 18] | 33/249 = 13% [10, 18] | 37/246 = 15% |
+| fix (94) | 31/94 = 33% [24, 43] | 15/94 = 16% [10, 25] | 4/94 = 4% [2, 10] | 8/94 = 9% |
+| sink (180) | 50/180 = 28% [22, 35] | 4/180 = 2% [1, 6] | 21/180 = 12% [8, 17] | 39/180 = 22% |
+
+- Seed 0 policies (3D 240k, sentence 300k), perfect per-step 3D points for 3D. Ablation (no tuck, D30): 3D oracle base cab 72/237, fix 10/94, sink 50/180.
+- Paired 3D vs sentence (oracle base): cab 46/6, fix 25/9, sink 47/1.
+
+## Table 4. Pick-place command components (3D 18-task policy 150k, PickPlaceCounterToCabinet, 50 episodes)
+
+| grasp point | place point | success |
+|---|---|---|
+| perfect | perfect | 30/50 |
+| perfect | perfect + 5 / 10 / 20 cm | 28 / 28 / 28 |
+| pointer | perfect | 27/50 |
+| pointer | cabinet face (perception) | 26/50 |
+| pointer | pointer | 18/50 |
+
+## Table 5. Control: is the 3D gain just being brought near the target? (seed 0, 50 episodes per task, seeds 1000-1049)
+
+| task | sentence | scripted move to 8 cm short of the grasp point, then sentence | 3D (200k) |
+|---|---|---|---|
+| OpenDrawer | 33 | 0 | 42 |
+| TurnOnMicrowave | 27 | 0 | 28 |
+| PickPlaceCounterToCabinet | 21 | 22 | 32 |
+| PickPlaceCounterToStove | 8 | 5 | 31 |
+
+## Table 6. Is the 3D gain the image or the target? (18 tasks, seed 0, 150k, 900 paired episodes)
+
+| image | command | success |
+|---|---|---|
+| RGB | sentence | 430/900 = 48% |
+| point map (no color) | sentence | 334/900 = 37% |
+| point map (no color) | sentence + 3D target | 614/900 = 68% |
+
+Seed 1 of the middle row is queued. Pick-place drives the drop in the middle row (5 pick-place tasks: 132 -> 16 of 250).

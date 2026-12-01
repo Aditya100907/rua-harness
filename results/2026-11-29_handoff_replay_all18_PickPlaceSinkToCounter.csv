@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+PickPlaceSinkToCounter,0,1000,1,26.32,0,0,0,0,f5a1b2e7-dirty,,,replay,135,Pick the steak from the sink and place it on the plate located on the counter.,mid50,0.5,476,298,148,752,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,1,1001,1,27.7,0,0,0,0,f5a1b2e7-dirty,,,replay,146,Pick the lime from the sink and place it on the plate located on the counter.,mid50,0.5,477,322,160,740,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,2,1002,1,26.65,0,0,0,0,f5a1b2e7-dirty,,,replay,169,Pick the chicken drumstick from the sink and place it on the plate located on the counter.,mid50,0.5,478,369,184,716,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,3,1003,1,24.14,0,0,0,0,f5a1b2e7-dirty,,,replay,140,Pick the lime from the sink and place it on the plate located on the counter.,mid50,0.5,479,311,155,745,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,4,1004,1,22.69,0,0,0,0,f5a1b2e7-dirty,,,replay,146,Pick the pear from the sink and place it on the plate located on the counter.,mid50,0.5,480,323,161,739,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,5,1005,1,27.55,0,0,0,0,f5a1b2e7-dirty,,,replay,171,Pick the cucumber from the sink and place it on the plate located on the counter.,mid50,0.5,481,373,186,714,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,6,1006,1,39.04,0,0,0,0,f5a1b2e7-dirty,,,replay,254,Pick the garlic from the sink and place it on the plate located on the counter.,mid50,0.5,482,538,268,632,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,7,1007,0,38.44,0,0,0,0,f5a1b2e7-dirty,,,replay,239,Pick the carrot from the sink and place it on the plate located on the counter.,mid50,0.5,483,477,238,662,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,8,1008,1,42.8,0,0,0,0,f5a1b2e7-dirty,,,replay,238,Pick the kiwi from the sink and place it on the plate located on the counter.,mid50,0.5,484,506,252,648,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,9,1009,1,28.36,0,0,0,0,f5a1b2e7-dirty,,,replay,185,Pick the broccoli from the sink and place it on the plate located on the counter.,mid50,0.5,485,401,200,700,0,0.0,1,,,,,,,replay
+PickPlaceSinkToCounter,0,1000,1,60.01,0,0,0,0,f5a1b2e7-dirty,,,replay,282,Pick the steak from the sink and place it on the plate located on the counter.,start,0.0,476,298,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,1,1001,1,63.32,0,0,0,0,f5a1b2e7-dirty,,,replay,305,Pick the lime from the sink and place it on the plate located on the counter.,start,0.0,477,322,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,2,1002,1,66.05,0,0,0,0,f5a1b2e7-dirty,,,replay,353,Pick the chicken drumstick from the sink and place it on the plate located on the counter.,start,0.0,478,369,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,3,1003,1,53.47,0,0,0,0,f5a1b2e7-dirty,,,replay,295,Pick the lime from the sink and place it on the plate located on the counter.,start,0.0,479,311,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,4,1004,1,50.63,0,0,0,0,f5a1b2e7-dirty,,,replay,307,Pick the pear from the sink and place it on the plate located on the counter.,start,0.0,480,323,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,5,1005,1,64.37,0,0,0,0,f5a1b2e7-dirty,,,replay,358,Pick the cucumber from the sink and place it on the plate located on the counter.,start,0.0,481,373,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,6,1006,1,94.6,0,0,0,0,f5a1b2e7-dirty,,,replay,522,Pick the garlic from the sink and place it on the plate located on the counter.,start,0.0,482,538,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,7,1007,1,91.45,0,0,0,0,f5a1b2e7-dirty,,,replay,460,Pick the carrot from the sink and place it on the plate located on the counter.,start,0.0,483,477,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,8,1008,1,110.7,0,0,0,0,f5a1b2e7-dirty,,,replay,490,Pick the kiwi from the sink and place it on the plate located on the counter.,start,0.0,484,506,0,900,0,0.0,0,,,,,,,replay
+PickPlaceSinkToCounter,9,1009,0,71.59,0,0,0,0,f5a1b2e7-dirty,,,replay,401,Pick the broccoli from the sink and place it on the plate located on the counter.,start,0.0,485,401,0,900,0,0.0,0,,,,,,,replay

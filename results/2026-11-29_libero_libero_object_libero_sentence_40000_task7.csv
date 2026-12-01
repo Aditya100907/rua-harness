@@ -1,0 +1,21 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,0,0,1,21.26,0,0,0,0,3d042fa,40000,sentence,libero_sentence,120,pick up the milk and place it in the basket,libero_object,5.8,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,1,1,1,22.53,0,0,0,0,3d042fa,40000,sentence,libero_sentence,132,pick up the milk and place it in the basket,libero_object,6.25,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,2,2,1,25.37,0,0,0,0,3d042fa,40000,sentence,libero_sentence,146,pick up the milk and place it in the basket,libero_object,7.4,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,3,3,1,21.33,0,0,0,0,3d042fa,40000,sentence,libero_sentence,128,pick up the milk and place it in the basket,libero_object,5.61,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,4,4,1,27.45,0,0,0,0,3d042fa,40000,sentence,libero_sentence,176,pick up the milk and place it in the basket,libero_object,7.62,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,5,5,1,22.61,0,0,0,0,3d042fa,40000,sentence,libero_sentence,136,pick up the milk and place it in the basket,libero_object,6.08,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,6,6,1,22.54,0,0,0,0,3d042fa,40000,sentence,libero_sentence,130,pick up the milk and place it in the basket,libero_object,6.46,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,7,7,1,21.91,0,0,0,0,3d042fa,40000,sentence,libero_sentence,130,pick up the milk and place it in the basket,libero_object,6.04,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,8,8,1,22.03,0,0,0,0,3d042fa,40000,sentence,libero_sentence,127,pick up the milk and place it in the basket,libero_object,6.03,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,9,9,0,45.51,0,0,0,0,3d042fa,40000,sentence,libero_sentence,280,pick up the milk and place it in the basket,libero_object,13.14,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,10,10,1,22.37,0,0,0,0,3d042fa,40000,sentence,libero_sentence,131,pick up the milk and place it in the basket,libero_object,6.03,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,11,11,1,21.47,0,0,0,0,3d042fa,40000,sentence,libero_sentence,125,pick up the milk and place it in the basket,libero_object,5.8,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,12,12,1,22.77,0,0,0,0,3d042fa,40000,sentence,libero_sentence,129,pick up the milk and place it in the basket,libero_object,6.44,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,13,13,1,22.73,0,0,0,0,3d042fa,40000,sentence,libero_sentence,137,pick up the milk and place it in the basket,libero_object,6.17,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,14,14,1,21.57,0,0,0,0,3d042fa,40000,sentence,libero_sentence,132,pick up the milk and place it in the basket,libero_object,5.69,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,15,15,1,20.34,0,0,0,0,3d042fa,40000,sentence,libero_sentence,122,pick up the milk and place it in the basket,libero_object,5.4,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,16,16,1,39.81,0,0,0,0,3d042fa,40000,sentence,libero_sentence,245,pick up the milk and place it in the basket,libero_object,11.24,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,17,17,0,41.22,0,0,0,0,3d042fa,40000,sentence,libero_sentence,280,pick up the milk and place it in the basket,libero_object,11.52,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,18,18,1,22.41,0,0,0,0,3d042fa,40000,sentence,libero_sentence,130,pick up the milk and place it in the basket,libero_object,6.14,mse,zero
+libero_object/pick_up_the_milk_and_place_it_in_the_basket,19,19,1,21.54,0,0,0,0,3d042fa,40000,sentence,libero_sentence,127,pick up the milk and place it in the basket,libero_object,5.82,mse,zero

@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,model_seconds,state_err0,image_err0,command_mode,point_error_cm,min_dist_cmd_cm,min_dist_true_cm,demo_episode,img_rowdiff0,objective,nfe,z0,determinism_fix,depth_noise
+PickPlaceCounterToCabinet,0,1000,1,138.47,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,453,skill pick place object coffee cup to cabinet,22.58,,,drop_source,0.0,2.6,2.6,,7.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,1,1001,0,203.56,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object ladle to cabinet,36.22,,,drop_source,0.0,0.9,0.9,,5.8,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,2,1002,1,86.52,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,249,skill pick place object bread to cabinet,12.44,,,drop_source,0.0,2.2,2.2,,5.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,3,1003,0,196.0,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object blender jug to cabinet,36.11,,,drop_source,0.0,11.3,11.3,,5.0,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,4,1004,0,241.72,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object boxed food to cabinet,36.01,,,drop_source,0.0,87.0,87.0,,5.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,5,1005,1,86.79,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,204,skill pick place object avocado to cabinet,10.34,,,drop_source,0.0,1.8,1.8,,5.3,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,6,1006,0,206.9,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object bell pepper to cabinet,36.17,,,drop_source,0.0,5.8,5.8,,6.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,7,1007,0,204.11,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object jar to cabinet,36.06,,,drop_source,0.0,26.7,26.7,,7.7,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,8,1008,0,201.75,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object sponge to cabinet,36.18,,,drop_source,0.0,1.0,1.0,,6.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,9,1009,0,186.55,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object aluminum foil to cabinet,35.34,,,drop_source,0.0,26.3,26.3,,5.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,10,1010,0,217.39,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object whisk to cabinet,37.03,,,drop_source,0.0,1.1,1.1,,6.7,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,11,1011,0,190.41,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object bell pepper to cabinet,37.09,,,drop_source,0.0,3.3,3.3,,6.1,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,12,1012,0,204.97,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object coffee cup to cabinet,36.82,,,drop_source,0.0,48.3,48.3,,5.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,13,1013,1,93.4,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,326,skill pick place object squash to cabinet,16.16,,,drop_source,0.0,1.4,1.4,,4.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,14,1014,0,199.12,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cake to cabinet,36.11,,,drop_source,0.0,2.6,2.6,,6.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,15,1015,0,213.96,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object kettle non electric to cabinet,36.48,,,drop_source,0.0,5.5,5.5,,7.0,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,16,1016,0,284.93,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object donut to cabinet,36.44,,,drop_source,0.0,1.6,1.6,,6.1,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,17,1017,1,73.86,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,286,skill pick place object bell pepper to cabinet,14.38,,,drop_source,0.0,1.7,1.7,,6.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,18,1018,0,218.99,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cereal to cabinet,36.27,,,drop_source,0.0,3.2,3.2,,7.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,19,1019,0,259.94,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object bread to cabinet,36.03,,,drop_source,0.0,1.5,1.5,,4.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,20,1020,0,212.28,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object kebab skewer to cabinet,36.02,,,drop_source,0.0,4.6,4.6,,5.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,21,1021,1,84.94,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,225,skill pick place object bottled drink to cabinet,11.2,,,drop_source,0.0,2.1,2.1,,5.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,22,1022,0,231.98,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object croissant to cabinet,36.89,,,drop_source,0.0,19.7,19.7,,5.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,23,1023,0,179.33,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cup to cabinet,36.07,,,drop_source,0.0,14.9,14.9,,4.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,24,1024,1,81.88,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,295,skill pick place object egg to cabinet,14.12,,,drop_source,0.0,1.5,1.5,,6.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,25,1025,0,212.72,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cheese grater to cabinet,36.0,,,drop_source,0.0,6.2,6.2,,5.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,26,1026,0,223.03,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cream cheese stick to cabinet,35.87,,,drop_source,0.0,2.1,2.1,,5.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,27,1027,0,257.82,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object liquor to cabinet,35.85,,,drop_source,0.0,5.0,5.0,,5.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,28,1028,1,135.43,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,334,skill pick place object garlic to cabinet,16.01,,,drop_source,0.0,2.2,2.2,,6.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,29,1029,0,198.88,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object glass cup to cabinet,36.11,,,drop_source,0.0,43.9,43.9,,6.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,30,1030,0,199.77,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cream cheese stick to cabinet,35.72,,,drop_source,0.0,0.6,0.6,,5.3,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,31,1031,0,232.88,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object squash to cabinet,36.18,,,drop_source,0.0,4.2,4.2,,7.5,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,32,1032,0,260.91,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object shaker to cabinet,36.0,,,drop_source,0.0,1.9,1.9,,5.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,33,1033,0,224.66,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object donut to cabinet,36.41,,,drop_source,0.0,1.7,1.7,,7.1,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,34,1034,0,225.03,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object wine to cabinet,36.38,,,drop_source,0.0,6.9,6.9,,5.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,35,1035,0,187.3,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object spray to cabinet,36.79,,,drop_source,0.0,0.9,0.9,,4.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,36,1036,0,220.01,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object canned food to cabinet,36.98,,,drop_source,0.0,4.5,4.5,,5.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,37,1037,0,216.96,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object pear to cabinet,35.41,,,drop_source,0.0,4.1,4.1,,5.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,38,1038,0,194.86,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object mustard to cabinet,35.47,,,drop_source,0.0,8.2,8.2,,5.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,39,1039,1,82.32,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,246,skill pick place object canned food to cabinet,11.42,,,drop_source,0.0,1.3,1.3,,6.1,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,40,1040,0,187.4,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object mayonnaise to cabinet,34.8,,,drop_source,0.0,4.7,4.7,,4.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,41,1041,0,210.25,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object tongs to cabinet,36.98,,,drop_source,0.0,2.2,2.2,,5.1,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,42,1042,0,232.77,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object kebab skewer to cabinet,34.7,,,drop_source,0.0,3.6,3.6,,7.7,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,43,1043,0,228.62,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object mustard to cabinet,34.77,,,drop_source,0.0,3.8,3.8,,5.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,44,1044,0,186.71,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object kiwi to cabinet,34.36,,,drop_source,0.0,59.6,59.6,,4.8,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,45,1045,0,217.76,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cheese grater to cabinet,35.84,,,drop_source,0.0,105.0,105.0,,2.6,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,46,1046,0,219.44,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object egg to cabinet,34.18,,,drop_source,0.0,16.5,16.5,,7.2,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,47,1047,0,212.22,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cake to cabinet,36.05,,,drop_source,0.0,0.8,0.8,,5.9,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,48,1048,0,196.56,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object cheese to cabinet,36.44,,,drop_source,0.0,97.7,97.7,,5.4,mse,1,zero,1,clean
+PickPlaceCounterToCabinet,49,1049,0,196.67,0,0,0,0,26c4445,20000,points_2d,gen_v2_points_2d_nd0,750,skill pick place object wine to cabinet,34.22,,,drop_source,0.0,1.8,1.8,,6.6,mse,1,zero,1,clean
