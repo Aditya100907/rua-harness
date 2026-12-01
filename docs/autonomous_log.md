@@ -606,3 +606,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 06:07 D39b early: mean train loss 2-5k / 5-10k: sentence s0 0.411/0.3285, s0_v2 (current code) 0.4112/0.335, s1 0.4026/0.3273, s1_v2 0.3986/0.3305, s2 0.402/0.3607. s0_v2 tracks s0 closely so far (same seed, same data order): points to unchanged training code; the seeds separated only after ~100k (140-150k: 0.0745 vs 0.0849/0.0883), so read again at 50k/100k/150k.
 - Tue Dec 1 06:33 (1f48977e) mask_all18 at 43.8k, steady ~10k/h; 50k save about 07:10 (watcher scores 18 tasks).
 - Tue Dec 01 06:47 D42 written (journal, findings). D35 step 1: RUA_SEEN2_SNAP (facing rounded to the start grid, the map mode's tuned rule); tuning probe on seeds 7000-7059, cab + fix, seen2 + tuck, snap off/on.
+- Tue Dec 01 06:49 D43a: RUA_SEEN2_BACKOFF + nf_peak logging. Tuning probe fix + sink seen2 + tuck, seeds 7000-7059, backoff 0.2/0.3/0.4, snap off.
