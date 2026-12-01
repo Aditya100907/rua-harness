@@ -10,7 +10,7 @@ Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1)
 
 | policy (format) | seed 0 | seed 1 | seed 2 | mean (range) |
 |---|---|---|---|---|
-| 3D point map + 3D target, 150k | 581/850 = 68% (17 tasks; 18th scoring) | 549/900 = 61% | pending (training, ~12:00) | |
+| 3D point map + 3D target, 150k | 614/900 = 68% | 549/900 = 61% | pending (training, ~12:00) | |
 | sentence, 150k | 430/900 = 48% | 250/900 = 28% | 238/900 = 26% | 34% (26-48) |
 | sentence, 300k | 921/1800 = 51% (100 eps/task); same-code rescore 451/900 = 50% | 280/900 = 31% | 275/900 = 31% | 38% (31-51) |
 
