@@ -177,29 +177,33 @@ def segment(task: str, contact_target: np.ndarray, actions: np.ndarray, states: 
     if not runs:
         return []
     cs, ce = runs[0][0], runs[-1][1]
-    # a grasp: a close command whose closed stretch overlaps target contact for at least 5 frames
-    grasp = None
-    for c0, c1 in _runs(closed, gap=1):
-        # a close more than 30 frames before the first contact is a closed-finger push, not a grasp
-        if contact_target[c0:c1].sum() >= 5 and c1 > cs and c0 >= cs - 30:
-            grasp = (c0, c1)
-            break
     move = MOVE[task]
-    segs = []
-    if grasp is not None:
-        c0, c1 = grasp
-        a = max(min(cs, c0), 1)
+    # grasp cycles: a close command whose closed stretch overlaps target contact for at least 5 frames. Several
+    # cycles happen (double cabinet doors: grasp, pull, release, then the second door); between two cycles the
+    # gripper's move to the next part is a reach. A close more than 30 frames before the cycle's first contact is
+    # a closed-finger push, not a grasp.
+    segs, prev = [], 0
+    for c0, c1 in _runs(closed, gap=1):
+        if c1 <= prev:
+            continue
+        first = next((t for t in range(prev, min(c1, n)) if contact_target[t]), None)
+        if first is None or contact_target[c0:c1].sum() < 5 or c0 < first - 30:
+            continue
+        a = max(min(first, c0), prev + 1)
         g = max(a + 1, _settle(fingers, c0, n))
-        segs = [("reach", 0, a), ("grasp", a, g)]
+        segs += [("reach", prev, a), ("grasp", a, g)]
         if c1 >= n:                                   # holds to the end (drawer, door demos end on success)
             segs.append((move, g, n))
-        else:
-            r_open = _settle(fingers, c1, n)
-            lost = next((t for t in range(c1, n) if not contact_target[t]), n)
-            r = max(c1 + 1, min(max(r_open, lost), n))
-            segs += [(move, g, c1), ("release", c1, r)]
-            if r < n:
-                segs.append(("retreat", r, n))
+            prev = n
+            break
+        r_open = _settle(fingers, c1, n)
+        lost = next((t for t in range(c1, n) if not contact_target[t]), n)
+        r = max(c1 + 1, min(max(r_open, lost), n))
+        segs += [(move, g, c1), ("release", c1, r)]
+        prev = r
+    if segs:
+        if prev < n:
+            segs.append(("retreat", prev, n))
     else:
         cs = max(cs, 1)
         segs = [("reach", 0, cs), (move, cs, ce)]

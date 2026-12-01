@@ -40,3 +40,13 @@ def test_closed_finger_press_is_not_a_grasp():
 def test_no_contact_gives_no_segments():
     c, a, st = _demo(50)
     assert segment("OpenDrawer", c, a, st) == []
+
+
+def test_two_grasp_cycles_double_door():
+    c, a, st = _demo(300, close=50, open_=100, contact=[(48, 105), (180, 240)])
+    a[180:230, 11] = 1
+    st[183:230, 14:16] = 0.01
+    segs = segment("OpenCabinet", c, a, st)
+    assert [s["name"] for s in segs] == ["reach", "grasp", "pull", "release", "reach", "grasp", "pull", "release",
+                                         "retreat"]
+    assert all(x["end"] == y["start"] for x, y in zip(segs, segs[1:])) and segs[-1]["end"] == 300
