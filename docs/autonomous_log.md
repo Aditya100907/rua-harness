@@ -578,3 +578,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 00:48 D23: place_from_face (pointer on 'Open the cabinet door.' at z 1.1-1.9 m, base_seen front plane facing, 15 cm inward, z = 1.475 m, the median demo place label; labels q10-q90 1.45-1.53). Tuning probe on seeds 2000-2019 running locally. D24 waits on SAM3 found rates.
 - Tue Dec 01 00:50 D24 fired (SAM3 object found 0.50 per call on pick-place < 0.6; fixture 0.99). New masker mode sam3_ball; submitted all_new 3dmask 20k x 3 tasks.
 - Tue Dec 01 00:57 D23 prior arm labelled SHORTCUT (command_mode, journal); all_new prior run 35292410.
+- Tue Dec 01 01:27 Chain table written (journal, findings). Submitted D17 sink (35295365) and cab with 3D seed 1 at 100k (35295366).
