@@ -1,6 +1,6 @@
 #!/bin/bash
 # Clean-clone test: does a fresh copy of the repo work with the existing 'dem' env?
-#   bash scripts/clean_clone_test.sh               # branch overnight-nov26 of this checkout
+#   bash scripts/clean_clone_test.sh               # branch command-format-study of this checkout
 #   BRANCH=main KEEP=1 bash scripts/clean_clone_test.sh
 # Steps:
 #   1. git clone this checkout (committed files only) into a temp folder
@@ -16,7 +16,7 @@
 # Writes nothing into this checkout. Prints CLEAN CLONE OK at the end if every step passed.
 set -uo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-BRANCH="${BRANCH:-overnight-nov26}"
+BRANCH="${BRANCH:-command-format-study}"
 PY="${PY:-$HOME/miniconda3/envs/dem/bin/python}"
 DEVICE="${DEVICE:-cpu}"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/rua_clean_clone.XXXXXX")"

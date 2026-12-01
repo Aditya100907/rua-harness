@@ -15,7 +15,7 @@ skill stops when `env._check_success()` turns true. That is simulator ground
 truth: it is used here only to stop the skill, and the returned dict keeps it
 under `grading_only`, which the agent-facing tool must not show the LLM. Pass
 `stop_on_success=False` for a skill that runs to its time limit. A learned done
-output is in the backlog (docs/OVERNIGHT.md, Part L).
+output is in the backlog (docs/first_runs_plan.md, Part L).
 """
 from __future__ import annotations
 
