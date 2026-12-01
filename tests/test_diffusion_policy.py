@@ -3,7 +3,7 @@ import json
 
 import numpy as np
 import pytest
-import torch
+torch = pytest.importorskip("torch")   # CI runs without torch; full runs use the dem env
 
 from policy import diffusion_policy as dpm
 
