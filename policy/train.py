@@ -130,7 +130,10 @@ def parse_args(argv=None):
     ap.add_argument("--mg-episodes", type=int, default=500, help="MimicGen demos per task (the first N)")
     ap.add_argument("--mg-episodes-task", default="",
                     help="per-task override of --mg-episodes, '<Task>__mg=2000,...' (research D3 pick-place top-up); "
-                         "the frames of an override task must be extracted for that count (own RUA_FRAMES dir)")
+                         "the frames of an override task must be extracted for that count (own --frames-base)")
+    ap.add_argument("--frames-base", default=None,
+                    help="frame store root (sets RUA_FRAMES; kept in args.txt so a resubmitted run reads the same "
+                         "frames). Default $SCR/frames")
     ap.add_argument("--img-aug", type=float, default=0.0,
                     help="unseen-kitchen fix (a): probability per image of random shift/zoom (crop 0.85..1) and color "
                          "jitter (+-30%% brightness, contrast, saturation; policy/img_aug.py). RGB formats only")
@@ -238,6 +241,8 @@ def main(argv=None) -> None:
             raise ValueError(f"--init-from stats lack tasks {missing}")
     os.environ["RUA_MG_EPISODES"] = str(args.mg_episodes)   # read by policy.data (inherited by workers)
     os.environ["RUA_MG_EPISODES_TASK"] = args.mg_episodes_task
+    if args.frames_base:
+        os.environ["RUA_FRAMES"] = args.frames_base
     if args.init_from and not resuming:
         for t in args.mg_tasks:            # MimicGen demos share the source task's stage-1 quantiles
             stats["per_task"][t] = stats["per_task"][paths.source_task(t)]
