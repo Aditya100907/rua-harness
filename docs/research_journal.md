@@ -1483,7 +1483,7 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **Reading.** Research prediction (cab alone3* 25-40% all scenes, 60-80% at goal) missed low on all scenes (54%) and hit at goal (74%). A fixture step from the stock start pose is almost never doable; from a demo-like base pose it works 54-84%. Together with the product-model check, the 3-step chain ceiling is set by base placement plus the drive reaching its goal (cab drive capped in 67/250). Perception-free D9 (A* path) attacks the second part; real base placement needs a seen goal.
 - **Not yet:** chain model with alone_k* (needs the c19 home/oracle2 power runs, refilling).
 
-## Mon Nov 30 22:20: D3 pick-place top-up (research directive D3)
+## Mon Nov 30 21:59: D3 pick-place top-up (research directive D3)
 - **Per-save narrow4 rates (50 eps per task, target).** MG: 50k cabinet 41, drawer 36, faucet 30, pick-place 16; 60k 43/37/-/17; 70k 40/37/-/21; 80k 44/-/-/22. Human-only: 50k 41/25/26/13. D11 condition (human-only wins by 5+ points on the 3 non-pick-place skills at 50k) fails: MG 107/150, human 92/150. D11 skipped.
 - **Decision.** Pick-place is at 44% (80k), far under D3's 70% bar. Top-up: fine-tune narrow4_mg 150k for 30k on the same 4 tasks with pick-place MimicGen 500 -> 2000 demos (narrow4_mg_ppmg2k_ft30k). Control (same, MG 500): narrow4_mg_ft30k, requested from the queue owner.
 - **Prediction.** Pick-place at 30k of top-up: 55-65% (control 45-52%); the other three skills within 4 points of the control.
@@ -1539,7 +1539,7 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **D23 (pointer grasp point, 50 eps, same seeds):** face rule (perception: pointer on the cabinet door, straight ahead of the robot to the seen depth + 25 cm, z 1.85 m; tuned on 2000-2019, frozen) 26/50; cabinet found in 32/50 (median xy error 12.8 cm, success 20/32); not found, fallback to the pointer's place point, 6/18. Paired vs the pointer-only place point (18/50): 11 gained / 3 lost, sign test p = 0.057. Fixed-offset prior (SHORTCUT baseline, not perception) 26/50 on target; on all-new kitchens 21/45 so far. References: pointer grasp + perfect place 27/50, perfect both 30/50.
 - **Reading.** Research predictions for D23 hit (error 8-15 cm: 12.8; 23-28/50: 26). A fully perceived command (pointer grasp + face-based place) reaches 26/50 against 30/50 perfect; the remaining loss is mostly the 18 scenes where the cabinet is not found. The place point needs to be within about 20 cm, not exact.
 
-## Tue Dec 1 01:45: D3 pick-place top-up, 10k and 20k (research directive D3)
+## Tue Dec 1 01:26: D3 pick-place top-up, 10k and 20k (research directive D3)
 - **Reference.** narrow4_mg_sentence_150k final (100 eps, target): cabinet 89, drawer 85, pick-place 40, faucet 78. Pick-place flat at 44-48% over 120k-140k (50 eps): a plateau, not a slow climb.
 - **Fine-tunes** from that checkpoint, 30k, lr restarts at 1e-4. 50 eps per skill (cab / drawer / pick-place / faucet):
   - control narrow4_mg_ft30k (MG 500): 10k 36/37/21/36; 20k 47/39/18/38.
@@ -1573,12 +1573,12 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **Fix (one change).** RUA_NAV_TOL="0.02,0.01" for seam drives; the speed floor's tolerance scales with it (the base barely moves below about 0.3 of full speed, so a 4 cm floor tolerance would stall inside a 2 cm window). Local check (cab drawer alone at its oracle2 pose, seeds 2003-2010): unblocked drives converge (seed 2009: 1.8 cm in 32 steps, pass); blocked drives still cap as before (4/5, 13-35 cm).
 - **Rerun submitted (matched pair, fix chain, seeds 2000-2394):** 3d_all18 240k and sentence 300k, oracle2, RUA_NAV_TOL=0.02,0.01. Research prediction: 3D fix all-3 9/94 -> 16-26/94; step 3 given 2 from 26% to 45-60%.
 
-## Tue Dec 1 02:45: D3 result at 30k (100 eps per skill)
+## Tue Dec 1 02:06: D3 result at 30k (100 eps per skill)
 - control narrow4_mg_ft30k: cabinet 88, drawer 86, pick-place 43, faucet 82. top-up narrow4_mg_ppmg2k_ft30k: 89, 86, 48, 77. Base 150k: 89, 85, 40, 78.
 - Pick-place top-up minus control: +5 (95% CI -9 to +19, z = 0.71, p = 0.48). Faucet -5 (inside noise). Prediction (55-65% pick-place) missed: 4x MimicGen pick-place data adds at most a few points.
 - **Reading.** The pick-place plateau (40-48% from 120k on, and after 30k more steps with 4x data) is not a data-count limit. Next candidates, by cost: failure classes on these 100 episodes (grasp miss vs wrong object vs drop vs place miss; D12's failures.py with --save-traj), then a change aimed at the dominant class. D3 is closed.
 
-## Tue Dec 1 03:05: 18-task 3D point map + masked training (fsc_points_3d_dist_mask_all18; owner session 1f48977e)
+## Tue Dec 1 02:07: 18-task 3D point map + masked training (fsc_points_3d_dist_mask_all18; owner session 1f48977e)
 - **Why.** On the 3 smoke tasks, 3D + masked training with oracle test masks kept 0.77 of target in all-new kitchens vs 0.62 plain (63 vs 51/150, paired 19/7, p 0.03; journal Dec 01 ~00:15). Does it hold for the 18-task policy?
 - **Run.** fsc_points_3d_dist_all18 args with one change, --mask-dir $SCR/masks --mask-frac 1.0 (masks for demos 0-249 of all 18 tasks, checked), and --steps 150000 (compared with the base at its 150k save). Job 35300465, pool B.
 - **Scoring.** Watcher: 18 tasks on target. Waiter 35300466: 3 smoke tasks x 50 eps on all_new, --mask oracle and plain, at 150k (NOTE mask_{oracle,plain}_all_new_3dmask_all18_150k). Matched base: waiter 35300599 does the same for fsc_points_3d_dist_all18 ckpt_0150000 (NOTE ..._3d_all18_150k), which had no all_new mask scoring.
