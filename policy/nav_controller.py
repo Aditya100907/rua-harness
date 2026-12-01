@@ -178,7 +178,7 @@ def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0,
 def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, approach_yaw: float | None = None,
              max_steps: int = 600, pos_tol: float = 0.05, yaw_tol: float = 0.03, stop_on_success: bool = True,
              obs: dict | None = None, replan: bool = False, gripper: float | None = None, on_step=None,
-             unstick: bool = False, plan: bool = False) -> dict:
+             unstick: bool = False, plan: bool = False, floor_tol: float = 0.04) -> dict:
     """Drive to goal_pose, or to the standoff pose of `target`. Stops at the goal (own odometry), at
     `max_steps`, or (grading hook, as run_skill) when env._check_success() turns true.
     unstick: when the base has moved under 2 cm in the last 20 steps while still far from the goal (blocked by
@@ -239,10 +239,10 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
             escape = [-0.6 * fwd] * 12 + [0.8 * left] * 20
             side, trail = -side, []
         if escape:
-            act = base_command(st, sub, gripper=gripper)
+            act = base_command(st, sub, gripper=gripper, tol=floor_tol)
             act[0:2], act[2] = escape.pop(0), 0.0
         else:
-            act = base_command(st, sub, gripper=gripper)
+            act = base_command(st, sub, gripper=gripper, tol=floor_tol)
         obs, _, _, _ = env.step(sim.lerobot_to_env_action(act))
         steps += 1
         if on_step is not None:
