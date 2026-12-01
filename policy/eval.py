@@ -331,6 +331,9 @@ def main() -> None:
     ap.add_argument("--shard", type=int, default=0, help="run episodes shard, shard + nshards, ...")
     ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--point-error-cm", type=float, default=0.0, help="N1: shift command points by this much")
+    ap.add_argument("--waypoint-cm", type=float, default=0.0,
+                    help="research D44 baseline: before the policy runs, a scripted move to this far short of the "
+                         "perfect grasp point (home rotation); 0 = off")
     ap.add_argument("--place-error-cm", type=float, default=0.0,
                     help="research D21: shift only the place point by this much, random horizontal direction")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
@@ -406,7 +409,7 @@ def main() -> None:
     import os as _os2
     scene_cols = bool(_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"))
     w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "state_err0", "image_err0", "command_mode", "point_error_cm",
-                                       "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0",
+                                       "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0", "waypoint_steps", "waypoint_err_cm",
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
@@ -565,8 +568,36 @@ def main() -> None:
                 def on_step_l(o):
                     holder["last"] = o
                     on_step(o)
-                r = run_episode(env, task, seed, act_logged, H, execute=args.execute,
+                H_run, wp = H, {}
+                if args.waypoint_cm > 0:
+                    # research D44 (baseline): scripted move to a pre-grasp pose short of the perfect grasp point
+                    # along the line from the home pose to it (home rotation), then the policy runs from there;
+                    # the move counts against the horizon. Uses simulator truth: an oracle hand-off, for comparison.
+                    from policy import homing
+                    from policy.commands_gt import perfect_command
+                    from policy.variants import world_to_base
+                    gw = perfect_command(env, task, rng=np.random.default_rng(seed + 7)).get("grasp_world")
+                    if gw is not None:
+                        hp = homing.home_pose(None)
+                        st0 = sim.state16(obs0)
+                        gb = world_to_base(np.asarray(gw, float), st0)
+                        d = gb - np.asarray(hp["pos"], float)
+                        pre = gb - args.waypoint_cm / 100.0 * d / max(1e-6, float(np.linalg.norm(d)))
+                        box = {"o": obs0}
+
+                        def _st(a12):
+                            box["o"] = env.step(sim.lerobot_to_env_action(a12))[0]
+                            return True
+                        hr = homing.drive_home(_st, lambda: sim.state16(box["o"]), {"pos": pre.tolist(), "quat": hp["quat"]},
+                                               grip="open", max_steps=int(os.environ.get("RUA_WAYPOINT_MAX", "150")), tol=0.015)
+                        obs0 = box["o"]
+                        H_run = max(H - hr["home_steps"], 1)
+                        ep_, er_ = homing.pose_error(sim.state16(obs0), pre, hp["quat"])
+                        wp = {"waypoint_steps": hr["home_steps"],
+                              "waypoint_err_cm": round(100 * float(np.linalg.norm(ep_)), 1)}
+                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute,
                                 video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l)
+                r.update(wp)
                 if args.log_signals:
                     fin = {}
                     if monitor is not None:          # the state the episode ended in (success or horizon)
@@ -589,6 +620,9 @@ def main() -> None:
                                                                          if args.place_error_cm else 0.0),
                                  min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                                  min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "")
+                if args.waypoint_cm > 0:
+                    extra_row["command_mode"] = f'{extra_row["command_mode"]}_waypoint{args.waypoint_cm:g}'
+                    extra_row.update({k: r.get(k, "") for k in ("waypoint_steps", "waypoint_err_cm")})
                 if twin:
                     # which copy the gripper went to: the one it came closer to, if within 5 cm (as the N2
                     # distractor test); the twin's live position, the target's position at reset
