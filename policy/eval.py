@@ -331,6 +331,8 @@ def main() -> None:
     ap.add_argument("--shard", type=int, default=0, help="run episodes shard, shard + nshards, ...")
     ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--point-error-cm", type=float, default=0.0, help="N1: shift command points by this much")
+    ap.add_argument("--place-error-cm", type=float, default=0.0,
+                    help="research D21: shift only the place point by this much, random horizontal direction")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
     ap.add_argument("--distractor-rate", type=float, default=0.0,
                     help="referent axis: per episode (by seed), put the grasp point on a distractor with this probability")
@@ -511,7 +513,8 @@ def main() -> None:
                 instr = env.get_ep_meta().get("lang", "")
                 wrong = args.distractor or (args.distractor_rate > 0 and
                                             np.random.default_rng(seed + 991).random() < args.distractor_rate)
-                opts = dict(point_error_cm=args.point_error_cm, distractor=wrong, drop=args.drop,
+                opts = dict(point_error_cm=args.point_error_cm, place_error_cm=args.place_error_cm,
+                            distractor=wrong, drop=args.drop,
                             rename=args.rename.replace("_", " "), name_swap=args.name_swap)
                 if args.canonicalize:
                     opts["canonicalize"] = True
@@ -580,7 +583,8 @@ def main() -> None:
                 smode = "sentence" + ("_rename" if args.sentence_rename and args.rename else "") + \
                     ("_canon" if args.sentence_rename and args.canonicalize else "")
                 extra_row.update(command_mode={"sentence": smode, "diffusion_policy": "task_onehot"}.get(runner.format, mode),
-                                 point_error_cm=args.point_error_cm,
+                                 point_error_cm=args.point_error_cm or (f"place{args.place_error_cm:g}"
+                                                                         if args.place_error_cm else 0.0),
                                  min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                                  min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "")
                 if twin:
