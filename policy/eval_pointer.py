@@ -71,8 +71,13 @@ def place_from_face(env, obs, pointer, sentence: str, depth_in: float, z: float,
     if not r["found"]:
         return {"found": False}
     p, psi = np.asarray(r["p"], float), float(r["psi"])
-    q = p + depth_in * np.array([np.cos(psi), np.sin(psi), 0.0])
-    q[2] = z
+    # tuned on seeds 2000-2019 (journal Dec 01 01:05): psi points out of the fixture and the seen point is a door
+    # handle or edge 0.2-0.6 m off the cabinet centre, so the frozen rule goes straight ahead of the robot (the stock
+    # start faces the cabinet) to the seen depth + depth_in. Median xy error 17 cm where found (14/20).
+    bxy, byaw = base_seen.base_pose(obs)
+    h = np.array([np.cos(byaw), np.sin(byaw)])
+    fwd = float((p[:2] - bxy) @ h) + depth_in
+    q = np.array([bxy[0] + fwd * h[0], bxy[1] + fwd * h[1], z])
     return {"found": True, "p": q, "seen": p, "psi": psi, "facing_ok": r["facing_ok"], "cam": r["cam"]}
 
 
@@ -107,8 +112,11 @@ def main():
                     help="research D23: place point from the cabinet face (place_from_face) instead of the pointer's "
                          "place role; the grasp point stays the pointer's")
     ap.add_argument("--face-sentence", default="Open the cabinet door.")
-    ap.add_argument("--face-depth", type=float, default=0.15, help="metres inward from the seen cabinet point")
-    ap.add_argument("--face-z", type=float, default=1.475, help="place height (median demo place label, m)")
+    ap.add_argument("--face-depth", type=float, default=0.25, help="metres past the seen cabinet face (tuned)")
+    ap.add_argument("--face-z", type=float, default=1.85, help="place height (perfect-command place label, constant 1.85 m)")
+    ap.add_argument("--place-prior", default="", help="'fwd,lat': place point at this offset (m) in the robot's frame at "
+                    "reset, height --face-z; no perception (a demo prior; valid when the robot starts at the task's "
+                    "stock pose). Tuned on seeds 2000-2019: 0.62,-0.01")
     ap.add_argument("--probe", action="store_true", help="score the command points only, no policy episode")
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
@@ -174,6 +182,15 @@ def main():
                 if keep_place is not None:
                     runner.cmd["place_world"] = keep_place
                     info.pop("place_err_cm", None)
+                if a.place_prior and runner.cmd["has"][1]:
+                    from policy import base_seen
+                    fwd, lat = (float(x) for x in a.place_prior.split(","))
+                    bxy, byaw = base_seen.base_pose(obs0)
+                    hh = np.array([np.cos(byaw), np.sin(byaw)]); ll = np.array([-hh[1], hh[0]])
+                    q = np.r_[bxy + fwd * hh + lat * ll, a.face_z]
+                    info["place_err_cm"] = round(100 * float(np.linalg.norm(q - true_p0)), 1)
+                    info["place_err_xy_cm"] = round(100 * float(np.linalg.norm((q - true_p0)[:2])), 1)
+                    runner.cmd["place_world"] = q
                 if a.place_face and runner.cmd["has"][1]:
                     pf = place_from_face(env, obs0, pointer, a.face_sentence, a.face_depth, a.face_z)
                     info["face_found"] = int(pf["found"])
