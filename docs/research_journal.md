@@ -1676,3 +1676,7 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 - **Back-off (RUA_SEEN2_BACKOFF 0.2/0.3/0.4 m) for not-found cabinets.** Triggered 4 times per setting on the fix chain; found the cabinet once (0.2 m), never at 0.3 or 0.4. Sink: triggered once.
 - **Why not found.** Logged top pointer peaks for not-found cases: in fix seeds 7024, 7032, 7052 the strongest peak is on the target cabinet (cab_1_left_group, z 1.58-1.59 m, near the right camera's top edge, v 25-29), but seen2's cabinet gate drops cameras with visibility below VIS_MIN = 0.5 (drawers use VIS2_MIN = 0.02; the map mode, tuned on 7000+, uses 0.02 for cabinets too). Other not-found peaks land on counters, a soap dispenser, a light switch.
 - **Next probe (one change):** RUA_SEEN2_CAB_VIS = 0.02 (cabinet gate as the map mode), no back-off, no snap; fix + sink, seeds 7000-7059 (35320889).
+
+## Tue Dec 01 07:38 - D43c: tuned and frozen
+- **Tuning (seeds 7000-7059, 3d_all18 240k, seen2 + tuck; all 3 steps).** Default gate: fix 0/18 (cabinet not found 7). cab_vis 0.02: fix 1/18 (not found 2), sink 7/25. cab_vis 0.02 + snap: fix 2/18 (not found 2), sink 9/25. Frozen: RUA_SEEN2_CAB_VIS=0.02 + RUA_SEEN2_SNAP=1 (11 vs 8 passes; snap adds one change but wins).
+- **Test submitted:** cab, fix, sink seen2 + tuck, seeds 2000-2394 (NOTE d43c_seen2_cabvis_snap_3d_240k). Wrong-fixture picks to be reported from seen_fx_cm / nf_peak.
