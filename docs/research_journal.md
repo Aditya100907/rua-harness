@@ -1482,3 +1482,8 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
   - sink cabinet (step 3): 64/180 vs 103/180 = 57% [50, 64] (48/9). Pick-place steps (cab 2, sink 2): no base move, no change (118/250 vs 85/180; 77/180 vs 68/180).
 - **Reading.** Research prediction (cab alone3* 25-40% all scenes, 60-80% at goal) missed low on all scenes (54%) and hit at goal (74%). A fixture step from the stock start pose is almost never doable; from a demo-like base pose it works 54-84%. Together with the product-model check, the 3-step chain ceiling is set by base placement plus the drive reaching its goal (cab drive capped in 67/250). Perception-free D9 (A* path) attacks the second part; real base placement needs a seen goal.
 - **Not yet:** chain model with alone_k* (needs the c19 home/oracle2 power runs, refilling).
+
+## Mon Nov 30 22:20: D3 pick-place top-up (research directive D3)
+- **Per-save narrow4 rates (50 eps per task, target).** MG: 50k cabinet 41, drawer 36, faucet 30, pick-place 16; 60k 43/37/-/17; 70k 40/37/-/21; 80k 44/-/-/22. Human-only: 50k 41/25/26/13. D11 condition (human-only wins by 5+ points on the 3 non-pick-place skills at 50k) fails: MG 107/150, human 92/150. D11 skipped.
+- **Decision.** Pick-place is at 44% (80k), far under D3's 70% bar. Top-up: fine-tune narrow4_mg 150k for 30k on the same 4 tasks with pick-place MimicGen 500 -> 2000 demos (narrow4_mg_ppmg2k_ft30k). Control (same, MG 500): narrow4_mg_ft30k, requested from the queue owner.
+- **Prediction.** Pick-place at 30k of top-up: 55-65% (control 45-52%); the other three skills within 4 points of the control.
