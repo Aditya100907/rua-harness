@@ -82,7 +82,13 @@ def is_mg_task(task: str) -> bool:
     return task.endswith(MG_SEP)
 
 
-def mg_episodes() -> int:
+def mg_episodes(task: str | None = None) -> int:
+    """Demos read per MimicGen task. RUA_MG_EPISODES_TASK ("<Task>__mg=2000,...") overrides it per task
+    (research D3, pick-place top-up, Nov 30); frames for an override live under their own RUA_FRAMES."""
+    for item in filter(None, os.environ.get("RUA_MG_EPISODES_TASK", "").split(",")):
+        name, n = item.split("=")
+        if task is not None and name.strip() == task:
+            return int(n)
     return int(os.environ.get("RUA_MG_EPISODES", "500"))
 
 
