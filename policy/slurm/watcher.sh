@@ -88,6 +88,9 @@ cycle() {
     # only plain step checkpoints (ckpt_0020000.pt); helper files such as ckpt_0020000.progress.pt crashed
     # the watcher on Nov 29 (integer expression expected)
     [[ "$step" =~ ^[0-9]+$ ]] || continue
+    # primitive runs (prim_*) are trained on primitive commands, not task sentences: a whole-task eval measures
+    # nothing; their scoring is policy/prim_eval.py (primitives track, Dec 1)
+    [[ $run == prim_* ]] && continue
     mkdir -p $d/scored
     # LIBERO runs (docs/libero.md): CPU eval array per suite, one element per task; every 20k steps
     # (20 episodes per task) and the final checkpoint (50, the benchmark's init states)
@@ -183,6 +186,7 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
   #     point-map run on the 3 smoke tasks (real-robot track, docs/sim_to_real.md section 3), once
   for d in $CK/*/; do
     run=$(basename $d)
+    [[ $run == prim_* ]] && continue          # primitive runs: no whole-task noise sweep
     [ -f $d/config.json ] || continue
     fmt=$(python -c "import json;print(json.load(open('$d/config.json')).get('format','sentence'))")
     case $fmt in points_3d|points_3d_dist) ;; *) continue ;; esac
