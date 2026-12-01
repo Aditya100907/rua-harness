@@ -43,7 +43,7 @@ Cause: `robocasa/models/fixtures/counter.py` line 813 in `425684d`, `list(set(va
 XML elements in memory-address order, so counter regions come in a different order per process.
 HexaShell's `[roboshell-determinism]` patch uses `dict.fromkeys`. On Bouchet the 5 seeds happened to
 agree; the 50-seed run will show how often this bites on Linux. Decision for Adi:
-`docs/decisions_needed.md` item 6.
+an open project decision.
 
 ## RoboCasa `b4684e6` (HexaShell) vs `425684d` (ours)
 

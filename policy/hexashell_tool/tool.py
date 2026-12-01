@@ -72,7 +72,7 @@ def _xyz(v) -> str:
 _REASON_WORDS = {
     "max_seconds": "stopped at its time limit",
     "max_steps": "stopped: the episode's step budget ran out",
-    # the skill stops early only on the simulator's check (docs/decisions_needed.md item 2); HexaShell's own
+    # the skill stops early only on the simulator's check (an open project decision); HexaShell's own
     # episode then ends with its usual "episode is over" message, which is where the model learns the outcome
     "success_check": "stopped before its time limit",
 }

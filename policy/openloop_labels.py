@@ -1,5 +1,5 @@
 """Open-loop action error of a points_2d checkpoint on its training frames, with the dot drawn from
-different label sets (Nov 29 fsc_points_2d check, docs/research_journal.md).
+different label sets (Nov 29 fsc_points_2d check, internal notes).
 
 For N random training frames per task: the frame's images with the dot drawn exactly as in training
 (CommandDataset, point noise off), the checkpoint's action chunk, and the arm MAE over the executed 8 steps

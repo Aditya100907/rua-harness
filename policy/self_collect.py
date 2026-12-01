@@ -1,4 +1,4 @@
-"""Self-improvement data: the policy's own successful rollouts as extra training demos (STANDING_ORDERS,
+"""Self-improvement data: the policy's own successful rollouts as extra training demos (project plan,
 "More avenues" item 4).
 
 Two steps.

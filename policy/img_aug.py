@@ -1,4 +1,4 @@
-"""Image augmentation for training (unseen-kitchen fix (a), docs/research_journal.md Nov 29).
+"""Image augmentation for training (unseen-kitchen fix (a), internal notes Nov 29).
 
 Applied to the camera images of a training batch on the training device, never at evaluation:
 * random shift and zoom: each image is zoomed in by a factor in [1, 1 / crop] and shifted so the crop stays

@@ -8,7 +8,7 @@ so policy/masking.py starts this file with that env's python and talks to it ove
   response (one JSON line): {"ok": 1, "sec": 1.23}  and the .npz holds, for image k and prompt j,
                              m_{k}_{j}: bool [n, H, W] masks (best first), s_{k}_{j}: float [n] scores
 
-A CPU worker keeps the GPU budget free (the 8-GPU cap). Speed: see docs/research_journal.md, test 3.
+A CPU worker keeps the GPU budget free (the 8-GPU cap). Speed: see internal notes, test 3.
 
     $PROJ/envs/sam3/bin/python policy/sam3_worker.py --ckpt $SCR/models/sam3/sam3.pt [--resolution 1008]
     ... --bench IMG.npy   # time one image x prompts and exit

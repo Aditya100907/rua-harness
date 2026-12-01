@@ -1,6 +1,6 @@
 #!/bin/bash
 # Time SAM 3 on CPU (policy/sam3_worker.py --bench) on 3 frames from the frame store, at resolution RES
-# with THREADS threads. For test-time masking (docs/research_journal.md, test 3): is a CPU worker per eval job fast enough?
+# with THREADS threads. For test-time masking (internal notes, test 3): is a CPU worker per eval job fast enough?
 #   RES=1008 THREADS=16 sbatch policy/slurm/sam3_cpu_bench.sbatch
 #SBATCH --partition=day
 #SBATCH --cpus-per-task=16

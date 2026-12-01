@@ -17,7 +17,7 @@ Grading only (never shown to the model): env._check_success() at every step (the
 and policy.composite.progress() after each skill. One CSV row per episode (results/README.md columns plus
 progress, stages_done, robot_seconds, n_skill, sentences); per-call log in EPDIR/calls.jsonl.
 
-Full-system options (Nov 29, STANDING_ORDERS "Explore aggressively" item 4), each off by default:
+Full-system options (Nov 29, project plan "Explore aggressively" item 4), each off by default:
   --skill-first     one more prompt rule: call a skill on the first reply and run a skill for every step.
   --default-time    the agent sends no max_seconds; each skill runs for its atomic task's RoboCasa horizon
                     (450 to 1050 steps, never below that task's demo length), capped by the robot time left.

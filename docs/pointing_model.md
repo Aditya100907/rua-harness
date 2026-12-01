@@ -5,7 +5,7 @@ words, as a replacement for the agent's own pointing. Written Sun Nov 29 2026.
 
 Why: Qwen3-VL-8B as the commander points 10 to 16 cm from the target (journal, Nov 28 14:42), and the
 points_2d policy's tolerance is flat only to about 10 cm. Adi allowed training a pointer on simulator
-ground truth, training kitchens and objects only, with images only at test (docs/STANDING_ORDERS.md, answer 2).
+ground truth, training kitchens and objects only, with images only at test (the project plan, answer 2).
 
 ## What it is
 

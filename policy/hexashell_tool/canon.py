@@ -3,7 +3,7 @@
 The agent (Qwen) names things its own way ("left drawer handle", "start button", "cupboard"); the
 policy was trained on one name per task part (rua_harness.command.ATOMIC_SEEN) and on the object
 categories of its training scenes. With an exact point, the wording alone cut OpenDrawer from
-37/50 to 0 to 21/50 (docs/research_journal.md, Nov 28). This maps the agent's word onto the task's
+37/50 to 0 to 21/50 (internal notes, Nov 28). This maps the agent's word onto the task's
 training vocabulary before the structured text is built.
 
 Inputs are words only: the agent's name, the task, and optionally the scene's object category list

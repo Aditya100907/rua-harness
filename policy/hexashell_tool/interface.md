@@ -44,7 +44,7 @@ Which fields each skill takes is `rua_harness.command.SKILLS`; a wrong set raise
 Never returned: `grading_only` (the simulator's success flag). It goes only to the harness record
 (`log` callback and `host.last`). `reason == "success_check"` prints as "stopped before its time limit".
 In HexaShell the episode then ends at once and its own "episode is over" message tells the model, as it
-does for every call (docs/decisions_needed.md item 2).
+does for every call (an open project decision).
 
 ## What the harness does
 

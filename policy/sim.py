@@ -107,7 +107,7 @@ def make_env(ds_dir: Path, cams: list[str] | None = None, size: int = 256, depth
         kw.update(obj_instance_split="pretrain", layout_ids=-2, style_ids=-2, layout_and_style_ids=None)
     scenes = os.environ.get("RUA_SCENES", "")
     if scenes:
-        # unseen-kitchen factor analysis (docs/research_journal.md): one factor new at a time
+        # unseen-kitchen factor analysis (internal notes): one factor new at a time
         kw.update(scene_factor_kwargs(scenes))
     if cams and render:
         names = [CAMERAS.get(c, c) for c in cams]

@@ -2,7 +2,7 @@
 
 One sample = one demo at one frame: the left, right and wrist images (256, JPEG 95), the command texts,
 and the grasp and place points from the simulator (commands_gt.perfect_command at that frame), each
-projected into every camera. Labels come from simulator state, as Adi allowed (STANDING_ORDERS, answer 2):
+projected into every camera. Labels come from simulator state, as Adi allowed (project plan, answer 2):
 training kitchens and objects only (split v2 training demos); at test the model sees images only.
 
     python -m policy.pointer_data --task OpenDrawer --set train --out $SCR/pointer/train/OpenDrawer_0.pkl

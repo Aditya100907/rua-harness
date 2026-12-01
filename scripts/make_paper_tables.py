@@ -214,7 +214,7 @@ def main():
             f"{100 * base[r_][t][0] / base[r_][t][1]:.0f}" if base[r_][t][1] else "-" for t in TASKS) + r" \\")
     md += ["", "Rows marked (test-time labels) are the fsc_* runs (grasp points defined as at test time). "
            "fsc runs whose seeds have not reached 20k count fewer seeds. fsc_points_3d_dn_d435 and "
-           "fsc_points_3d_dist_dn_d435 score about 0%: unchecked, do not use (docs/research_journal.md, Nov 29)."]
+           "fsc_points_3d_dist_dn_d435 score about 0%: unchecked, do not use (internal notes, Nov 29)."]
     tex["format_study"] = ("\\begin{tabular}{lcccc}\n\\toprule\nFormat & Seeds & Drawer & Pick-place & Microwave \\\\\n"
                            "\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
     # 18 tasks

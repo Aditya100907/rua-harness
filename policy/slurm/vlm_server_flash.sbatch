@@ -1,7 +1,7 @@
 #!/bin/bash
 # Qwen3.8-Flash-Next (official FP8 checkpoint) served by vLLM >= 0.30 on 2 x H200, tensor + expert parallel
 # (the FP8 checkpoint's 128-wide weight blocks do not split under plain TP). Main commander model
-# (docs/STANDING_ORDERS.md, "Commander model"; docs/vlm_commander.md, "Qwen3.8-Flash-Next").
+# (the project plan, "Commander model"; docs/vlm_commander.md, "Qwen3.8-Flash-Next").
 #
 #   sbatch --time=01:00:00 policy/slurm/vlm_server_flash.sbatch     # smoke test; size --time to the batch
 #
