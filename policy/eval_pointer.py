@@ -60,6 +60,22 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
     return info
 
 
+def place_from_face(env, obs, pointer, sentence: str, depth_in: float, z: float, z_range=(1.1, 1.9)) -> dict:
+    """Research D23: the place point from the cabinet face. The pointing model finds the cabinet (grasp role on a
+    cabinet sentence: it knows door handles from OpenCabinet) among peaks at wall-cabinet height, the fixture front
+    plane around it gives the facing (policy/base_seen.py, RANSAC), and the point moves depth_in metres inward
+    along it at height z (the median of the demos' place labels). Images, depth and camera poses only.
+    Returns {found, p (world), psi, facing_ok, cam}."""
+    from policy import base_seen
+    r = base_seen.perceive2(env, obs, pointer, sentence, z_range=z_range)
+    if not r["found"]:
+        return {"found": False}
+    p, psi = np.asarray(r["p"], float), float(r["psi"])
+    q = p + depth_in * np.array([np.cos(psi), np.sin(psi), 0.0])
+    q[2] = z
+    return {"found": True, "p": q, "seen": p, "psi": psi, "facing_ok": r["facing_ok"], "cam": r["cam"]}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -87,6 +103,13 @@ def main():
     ap.add_argument("--repoint-once-vis", type=float, default=0.0,
                     help="research D18 arm 2: at every policy call, re-point the place target once, the first time "
                          "the pointer's visibility for it on its chosen camera exceeds this value (e.g. 0.5); 0 = off")
+    ap.add_argument("--place-face", action="store_true",
+                    help="research D23: place point from the cabinet face (place_from_face) instead of the pointer's "
+                         "place role; the grasp point stays the pointer's")
+    ap.add_argument("--face-sentence", default="Open the cabinet door.")
+    ap.add_argument("--face-depth", type=float, default=0.15, help="metres inward from the seen cabinet point")
+    ap.add_argument("--face-z", type=float, default=1.475, help="place height (median demo place label, m)")
+    ap.add_argument("--probe", action="store_true", help="score the command points only, no policy episode")
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
@@ -104,7 +127,8 @@ def main():
     new = not out.exists()
     extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
-             "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm"]
+             "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm",
+             "face_found", "place_err_xy_cm", "face_facing_ok"]
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
     if new:
@@ -145,10 +169,19 @@ def main():
                     words = (ep_names(env.get_ep_meta())["objects"].get("obj", "").replace("_", " ")
                              if _is_pick(task) else ATOMIC_SEEN[task].get("object", ""))
                 keep_place = runner.cmd["place_world"] if a.place == "perfect" else None
+                true_p0 = np.asarray(runner.cmd["place_world"]).copy() if runner.cmd["has"][1] else None
                 info = pointer_command(pointer, env, obs0, runner.cmd, words, tuple(a.pointer_cams))
                 if keep_place is not None:
                     runner.cmd["place_world"] = keep_place
                     info.pop("place_err_cm", None)
+                if a.place_face and runner.cmd["has"][1]:
+                    pf = place_from_face(env, obs0, pointer, a.face_sentence, a.face_depth, a.face_z)
+                    info["face_found"] = int(pf["found"])
+                    if pf["found"]:
+                        info["place_err_cm"] = round(100 * float(np.linalg.norm(pf["p"] - true_p0)), 1)
+                        info["place_err_xy_cm"] = round(100 * float(np.linalg.norm((pf["p"] - true_p0)[:2])), 1)
+                        info["face_facing_ok"] = pf["facing_ok"]
+                        runner.cmd["place_world"] = pf["p"]
             true_p = None if runner.cmd is None or not runner.cmd["has"][1] else np.asarray(runner.cmd["place_world"]).copy()
             rp = {"n": 0, "upd": 0, "err": None, "once": False}
 
@@ -177,6 +210,12 @@ def main():
                     track["cmd"].append(np.linalg.norm(e - g_cmd))
                 if true_g is not None:
                     track["true"].append(np.linalg.norm(e - true_g))
+            if a.probe:
+                row = dict(task=task, episode=i, seed=seed, success=0, code_commit=commit, command_mode="probe", **info)
+                w.writerow(row); f.flush()
+                print(json.dumps({k: row.get(k) for k in ("seed", "grasp_err_cm", "place_err_cm", "place_err_xy_cm",
+                                                          "face_found")}), flush=True)
+                continue
             r = run_episode(env, task, seed, policy_fn, H, reset_obs=obs0, on_step=on_step)
             if a.repoint or a.repoint_once_vis:
                 info.update(repoint_calls=rp["n"], repoint_updates=rp["upd"], place_err_final_cm=rp["err"] if rp["err"] is not None else info.get("place_err_cm", ""))
