@@ -22,10 +22,14 @@ from pathlib import Path
 import numpy as np
 
 from policy import paths, sim
+from policy.nav_controller import holding
 
 
-def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist")) -> dict:
-    """Replace the command's points with the pointing model's. Returns grading info."""
+def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist"),
+                    roles=("grasp", "place"), truth: dict | None = None, min_conf: float = -1.0) -> dict:
+    """Replace the command's points with the pointing model's. Returns grading info. roles limits which points are
+    re-pointed; truth ({key: world point}, grading only) is what errors are measured against (default: cmd itself,
+    the perfect command at reset); a point whose confidence is not above min_conf is left unchanged."""
     from policy.pointer import choose_camera
     from simlib.camera import views
     v = views(env, obs, [sim.CAMERAS[c] for c in ("left", "right", "wrist")])
@@ -33,7 +37,7 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
     imgs = {c: v[c].rgb for c in cams}
     info = {}
     for key, role, k in (("grasp_world", "grasp", 0), ("place_world", "place", 1)):
-        if not cmd["has"][k]:
+        if not cmd["has"][k] or role not in roles:
             continue
         pred = pointer.point(imgs, text, role)
         c = choose_camera(pred, cams)
@@ -42,7 +46,11 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
         if not np.isfinite(d) or d <= 0:
             continue                                   # keep the perfect point; logged as no_lift
         p = np.asarray(v[c].pixel_to_world([u, vv]), np.float64).reshape(3)
-        true = np.asarray(cmd[key], np.float64)
+        conf = pred[c]["vis"] * pred[c]["peak"]
+        if conf <= min_conf:
+            info[f"{role}_skipped"] = 1
+            continue
+        true = np.asarray((truth or cmd)[key], np.float64)
         info[f"{role}_err_cm"] = round(100 * float(np.linalg.norm(p - true)), 1)
         info[f"{role}_cam"] = c
         info[f"{role}_uv"] = f"{u},{vv}"
@@ -70,6 +78,11 @@ def main():
     ap.add_argument("--drop", default="", choices=["", "name"],
                     help="name: the policy's text has no object name; the pointing model still reads the full "
                          "perfect command's words (the agent knows the name, the policy does not)")
+    ap.add_argument("--repoint", type=int, default=0,
+                    help="research D18: while the gripper is closed (finger opening < 3 cm, the robot's own state), "
+                         "re-run the pointing model on the place target every N policy calls (8 steps each) on the "
+                         "current images, lift with depth and update the command's place point when its confidence "
+                         "is above 0; 0 = off")
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
@@ -87,7 +100,7 @@ def main():
     new = not out.exists()
     extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
-             "min_dist_true_cm", "objective", "nfe", "z0"]
+             "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm"]
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
     if new:
@@ -132,6 +145,19 @@ def main():
                 if keep_place is not None:
                     runner.cmd["place_world"] = keep_place
                     info.pop("place_err_cm", None)
+            true_p = None if runner.cmd is None or not runner.cmd["has"][1] else np.asarray(runner.cmd["place_world"]).copy()
+            rp = {"n": 0, "upd": 0, "err": None}
+
+            def policy_fn(o, t):
+                if (a.repoint and true_p is not None and t > 0 and t % (8 * a.repoint) == 0
+                        and holding(sim.state16(o))):
+                    rp["n"] += 1
+                    inf = pointer_command(pointer, env, o, runner.cmd, words, tuple(a.pointer_cams), roles=("place",),
+                                          truth={"place_world": true_p}, min_conf=0.0)
+                    if "place_err_cm" in inf:
+                        rp["upd"] += 1
+                        rp["err"] = inf["place_err_cm"]
+                return runner.act(o)
             track = {"cmd": [], "true": []}
             g_cmd = runner.cmd["grasp_world"] if runner.cmd is not None and runner.cmd["has"][0] else None
 
@@ -141,7 +167,9 @@ def main():
                     track["cmd"].append(np.linalg.norm(e - g_cmd))
                 if true_g is not None:
                     track["true"].append(np.linalg.norm(e - true_g))
-            r = run_episode(env, task, seed, lambda o, t: runner.act(o), H, reset_obs=obs0, on_step=on_step)
+            r = run_episode(env, task, seed, policy_fn, H, reset_obs=obs0, on_step=on_step)
+            if a.repoint:
+                info.update(repoint_calls=rp["n"], repoint_updates=rp["upd"], place_err_final_cm=rp["err"] if rp["err"] is not None else info.get("place_err_cm", ""))
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,
