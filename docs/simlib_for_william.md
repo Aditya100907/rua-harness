@@ -49,7 +49,7 @@ check_success(env)   # env._check_success(), the task's own test
 horizon("OpenDrawer")   # 750 control steps, from robocasa's dataset registry
 ```
 
-For grading only (never feed these to the agent, CLAUDE.md rule):
+For grading only (never feed these to the agent, project rule):
 
 ```python
 from simlib import truth
