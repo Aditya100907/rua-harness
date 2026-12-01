@@ -599,3 +599,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 01 03:46 D36 submitted: all_new 18 tasks x 50, seeds 1000-1049, 3d_all18 150k vs sentence 300k (same commit). D35 waits for D36 and the D34 probe.
 - Tue Dec 01 03:59 D34 probe: arm hold fails (40 cm after drive, 0/23 step 3). Hypothesis: arm contacts the open cabinet door during the drive. Asked research agent.
 - Tue Dec 01 04:00 D34b submitted: contact log during seam drives, fix chain, 5 long + 2 short seeds.
+- Tue Dec 01 04:30 D34c tuck high (-15 cm x, +20 cm z): contacts persist (gripper 163-290 steps with the door), long-drive step 3 1/5. Trying tuck low (-10 cm x, -25 cm z) on the same 7 seeds.
