@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mac watchdog for the autonomous Claude Code session (Adi, Nov 29: four stalls of 5, 9, 17 and 9 hours).
+# Mac watchdog for the Claude Code experiment session (Adi, Nov 29: four stalls of 5, 9, 17 and 9 hours).
 #
 #   bash setup/mac_watchdog.sh start    # tmux session "rua": Claude in a restart loop + watchdog + caffeinate
 #   bash setup/mac_watchdog.sh attach   # watch or type into Claude (detach: Ctrl-b then d)
@@ -37,7 +37,7 @@ PLIST=$HOME/Library/LaunchAgents/com.rua.watchdog.plist
 export PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 CLAUDE_CMD=${CLAUDE_CMD:-claude --permission-mode auto}
 TMUX_BIN=${TMUX_BIN:-/opt/homebrew/bin/tmux}
-NUDGE="Watchdog (outside your session): no activity for ${STALE_MIN} minutes. Resume the standing-orders cycle now: read docs/STANDING_ORDERS.md if needed, check running helpers and the cluster, restart your 10-minute timer, and keep working. Log the gap in docs/autonomous_log.md."
+NUDGE="Watchdog (outside your session): no activity for ${STALE_MIN} minutes. Resume the standing-orders cycle now: read docs/STANDING_ORDERS.md if needed, check running helpers and the cluster, restart your 10-minute timer, and keep working. Log the gap in docs/experiment_log.md."
 mkdir -p "$LOGD"
 
 log() { echo "$(date '+%F %T') $*" >> "$LOGF"; }

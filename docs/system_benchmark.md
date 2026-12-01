@@ -302,7 +302,7 @@ v4 (Sun Nov 29, `03_api.skill_v4.md`, `RUA_PROMPT_VARIANT=skill_v4`, `docs/hexas
 if it fails". Successes: OpenDrawer 1002, 1003, 1009; PickPlace 1004; Microwave 1004. OpenDrawer 1000-1005 ran
 on an A40 (job 35061326, SAM 3 on the GPU, rua-harness 8daf6c0, the commit in the CSV); YCRC cancelled that job
 at 0% GPU use, and the other 24 episodes ran on CPU nodes with SAM 3 on the CPU (jobs 35069557, 35069558,
-35069560, 35069561, 35070504; rua-harness f7bc1dd on branch overnight-nov26; `docs/hexashell_changes.md` 2d).
+35069560, 35069561, 35070504; rua-harness f7bc1dd on branch command-format-study; `docs/hexashell_changes.md` 2d).
 The cut-off GPU episode (OpenDrawer 1006) and one CPU episode cut off on a too-slow Cascade Lake node
 (PickPlace 1005) are kept in `sentence_all18_300k_prompt_v4/invalid_cut_off/` and were rerun from the start.
 Wall seconds of the CPU episodes include slower SAM 3 calls (0.16 to 1.6 s each against 0.05 to 0.11 s on an

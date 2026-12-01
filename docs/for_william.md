@@ -2,7 +2,7 @@
 
 (The earlier note on what simlib gives the agent side moved to `docs/simlib_for_william.md`.)
 
-Written Sat Nov 28 2026, about 5:05 pm, by the experiment agent on `overnight-nov26`, after reading
+Written Sat Nov 28 2026, about 5:05 pm, by the experiment agent on `command-format-study`, after reading
 `origin/cursor/hexashell-baseline-6294` (commit 232bef5). Nothing on either branch has been overwritten. Adi decides
 which version of each file to keep; this note gives the differences and a recommendation.
 

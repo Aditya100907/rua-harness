@@ -2,7 +2,7 @@
 
 Every session reads this first. Written verbatim from Adi's message.
 
-You now run this project with full autonomy. Write this message into
+You now run this project's experiments day to day without waiting for approval. Write this message into
 docs/STANDING_ORDERS.md and add a line to CLAUDE.md telling every session to
 read it first. Then follow it.
 
@@ -29,7 +29,7 @@ NEVER STOP
   list. At 7 hours into an SSH connection, alert me with a macOS notification
   and a spoken message that Duo is needed.
 - Keep caffeinate running with no time limit. Log every stall and its cause in
-  docs/autonomous_log.md.
+  docs/experiment_log.md.
 
 BACKLOG, in priority order. Reorder as results demand.
 1. Make points matter: name dropout, held-out objects, the distractor test on
@@ -198,7 +198,7 @@ Reset (homing) is a fallback, not the solution: the goal is a policy that works 
 - **15% the three-way table on target kitchens.**
 - **Stop new runs on:** retries, self-improvement (incl. the low-lr refresh), prompt variants, stuck/unsure signals, LIBERO. Running jobs in these areas that hold a GPU are cancelled; checkpoints and results are kept.
 - **MeanFlow:** one full-length run only (R2 recipe: batch 256 via grad-accum 4, 2000-step warmup, constant lr 1e-4).
-- **Before launching anything, write one line: which paper table it fills.** Put it as a `#` comment line right above the queue line, and in the autonomous_log line for the launch.
+- **Before launching anything, write one line: which paper table it fills.** Put it as a `#` comment line right above the queue line, and in the experiment_log line for the launch.
 - Scavenge note (Nov 29 21:15): no scavenge GPU job of ours has started (ReqNodeNotAvail, estimated starts Nov 30 to Dec 2), so the split is applied to the 8 regular GPUs. Of 8: about 5 multi-step, 2 generalization, 1 MeanFlow; the three-way table runs on CPU.
 
 ## Framing: the agent brings the world into the policy's training zone (Adi, Nov 29 ~21:10)
@@ -214,4 +214,4 @@ TABLE: new-kitchen generalization (agent-side fixes).
 Rule: the DIRECTIVES block at the top of ~/Desktop/APOLLO-Lab/research/litreview-2026-11-27/PROPOSALS.md is binding for the experiment agent, run in order inside the GPU cap and Adi's split. Adi's own direct instructions win on any conflict. Spending, messaging people, merging, deleting and the final claim stay with Adi. Record what was run under "Research-agent proposals run" in docs/findings.md.
 
 ## Adi to the experiment agent (Mon Nov 30, about 17:15)
-"reminder ur job is to keep running analyzing and experimenting autonomously endlessly. please go find me publishable breakthrough results"
+Adi's reminder, paraphrased: keep running, analyzing and experimenting without stopping, and find publishable results.

@@ -15,7 +15,7 @@ cd "$WORK" || exit 1
 # evaluation run as separate sbatch jobs outside the sandbox, which write them.
 BINDS=(--bind="$A:rw" --bind="$P/checkpoints:ro" --bind="$P/envs:ro" --bind="$S:rw")
 
-PROMPT="You are the autonomous session for this project, now running on Bouchet's agent partition (job ${SLURM_JOB_ID:-?}), not on Adi's Mac. Read docs/STANDING_ORDERS.md, CLAUDE.md and the 'Running on Bouchet' section of setup/agent_session_README.md first, then continue the backlog. You are already on the cluster: call squeue and sbatch directly, never ssh bouchet; caffeinate and the Duo alert are not needed. Edit and commit in this git clone ($WORK); run bash scripts/sync_bouchet.sh to copy code to the folder jobs run from."
+PROMPT="You are the experiment session for this project, now running on Bouchet's agent partition (job ${SLURM_JOB_ID:-?}), not on Adi's Mac. Read docs/STANDING_ORDERS.md, CLAUDE.md and the 'Running on Bouchet' section of setup/agent_session_README.md first, then continue the backlog. You are already on the cluster: call squeue and sbatch directly, never ssh bouchet; caffeinate and the Duo alert are not needed. Edit and commit in this git clone ($WORK); run bash scripts/sync_bouchet.sh to copy code to the folder jobs run from."
 
 n=0; recent=()
 while true; do

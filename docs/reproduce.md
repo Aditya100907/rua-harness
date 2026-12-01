@@ -106,7 +106,7 @@ Use the image in any job: `apptainer exec --nv -B /nfs/roberts --env ROOT=$ROOT 
 **Not run yet.** Unknowns: whether compute nodes reach Docker Hub, GitHub and PyPI (the login node reaches Docker Hub), whether the unprivileged build's `apt-get` works, and whether the `nvidia/cuda:13.0.0-base-ubuntu24.04` tag resolves (any Ubuntu base works: torch ships its own CUDA). If compute nodes have no network, the build has to happen somewhere else (a Linux machine with Apptainer) and the `.sif` copied over, or ask YCRC (support reopens Mon Nov 30).
 
 ## 5. Clean-clone test
-`scripts/clean_clone_test.sh` clones this checkout (committed files only, branch `overnight-nov26` by default) into a temp folder and, with the existing `dem` env:
+`scripts/clean_clone_test.sh` clones this checkout (committed files only, branch `command-format-study` by default) into a temp folder and, with the existing `dem` env:
 1. runs `PYTHONPATH=. python -m pytest -q -m "not sim" tests`;
 2. trains 5 steps, batch 2, on CPU, on 2 OpenDrawer demos (`--episodes-json`, `--video` so no frame store is needed);
 3. evaluates that checkpoint on 1 OpenDrawer episode capped at 16 steps (`--horizon 16`) in the real simulator.

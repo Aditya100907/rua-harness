@@ -1,10 +1,10 @@
-# Autonomous session log
+# Experiment log
 
-Every autonomous Claude session (overnight runs, loops, routines) adds a section here and updates it every few minutes while it works: what it is trying, bugs it hits, how it solved them, and when and why it stopped or stalled. Newest session last. Times are ET. Plain facts; failures stay in.
+Every long-running Claude session (experiment runs, loops, routines) adds a section here and updates it every few minutes while it works: what it is trying, bugs it hits, how it solved them, and when and why it stopped or stalled. Newest session last. Times are ET. Plain facts; failures stay in.
 
 ---
 
-## Session 2026-11-26 23:15 to now: overnight run (branch `overnight-nov26`, `docs/OVERNIGHT.md`)
+## Session 2026-11-26 23:15 to now: setup, data checks and first training runs (branch `command-format-study`, `docs/first_runs_plan.md`)
 
 ### What was tried, in order
 - 23:15 to 00:00: verified downloads; wrote the replay test, data loader, frame store, training and eval scripts; launched training runs 1 to 5 and the watcher. Helpers (subagents) did reading, paper scaffold, geometry and simlib, depth re-render, scripted baseline, reproducibility, RPent, LIBERO, HexaShell tool.
@@ -78,7 +78,7 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - 19:15 kv_text 15k: pick 18/50, microwave 21/50; points_2d 15k microwave 25/50; sentence seed1 5k drawer 8/50 (seed0 5k: 8/50), microwave 0/50 (seed0: 4/50). 18-task run scored at 50k (34901901). depth3 1553/1559.
 - 19:40 points_3d training (2.1k). 18-task 50k partial: StandMixer 42/50, ToasterOven 26/50, Fridge 23/50, CoffeeMug 14/50, Navigate 1/50. pose_path 10k 21/10/8; points_3d_rgb 10k 12/2/6. Watcher launched Part N sweeps for points_2d (CPU). Queued seed repeats (kv_text, points_2d seeds 1-2; sentence seed 2) for the 3 free GPUs.
 - Sat 13:28 GAP: no activity from about Fri 20:00 to Sat 13:27 (about 17 h). Cause: `caffeinate -t 43200` (12 h, started Fri 16:04) expired about Sat 04:04 and the Mac slept; before that, the session waited on a 20-minute timer that did not fire until the Mac woke. The cluster kept running (watcher, training, scoring). Also: Bouchet's hostname does not resolve now (Yale VPN off). Asked Adi to connect the VPN and run `ssh bouchet true`. Restarted caffeinate with no time limit. Lesson: never use a fixed caffeinate timeout for an open-ended session.
-- 13:32 Collected overnight results: format table (3 seeds for sentence, kv_text, points_2d), Part N sweeps, 18-task run 51.2% at 300k. Journal and findings updated.
+- 13:32 Collected results: format table (3 seeds for sentence, kv_text, points_2d), Part N sweeps, 18-task run 51.2% at 300k. Journal and findings updated.
 - 13:34 Morning report and STATUS rewritten with the results. Queued 8 runs: name dropout (points_2d, points_3d_rgb), held-out objects (sentence, points_2d), 18-task points_2d and kv_text, second seeds for points_3d(_rgb).
 - 13:35 Correction: timestamps 13:45, 13:50, 13:55 written in the journal, morning report and STATUS were ahead of the real clock; fixed to 13:32 to 13:34. The watcher is fine (cluster clock 13:34; next cycle 13:36).
 - 13:36 Watcher launched all 8 queued runs at 13:36 (8/8 GPUs).

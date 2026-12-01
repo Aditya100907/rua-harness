@@ -1,6 +1,6 @@
 # Daily report: Tue Dec 1, 2026, 9 am (written 08:32)
 
-Counts are episodes; intervals are 95% Wilson. Details: docs/research_journal.md (Dec 1 entries), docs/findings.md, docs/autonomous_log.md. Three Claude sessions worked overnight: this one (experiments), the research agent (binding directives D1-D43, per your Nov 30 instruction) and a third session that owned the pick-place top-up (D3) and now the 18-task 3D + masks run.
+Counts are episodes; intervals are 95% Wilson. Details: docs/research_journal.md (Dec 1 entries), docs/findings.md, docs/experiment_log.md. Three Claude sessions worked on the project: this one (experiments), the research agent (binding directives D1-D43, per your Nov 30 instruction) and a third session that owned the pick-place top-up (D3) and now the 18-task 3D + masks run.
 
 ## Most surprising
 1. **The 3D point-map command beats the sentence at 18 tasks, and much more in new kitchens and in chains.** Same recipe except the command; seed 0 of each.
@@ -23,7 +23,7 @@ Counts are episodes; intervals are 95% Wilson. Details: docs/research_journal.md
 - Pick-place top-up (4x MimicGen pick-place data): +5 points, n.s. Pick-place fails before the lift (86-92% of failures never lift the object; no wrong-object grasps).
 - Scene restore at seams, A* paths, re-drive after homing, holding the arm during drives, tucking the arm high: no gain (each logged).
 - SAM 3 masks find small objects in only ~50% of calls; with SAM 3 masks the 3D + mask policy fails pick-place.
-- Bugs found and fixed overnight (all logged): eval trajectories stored the final object position in every frame (failure classes before Dec 1 are unreliable for drops); evals on GPU nodes had no software rendering (~40 cells rerun); test-time masks were skipped for point-map inputs; relative paths killed chain jobs.
+- Bugs found and fixed (all logged): eval trajectories stored the final object position in every frame (failure classes before Dec 1 are unreliable for drops); evals on GPU nodes had no software rendering (~40 cells rerun); test-time masks were skipped for point-map inputs; relative paths killed chain jobs.
 
 **Running**
 - Sentence seeds 0 and 1 retrained on current code (the seed-gap test), 3D 18-task seeds 1-2, 3D + masks (2 seeds), 3D with D435 depth noise in training (real-arm readiness), MeanFlow full run.

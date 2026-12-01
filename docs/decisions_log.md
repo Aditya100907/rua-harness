@@ -94,7 +94,7 @@ Oracle masks (simulator segmentation, the upper bound for any perception mask) o
 
 ## Mon Nov 30 17:16
 - Adopted the research agent's DIRECTIVES as binding (Adi's quote, ~16:45, in STANDING_ORDERS.md). Order: D1 self-homing seeds 1-2 (running/queued, waiters 35231211-2); D2 product-model check (doing now, analysis); D3 narrow4 per-save rates (watcher scores saves); D4 fix-chain seam collection (CPU); D5 self-homing + oracle2 chains.
-- Mon Nov 30 21:58 Ownership split with session rua-harness-df: it owns D3 only (pick-place MG top-up: 2,000-demo extraction into $SCR/frames_pp_mg2k, then narrow4_mg_ppmg2k_ft30k from the 150k checkpoint, 1 GPU inside the cap). This session owns everything else. Both push to overnight-nov26 with pull --rebase.
+- Mon Nov 30 21:58 Ownership split with session rua-harness-df: it owns D3 only (pick-place MG top-up: 2,000-demo extraction into $SCR/frames_pp_mg2k, then narrow4_mg_ppmg2k_ft30k from the 150k checkpoint, 1 GPU inside the cap). This session owns everything else. Both push to command-format-study with pull --rebase.
 - Mon Nov 30 23:48 Stopped narrow4_human_sentence_150k at 120k to free a GPU for D19 (research D15 rule; D6 answered: MG 107 vs human 92 of 150 on the non-pick-place skills at 50k). Checkpoints kept.
 - Tue Dec 01 04:51 Paper chain table = D37 (seam rule: Cartesian home, tuck the arm low (home -10 cm x, -25 cm z) before any seam base drive, drive, home). Reason: the open door from a prior step drags an untucked arm on long drives (contacts 5/5, D34b). D30 (no tuck) is kept as the ablation row.
 

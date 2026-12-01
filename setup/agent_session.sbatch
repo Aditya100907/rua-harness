@@ -1,5 +1,5 @@
 #!/bin/bash
-# The autonomous Claude Code session on Bouchet's agent partition (backlog item 9), so a sleeping Mac
+# The Claude Code experiment session on Bouchet's agent partition (backlog item 9), so a sleeping Mac
 # cannot stop the project. Starts tmux on the compute node, runs setup/agent_loop.sh inside it (which
 # restarts Claude if it exits), and keeps the job alive while the tmux session lives.
 # Read setup/agent_session_README.md first: Adi must log in to Claude once himself.
@@ -50,10 +50,10 @@ if [ "$MODE" = check ]; then
   check "claude --version"        bash -c "cd '$AGENT_WORKDIR' && claude --version"
   check "claude logged in"        test -s "$HOME/.claude/.credentials.json"
   check "net (node) anthropic"    curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://api.anthropic.com/v1/messages
-  check "net (node) github"       git ls-remote --heads https://github.com/Aditya100907/rua-harness.git overnight-nov26
+  check "net (node) github"       git ls-remote --heads https://github.com/Aditya100907/rua-harness.git command-format-study
   check "net (node) pypi"         curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://pypi.org/simple/
   check "net (container) anthropic" apptainer exec --contain "$SIF" curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://api.anthropic.com/v1/messages
-  check "net (container) github"  apptainer exec --contain "$SIF" git ls-remote --heads https://github.com/Aditya100907/rua-harness.git overnight-nov26
+  check "net (container) github"  apptainer exec --contain "$SIF" git ls-remote --heads https://github.com/Aditya100907/rua-harness.git command-format-study
   check "net (container) huggingface" apptainer exec --contain "$SIF" curl -sS -o /dev/null -w '%{http_code}' --max-time 15 https://huggingface.co
   check "slurm (node) squeue"     bash -c "squeue -u $USER -h | wc -l"
   check "slurm (node) sbatch --test-only" sbatch --test-only -p gpu_devel --gpus=1 -t 5 --wrap=true

@@ -1,4 +1,4 @@
-# Code review, Nov 29 (changes on overnight-nov26 since Nov 28 12:00)
+# Code review, Nov 29 (changes on command-format-study since Nov 28 12:00)
 
 Scope: `git log --since="2026-11-28 12:00"` on this branch. I read the code paths for eval normalization and
 cameras, sentence_spatial, twin eval, depth noise, points_3d_dist, points_2d marks on all cameras, split v2

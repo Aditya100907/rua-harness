@@ -1,13 +1,13 @@
-# Overnight run: Thu Nov 26 into Fri Nov 27
+# First runs plan: setup, data checks and first training runs (Thu Nov 26 to Fri Nov 27)
 
 Work this list top to bottom. Read `CLAUDE.md` and `docs/STATUS.md` first.
 
 ## How to work tonight
 - **Each item has a test. It is done only when the test passes.** If a test fails three times, write what you tried under "Blocked" in `docs/STATUS.md` and go to the next item that does not depend on it.
-- **Commit after every item** with a clear message. Work on the branch `overnight-nov26`. Push it. Do not merge to `main`.
+- **Commit after every item** with a clear message. Work on the branch `command-format-study`. Push it. Do not merge to `main`.
 - **Keep `docs/STATUS.md` current** after every item.
 - **Never wait idle.** While a download, job or training run is going, work on the next item that can proceed.
-- **Keep a log** in `docs/overnight_log.md`: time, what you ran, what happened, in one or two lines per step.
+- **Keep a log** in `docs/setup_and_first_runs_log.md`: time, what you ran, what happened, in one or two lines per step.
 - **Keep** `docs/MORNING_REPORT.md` (format at the bottom) current. Write a first version early and update it after every item, so it exists whenever the session stops.
 - **There is no finish line.** When Parts A to E are done, go on to F through K, then M through Z. When those are done or blocked, follow the loop in Part L. Part M comes early: do it right after C3, because it keeps work going if the SSH connection drops. Do not stop, summarize and wait. Do not ask whether to continue.
 - **Run things in parallel.** Use subagents or background jobs for independent items (for example E6 reading, E1 geometry, I paper scaffolding) while the main thread drives the critical path A, B, C, D.
@@ -170,7 +170,7 @@ This is the paper's main experiment: one small policy per command format, same d
 - Stock DEM far below the paper's category numbers at the same step count: check normalization, camera order and resolution, action chunk execution (16 predicted, 8 executed), the control frequency, language token caching, and whether evaluation kitchens match the paper's split.
 - A variant that ignores its points: check the token actually reaches the head, the noise scale, and whether the instruction alone already determines the answer for that task.
 - Slow training: profile the data loader first.
-Write each investigation up in `docs/overnight_log.md` with what you checked and what you found.
+Write each investigation up in `docs/setup_and_first_runs_log.md` with what you checked and what you found.
 
 ## Part M: make the cluster drive itself (do this right after C3)
 The one thing that can stop tonight is the SSH connection from the Mac. So the cluster must keep working without it.

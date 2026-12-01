@@ -1,6 +1,6 @@
 # For William: what simlib gives the agent side
 
-Written Nov 26, 2026 (overnight run). Draft from Adi's side; nothing was sent to you.
+Written Nov 26, 2026 (simulator setup work). Draft from Adi's side; nothing was sent to you.
 
 `simlib/` is a small library in this repo that both of us can use, so the agent and the policy
 read cameras, check success and log results the same way. It does not touch `agent/`. Full

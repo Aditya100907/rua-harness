@@ -1,6 +1,6 @@
-# The autonomous Claude session on Bouchet
+# The Claude experiment session on Bouchet
 
-Backlog item 9: run the autonomous Claude Code session on Bouchet's `agent` partition instead of Adi's Mac, so a sleeping Mac or an expired Duo login cannot stop the project. Tested on Sat Nov 28, 2026 (dry-run jobs 34965981 and 34966031, run-mode refusal job 34966229). Nothing here logged in to any account.
+Backlog item 9: run the Claude Code experiment session on Bouchet's `agent` partition instead of Adi's Mac, so a sleeping Mac or an expired Duo login cannot stop the project. Tested on Sat Nov 28, 2026 (dry-run jobs 34965981 and 34966031, run-mode refusal job 34966229). Nothing here logged in to any account.
 
 Files:
 - `setup/agent_session.sbatch`: the job. 7 days, 1 CPU, 8 GB on `agent`. Starts tmux on the compute node, runs `setup/agent_loop.sh` inside it, writes the tmux screen to a log, optionally pushes the branch to GitHub every 10 minutes.
@@ -26,7 +26,7 @@ Logs, all in `/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/`: `agent_ses
 | Claude logged in on Bouchet | **no**: needs Adi |
 | `git push` from Bouchet | **no**: no GitHub credential on Bouchet. Needs Adi (below) |
 
-The git clone is at `/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git` (branch `overnight-nov26`, cloned over HTTPS since the repo is public, `user.name`/`user.email` set to the Mac's). The rsync copy `apollo-lab/rua-harness` that jobs run from is unchanged.
+The git clone is at `/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git` (branch `command-format-study`, cloned over HTTPS since the repo is public, `user.name`/`user.email` set to the Mac's). The rsync copy `apollo-lab/rua-harness` that jobs run from is unchanged.
 
 ## What the YCRC sandbox allows (read from the module's own files)
 
@@ -38,7 +38,7 @@ Its managed settings (cannot be changed by us):
 - **Asks a person first:** `rsync`, `ssh`, `scp`, `kill`, `pkill`, `tmux`, `git push`, `conda remove`.
 - **Denied:** `scancel`, `scontrol`, `apptainer`, `crontab`, reading `.env`, `.ssh`, `*credentials*`, `*.key`.
 
-What this means for the autonomous session:
+What this means for the experiment session:
 - It can submit jobs (`sbatch`) and watch them (`squeue`, `sacct`) directly.
 - It cannot cancel jobs (`scancel` is denied). It must leave a cancel request in `docs/decisions_needed.md`, or let jobs hit their time limit.
 - An "ask" command stops the session until someone answers in tmux. The session should avoid them: commit locally and let the job push (below), and prefer running code from the git clone over rsync (see "Making the clone the jobs' folder").
@@ -78,16 +78,16 @@ Host github.com
   IdentitiesOnly yes
 EOF
 git -C /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git remote set-url origin git@github.com:Aditya100907/rua-harness.git
-git -C /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git push --dry-run origin overnight-nov26
+git -C /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git push --dry-run origin command-format-study
 ```
 A deploy key can push any branch, including `main`, and `main` has no branch protection now. Turn it on (Settings, Branches, add a rule for `main`, require a pull request) so only you can merge.
 
-**Option B: no push from Bouchet.** Leave `AGENT_PUSH` off. Commits stay in the clone on Bouchet; pull them from the Mac with `git pull bouchet-clone overnight-nov26` after `git remote add bouchet-clone bouchet:/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git` (works only while your Mac's ssh connection is approved).
+**Option B: no push from Bouchet.** Leave `AGENT_PUSH` off. Commits stay in the clone on Bouchet; pull them from the Mac with `git pull bouchet-clone command-format-study` after `git remote add bouchet-clone bouchet:/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git` (works only while your Mac's ssh connection is approved).
 
 Pushing from the job, outside the sandbox, means the YCRC "ask before git push" prompt never appears for these pushes. That is your choice to make; option B avoids it.
 
 ### 3. Stop the Mac session, then start the cluster session
-Only one autonomous session may run at a time, or both will sync code and launch jobs. Stop the Mac session first (its timers and `caffeinate`), then:
+Only one experiment session may run at a time, or both will sync code and launch jobs. Stop the Mac session first (its timers and `caffeinate`), then:
 ```
 ssh bouchet
 cd /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness-git && git pull
