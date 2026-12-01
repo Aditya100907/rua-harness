@@ -112,6 +112,11 @@ def trace_episode(env, task: str, ep: int) -> dict:
     if _object_task(task):
         obj_body = next(i for i, n in enumerate(names) if n == "obj_main" or (n.startswith("obj_") and
                                                                                m.body_parentid[i] == 0))
+    # fixture orientation at frame 0 (root = lowest body id with the fixture's prefix): move goals are stored as
+    # displacements in this frame too, so an oracle goal can be built in a kitchen with no demo
+    env.sim.set_state_from_flattened(states[0])
+    env.sim.forward()
+    fix_xmat = np.eye(3) if obj_body is not None or not tgt else d.xmat[min(tgt)].reshape(3, 3).copy()
     n = len(states)
     c_t, c_o, pos = np.zeros(n, bool), np.zeros(n, bool), np.full((n, 3), np.nan)
     from simlib.truth import target_part
@@ -134,7 +139,8 @@ def trace_episode(env, task: str, ep: int) -> dict:
                 pos[t] = target_part(env, task).pos
             except LookupError:
                 pass
-    return {"contact_target": c_t, "contact_other": c_o, "target_pos": pos, "prefix": pre, "n": n}
+    return {"contact_target": c_t, "contact_other": c_o, "target_pos": pos, "prefix": pre, "n": n,
+            "fixture_xmat": fix_xmat}
 
 
 # ---------------------------------------------------------------- segmentation (pure, from traces)
@@ -245,7 +251,7 @@ def cmd_trace(args) -> None:
 
 def cmd_segment(args) -> None:
     from policy.data import load_task_table
-    from policy.label_commands import eef_world
+    from policy.label_commands import eef_world, world_to_base
     for task in args.tasks:
         tb = load_task_table(task)
         labels, fails = {}, []
@@ -263,7 +269,14 @@ def cmd_segment(args) -> None:
             if not segs:
                 fails.append((ep, "no target contact"))
                 continue
-            labels[ep] = add_points(segs, tr["target_pos"], eef_world(st))
+            segs = add_points(segs, tr["target_pos"], eef_world(st))
+            fx = tr["fixture_xmat"] if "fixture_xmat" in tr else np.eye(3)
+            for sg in segs:      # move displacement in the fixture frame (oracle goals in demo-free kitchens)
+                if sg.get("goal_world") and sg.get("target_world"):
+                    sg["disp_fixture"] = np.round(fx.T @ (np.subtract(sg["goal_world"], sg["target_world"])), 4).tolist()
+                sg["target_base0"] = (np.round(world_to_base(np.asarray(sg["target_world"]), st[sg["start"]]), 4).tolist()
+                                      if sg.get("target_world") else None)
+            labels[ep] = segs
         p = labels_path(task, Path(args.out) if args.out else None)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(json.dumps({"task": task, "rules": "policy/primitives.py", "episodes": labels}))
