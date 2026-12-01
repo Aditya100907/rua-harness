@@ -34,6 +34,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import os
+
 import numpy as np
 
 OFFSETS_FILE = Path(__file__).with_name("ladder_seen_offsets.json")
@@ -557,6 +559,9 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
             cost["nav_steps"] += n
         return obs, cost
     bxy, _ = base_pose(obs)
+    snap_on = bool(os.environ.get("RUA_SEEN2_SNAP"))
+    if snap_on:      # research D35 step 1: Manhattan prior (as the map mode): round the seen facing to the start grid
+        per["psi"] = snap(per["psi"], yaw0)
     off, goal = choose(task, bxy, per["p"], per["psi"], side=side)
     cost.update(off_goal=f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['psi_rel']):.0f}",
                 facing_ok=per["facing_ok"])
@@ -577,6 +582,8 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     cost["looks"] += 1
     if per2["found"] and np.linalg.norm(per2["p"][:2] - p_first[:2]) < SAME_FIXTURE:
         bxy, _ = base_pose(obs)
+        if snap_on:
+            per2["psi"] = snap(per2["psi"], yaw0)
         off2, g2 = choose(task, bxy, per2["p"], per2["psi"], side=side)
         if (np.linalg.norm(g2[:2] - goal[:2]) > REFINE_POS or abs(wrap(g2[2] - goal[2])) > REFINE_YAW):
             r = navigate(env, goal_pose=g2, max_steps=REFINE_MAX_STEPS, obs=obs, stop_on_success=False,
