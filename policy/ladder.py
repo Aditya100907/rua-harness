@@ -254,7 +254,7 @@ def shift(obs0: dict, obs: dict) -> tuple[float, float, float, float]:
 
 # command formats whose perfect command is built from simulator truth at the start of each step (policy/commands_gt.py)
 POINT_FORMATS = ("kv_text", "points_2d", "points_3d", "points_3d_rgb", "points_3d_dist")
-DEPTH_FORMATS = ("points_3d", "points_3d_dist")      # the policy input is built from live depth
+DEPTH_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm")      # the policy input is built from live depth
 
 
 class FixtureView:

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import torch
 
-FORMATS = ("sentence", "kv_text", "points_2d", "points_3d", "points_3d_rgb", "pose_path", "points_3d_dist",
+FORMATS = ("sentence", "kv_text", "points_2d", "points_3d", "points_3d_rgb", "pose_path", "points_3d_dist", "sentence_pm",
            "sentence_spatial", "sentence_goal")
 
 
@@ -28,7 +28,7 @@ def build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, fr
     cfg = DEMConfig(action_dim=12, proprio_dim=16, chunk=16, num_cameras=cams, freeze_vision=freeze_vision,
                     vision_pretrained=not offline, language_pretrained=not offline,
                     dispersive_weight=dispersive_weight, ratio_r_eq_t=ratio_r_eq_t)
-    if fmt in ("sentence", "kv_text", "points_2d", "points_3d_dist", "sentence_spatial"):
+    if fmt in ("sentence", "kv_text", "points_2d", "points_3d_dist", "sentence_spatial", "sentence_pm"):
         return DEM(cfg)
     from policy.variants import PointDEM
     return PointDEM(cfg, fmt)
@@ -40,7 +40,7 @@ def load_policy(path, offline: bool = False, map_location="cpu"):
     if fmt == "diffusion_policy":        # end-to-end baseline (policy/diffusion_policy.py)
         from policy.diffusion_policy import DPPolicy
         return DPPolicy.load(path, map_location=map_location)
-    if fmt in ("sentence", "kv_text", "points_2d", "points_3d_dist", "sentence_spatial"):  # plain DEM; inputs change
+    if fmt in ("sentence", "kv_text", "points_2d", "points_3d_dist", "sentence_spatial", "sentence_pm"):  # plain DEM
         from dem import DEM
         return DEM.load(path, map_location=map_location)
     from policy.variants import PointDEM

@@ -36,7 +36,9 @@ CAM_IN_BASE = {
 K256 = np.array([[221.703, 0, 128.0], [0, 221.703, 128.0], [0, 0, 1]])
 PATH_LEN, PATH_STRIDE = 8, 8
 POINT_FORMATS = ("points_3d", "points_3d_rgb")
-POINTMAP_FORMATS = ("points_3d", "points_3d_dist")   # color replaced by a geometric image (needs depth)
+POINTMAP_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm")   # color replaced by a geometric image (depth)
+# sentence_pm (research D15): the xyz point-map image of points_3d with the demo sentence as the command (no point
+# tokens, no distance channels): separates the depth input from the 3D point.
 DIST_FORMATS = ("points_3d_dist",)   # per-pixel distance to the grasp and place points + height (no point tokens)
 PM_RANGE = 1.5                              # metres: base-frame xyz in [-1.5, 1.5] -> [0, 1]
 
@@ -281,7 +283,7 @@ class CommandDataset:
                 st0 = tb["states"][int(tb["starts"][ep])]
                 word = spatial_word(meta["target_pos0"], meta["twin_pos"], st0)
                 s["text"] = spatial_sentence(s["text"], meta.get("category", lb.get("object_cat", "")), word)
-        elif self.fmt != "sentence":
+        elif self.fmt not in ("sentence", "sentence_pm"):
             s["text"] = lb["kv_text"]
             noisy = self._noisy_name(ti, ep) if self.name_noise else None
             if noisy is not None:

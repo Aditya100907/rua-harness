@@ -175,7 +175,7 @@ def init_from(args, dev: str):
     weights into a PointDEM and start the point encoder fresh. Normalizers come from the checkpoint."""
     from policy.model import load_policy
     base = load_policy(args.init_from)
-    if args.format in ("sentence", "kv_text", "points_2d"):
+    if args.format in ("sentence", "kv_text", "points_2d", "sentence_pm"):
         return base.to(dev)
     from policy.variants import PointDEM
     pol = PointDEM(base.config, args.format)
