@@ -1716,3 +1716,10 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
 ## Tue Dec 1 09:17: unmasked 3D 18-task seed 1 at 150k, all_new (3 smoke tasks x 50)
 - Plain 54/150 (drawer 26, pick-place 26, microwave 2); oracle masks 1/150 (untrained on masks, expected). With seed 0 (66/150 plain, 3/150 oracle) the unmasked reference is 60/150 (two seeds, range 54-66).
 - Bar for fsc_points_3d_dist_mask_all18 at 150k: oracle masks must beat about 66/150 (the better seed) to count as a gain; prediction stays 68-80/150 oracle, 55-68 plain. Microwave is near zero in all-new kitchens for both unmasked seeds (5, 2 of 50).
+
+## Tue Dec 01 10:02 - D43c result: tuned perception base placement (cabinet visibility gate 0.02 + facing snap), tuck rule
+- **Runs.** 3d_all18 240k, perfect per-step points, seen2 base with RUA_SEEN2_CAB_VIS=0.02 and RUA_SEEN2_SNAP=1 (tuned on seeds 7000-7059 only, frozen), seeds 2000-2394 (35322037). Untuned reference: D37 seen2 rows (same checkpoint, seeds, seam rule).
+- **All 3 steps, paired on the same scenes.** Sink 39/180 = 22% vs 21/180 (25 gained / 7 lost, p = 0.002). Fix 8/94 vs 4/94 (6 / 2, p = 0.29). Cab 37/246 vs 33/246 (18 / 14, p = 0.60).
+- **Not found (seam drives).** Fix 5 vs 28, sink 0 vs 8, cab 36 vs 37 (cab's misses are drawers, untouched by the cabinet gate).
+- **Wrong-fixture check (seen point > 30 cm from the step fixture's centre; crude: a wide cabinet's handle can sit 30 cm from its centre).** Fix: 33 of 65 finds tuned vs 12 of 37 untuned, so most of the 28 extra fix finds are far from the target and the 0.02 gate likely admits other cabinets there; sink 12/55 vs 10/38; cab 66/89 vs 62/93.
+- **Reading.** Research predictions: sink 15-22% (22, hit), fix 12-22/94 (8, missed low: the faucet step and wrong cabinets), cab unchanged +-3 (hit). The tuned gate recovers the sink chain's out-of-view wall cabinets; the fix chain gains finds but not chains.

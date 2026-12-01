@@ -29,7 +29,7 @@ Per seed at matched steps (150k), research reporting rule (decisions_log, Dec 1)
 
 | chain | 3D + oracle base | sentence + oracle base | 3D + perception base (seen2) | 3D + perception base, tuned (cab vis 0.02 + facing snap) |
 |---|---|---|---|---|
-| cab (250) | 75/250 = 30% [25, 36] | 30/235 = 13% [9, 18] | 33/249 = 13% [10, 18] | running (30/181) |
+| cab (250) | 75/250 = 30% [25, 36] | 30/235 = 13% [9, 18] | 33/249 = 13% [10, 18] | 37/246 = 15% |
 | fix (94) | 31/94 = 33% [24, 43] | 15/94 = 16% [10, 25] | 4/94 = 4% [2, 10] | 8/94 = 9% |
 | sink (180) | 50/180 = 28% [22, 35] | 4/180 = 2% [1, 6] | 21/180 = 12% [8, 17] | 39/180 = 22% |
 
