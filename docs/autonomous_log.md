@@ -611,3 +611,4 @@ Stock DEM trained here does not learn usable actions (run 1 20k: 0% drawer and p
 - Tue Dec 1 08:18 (1f48977e) mask_all18 50k target 257/900 vs unmasked seed1 292/900; seed0 outlier at 50k (270 vs 150 on its 12 tasks). Added unmasked seed1 150k all_new waiter 35323659. Journal entry.
 - Tue Dec 01 08:29 GPUs 7/8, queue empty: relaunched fsc_points_3d_dist_mask_all18_seed1 (D38-2, cancelled at 05:55 only to make room for sentence_seed0_v2); STOP renamed to STOP.cancelled_0555.
 - Tue Dec 01 08:30 DAILY.md (9 am) written.
+- Tue Dec 1 09:17 (1f48977e) Unmasked seed1 150k all_new: plain 54/150, oracle 1/150. mask_all18 at 75.3k (150k about 16:45).
