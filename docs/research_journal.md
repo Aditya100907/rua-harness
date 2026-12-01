@@ -1545,3 +1545,16 @@ On all 127 scenes valid in both new runs: map step 3 given step 2 3/21 = 14% [5,
   - control narrow4_mg_ft30k (MG 500): 10k 36/37/21/36; 20k 47/39/18/38.
   - top-up narrow4_mg_ppmg2k_ft30k (pick-place MG 2000): 10k 43/40/12/39; 20k 49/45/21/33.
 - **Reading.** The 10k pick-place gap (12 vs 21) closed by 20k (21 vs 18, inside noise). Four times the MimicGen pick-place demos has not lifted pick-place above 42% at 20k; prediction (55-65% at 30k) looks unlikely. Data quality checked: extra demos match the first 500 in length and instruction spread. 30k (100 eps) decides.
+
+## Tue Dec 01 01:26 - Chain table on ~395 scenes: the 3D policy nearly triples cab chains; restore and A* do nothing (D17, C19, C21-5, D9)
+- **Runs (seeds 2000-2394, valid scenes only, deduped by seed; all with Cartesian homing at seams).** Base pose by ORACLE2 (side-matched demo offset from the fixture's simulator pose) unless noted.
+  - D17: fsc_points_3d_dist_all18 240k, per-step perfect 3D points, oracle2 base (35278164).
+  - Sentence 300k: home only; home + oracle2; home + scene restore (C19-4 CONTROL); home + oracle2 with the A* drive (D9). C19 / v2 / d9 arrays.
+  - C21-5: self-homing checkpoint (seed 0) + home + oracle2 (35242286 + refill).
+- **All 3 steps (95% Wilson; paired = same scenes):**
+  - cab: 3D 72/248 = 29% [24, 35] vs sentence 28/250 = 11% [8, 16]; paired 54 gained / 10 lost, sign test p = 2e-8. Per step, 3D vs sentence: step 1 243/248 vs 200/250; step 2 after a pass 129/243 = 53% vs 61/200 = 31%; step 3 after a pass 72/129 = 56% vs 28/61 = 46%.
+  - fix: 3D 9/94 vs sentence 7/94 (7/5, n.s.). The fix chain's step 1 (faucet) is 47/94 for 3D vs 53/94 for the sentence, and step 3 (drawer) 9/35 vs 7/20.
+  - Self-homing checkpoint + oracle2: cab 36/250 (vs 28; 19/11, p = 0.20), fix 7/94 (= 7), sink 13/180 (vs 4/180; 11/2, p = 0.02).
+  - Scene restore (CONTROL): cab 0/235 = home 0/235, fix 0 vs 1, sink 2 vs 2 (no change). Step 1's side effects do not explain the seam loss; research C19-4 prediction (40-48% homed step 2) missed.
+  - A* path (D9): cab 26/250 vs straight 28/250 (9/11), fix 3/94 vs 7/94 (1/5). No gain; research D9 prediction missed.
+- **Reading.** With base placement solved by an oracle, the command format is the biggest chain lever found so far: 3D point-map commands lift full cab chains from 11% to 29% by improving every step. The remaining caveats: perfect per-step points, oracle base pose, one seed of the 3D policy. Restore and path planning are closed.
