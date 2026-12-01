@@ -88,7 +88,9 @@ def _target_bodies(env, task: str) -> tuple[set[int], str]:
     if _object_task(task):
         pre = "obj_"
     elif task == "CloseBlenderLid":
-        pre = "auxiliary"
+        # the lid is the blender's auxiliary body, e.g. blender_main_group_auxiliary_main_group_main
+        ids = {i for i, n in enumerate(names) if n.startswith("blender") and "_auxiliary" in n}
+        return ids, "blender*_auxiliary"
     else:
         from simlib.truth import target_part
         pre = target_part(env, task).fixture + "_"
