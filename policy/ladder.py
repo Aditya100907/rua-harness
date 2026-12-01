@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "fixture_vis", "end_nearest", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -628,7 +628,43 @@ def measure(env, obs: dict, step: Step) -> dict:
     if step.fixture is not None and hasattr(step.fixture, "rot"):
         x, y, w = ladder_home.fixture_offset(obs, step.fixture)
         off = f"{x:.2f}/{y:.2f}/{np.degrees(w):.0f}"
-    return {"jd": joint_dist(env, step), "off": off}
+    return {"jd": joint_dist(env, step), "off": off, "vis": fixture_vis(env, step)}
+
+
+def fixture_vis(env, step: Step) -> str:
+    """D33 (grading only): cameras (l, r) in whose image the step fixture's centre projects in front of the camera
+    and inside the frame at step start (no occlusion test). '-' without a fixture."""
+    if env is None or step.fixture is None:
+        return "-"
+    try:
+        from simlib.camera import camera_K, camera_T, world_to_pixel
+        out = ""
+        for tag, c in (("l", "left"), ("r", "right")):
+            name = sim.CAMERAS[c]
+            (u, v), z = world_to_pixel(np.asarray(step.fixture.pos, float), camera_K(env.sim, name, 256, 256),
+                                       camera_T(env.sim, name))
+            if z > 0 and 0 <= u < 256 and 0 <= v < 256:
+                out += tag
+        return out or "none"
+    except Exception:
+        return "?"
+
+
+def end_nearest(env, obs: dict, steps: list, k: int) -> str:
+    """D33 (grading only): at the end of step k, the cabinet/drawer fixture nearest the gripper and its distance,
+    plus the distance to step k's own fixture and to the fixture of the step before (cm)."""
+    try:
+        from robocasa.models.fixtures.cabinets import Drawer, HingeCabinet, SingleCabinet
+        e = np.asarray(obs["robot0_eef_pos"], float)
+        cands = [fx for fx in env.fixtures.values() if isinstance(fx, (Drawer, HingeCabinet, SingleCabinet))]
+        near = min(cands, key=lambda fx: float(np.linalg.norm(np.asarray(fx.pos, float) - e)))
+        d = lambda fx: round(100 * float(np.linalg.norm(np.asarray(fx.pos, float) - e)), 1) if fx is not None else ""
+        tgt = steps[k].fixture
+        prev = steps[k - 1].fixture if k > 0 else None
+        tag = "target" if near is tgt else ("prev_step" if near is prev else "other")
+        return f"{tag}:{near.name}:{d(near)}|target:{d(tgt)}|prev:{d(prev)}"
+    except Exception as ex:
+        return f"?{type(ex).__name__}"
 
 
 def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budget=None, segment=None,
@@ -859,6 +895,9 @@ def main() -> None:
             row["prev_kept"] = ",".join(map(str, r["prev_kept"]))
         row["joint_dist_rad"] = ",".join(str(m["jd"]) for m in r["meas"])
         row["fixture_off"] = ";".join(m["off"] for m in r["meas"])
+        row["fixture_vis"] = ";".join(m.get("vis", "") for m in r["meas"])
+        if len(succ) and not all(succ):
+            row["end_nearest"] = end_nearest(env, obs, todo, len(succ) - 1)
         if args.mode in ORACLE_MODES + SEEN_MODES:
             row["instruction"] = " | ".join(s.sentence for s in steps)     # drawer side may change after the drive
         row.update(success=int(len(succ) == len(todo) and all(succ)), steps=sum(nst),
