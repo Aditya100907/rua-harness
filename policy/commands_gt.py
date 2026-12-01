@@ -11,6 +11,7 @@ origins (docs/labels_notes.md); median gap 2 to 6 cm by task.
 
 Error modes (Part N):
   point_error_cm  shift each present point by this distance in a random direction (N1)
+  place_error_cm  shift only the place point by this distance in a random horizontal direction (D21)
   distractor      grasp point on a distractor object instead of the target (N2, F6 check)
   drop            "point" (mask all points), "name" (object name -> "object"), "source" (N3)
   rename          replace the object name with this string (N4)
@@ -32,6 +33,7 @@ def _is_pick(task: str) -> bool:
 
 
 def perfect_command(env, task: str, rng: np.random.Generator | None = None, point_error_cm: float = 0.0,
+                    place_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
                     name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False) -> dict:
     from policy.paths import source_task
@@ -70,6 +72,9 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
             v = rng.normal(size=3)
             p = np.asarray(p) + point_error_cm / 100.0 * v / np.linalg.norm(v)
         pts.append(None if p is None else np.asarray(p, dtype=np.float64))
+    if place_error_cm > 0 and pts[1] is not None:      # research D21: place point only, horizontal direction
+        a = np.random.default_rng(int(rng.integers(1 << 31))).uniform(0, 2 * np.pi)
+        pts[1] = pts[1] + place_error_cm / 100.0 * np.array([np.cos(a), np.sin(a), 0.0])
     obj = tmpl.get("object")
     if rename and obj:
         obj = rename
