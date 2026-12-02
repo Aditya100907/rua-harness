@@ -44,6 +44,8 @@ if [ "$RC" -ne 0 ] || ! grep -q "TRAIN STOPPED" $OUT/last_job.log; then
   [ "$STEP" -lt "$WANT" ] && echo "not resubmitting: exit code $RC or no clean stop (see $OUT/last_job.log)" && touch $OUT/CRASHED
 elif [ "$STEP" -lt "$WANT" ] && [ -z "${NO_RESUBMIT:-}" ] && [ ! -f $OUT/STOP ]; then
   echo "resubmitting"
+  # Dec 2 GPU rules: resubmissions stay on the gpu partition (L40S/A40) unless ALLOW_BIG_GPU=1 (Adi's yes)
+  if [ "${ALLOW_BIG_GPU:-0}" != 1 ]; then PARTS=gpu; CONSTRAINT="gpu:l40s|gpu:a40"; SB_EXTRA=""; fi
   RUN=$RUN ARGS="$ARGS" WORKERS=${WORKERS:-5} PARTS=${PARTS:-} CONSTRAINT=${CONSTRAINT:-} \
     SB_EXTRA="${SB_EXTRA:-}" sbatch --job-name=$SLURM_JOB_NAME --partition=${PARTS:-$SLURM_JOB_PARTITION} ${CONSTRAINT:+--constraint=$CONSTRAINT} ${SB_EXTRA:-} \
     --time=$(squeue -j $SLURM_JOB_ID -h -o %l) $REPO/policy/slurm/train.sbatch
