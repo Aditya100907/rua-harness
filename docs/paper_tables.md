@@ -19,6 +19,11 @@ Per training seed, at matched steps (150k).
 - Same-seed paired at 150k, 3D vs sentence: seed 0 258 gained / 74 lost; seed 1 354 / 55; seed 2 401 / 26. 3D wins on every seed; its seed spread (61-68) is much smaller than the sentence's (26-48).
 - Sentence + point-map image without the 3D target (seed 0, 150k): 334/900 = 37% (Table 6); the gain comes from the 3D target.
 
+Published reference points (not paired with Table 1: different trial protocol and RoboCasa version):
+- GR00T N1.5 trained on the same target human demos (500 per task), atomic-seen tasks: 60.6% (RoboCasa365, Table 2; 30 trials per task in 10 kitchens, RoboCasa 1.0.0). With 2000 h of pretraining plus target data: 68.5% (Table 11 per task).
+- pi0.5 on RoboCasa365 is reported pretraining-only (39.6% atomic-seen), so it is not a matched-data row. The DEM paper (arXiv 2609.18374, Table I) reports pi0.5 54.6, GR00T N1.7 56.9 and DEM 55.6 after fine-tuning on 500 demos, by skill category only, RoboCasa version not stated.
+- Wording: our 3D 3-seed mean (66%) is comparable to these numbers, not a paired comparison.
+
 ## Table 2. New kitchens (all-new layouts and styles), 18 tasks x 50, seeds 1000-1049
 
 | policy | seed 0 | seed 1 |
