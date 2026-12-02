@@ -138,6 +138,10 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     fi
     if [ ! -f $d/scored/$step ]; then
       ea=""; [ "$ntasks" -le 3 ] && ea="--save-traj"    # trajectories for failure sorting (E5)
+      # runs trained on masked images (mask_frac > 0) are scored with the same oracle masks at test time; without
+      # them a policy trained only on masked inputs sees unmasked ones (Dec 1: 3D + masks seed 0 scored 50% vs 68%)
+      python -c "import json,sys;c=json.load(open('$d/config.json'));sys.exit(0 if c.get('mask_dir') and float(c.get('mask_frac') or 0)>0 else 1)" \
+        && ea="$ea --mask oracle"
       j=$(CKPT=$ck TASKS="$tasks" EPISODES=$eps EVAL_ARGS="$ea" sbatch --parsable --job-name=eval_${run}_$step \
           --array=0-$((ntasks-1))%$conc $REPO/policy/slurm/eval_array.sbatch) && touch $d/scored/$step \
           && n_eval=$((n_eval+1)) && msg="$msg eval:${run}@$step:$j"
