@@ -290,10 +290,41 @@ def eval_rand(args, runner, task: str, w) -> None:
             obs, r = run_primitive(env, runner, grader, "reach", tgt, None, obs, budget, reach_tol=0.06 if stop > 0 else -1.0)
             if stop < 0:
                 r["ok"] = int(r["min_dist_cm"] != "" and r["min_dist_cm"] <= 6.0)
-        w.writerow({"task": task, "mode": f"rand{args.start_offset_cm:g}" + ("_whole" if args.whole else ""),
-                    "episode": seed, "k": hres.get("home_steps", ""), "primitive": "reach", "ok": r["ok"],
+        label = "reach"
+        if args.next:
+            label, r = _rand_next(env, runner, grader, task, ps, obs, r, budget, args.whole)
+        w.writerow({"task": task, "mode": f"rand{args.start_offset_cm:g}" + ("_next" if args.next else "")
+                    + ("_whole" if args.whole else ""),
+                    "episode": seed, "k": hres.get("home_steps", ""), "primitive": label, "ok": r["ok"],
                     "steps": r["steps"], "demo_len": "", "d0_cm": round(d0 * 100, 1), "min_dist_cm": r["min_dist_cm"],
                     "seconds": round(time.time() - t0, 1), "ckpt": args.ckpt, "code_commit": paths.code_commit()})
+
+
+def _rand_next(env, runner, grader, task, ps, obs, r, budget, whole):
+    """D58: after the reach, the next segment of the task's usual order (grasp for pick-place and drawer, push for
+    microwave), with simulator targets, scored by that segment's own done rule. Primitive arm: `reach` ran (up to
+    `budget`), then the next primitive gets 1.5 x its p90. Whole-task arm: the reach loop already ran; the policy
+    keeps going for the same extra budget, checked every step by the same rule. ok = the next segment's rule held."""
+    nxt = ps["order"][1]
+    tgt, goal = oracle_points(env, task, grader, nxt, ps, obs)
+    b2 = int(1.5 * ps["p90"][nxt])
+    if not whole:
+        obs, r2 = run_primitive(env, runner, grader, nxt, tgt, goal, obs, b2)
+    else:
+        t, ok, streak = 0, False, 0
+        while t < b2 and not ok:
+            for a in sim.lerobot_to_env_action(np.asarray(runner.act(obs))[:8]):
+                obs, _, _, _ = env.step(a)
+                t += 1
+                streak = streak + 1 if grader.done(nxt, obs, float(a[6]), tgt, goal, 0.06) else 0
+                if streak >= (5 if nxt == "grasp" else 1):
+                    ok = True
+                    break
+                if t >= b2:
+                    break
+        r2 = {"ok": int(ok), "steps": t}
+    label = f"reach:{r['ok']}:{r['steps']} {nxt}:{r2['ok']}:{r2['steps']}"
+    return label, {**r, "ok": r2["ok"], "steps": r["steps"] + r2["steps"]}
 
 
 def main() -> None:
@@ -307,6 +338,7 @@ def main() -> None:
     ap.add_argument("--eps", default="450-499", help="demo mode: held-out demos")
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed0", type=int, default=1000)
+    ap.add_argument("--next", action="store_true", help="rand: after the reach, score the next segment (D58)")
     ap.add_argument("--full-budget", action="store_true", help="rand: run the whole budget (uncensored min distance)")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshards", type=int, default=1)
