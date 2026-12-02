@@ -88,9 +88,10 @@ cycle() {
     # only plain step checkpoints (ckpt_0020000.pt); helper files such as ckpt_0020000.progress.pt crashed
     # the watcher on Nov 29 (integer expression expected)
     [[ "$step" =~ ^[0-9]+$ ]] || continue
-    # primitive runs (prim_*) are trained on primitive commands, not task sentences: a whole-task eval measures
-    # nothing; their scoring is policy/prim_eval.py (primitives track, Dec 1)
-    [[ $run == prim_* ]] && continue
+    # runs trained on primitive commands (config primitives_dir set: prim_*, prim6_3d, ...) are not scored on task
+    # sentences, a whole-task eval measures nothing; their scoring is policy/prim_eval.py. Whole-task controls
+    # trained without --primitives-dir (e.g. prim6_atomic) are scored as usual.
+    grep -q '"primitives_dir": "' $d/config.json 2>/dev/null && continue
     mkdir -p $d/scored
     # LIBERO runs (docs/libero.md): CPU eval array per suite, one element per task; every 20k steps
     # (20 episodes per task) and the final checkpoint (50, the benchmark's init states)
@@ -138,6 +139,10 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
     fi
     if [ ! -f $d/scored/$step ]; then
       ea=""; [ "$ntasks" -le 3 ] && ea="--save-traj"    # trajectories for failure sorting (E5)
+      # runs trained on masked images (mask_frac > 0) are scored with the same oracle masks at test time; without
+      # them a policy trained only on masked inputs sees unmasked ones (Dec 1: 3D + masks seed 0 scored 50% vs 68%)
+      python -c "import json,sys;c=json.load(open('$d/config.json'));sys.exit(0 if c.get('mask_dir') and float(c.get('mask_frac') or 0)>0 else 1)" \
+        && ea="$ea --mask oracle"
       j=$(CKPT=$ck TASKS="$tasks" EPISODES=$eps EVAL_ARGS="$ea" sbatch --parsable --job-name=eval_${run}_$step \
           --array=0-$((ntasks-1))%$conc $REPO/policy/slurm/eval_array.sbatch) && touch $d/scored/$step \
           && n_eval=$((n_eval+1)) && msg="$msg eval:${run}@$step:$j"
@@ -186,7 +191,7 @@ import json; c=json.load(open('$d/config.json')); print(len([t for t in c['tasks
   #     point-map run on the 3 smoke tasks (real-robot track, docs/sim_to_real.md section 3), once
   for d in $CK/*/; do
     run=$(basename $d)
-    [[ $run == prim_* ]] && continue          # primitive runs: no whole-task noise sweep
+    grep -q '"primitives_dir": "' $d/config.json 2>/dev/null && continue   # primitive runs: no whole-task noise sweep
     [ -f $d/config.json ] || continue
     fmt=$(python -c "import json;print(json.load(open('$d/config.json')).get('format','sentence'))")
     case $fmt in points_3d|points_3d_dist) ;; *) continue ;; esac
