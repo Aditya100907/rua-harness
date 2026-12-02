@@ -18,4 +18,4 @@ if [ "${TAIL:-0}" = 1 ]; then
 else
   T=${TASKS[$((i / 5))]}; A=$(( (i % 5) * 100 )); B=$((A + 99))
 fi
-python -u -m policy.primitives trace --tasks $T --eps $A-$B 2>&1 | grep --line-buffered -v WARN
+python -u -m policy.primitives trace --tasks $T --eps $A-$B ${FORCE:+--force} 2>&1 | grep --line-buffered -v WARN

@@ -6,7 +6,7 @@ play a perfect agent (the oracle sequencer and its targets); the policy sees its
          (at least 40 steps), grade the primitive's own criterion.
   rand   (b) reach from random start poses: the demo start pose + a random --start-offset-cm offset, then reach
          (primitive checkpoint) or the whole-task command (--whole, control); success = gripper within 6 cm of the
-         target within 1.5 x the reach p90; demo_len column = start distance (cm), k = homing steps.
+         target within 1.5 x the reach p90; d0_cm column = start distance (cm), k = homing steps.
   seq    (c) whole task by sequencing primitives with an oracle: env.reset(seed), the task's primitive order
          (most common order in training labels), targets from the simulator, each primitive runs until its
          criterion holds or its budget (1.5 x the 90th-percentile training length) runs out; success = the
@@ -273,23 +273,26 @@ def eval_rand(args, runner, task: str, w) -> None:
         tgt = grader.target_pos()
         d0 = float(np.linalg.norm(np.asarray(obs["robot0_eef_pos"]) - tgt))
         t0 = time.time()
+        stop = -1.0 if args.full_budget else 0.06   # --full-budget: never stop early, so min_dist is not censored
         if args.whole:
             runner.set_task(task, env.get_ep_meta().get("lang", ""), env=env, rng=np.random.default_rng(seed + 7))
             min_d, t = d0, 0
-            while t < budget and min_d > 0.06:
+            while t < budget and min_d > stop:
                 for a in sim.lerobot_to_env_action(np.asarray(runner.act(obs))[:8]):
                     obs, _, _, _ = env.step(a)
                     t += 1
                     min_d = min(min_d, float(np.linalg.norm(np.asarray(obs["robot0_eef_pos"]) - tgt)))
-                    if min_d <= 0.06 or t >= budget:
+                    if min_d <= stop or t >= budget:
                         break
             r = {"ok": int(min_d <= 0.06), "steps": t, "min_dist_cm": round(min_d * 100, 2)}
         else:
             runner.quant = task_quantiles(runner.stats, task)
-            obs, r = run_primitive(env, runner, grader, "reach", tgt, None, obs, budget, reach_tol=0.06)
+            obs, r = run_primitive(env, runner, grader, "reach", tgt, None, obs, budget, reach_tol=0.06 if stop > 0 else -1.0)
+            if stop < 0:
+                r["ok"] = int(r["min_dist_cm"] != "" and r["min_dist_cm"] <= 6.0)
         w.writerow({"task": task, "mode": f"rand{args.start_offset_cm:g}" + ("_whole" if args.whole else ""),
                     "episode": seed, "k": hres.get("home_steps", ""), "primitive": "reach", "ok": r["ok"],
-                    "steps": r["steps"], "demo_len": round(d0 * 100, 1), "min_dist_cm": r["min_dist_cm"],
+                    "steps": r["steps"], "demo_len": "", "d0_cm": round(d0 * 100, 1), "min_dist_cm": r["min_dist_cm"],
                     "seconds": round(time.time() - t0, 1), "ckpt": args.ckpt, "code_commit": paths.code_commit()})
 
 
@@ -304,6 +307,7 @@ def main() -> None:
     ap.add_argument("--eps", default="450-499", help="demo mode: held-out demos")
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed0", type=int, default=1000)
+    ap.add_argument("--full-budget", action="store_true", help="rand: run the whole budget (uncensored min distance)")
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshards", type=int, default=1)
     ap.add_argument("--prim-holdout", type=int, default=50)
@@ -315,7 +319,7 @@ def main() -> None:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["task", "mode", "episode", "k", "primitive", "ok", "steps", "demo_len",
-                                          "min_dist_cm", "seconds", "ckpt", "code_commit"])
+                                          "d0_cm", "min_dist_cm", "seconds", "ckpt", "code_commit"])
         w.writeheader()
         for task in args.tasks:
             {"demo": eval_demo, "seq": eval_seq, "rand": eval_rand}[args.mode](args, runner, task, w)
