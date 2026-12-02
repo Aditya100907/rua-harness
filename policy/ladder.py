@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "step_pointer", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -294,9 +294,27 @@ def set_step(runner, env, step: Step) -> dict:
     return out
 
 
+_STEP_POINTER = {"model": None, "log": []}   # research D60: perceived per-step commands (RUA_STEP_POINTER)
+
+
+def perceive_step_command(env, runner, obs) -> None:
+    """With RUA_STEP_POINTER set (a loaded pointing model in _STEP_POINTER["model"]), replace the step's perfect
+    grasp/place points with the pointing model's plus depth (policy/eval_pointer.pointer_command, kv_text words, left/
+    right/wrist cameras) right after the step's command is set. The perfect points are kept for grading only; each
+    step's errors are appended to _STEP_POINTER["log"]. Off by default; no effect on sentence checkpoints."""
+    model = _STEP_POINTER["model"]
+    if model is None or getattr(runner, "cmd", None) is None:
+        return
+    from policy.eval_pointer import pointer_command
+    info = pointer_command(model, env, obs, runner.cmd, runner.cmd["kv_text"])
+    _STEP_POINTER["log"].append("/".join(f"{k}={info[k]}" for k in ("grasp_err_cm", "place_err_cm") if k in info)
+                                or "-")
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
+    perceive_step_command(env, runner, obs)
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
@@ -813,6 +831,9 @@ def main() -> None:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     if args.mode == "gated_home_restore":
         homer, restore_ctx = restore_homer()
+    if os.environ.get("RUA_STEP_POINTER"):
+        from policy.pointer import Pointer
+        _STEP_POINTER["model"] = Pointer(os.environ["RUA_STEP_POINTER"], device=args.device)
     if seen:
         if not args.pointer:
             raise SystemExit("gated_home_base_seen needs --pointer")
@@ -901,6 +922,7 @@ def main() -> None:
                     w.writerow(row); f.flush()
                 continue
         _STATE_SEED["seed"], _STATE_SEED["chain"] = seed, args.chain
+        _STEP_POINTER["log"] = []
         if args.mode.startswith("replay"):     # research D52: step k alone from a saved chain step-start state
             k = int(args.mode[6:]) - 1
             used = load_step_state(env, args.chain, seed, k)
@@ -965,6 +987,7 @@ def main() -> None:
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
                    step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),
                    step_steps=",".join(map(str, nst)),
+                   step_pointer=";".join(_STEP_POINTER["log"]),
                    shift_base_m=",".join(f"{x[0]:.3f}" for x in sh), shift_yaw_deg=",".join(f"{x[1]:.1f}" for x in sh),
                    shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
         print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",

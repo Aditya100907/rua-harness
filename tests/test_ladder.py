@@ -269,3 +269,36 @@ def test_step_states_keyed_by_chain(tmp_path, monkeypatch):
     assert ladder.load_step_state(e, "fix", 2005, 0) == 7 and e.sim.loaded == 1.0
     assert ladder.load_step_state(e, "cab", 2005, 1) is None
     ladder._STATE_SEED.update(seed=None, chain="")
+
+
+def test_step_pointer_hook(monkeypatch):
+    """RUA_STEP_POINTER: with a pointing model loaded, each step's command goes through pointer_command (kv_text
+    words) and its errors are logged; without one, or for a runner with no command (sentence), nothing happens."""
+    from policy import ladder, eval_pointer
+    calls = []
+
+    def fake(model, env, obs, cmd, text, *a, **k):
+        calls.append(text)
+        cmd["grasp_world"] = [9, 9, 9]
+        return {"grasp_err_cm": 3.2}
+
+    monkeypatch.setattr(eval_pointer, "pointer_command", fake)
+
+    class R:
+        cmd = {"kv_text": "obj=handle", "grasp_world": [0, 0, 0]}
+
+    ladder._STEP_POINTER.update(model=None, log=[])
+    ladder.perceive_step_command(None, R(), {})
+    assert calls == [] and ladder._STEP_POINTER["log"] == []
+    ladder._STEP_POINTER["model"] = object()
+    r = R()
+    ladder.perceive_step_command(None, r, {})
+    assert calls == ["obj=handle"] and r.cmd["grasp_world"] == [9, 9, 9]
+    assert ladder._STEP_POINTER["log"] == ["grasp_err_cm=3.2"]
+
+    class S:
+        cmd = None
+
+    ladder.perceive_step_command(None, S(), {})
+    assert len(calls) == 1
+    ladder._STEP_POINTER.update(model=None, log=[])
