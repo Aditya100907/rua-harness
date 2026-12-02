@@ -16,7 +16,7 @@ All policy.ladder arguments apply; set RUA_DRIVE_TUCK=-0.10,0,-0.25 for the pape
 import time
 
 from policy import ladder
-from policy.prim_eval import Grader, oracle_points, plan_stats, run_primitive
+from policy.prim_eval import Grader, plan_stats, run_primitive
 
 _PLANS: dict = {}
 PRIM_HOLDOUT = 50
@@ -33,24 +33,13 @@ def plan(task: str) -> dict:
     return _PLANS[task]
 
 
-class OracleAgent:
-    """Scripted order (the task's usual primitive order from the training labels), simulator targets."""
-    name = "oracle"
-
-    def begin_step(self, env, obs, step, grader, ps):
-        pass
-
-    def plan(self, env, obs, step, ps, history) -> list[dict] | None:
-        return [{"primitive": n} for n in ps["order"]] if len(history) < 50 else None
-
-    def points(self, env, view, obs, step, grader, ps, item):
-        return oracle_points(view, step.task, grader, item["primitive"], ps, obs)
-
-
 def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """ladder.run_segment's contract: returns (passed_at_end, ever, steps, obs, model_seconds)."""
     from policy.data import task_quantiles
-    agent = AGENT["agent"]
+    agent = AGENT.get("agent")
+    if agent is None:
+        from policy.prim_agent import Agent
+        agent = AGENT["agent"] = Agent("script", "oracle")
     view = ladder.step_env(env, step)
     ps = plan(step.task)
     grader = Grader(view, step.task, success=step.check)
@@ -87,24 +76,25 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
     return bool(step.check(env)), ever, t, obs, ms
 
 
-AGENT = {"agent": OracleAgent()}
+AGENT: dict = {}
 
 
 def main() -> None:
     import argparse
     import sys
     ap = argparse.ArgumentParser(add_help=False)
-    ap.add_argument("--agent", default="oracle", choices=("oracle", "llm"))
-    ap.add_argument("--prim-pointer", default="", help="llm agent: pointing model checkpoint for the targets")
-    ap.add_argument("--llm-url", default=None, help="llm agent: OpenAI-compatible base URL (default runs/vlm_server.txt)")
+    ap.add_argument("--order", default="script", choices=("script", "llm"), help="who orders the primitives")
+    ap.add_argument("--targets", default="oracle", choices=("oracle", "pointer"), help="where targets come from")
+    ap.add_argument("--prim-pointer", default="", help="pointing model checkpoint (--targets pointer)")
+    ap.add_argument("--llm-url", default=None, help="OpenAI-compatible base URL (default runs/vlm_server.txt)")
     ap.add_argument("--llm-model", default="Qwen/Qwen3-VL-8B-Instruct")
-    ap.add_argument("--llm-log", default="", help="llm agent: JSONL of every call (default next to --out)")
+    ap.add_argument("--agent-log", default="", help="JSONL of every plan (default next to --out)")
     a, rest = ap.parse_known_args()
     sys.argv = [sys.argv[0]] + rest
-    if a.agent == "llm":
-        from policy.prim_agent import LLMAgent
-        out = next((rest[i + 1] for i, x in enumerate(rest) if x == "--out"), "prim_chain.csv")
-        AGENT["agent"] = LLMAgent(a.prim_pointer, a.llm_url, a.llm_model, a.llm_log or out.replace(".csv", "_llm.jsonl"))
+    from policy.prim_agent import Agent
+    out = next((rest[i + 1] for i, x in enumerate(rest) if x == "--out"), "prim_chain.csv")
+    AGENT["agent"] = Agent(a.order, a.targets, a.prim_pointer, a.llm_url, a.llm_model,
+                           a.agent_log or out.replace(".csv", "_agent.jsonl"))
     ladder.run_segment = prim_segment          # run_chain resolves run_segment at call time
     ladder.main()
 
