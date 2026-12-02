@@ -10,6 +10,7 @@
 
 ## Policy and command formats
 - [labels_notes.md](labels_notes.md): hindsight command labels (grasp and place points from the demos).
+- [how_formats_enter_the_model.md](how_formats_enter_the_model.md): how each command format reaches the network (file and function names), and `scripts/reproduce_row.py`.
 - [pointing_model.md](pointing_model.md): the model that turns a sentence and images into 3D points.
 - [twin_data.md](twin_data.md): twin-distractor scenes, where only the point identifies the target.
 - [heldout_split.md](heldout_split.md): the held-out object split.
