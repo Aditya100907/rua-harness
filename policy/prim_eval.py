@@ -88,6 +88,10 @@ class Grader:
             p = self.obj_pos()
             return p is not None and goal is not None and np.linalg.norm(p - goal) <= 0.08 and self.touching()
         if name in MOVES:
+            # RoboCasa's TurnOnMicrowave success also needs the gripper >15 cm from the button, which a push can
+            # never meet (the release/retreat does): the push is done when the microwave is on
+            if self.task == "TurnOnMicrowave" and self.success is None:
+                return bool(self.env.microwave.get_state()["turned_on"])
             return self.succeeded()
         if name == "release":
             return grip_cmd < 0 and not self.touching()
