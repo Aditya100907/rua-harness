@@ -29,7 +29,7 @@ def main() -> None:
     ap.add_argument("--states", required=True)
     ap.add_argument("--pointer", required=True)
     ap.add_argument("--url", default=None)
-    ap.add_argument("--model", default="Qwen/Qwen3-VL-8B-Instruct")
+    ap.add_argument("--model", default="vlm")
     ap.add_argument("--per-chain", type=int, default=40)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()

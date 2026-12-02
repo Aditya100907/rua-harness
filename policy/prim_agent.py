@@ -127,7 +127,7 @@ class Agent:
     P1-P4 of the multi-step table."""
 
     def __init__(self, order: str, targets: str, pointer_ckpt: str = "", url: str | None = None,
-                 model: str = "Qwen/Qwen3-VL-8B-Instruct", log_path: str = "prim_agent.jsonl"):
+                 model: str = "vlm", log_path: str = "prim_agent.jsonl"):
         self.order, self.targets = order, targets
         self.name = f"{order}+{targets}"
         self.log = Path(log_path)

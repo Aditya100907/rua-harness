@@ -87,7 +87,7 @@ def main() -> None:
     ap.add_argument("--targets", default="oracle", choices=("oracle", "pointer"), help="where targets come from")
     ap.add_argument("--prim-pointer", default="", help="pointing model checkpoint (--targets pointer)")
     ap.add_argument("--llm-url", default=None, help="OpenAI-compatible base URL (default runs/vlm_server.txt)")
-    ap.add_argument("--llm-model", default="Qwen/Qwen3-VL-8B-Instruct")
+    ap.add_argument("--llm-model", default="vlm")
     ap.add_argument("--agent-log", default="", help="JSONL of every plan (default next to --out)")
     a, rest = ap.parse_known_args()
     sys.argv = [sys.argv[0]] + rest
