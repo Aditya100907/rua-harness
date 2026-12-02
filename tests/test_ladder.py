@@ -285,7 +285,9 @@ def test_step_pointer_hook(monkeypatch):
     monkeypatch.setattr(eval_pointer, "pointer_command", fake)
 
     class R:
-        cmd = {"kv_text": "obj=handle", "grasp_world": [0, 0, 0]}
+        def __init__(self):
+            self.cmd = {"kv_text": "obj=handle", "grasp_world": [0, 0, 0], "place_world": [0, 0, 0],
+                        "has": [True, False]}
 
     ladder._STEP_POINTER.update(model=None, log=[])
     ladder.perceive_step_command(None, R(), {})
@@ -301,4 +303,37 @@ def test_step_pointer_hook(monkeypatch):
 
     ladder.perceive_step_command(None, S(), {})
     assert len(calls) == 1
+    ladder._STEP_POINTER.update(model=None, log=[])
+
+
+def test_step_pointer_face(monkeypatch):
+    """RUA_STEP_POINTER_FACE=1: a cabinet pick-place step takes its place point from the cabinet face when found;
+    other tasks keep the pointer's place point."""
+    import numpy as np
+    from policy import ladder, eval_pointer
+
+    def fake_ptr(model, env, obs, cmd, text, *a, **k):
+        cmd["place_world"] = [5.0, 5.0, 5.0]
+        return {"grasp_err_cm": 1.0, "place_err_cm": 90.0}
+
+    monkeypatch.setattr(eval_pointer, "pointer_command", fake_ptr)
+    monkeypatch.setattr(eval_pointer, "place_from_face", lambda *a, **k: {"found": True, "p": np.array([0.0, 0.1, 0.0])})
+    monkeypatch.setenv("RUA_STEP_POINTER_FACE", "1")
+
+    class R:
+        def __init__(self):
+            self.cmd = {"kv_text": "x", "grasp_world": [0, 0, 0], "place_world": [0.0, 0.0, 0.0], "has": [True, True]}
+
+    class St:
+        def __init__(self, task):
+            self.task = task
+
+    ladder._STEP_POINTER.update(model=object(), log=[])
+    r = R()
+    ladder.perceive_step_command(None, r, {}, St("PickPlaceCounterToCabinet"))
+    assert list(r.cmd["place_world"]) == [0.0, 0.1, 0.0]
+    assert ladder._STEP_POINTER["log"][-1] == "grasp_err_cm=1.0/place_err_cm=10.0/face_found=1"
+    r2 = R()
+    ladder.perceive_step_command(None, r2, {}, St("PickPlaceSinkToCounter"))
+    assert r2.cmd["place_world"] == [5.0, 5.0, 5.0]
     ladder._STEP_POINTER.update(model=None, log=[])

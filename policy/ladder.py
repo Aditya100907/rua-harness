@@ -297,7 +297,7 @@ def set_step(runner, env, step: Step) -> dict:
 _STEP_POINTER = {"model": None, "log": []}   # research D60: perceived per-step commands (RUA_STEP_POINTER)
 
 
-def perceive_step_command(env, runner, obs) -> None:
+def perceive_step_command(env, runner, obs, step: Step | None = None) -> None:
     """With RUA_STEP_POINTER set (a loaded pointing model in _STEP_POINTER["model"]), replace the step's perfect
     grasp/place points with the pointing model's plus depth (policy/eval_pointer.pointer_command, kv_text words, left/
     right/wrist cameras) right after the step's command is set. The perfect points are kept for grading only; each
@@ -306,15 +306,29 @@ def perceive_step_command(env, runner, obs) -> None:
     if model is None or getattr(runner, "cmd", None) is None:
         return
     from policy.eval_pointer import pointer_command
+    true_p = np.asarray(runner.cmd["place_world"], float).copy() if runner.cmd["has"][1] else None
     info = pointer_command(model, env, obs, runner.cmd, runner.cmd["kv_text"])
-    _STEP_POINTER["log"].append("/".join(f"{k}={info[k]}" for k in ("grasp_err_cm", "place_err_cm") if k in info)
+    # RUA_STEP_POINTER_FACE=1 (research, D23 rule): for a cabinet place (PickPlaceCounterToCabinet) take the place
+    # point from the cabinet face (eval_pointer.place_from_face, frozen D23 constants: 'Open the cabinet door.', 0.25 m
+    # past the seen face, z 1.85 m); the pointing model's own place role misses inside cabinets (~90 cm). If the face
+    # is not found the pointer's place point stays, as in eval_pointer --place-face.
+    if (os.environ.get("RUA_STEP_POINTER_FACE") == "1" and step is not None and true_p is not None
+            and step.task == "PickPlaceCounterToCabinet"):
+        from policy.eval_pointer import place_from_face
+        pf = place_from_face(env, obs, model, "Open the cabinet door.", 0.25, 1.85)
+        info["face_found"] = int(pf["found"])
+        if pf["found"]:
+            runner.cmd["place_world"] = pf["p"]
+            info["place_err_cm"] = round(100 * float(np.linalg.norm(np.asarray(pf["p"], float) - true_p)), 1)
+    _STEP_POINTER["log"].append("/".join(f"{k}={info[k]}" for k in ("grasp_err_cm", "place_err_cm", "face_found")
+                                         if k in info)
                                 or "-")
 
 
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
-    perceive_step_command(env, runner, obs)
+    perceive_step_command(env, runner, obs, step)
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
