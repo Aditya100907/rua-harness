@@ -81,6 +81,9 @@ def place_from_face(env, obs, pointer, sentence: str, depth_in: float, z: float,
     return {"found": True, "p": q, "seen": p, "psi": psi, "facing_ok": r["facing_ok"], "cam": r["cam"]}
 
 
+from policy.eval import done_seeds  # noqa: E402  (RUA_RESUME)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -146,8 +149,11 @@ def main():
         env = sim.make_env(paths.task_dir(task), cams=["left", "right", "wrist"], size=256, depth=True)
         H = paths.horizon(task)
         n_ok = 0
+        skip = done_seeds(out, task)
         for i in range(a.shard, a.episodes, a.nshards):
             seed = a.seed0 + i
+            if seed in skip:
+                continue
             torch.manual_seed(seed)
             demo_ep = ""
             if a.demo_scenes:

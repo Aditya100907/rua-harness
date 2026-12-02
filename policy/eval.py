@@ -313,6 +313,22 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
     return out
 
 
+
+def done_seeds(out, task: str) -> set:
+    """RUA_RESUME=1 (scavenge with --requeue): (task, seed) episodes already in the output CSV, so a preempted and
+    requeued job redoes only the missing ones. A row cut off mid-write (no success value) does not count."""
+    import csv as _csv
+    import os as _os
+    from pathlib import Path as _P
+    if _os.environ.get("RUA_RESUME") != "1" or not _P(out).exists():
+        return set()
+    done = set()
+    with open(out, newline="") as fh:
+        for r in _csv.DictReader(fh):
+            if r.get("task") == task and r.get("seed") not in (None, "") and r.get("success") in ("0", "1"):
+                done.add(int(r["seed"]))
+    return done
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=None)
@@ -433,8 +449,11 @@ def main() -> None:
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
                            depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask in ("sam3", "sam3_ball"))))
         n_ok = 0
+        skip = done_seeds(out, task)
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
+            if seed in skip:
+                continue
             frames = [] if i < args.video else None
             torch.manual_seed(seed)              # policy noise is reproducible per episode seed
             if runner is not None:               # depth noise too: every checkpoint sees the same noise per seed

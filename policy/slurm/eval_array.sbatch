@@ -32,7 +32,9 @@ else
 fi
 D=$REPO/results/parts/${NOTE}_${TASK}
 mkdir -p $D
-rm -f $D/shard*.csv          # a requeued or repeated job starts clean (no double-counted rows)
+# a requeued or repeated job starts clean (no double-counted rows), unless RUA_RESUME=1: then the shard CSVs stay and
+# eval.py skips seeds already written (scavenge with --requeue, Dec 2)
+[ "${RUA_RESUME:-0}" = 1 ] || rm -f $D/shard*.csv
 echo "task $TASK note $NOTE ckpt ${CKPT:-none} nproc $NPROC on $(hostname) (CPU)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.eval $CK --tasks $TASK --episodes $EPISODES --shard $s --nshards $NPROC \
@@ -45,7 +47,7 @@ for s in $(seq 0 $((NPROC-1))); do
   want=$(python -c "print(len(range($s, $EPISODES, $NPROC)))")
   have=$(($(wc -l < $D/shard$s.csv 2>/dev/null || echo 1) - 1))
   if grep -q Traceback $D/shard$s.log || [ "$have" -lt "$want" ]; then
-    echo "retrying shard $s"; mv $D/shard$s.log $D/shard$s.failed.log; rm -f $D/shard$s.csv
+    echo "retrying shard $s"; mv $D/shard$s.log $D/shard$s.failed.log; [ "${RUA_RESUME:-0}" = 1 ] || rm -f $D/shard$s.csv
     python -m policy.eval $CK --tasks $TASK --episodes $EPISODES --shard $s --nshards $NPROC --video 0 \
       --out $D/shard$s.csv --outdir $ROOT/runs/eval_media/${NOTE} ${EVAL_ARGS:-} > $D/shard$s.log 2>&1
   fi
