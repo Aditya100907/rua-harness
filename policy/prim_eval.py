@@ -45,8 +45,10 @@ MOVES = ("pull", "push", "turn", "lift")
 
 
 class Grader:
-    def __init__(self, env, task: str):
-        self.env, self.task = env, task
+    def __init__(self, env, task: str, success=None):
+        # success: optional callable env -> bool for the task's end state (chains: the step's own check, since
+        # env._check_success() is the base env's task there)
+        self.env, self.task, self.success = env, task, success
         m = env.sim.model
         names = [m.body(i).name for i in range(m.nbody)]
         self.grip = {i for i, n in enumerate(names) if n.startswith("gripper0_") or n == "robot0_right_hand"}
@@ -63,6 +65,9 @@ class Grader:
             if (b1 in self.grip and b2 in self.tgt) or (b2 in self.grip and b1 in self.tgt):
                 return True
         return False
+
+    def succeeded(self) -> bool:
+        return bool(self.success(self.env)) if self.success is not None else bool(self.env._check_success())
 
     def obj_pos(self):
         return None if self.obj is None else np.array(self.env.sim.data.xpos[self.obj])
@@ -83,11 +88,11 @@ class Grader:
             p = self.obj_pos()
             return p is not None and goal is not None and np.linalg.norm(p - goal) <= 0.08 and self.touching()
         if name in MOVES:
-            return bool(self.env._check_success())
+            return self.succeeded()
         if name == "release":
             return grip_cmd < 0 and not self.touching()
         if name == "retreat":
-            return bool(self.env._check_success()) or (target is not None and np.linalg.norm(eef - target) <= 0.05)
+            return self.succeeded() or (target is not None and np.linalg.norm(eef - target) <= 0.05)
         raise ValueError(name)
 
 
@@ -107,7 +112,7 @@ def run_primitive(env, runner, grader: Grader, name: str, target, goal, obs: dic
             t += 1
             if name == "reach" and target is not None:
                 min_d = min(min_d, float(np.linalg.norm(np.asarray(obs["robot0_eef_pos"]) - target)))
-            task_ok = task_ok or bool(env._check_success())
+            task_ok = task_ok or grader.succeeded()
             # grasp must hold for 5 consecutive steps (a demo-state start already has the fingers on the target)
             streak = streak + 1 if grader.done(name, obs, float(a[6]), target, goal, reach_tol) else 0
             if streak >= (5 if name == "grasp" else 1):
