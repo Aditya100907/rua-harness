@@ -69,3 +69,4 @@ ok = sum(int(r["success"]) for r in rows)
 print(f"EVAL_DONE $TASK {ok}/{len(rows)} (expected {expected}) -> {out}")
 PY
 grep -h "Error\|Traceback" $D/shard*.log | head -5
+exit 0   # the line above prints errors for the log; the task result is the CSV (a bare grep's exit 1 marked clean tasks FAILED)

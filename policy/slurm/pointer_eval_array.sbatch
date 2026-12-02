@@ -42,4 +42,7 @@ if rows:
     w.writeheader(); w.writerows(rows)
 print(f"{len(rows)} rows, {sum(int(r['success']) for r in rows)} successes -> {sys.argv[2]}")
 PY
-grep -l Traceback $D/shard*.log && tail -20 $(grep -l Traceback $D/shard*.log | head -1)
+# a shard traceback fails the task (and prints it); a clean run exits 0 (the bare grep used to exit 1 when there was
+# no traceback, so every clean task was reported FAILED, Dec 2)
+if grep -l Traceback $D/shard*.log > /dev/null 2>&1; then tail -20 $(grep -l Traceback $D/shard*.log | head -1); exit 1; fi
+exit 0
