@@ -44,6 +44,9 @@ Primitives:
   in the given direction. pull is usually toward_robot, push away_from_robot, lift up.
 - release: open the gripper.
 - retreat: move the gripper a little away (direction, default up).
+Preconditions (how the trained skills were learned): pull and lift start with the handle already grasped (reach,
+grasp, then pull); push and turn start from the gripper touching the button, knob or lever, without grasping;
+carry starts with the item grasped. After a release, a retreat moves the gripper clear.
 
 Targets: "object" = the thing named in the instruction (a handle, knob, lever or item), "destination" = where an
 item must go, "gripper" = the gripper's current position.
