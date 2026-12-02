@@ -28,6 +28,8 @@ import numpy as np
 from policy import sim
 from policy.primitives import PRIMS
 
+PROMPT_VERSION = "p2"   # p1: first prompt; p2: skill preconditions + demo default directions (Dec 2)
+FACE_PLACE_TASKS = ("PickPlaceCounterToCabinet",)   # place point from the cabinet face (research D23), as W2
 MAX_PLANS = 10        # plans per step (the step's time budget usually ends first)
 DIRS = ("none", "toward_robot", "away_from_robot", "left", "right", "up", "down")
 TARGETS = ("object", "destination", "gripper")
@@ -157,7 +159,17 @@ class Agent:
         if pick:
             pl = perfect_command(env, step.task).get("place_world")
             truth["place_world"] = np.zeros(3) if pl is None else np.asarray(pl, float)
-        info = pointer_command(self.pointer, env, obs, cmd, step.sentence, truth=truth)
+        info = pointer_command(self.pointer, env, obs, cmd, step.sentence, truth=truth,
+                               roles=("grasp",) if step.task in FACE_PLACE_TASKS else ("grasp", "place"))
+        if pick and step.task in FACE_PLACE_TASKS:
+            # D23: the pointer's place role misses inside cabinets (median 88 cm here); the place point comes from
+            # the cabinet face it sees instead (tuned constants of eval_pointer: 0.25 m inward, z 1.85 m)
+            from policy.eval_pointer import place_from_face
+            r = place_from_face(env, obs, self.pointer, "Open the cabinet door.", 0.25, 1.85)
+            if r["found"]:
+                cmd["place_world"] = np.asarray(r["p"], float)
+                info["place_err_cm"] = round(100 * float(np.linalg.norm(cmd["place_world"] - truth["place_world"])), 1)
+            info["place_face_found"] = int(r["found"])
         self.pts = {"object": cmd["grasp_world"], "destination": cmd["place_world"] if pick else None}
         self.point_info = info
 
@@ -191,6 +203,11 @@ class Agent:
             return items
         have = [k for k, p in self.pts.items() if p is not None]
         text = f"Instruction: {step.sentence}\nTarget points found in the images: {', '.join(have) or 'none'}."
+        hints = [f"{n} {demo_direction(step.task, n)}" for n in ("pull", "push", "turn", "lift")
+                 if demo_direction(step.task, n) != "none"]
+        if hints:
+            text += ("\nIn the training demos of this kind of task the moves usually went: " + ", ".join(hints)
+                     + " (use these unless the images show otherwise).")
         if history:
             text += "\nThe step is not done yet. What your earlier plans did:\n" + "\n".join(
                 f"plan {i + 1}: " + ", ".join(f"{a['primitive']} ({'done' if a['done'] else 'timed out'}, "
@@ -211,7 +228,7 @@ class Agent:
 
     def _log(self, step, history, items, thought=""):
         with open(self.log, "a") as f:
-            f.write(json.dumps({"agent": self.name, "task": step.task, "sentence": step.sentence,
+            f.write(json.dumps({"agent": self.name, "prompt_version": PROMPT_VERSION, "task": step.task, "sentence": step.sentence,
                                 "attempt": len(history) + 1, "plan": items, "scripted": list(plan_order(step.task)),
                                 "thought": thought, "calls": self.calls,
                                 "points": {k: None if p is None else np.round(p, 3).tolist() for k, p in self.pts.items()},
