@@ -1,13 +1,13 @@
 """Primitives (b): reach from random starts, as a distance curve, plus where the demos' own reaches end.
 
   python scripts/prim_reach_summary.py curve results/*_prim_*rand*.csv
-      per CSV: share of episodes whose closest eef-target distance is within 4/6/8/10/15 cm, and the median
+      per CSV: share of episodes whose closest eef-target distance is within 2/4/6/8/10/15 cm, and the median
       closest distance. 6 cm is the pre-registered success line; the rest is context.
   python scripts/prim_reach_summary.py demo --tasks OpenDrawer ...
       for every segmented training demo: distance (cm) from the eef to the reach target at the last reach frame,
       i.e. where the demonstrator stopped reaching and the grasp (or move) began. Needs the datasets.
 
-In rand mode the CSV column demo_len holds the start distance d0 (cm), not a demo length.
+Start distance d0 (cm) is column d0_cm (CSVs written before Dec 1 20:00 kept it in demo_len).
 """
 import argparse
 import csv
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-TH = (4, 6, 8, 10, 15)
+TH = (2, 4, 6, 8, 10, 15)
 
 
 def curve(files: list[str]) -> None:
@@ -25,7 +25,7 @@ def curve(files: list[str]) -> None:
     for f in files:
         rows = list(csv.DictReader(open(f)))
         d = np.array([float(r["min_dist_cm"]) for r in rows if r["min_dist_cm"] != ""])
-        d0 = np.array([float(r["demo_len"]) for r in rows if r["demo_len"] != ""])
+        d0 = np.array([float(r.get("d0_cm") or r["demo_len"]) for r in rows if (r.get("d0_cm") or r["demo_len"]) != ""])
         if not len(d):
             continue
         share = " ".join(f"{(d <= t).sum():3d}/{len(d):<3d}" for t in TH)
