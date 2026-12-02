@@ -33,38 +33,78 @@ def plan(task: str) -> dict:
     return _PLANS[task]
 
 
+class OracleAgent:
+    """Scripted order (the task's usual primitive order from the training labels), simulator targets."""
+    name = "oracle"
+
+    def begin_step(self, env, obs, step, grader, ps):
+        pass
+
+    def plan(self, env, obs, step, ps, history) -> list[dict] | None:
+        return [{"primitive": n} for n in ps["order"]] if len(history) < 50 else None
+
+    def points(self, env, view, obs, step, grader, ps, item):
+        return oracle_points(view, step.task, grader, item["primitive"], ps, obs)
+
+
 def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """ladder.run_segment's contract: returns (passed_at_end, ever, steps, obs, model_seconds)."""
     from policy.data import task_quantiles
+    agent = AGENT["agent"]
     view = ladder.step_env(env, step)
     ps = plan(step.task)
     grader = Grader(view, step.task, success=step.check)
     runner.env = env
     runner.quant = task_quantiles(runner.stats, step.task)
-    t, ever, ms, trail = 0, False, 0.0, []
+    agent.begin_step(env, obs, step, grader, ps)
+    t, ever, ms, trail, history = 0, False, 0.0, [], []
     while t < budget and not (gated and ever):
-        for name in ps["order"]:
-            b = int(min(1.5 * ps["p90"][name], budget - t))
+        items = agent.plan(env, obs, step, ps, history)
+        if not items:
+            break
+        attempt = []
+        for item in items:
+            name = item["primitive"]
+            b = int(min(1.5 * ps["p90"].get(name, 60), budget - t))
             if b <= 0:
                 break
-            tgt, goal = oracle_points(view, step.task, grader, name, ps, obs)
+            tgt, goal = agent.points(env, view, obs, step, grader, ps, item)
             hit: list = []
             tm = time.time()
             obs, r = run_primitive(env, runner, grader, name, tgt, goal, obs, b, execute=execute, success_any=hit)
             ms += time.time() - tm
             t += r["steps"]
+            attempt.append({"primitive": name, "done": r["ok"], "steps": r["steps"]})
             trail.append(f"{name}:{r['ok']}:{r['steps']}")
             if any(hit) or step.check(env):
                 ever = True
                 if gated:
                     break
+        history.append(attempt)
         if t >= budget:
             break
-    print(f"prim_chain {step.task}: {' '.join(trail)} -> {int(bool(step.check(env)))}", flush=True)
+    print(f"prim_chain[{agent.name}] {step.task}: {' '.join(trail)} -> {int(bool(step.check(env)))}", flush=True)
     return bool(step.check(env)), ever, t, obs, ms
 
 
+AGENT = {"agent": OracleAgent()}
+
+
 def main() -> None:
+    import argparse
+    import sys
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--agent", default="oracle", choices=("oracle", "llm"))
+    ap.add_argument("--prim-pointer", default="", help="llm agent: pointing model checkpoint for the targets")
+    ap.add_argument("--llm-url", default=None, help="llm agent: OpenAI-compatible base URL (default runs/vlm_server.txt)")
+    ap.add_argument("--llm-model", default="Qwen/Qwen3-VL-8B-Instruct")
+    ap.add_argument("--llm-log", default="", help="llm agent: JSONL of every call (default next to --out)")
+    a, rest = ap.parse_known_args()
+    sys.argv = [sys.argv[0]] + rest
+    if a.agent == "llm":
+        from policy.prim_agent import LLMAgent
+        out = next((rest[i + 1] for i, x in enumerate(rest) if x == "--out"), "prim_chain.csv")
+        AGENT["agent"] = LLMAgent(a.prim_pointer, a.llm_url, a.llm_model, a.llm_log or out.replace(".csv", "_llm.jsonl"))
     ladder.run_segment = prim_segment          # run_chain resolves run_segment at call time
     ladder.main()
 
