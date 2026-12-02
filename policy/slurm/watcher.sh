@@ -40,13 +40,13 @@ job_exists() { squeue -u $USER -h -n "$1" | grep -q .; }
 
 best_partition() {  # earliest predicted start among the partitions we train on
   local best="" bt=99999999999 p t
-  for p in ${TRAIN_PARTS:-gpu_b200 gpu_h100 gpu_h200}; do
+  for p in ${TRAIN_PARTS:-gpu}; do   # Dec 2 GPU rules: general gpu partition only
     t=$(RUN=x ARGS=x sbatch --test-only --partition=$p $REPO/policy/slurm/train.sbatch 2>&1 | grep -o "start at [0-9T:-]*" | awk '{print $3}')
     [ -z "$t" ] && continue
     t=$(date -d "$t" +%s 2>/dev/null) || continue
     if [ "$t" -lt "$bt" ]; then bt=$t; best=$p; fi
   done
-  echo ${best:-gpu_h100}
+  echo ${best:-gpu}
 }
 
 launch_train() {  # run args [pool]; pool S goes to scavenge
