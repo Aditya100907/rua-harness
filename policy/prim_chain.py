@@ -16,6 +16,7 @@ All policy.ladder arguments apply; set RUA_DRIVE_TUCK=-0.10,0,-0.25 for the pape
 import json
 import os
 import time
+from pathlib import Path
 
 from policy import ladder
 from policy.prim_eval import Grader, plan_stats, run_primitive
@@ -103,7 +104,57 @@ def main() -> None:
     AGENT["agent"] = Agent(a.order, a.targets, a.prim_pointer, a.llm_url, a.llm_model,
                            a.agent_log or out.replace(".csv", "_agent.jsonl"))
     ladder.run_segment = prim_segment          # run_chain resolves run_segment at call time
+    if os.environ.get("RUA_PRIM_VIDEO"):
+        _video_hooks(Path(os.environ["RUA_PRIM_VIDEO"]), next((rest[i + 1] for i, x in enumerate(rest)
+                                                              if x == "--chain"), "chain"))
     ladder.main()
+
+
+def _video_hooks(vdir: Path, chain: str, every: int = 2) -> None:
+    """Failure notes (Adi, Dec 2): one mp4 per episode, <chain>_seed<seed>_<ok|fail>.mp4, camera images every 2nd
+    step. The episode seed is taken from ladder's torch.manual_seed(seed) call at each episode start."""
+    import numpy as np
+    import torch
+    vdir.mkdir(parents=True, exist_ok=True)
+    cur = {"seed": None, "frames": [], "t": 0}
+    ms = torch.manual_seed
+
+    def manual_seed(s):
+        cur.update(seed=int(s), frames=[], t=0)
+        return ms(s)
+    torch.manual_seed = manual_seed
+    mk = ladder.make_env
+
+    def make_env(*a, **k):
+        env = mk(*a, **k)
+        step = env.step
+
+        def wrapped(action):
+            out = step(action)
+            cur["t"] += 1
+            if cur["t"] % every == 0:
+                obs = out[0]
+                ims = [np.asarray(obs[k_]) for k_ in sorted(obs) if k_.endswith("_image")]
+                if ims:
+                    cur["frames"].append(np.concatenate([im[::-1] for im in ims], axis=1))
+            return out
+        env.step = wrapped
+        return env
+    ladder.make_env = make_env
+    rc = ladder.run_chain
+
+    def run_chain(env, *a, **k):
+        obs, r = rc(env, *a, **k)
+        try:
+            import imageio
+            ok = all(bool(x) for x in r.get("succ", [])) and len(r.get("succ", [])) > 0
+            if cur["frames"]:
+                imageio.mimsave(vdir / f"{chain}_seed{cur['seed']}_{'ok' if ok else 'fail'}.mp4", cur["frames"], fps=10)
+        except Exception as e:      # a video must never break the run
+            print("video save failed:", e, flush=True)
+        cur["frames"] = []
+        return obs, r
+    ladder.run_chain = run_chain
 
 
 if __name__ == "__main__":
