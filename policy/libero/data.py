@@ -63,7 +63,8 @@ class LiberoDataset:
     def __init__(self, tasks: list[str], cams: tuple[str, ...] = sim.DEFAULT_CAMS, chunk: int = CHUNK,
                  norm_stats: dict | None = None, episodes: dict | None = None, root: Path | None = None,
                  size: int = 256, fmt: str = "sentence", labels_dir: str | None = None, mark_radius: int = 4,
-                 prims_dir: str | None = None, primitives: bool = False, holdout: int = 0):
+                 prims_dir: str | None = None, primitives: bool = False, holdout: int = 0,
+                 point_noise_cm: float = 2.0):
         self.tasks, self.cams, self.chunk, self.size = list(tasks), list(cams), chunk, size
         if fmt not in ("sentence", "points_2d", "points_3d_dist"):
             raise ValueError(f"LIBERO supports the sentence, points_2d and points_3d_dist formats, not {fmt!r}")
@@ -77,6 +78,7 @@ class LiberoDataset:
         # Whole-task command (arm A): kv_text + grasp/place points; primitives (arm P): "primitive: <name>" + the
         # segment's target/goal, samples only inside the segment (plus PRE_OVERLAP frames before its start).
         self.prims_dir, self.primitives, self.plabels = prims_dir, primitives, None
+        self.point_noise = point_noise_cm / 100.0      # Gaussian noise on the command points (RoboCasa default 2 cm)
         if primitives and fmt != "points_3d_dist":
             raise ValueError("LIBERO primitives use the points_3d_dist format")
         if fmt == "points_3d_dist":
@@ -179,7 +181,8 @@ class LiberoDataset:
                 text, gp, pp = prim_text(sg["name"]), sg["target"], sg["goal"]
             else:
                 text, gp, pp = self.plabels[ti]["text"], lab["grasp"], lab["place"]
-            images = self._dist_images(ti, ep, t, gp, pp)
+            nz = lambda p: None if p is None else (np.asarray(p) + np.random.randn(3) * self.point_noise)  # noqa: E731
+            images = self._dist_images(ti, ep, t, nz(gp), nz(pp))
         else:
             images, text = self._images(ti, ep, t), tb["instr"][ep]
         if self.labels is not None:

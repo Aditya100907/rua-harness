@@ -50,10 +50,12 @@ def main(argv=None) -> None:
     fp = argparse.ArgumentParser(add_help=False)
     fp.add_argument("--format", default="sentence")
     fp.add_argument("--mark-radius", type=int, default=4)
+    fp.add_argument("--point-noise-cm", type=float, default=2.0)
     fa, _ = fp.parse_known_args(rest)       # also passed on to policy.train (it records them in config.json)
     _FMT.update(fmt=fa.format, labels_dir=a.libero_labels, mark_radius=fa.mark_radius)
     if fa.format == "points_3d_dist":
-        _FMT.update(prims_dir=a.prims_dir, primitives=a.libero_primitives, holdout=a.libero_holdout)
+        _FMT.update(prims_dir=a.prims_dir, primitives=a.libero_primitives, holdout=a.libero_holdout,
+                    point_noise_cm=fa.point_noise_cm)
     from policy.libero.data import suite_tasks
     tasks = [t for s in a.suites for t in suite_tasks(s)]
     if a.task_filter:

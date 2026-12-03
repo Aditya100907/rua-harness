@@ -57,6 +57,40 @@ class LiberoPolicyRunner:
         self.quant = task_quantiles(self.stats, task)
         self.policy.set_instruction(instruction)
 
+    # ---- points_3d_dist (whole task, arm A) and primitives (arm P): base-frame command points, live point maps
+    def task_command(self) -> dict:
+        """Perfect whole-task 3D command from the simulator (as points_2d's): BDDL goal -> grasp / place."""
+        from policy.libero import prims as P
+        spec = P.goal_spec(self.env)
+        base = P.base_pose(self.env)
+        _, main = P.target_bodies(self.env, spec)
+        e = self.env.env
+        g = P.to_base(e.sim.data.body_xpos[main], base)
+        pl = P.place_point(self.env, spec)
+        return {"kv_text": P.command_text(spec), "grasp": g.tolist(),
+                "place": None if pl is None else P.to_base(pl, base).tolist(), "spec": spec}
+
+    def set_points(self, text: str, grasp, place) -> None:
+        """Command for the next act() calls (primitives: 'primitive: <name>' + target / goal, base frame)."""
+        self.cmd = {"kv_text": text, "grasp": None if grasp is None else list(grasp),
+                    "place": None if place is None else list(place)}
+        self.policy.set_instruction(text)
+
+    def dist_images(self, obs: dict) -> np.ndarray:
+        import cv2
+        from policy.libero import prims as P
+        from policy.variants import distmap_to_image
+        if self.cmd is None:
+            c = self.task_command()
+            self.set_points(c["kv_text"], c["grasp"], c["place"])
+        base = P.base_pose(self.env)
+        out = []
+        for c in self.cams:
+            pm = P.point_map(self.env, P.CAM_NAMES[c], P.PM_SIZE, base)
+            im = distmap_to_image(pm, self.cmd["grasp"], self.cmd["place"])
+            out.append(cv2.resize(im, (256, 256), interpolation=cv2.INTER_NEAREST))
+        return np.stack(out)
+
     def act(self, obs: dict) -> np.ndarray:
         torch = self.torch
         from dem import preprocess_images
@@ -71,6 +105,8 @@ class LiberoPolicyRunner:
                             if c == points.CAM else im for c, im in zip(self.cams, raw)])
             if self.mark_check is None:
                 self.mark_check = raw[self.cams.index(points.CAM)]
+        if self.format == "points_3d_dist":
+            raw = self.dist_images(obs)
         imgs = preprocess_images(raw, size=256, device=self.device)[None]
         st = torch.as_tensor(qs.normalize(sim.state8(obs)), dtype=torch.float32, device=self.device)[None]
         extra = {"z0": torch.zeros(1, 16, sim.ACTION_DIM, device=self.device)} if self.z0 == "zero" else {}

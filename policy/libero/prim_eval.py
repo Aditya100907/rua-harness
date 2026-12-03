@@ -1,0 +1,249 @@
+"""Score LIBERO primitives (research file 169, gates 1 and 2): arm P run as a scripted primitive sequence.
+
+Modes
+  seq    one libero_90 task from its benchmark init states: the task's most common primitive sequence (from the
+         training labels), oracle targets from the simulator, oracle termination rules. Gate 2 compares this with
+         arm A (policy.libero.eval, the whole-task 3D command) on the same init states.
+  demo   gate 1: each primitive started from a held-out demo's own state at the segment start (labels' last
+         demos, left out of training with --libero-holdout), oracle target, oracle termination; success = the
+         termination rule fires within the budget.
+
+Oracle termination (debug, labelled oracle in the CSV; RoboCasa prim_eval's Grader rules):
+  reach    gripper touches the target, or the grip site is within 6 cm of the target point
+  grasp    close commanded and the gripper touching the target for 5 steps in a row
+  carry    the object is within 8 cm of the place point (BDDL region site) while touching, or the task succeeds
+  turn / push / pull   the task's success check
+  release  gripper open and not touching the target
+  retreat  grip site within 5 cm of its target (10 cm above where it started)
+Budget per primitive: 1.5 x the p90 length of that primitive in the training labels (multiple of 8).
+
+    python -m policy.libero.prim_eval --ckpt CK --prims-dir DIR --task libero_90/KITCHEN_SCENE3_turn_on_the_stove \
+        --mode seq --episodes 50
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import json
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+
+from policy import paths
+from policy.libero import prims as P
+from policy.libero import sim
+from policy.libero.eval import COLS, LiberoPolicyRunner
+
+MOVES = ("carry", "turn", "push", "pull")
+
+
+def plan_stats(labels: dict, holdout: int) -> tuple[list[str], dict, dict]:
+    """(most common primitive sequence, budget per primitive, median world displacement per move)."""
+    eps = {e: v for e, v in labels["episodes"].items() if e < 50 - holdout}
+    seqs = collections.Counter(tuple(s["name"] for s in v["segments"]) for v in eps.values())
+    lens, disp = collections.defaultdict(list), collections.defaultdict(list)
+    for v in eps.values():
+        for s in v["segments"]:
+            lens[s["name"]].append(s["end"] - s["start"])
+            if s["name"] in MOVES and s.get("goal") and s.get("target"):
+                disp[s["name"]].append(np.subtract(s["goal"], s["target"]))
+    budget = {k: int(np.ceil(1.5 * np.percentile(v, 90) / 8) * 8) for k, v in lens.items()}
+    return list(seqs.most_common(1)[0][0]), budget, {k: np.median(v, 0) for k, v in disp.items()}
+
+
+class Grader:
+    """Simulator state for the oracle rules (grading only; the policy never sees it)."""
+
+    def __init__(self, env):
+        self.env, e = env, env.env
+        self.spec = P.goal_spec(env)
+        self.tgt, self.main = P.target_bodies(env, self.spec)
+        m = e.sim.model
+        names = [m.body(i).name for i in range(m.nbody)]
+        self.grip = {i for i, n in enumerate(names) if n.startswith("gripper0_") or n == "robot0_right_hand"}
+        self.site = m.site_name2id("gripper0_grip_site")
+        self.run = 0
+
+    def base(self):
+        return P.base_pose(self.env)
+
+    def eef(self) -> np.ndarray:
+        return P.to_base(self.env.env.sim.data.site_xpos[self.site], self.base())
+
+    def target(self) -> np.ndarray:
+        return P.to_base(self.env.env.sim.data.body_xpos[self.main], self.base())
+
+    def place(self):
+        p = P.place_point(self.env, self.spec)
+        return None if p is None else P.to_base(p, self.base())
+
+    def touching(self) -> bool:
+        e = self.env.env
+        m, d = e.sim.model, e.sim.data
+        for c in d.contact[:d.ncon]:
+            b1, b2 = int(m.geom_bodyid[c.geom1]), int(m.geom_bodyid[c.geom2])
+            if (b1 in self.grip and b2 in self.tgt) or (b2 in self.grip and b1 in self.tgt):
+                return True
+        return False
+
+    def done(self, name: str, obs, cmd: dict) -> bool:
+        if name == "reach":
+            return self.touching() or np.linalg.norm(self.eef() - np.asarray(cmd["target"])) < 0.06
+        if name == "grasp":
+            ok = self.touching() and self._last_close      # close commanded and the fingers on the target
+            self.run = self.run + 1 if ok else 0
+            return self.run >= 5
+        if name == "carry":
+            g = cmd.get("goal")
+            return self.env.check_success() or (g is not None and self.touching() and
+                                                 np.linalg.norm(self.target() - np.asarray(g)) < 0.08)
+        if name in ("turn", "push", "pull"):
+            return bool(self.env.check_success())
+        if name == "release":
+            return not self.touching() and not self._last_close
+        if name == "retreat":
+            return np.linalg.norm(self.eef() - np.asarray(cmd["target"])) < 0.05
+        return False
+
+    _last_close = False
+
+
+def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
+    t = g.target()
+    if name in ("reach", "grasp", "release"):
+        return {"target": t.tolist(), "goal": None}
+    if name == "retreat":
+        return {"target": (g.eef() + np.array([0, 0, 0.10])).tolist(), "goal": None}
+    if name == "carry" and g.place() is not None:
+        return {"target": t.tolist(), "goal": g.place().tolist()}
+    d = disp.get(name, np.zeros(3))
+    return {"target": t.tolist(), "goal": (t + d).tolist()}
+
+
+def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
+                  t_left: int = 10 ** 9) -> tuple[bool, int, dict]:
+    runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
+    g.run, used = 0, 0
+    while used < min(budget, t_left):
+        chunk = runner.act(obs)
+        for a in np.asarray(chunk, np.float64)[:execute]:
+            a = a.copy()
+            a[6] = 1.0 if a[6] > 0 else -1.0
+            g._last_close = a[6] > 0
+            obs, _, _, _ = env.step(np.clip(a, -1, 1))
+            used += 1
+            if g.done(name, obs, cmd):
+                return True, used, obs
+            if used >= min(budget, t_left):
+                break
+    return False, used, obs
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--prims-dir", required=True)
+    ap.add_argument("--task", required=True, help="<suite>/<task_name>")
+    ap.add_argument("--mode", default="seq", choices=("seq", "demo"))
+    ap.add_argument("--episodes", type=int, default=50)
+    ap.add_argument("--holdout", type=int, default=5)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--note", default="")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    import torch
+    suite, name = a.task.split("/")
+    from libero.libero import get_libero_path
+    bddl = os.path.join(get_libero_path("bddl_files"), suite, name + ".bddl")
+    labels = P.load_labels(a.prims_dir, a.task)
+    seq, budget, disp = plan_stats(labels, a.holdout)
+    runner = LiberoPolicyRunner(a.ckpt, device=a.device)
+    runner.set_task(a.task, P.prim_text(seq[0]))
+    ck = Path(a.ckpt)
+    step = int(ck.stem.split("_")[-1]) if ck.stem.startswith("ckpt_") else ""
+    note = a.note or f"{ck.parent.name}_{step}_{a.mode}"
+    out = Path(a.out) if a.out else paths.REPO / "results" / f"libero_prim_{note}.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = not out.exists()
+    f = open(out, "a", newline="")
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps",
+                                             "failed_at", "primitive"], extrasaction="ignore")
+    if new:
+        w.writeheader()
+    env = sim.make_env(bddl, size=sim.RAW_SIZE)
+    H = sim.MAX_STEPS.get(suite, 400)
+    commit = paths.code_commit()
+    info_states = None
+    if a.mode == "seq":
+        from libero.libero import benchmark
+        bm = benchmark.get_benchmark_dict()[suite]()
+        tid = [bm.get_task(i).name for i in range(bm.n_tasks)].index(name)
+        info_states = sim.init_states(bm.get_task(tid))
+    print("plan", seq, "budget", budget, flush=True)
+    for i in range(a.shard, a.episodes, a.nshards):
+        torch.manual_seed(i)
+        t0 = time.time()
+        if a.mode == "seq":
+            obs = sim.reset_to_state(env, info_states[i % len(info_states)])
+            for _ in range(sim.WAIT_STEPS):
+                obs, _, _, _ = env.step(sim.NOOP)
+            runner.env, runner.cmd = env, None
+            g = Grader(env)
+            oks, steps, failed, t = [], [], "", 0
+            for nm in seq:
+                cmd = oracle_cmd(nm, g, disp)
+                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, budget.get(nm, 64), t_left=H - t)
+                t += used
+                oks.append(int(ok)); steps.append(used)
+                if env.check_success():
+                    break
+                if not ok:
+                    failed = nm
+                    break
+            succ = int(env.check_success())
+            row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(seq),
+                       prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed)
+            rows = [row]
+        else:       # gate 1: each primitive of held-out demo i (labels' last demos), from its start state
+            import h5py
+            eps = sorted(e for e in labels["episodes"] if e >= 50 - a.holdout)
+            if i >= len(eps):
+                break
+            ep = eps[i]
+            from policy.libero.data import demo_path
+            rows = []
+            with h5py.File(demo_path(a.task), "r") as h:
+                d = h["data"][sim.demo_keys(h)[ep]]
+                for sg in labels["episodes"][ep]["segments"]:
+                    sim.reset_to_demo(env, d)
+                    env.env.sim.set_state_from_flattened(d["states"][sg["start"]])
+                    env.env.sim.forward()
+                    obs = env.env._get_observations(force_update=True)
+                    runner.env, runner.cmd = env, None
+                    g = Grader(env)
+                    g._last_close = sg["name"] in ("carry", "release") or (
+                        sg["name"] in MOVES and d["actions"][sg["start"]][6] > 0)
+                    cmd = oracle_cmd(sg["name"], g, disp)
+                    ok, used, obs = run_primitive(env, runner, g, sg["name"], cmd, obs, budget.get(sg["name"], 64))
+                    rows.append(dict(task=a.task, episode=ep, seed=ep, success=int(ok), steps=used,
+                                     primitive=sg["name"]))
+        for row in rows:
+            row.update(seconds=round(time.time() - t0, 2), llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0,
+                       code_commit=commit, checkpoint_step=step, format="points_3d_dist", run_id=ck.parent.name,
+                       instruction=P.prim_text(row.get("primitive") or seq[0]), suite=suite, mode=a.mode,
+                       termination="oracle")
+            w.writerow(row)
+            print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "steps", "primitive",
+                                                       "prim_ok", "failed_at")}), flush=True)
+        f.flush()
+    f.close()
+    env.close()
+
+
+if __name__ == "__main__":
+    main()
