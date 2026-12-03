@@ -204,6 +204,46 @@ def run_step(env, runner, obs, info: dict, grasp, place, budget: int, frames=Non
     return obs, t
 
 
+HOME_TOL, HOME_MAX = 0.02, 80     # seam: within 2 cm of the start pose (Adi's gate 1 d bar), at most 4 s of robot time
+
+
+def _robot_contacts(env) -> int:
+    """Contacts between the robot (arm or gripper) and anything else, at this instant."""
+    e = env.env
+    m, d = e.sim.model, e.sim.data
+    rob = lambda g: m.body(m.geom_bodyid[g]).name.startswith(("robot0_", "gripper0_"))
+    return sum(1 for c in d.contact[:d.ncon] if rob(c.geom1) != rob(c.geom2))
+
+
+def go_home(env, obs, home: tuple, frames=None, max_steps: int = HOME_MAX):
+    """Seam between steps (LIBERO): open the gripper, rise to the start pose's height, then move to the start pose
+    (position and orientation), with OSC delta actions. The start pose is the robot's own proprioception at reset,
+    where every training demo of the policy begins. Returns obs, steps used, final error (cm), steps in contact."""
+    from robosuite.utils import transform_utils as T
+    hp, hq = home
+    used, touch = 0, 0
+    while used < max_steps:
+        p = np.asarray(obs["robot0_eef_pos"], np.float64)
+        q = np.asarray(obs["robot0_eef_quat"], np.float64)
+        if np.linalg.norm(p - hp) < HOME_TOL:
+            break
+        goal = hp.copy()
+        if p[2] < hp[2] - 0.02 and np.linalg.norm(p[:2] - hp[:2]) > 0.03:   # rise first, then move across
+            goal = np.r_[p[:2], hp[2]]
+        dr = T.quat2axisangle(T.mat2quat(T.quat2mat(hq) @ T.quat2mat(q).T))
+        a = np.zeros(7)
+        a[:3] = np.clip((goal - p) / 0.05, -1, 1)
+        a[3:6] = np.clip(dr / 0.5, -1, 1)
+        a[6] = -1.0
+        obs, _, _, _ = env.step(a)
+        used += 1
+        touch += int(_robot_contacts(env) > 0)
+        if frames is not None:
+            frames.append(np.concatenate(list(sim.images(obs, size=None)), axis=1))
+    err = 100 * float(np.linalg.norm(np.asarray(obs["robot0_eef_pos"], np.float64) - hp))
+    return obs, used, round(err, 1), touch
+
+
 def save_video(frames, path: Path) -> None:
     if frames:
         import imageio.v3 as iio
@@ -408,6 +448,7 @@ def cmd_episode(a) -> None:
             (d / "steps.jsonl").unlink(missing_ok=True)
             chat = chat_from_args(a, d / "calls.jsonl")
             obs = reset(env, states, i)
+            home = (np.asarray(obs["robot0_eef_pos"], np.float64).copy(), np.asarray(obs["robot0_eef_quat"], np.float64).copy())
             frames = [] if i - a.start < a.video else None
             msgs = [system_msg(), images_msg(obs, f"Instruction: {lang}")]
             t, skills, end = 0, [], "max_calls"
@@ -434,6 +475,11 @@ def cmd_episode(a) -> None:
                     rec = {"call": chat.n, "skill": skill_text(k), "skipped": "no grasp point"}
                     msgs.append(images_msg(obs, "The skill could not run (no target found). Choose again."))
                 else:
+                    seam = None
+                    if a.seam == "home" and skills and t < H:
+                        obs, hu, herr, htouch = go_home(env, obs, home, frames, min(HOME_MAX, H - t))
+                        t += hu
+                        seam = {"steps": hu, "err_cm": herr, "contact_steps": htouch}
                     budget = min(info["budget"], H - t)
                     obs, used = run_step(env, runner, obs, info, gp, pp, budget, frames)
                     t += used
@@ -441,7 +487,7 @@ def cmd_episode(a) -> None:
                            "grasp": gp, "place": pp, "oracle_grasp": og, "oracle_place": op,
                            "grasp_err_cm": err_cm(gp, og), "place_err_cm": err_cm(pp, op),
                            "pointer": tg, "step_pred": None if g is None else bool(pred_holds(env, g)),
-                           "task_success": bool(env.check_success()), "t": t}
+                           "task_success": bool(env.check_success()), "t": t, "seam": seam}
                     skills.append(skill_text(k))
                     msgs.append(images_msg(obs, f"The skill '{skill_text(k)}' finished. New images."))
                 with open(d / "steps.jsonl", "a") as f:
@@ -498,6 +544,8 @@ def main() -> None:
     ap.add_argument("--fails", type=int, default=2)
     ap.add_argument("--save-images", action="store_true")
     ap.add_argument("--max-calls", type=int, default=6)
+    ap.add_argument("--seam", choices=("home", "none"), default="home",
+                    help="between steps: return to the start pose (home) or start the next step where the last ended")
     ap.add_argument("--url", default=os.environ.get("OPENAI_BASE_URL", ""))
     ap.add_argument("--model", default="Qwen3.8-Flash-Next")
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
