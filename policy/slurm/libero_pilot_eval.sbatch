@@ -24,7 +24,7 @@ for s in $(seq 0 $((NPROC-1))); do
   python -m policy.libero.eval --ckpt $CKPT_A --suite $SUITE --tasks $TID --episodes $EPISODES --device cpu \
     --shard $s --nshards $NPROC --video $VIDEO --out $D/A_shard$s.csv > $D/A_shard$s.log 2>&1 &
   python -m policy.libero.prim_eval --ckpt $CKPT_P --prims-dir $PRIMS_DIR --task $KEY --mode seq --episodes $EPISODES \
-    --device cpu --shard $s --nshards $NPROC --video $VIDEO --out $D/P_shard$s.csv > $D/P_shard$s.log 2>&1 &
+    --device cpu --shard $s --nshards $NPROC --video $VIDEO ${PARGS_P:-} --out $D/P_shard$s.csv > $D/P_shard$s.log 2>&1 &
 done
 wait
 python - <<PY

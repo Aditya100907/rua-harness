@@ -100,6 +100,14 @@ class Grader:
             return self.run >= 5
         if name == "carry":
             g = cmd.get("goal")
+            if self.carry_rule is not None:     # research D69: demo-derived, frozen in carry_thresholds.json
+                th = self.carry_rule
+                pl = P.place_point(self.env, self.spec)
+                if pl is None:
+                    return bool(self.env.check_success())
+                d = self.env.env.sim.data.body_xpos[self.main] - np.asarray(pl)
+                return self.env.check_success() or (self.touching() and np.linalg.norm(d[:2]) <= th["xy_max"]
+                                                     and th["dz_min"] <= d[2] <= th["dz_max"])
             return self.env.check_success() or (g is not None and self.touching() and
                                                  np.linalg.norm(self.target() - np.asarray(g)) < 0.08)
         if name in ("turn", "push", "pull"):
@@ -111,6 +119,7 @@ class Grader:
         return False
 
     _last_close = False
+    carry_rule = None       # per-task thresholds dict when --carry-rule demo
 
 
 def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
@@ -157,6 +166,9 @@ def main() -> None:
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--note", default="")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--carry-rule", default="dist8", choices=("dist8", "demo"),
+                    help="carry done rule: dist8 = object within 8 cm of the place point while touching; demo = "
+                         "frozen demo-derived xy/dz window (policy/libero/carry_thresholds.json, research D69)")
     ap.add_argument("--video", type=int, default=0, help="seq mode: save the first N episodes as mp4 (failure notes)")
     a = ap.parse_args()
     import torch
@@ -206,6 +218,9 @@ def main() -> None:
                 obs, _, _, _ = env.step(sim.NOOP)
             runner.env, runner.cmd = env, None
             g = Grader(env)
+            if a.carry_rule == "demo":
+                from policy.libero.carry_thresholds import load as _ct
+                g.carry_rule = _ct().get(a.task)
             oks, steps, failed, t, ends = [], [], "", 0, []
             for nm in seq:
                 # held check (research D64 amendment): a carry or pull (push and turn need no hold) that starts with nothing in the
@@ -248,6 +263,9 @@ def main() -> None:
                     obs = env.env._get_observations(force_update=True)
                     runner.env, runner.cmd = env, None
                     g = Grader(env)
+                    if a.carry_rule == "demo":
+                        from policy.libero.carry_thresholds import load as _ct
+                        g.carry_rule = _ct().get(a.task)
                     g._last_close = sg["name"] in ("carry", "release") or (
                         sg["name"] in MOVES and d["actions"][sg["start"]][6] > 0)
                     cmd = oracle_cmd(sg["name"], g, disp)
@@ -266,7 +284,7 @@ def main() -> None:
             row.update(seconds=round(time.time() - t0, 2), llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0,
                        code_commit=commit, checkpoint_step=step, format="points_3d_dist", run_id=ck.parent.name,
                        instruction=P.prim_text(row.get("primitive") or seq[0]), suite=suite, mode=a.mode,
-                       termination="oracle")
+                       termination="oracle" if a.carry_rule == "dist8" else "oracle_carry_demo")
             w.writerow(row)
             print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "steps", "primitive",
                                                        "prim_ok", "failed_at")}), flush=True)
