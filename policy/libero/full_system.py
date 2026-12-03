@@ -435,7 +435,8 @@ def cmd_episode(a) -> None:
     runner = LiberoPolicyRunner(a.ckpt, device="cpu")
     pointer = None if a.oracle_targets else Pointer(a.pointer, device="cpu")
     out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "llm_calls", "llm_seconds",
-                       "prompt_tokens", "completion_tokens", "n_skill", "skills", "steps_true", "end_reason", "targets"])
+                       "prompt_tokens", "completion_tokens", "n_skill", "skills", "steps_true", "end_reason", "agent_claimed_success",
+                       "false_success", "targets"])
     H = sim.MAX_STEPS["libero_10"]
     for task in a.tasks:
         env, states, lang = make(task)
@@ -505,6 +506,7 @@ def cmd_episode(a) -> None:
                        prompt_tokens=chat.prompt_tokens, completion_tokens=chat.completion_tokens,
                        n_skill=len(skills), skills=json.dumps(skills),
                        steps_true=json.dumps([pred_holds(env, g) for g in preds]), end_reason=end,
+                       agent_claimed_success=int(end == "llm_done"), false_success=int(end == "llm_done" and not succ),
                        targets="oracle" if pointer is None else "pointer")
             out.writerow(row)
             print("EPISODE", row, flush=True)
