@@ -1,0 +1,508 @@
+"""Full system v2 on LIBERO-10 (Table 3, docs/full_system_v2.md): an LLM plans the steps, the pointer gives each
+step's 3D target, the whole-task 3D policy (arm A, points_3d_dist) executes it.
+
+    python -m policy.libero.full_system plan  --tasks 0 2 3 --scenes 5 ...      # gate 1 a
+    python -m policy.libero.full_system point --pointer CKPT --tasks 0 2 3 --scenes 5   # gate 1 b
+    python -m policy.libero.full_system step  --ckpt CKPT --pointer CKPT --tasks 0 2 3 --scenes 3 --video 3  # gate 1 c
+    python -m policy.libero.full_system check --tasks 0 2 3              # gate 1 e
+    python -m policy.libero.full_system episode --ckpt CKPT --pointer CKPT --tasks 0 2 3 --scenes 1 --video 1  # gates 2-5
+
+Skills: the 13 libero_90 tasks arm A was trained on, named to the LLM by their instruction. A chosen skill fixes the
+policy's task statistics, its command text (prims.command_text of that task's BDDL goal) and the words the pointer
+gets ("grasp: <object>", "place: <target>"). The pointer sees agentview (as its "left" camera) and wrist, the
+most trusted camera's pixel is lifted with that camera's live depth point map (robot base frame, metres).
+
+A step ends on its budget (1.2 x p90 demo length of its libero_90 task, capped by the robot time left) or when the
+whole LIBERO-10 task succeeds. Grading only, never shown to the LLM and never used to stop a step: the step's own
+goal predicate in the LIBERO-10 env and env.check_success().
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import re
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from policy import paths
+from policy.libero import prims as P
+from policy.libero import sim
+
+L10 = {0: "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket",
+       2: "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it",
+       3: "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it"}
+SKILLS = ["KITCHEN_SCENE3_put_the_frying_pan_on_the_stove", "KITCHEN_SCENE3_put_the_moka_pot_on_the_stove",
+          "KITCHEN_SCENE3_turn_on_the_stove", "KITCHEN_SCENE4_close_the_bottom_drawer_of_the_cabinet",
+          "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet",
+          "KITCHEN_SCENE4_put_the_black_bowl_on_top_of_the_cabinet",
+          "KITCHEN_SCENE4_put_the_wine_bottle_in_the_bottom_drawer_of_the_cabinet",
+          "KITCHEN_SCENE4_put_the_wine_bottle_on_the_wine_rack",
+          "LIVING_ROOM_SCENE2_pick_up_the_alphabet_soup_and_put_it_in_the_basket",
+          "LIVING_ROOM_SCENE2_pick_up_the_butter_and_put_it_in_the_basket",
+          "LIVING_ROOM_SCENE2_pick_up_the_milk_and_put_it_in_the_basket",
+          "LIVING_ROOM_SCENE2_pick_up_the_orange_juice_and_put_it_in_the_basket",
+          "LIVING_ROOM_SCENE2_pick_up_the_tomato_sauce_and_put_it_in_the_basket"]
+# the steps each LIBERO-10 task needs; ORDERED: the order matters (the drawer must be open while the bowl goes in)
+EXPECTED = {0: {"steps": [SKILLS[8], SKILLS[12]], "ordered": False},
+            2: {"steps": [SKILLS[2], SKILLS[1]], "ordered": False},
+            3: {"steps": [SKILLS[4], SKILLS[3]], "ordered": True}}
+STEP_MARGIN = 1.2
+
+
+def skill_text(key: str) -> str:
+    """'KITCHEN_SCENE3_turn_on_the_stove' -> 'turn on the stove' (what the LLM sees)."""
+    return re.sub(r"^[A-Z_]+SCENE\d+_", "", key).replace("_", " ")
+
+
+def plan_ok(task: int, plan: list[str]) -> bool:
+    """Gate 1 a: the plan names exactly the expected skills (as instruction texts), in order where order matters."""
+    want = [skill_text(k) for k in EXPECTED[task]["steps"]]
+    got = [p.strip().lower().rstrip(".") for p in plan]
+    if EXPECTED[task]["ordered"]:
+        return got == want
+    return sorted(got) == sorted(want)
+
+
+def spec_from_goal(g) -> dict:
+    """prims.goal_spec for one goal predicate (a LIBERO-10 goal has several)."""
+    ns = SimpleNamespace(parsed_problem={"goal_state": [list(g)]})
+    return P.goal_spec(ns)
+
+
+def place_name(place: str) -> str:
+    """BDDL place -> object words base: 'basket_1_contain_region' -> 'basket_1', 'flat_stove_1_cook_region' ->
+    'flat_stove_1', 'white_cabinet_1_bottom_region' -> 'white_cabinet_1_bottom'."""
+    return re.sub(r"_(contain|cook|top_side)$", "", re.sub(r"_region$", "", place))
+
+
+def bddl_path(suite: str, name: str) -> str:
+    from libero.libero import get_libero_path
+    return os.path.join(get_libero_path("bddl_files"), suite, name + ".bddl")
+
+
+_SKILL_CACHE: dict = {}
+
+
+def skill_info(key: str) -> dict:
+    """libero_90 task -> its goal predicate, spec, command text, pointer words, step budget."""
+    if key in _SKILL_CACHE:
+        return _SKILL_CACHE[key]
+    from libero.libero.envs.bddl_utils import robosuite_parse_problem
+    from policy.libero.points import human
+    g = robosuite_parse_problem(bddl_path("libero_90", key))["goal_state"][0]
+    spec = spec_from_goal(g)
+    place = spec["place"]
+    words_place = None if place is None else human(place_name(place))
+    info = {"key": "libero_90/" + key, "goal": [x.lower() for x in g], "spec": spec,
+            "kv_text": P.command_text(spec), "grasp_words": human(spec["target"]) if spec["pred"] in ("on", "in")
+            else P.command_text(spec).split(" object ", 1)[1], "place_words": words_place,
+            "budget": step_budget("libero_90/" + key)}
+    _SKILL_CACHE[key] = info
+    return info
+
+
+def step_budget(task_key: str) -> int:
+    import h5py
+    from policy.libero.data import demo_path
+    with h5py.File(demo_path(task_key), "r") as h:
+        n = [h["data"][k]["actions"].shape[0] for k in sim.demo_keys(h)]
+    return int(STEP_MARGIN * np.percentile(n, 90))
+
+
+def step_pred(env, info: dict):
+    """The LIBERO-10 goal predicate this skill achieves (matched by name; None if the task has no such goal)."""
+    for g in env.env.parsed_problem["goal_state"]:
+        if [x.lower() for x in g] == info["goal"]:
+            return g
+    return None
+
+
+def pred_holds(env, g) -> bool:
+    return bool(env.env._eval_predicate(g))
+
+
+# ------------------------------------------------------------------ targets
+def oracle_points(env, g) -> tuple[list, list | None]:
+    """Grading / reference twin: the predicate's target body and BDDL place point, base frame (metres)."""
+    spec = spec_from_goal(g)
+    base = P.base_pose(env)
+    _, main = P.target_bodies(env, spec)
+    gp = P.to_base(env.env.sim.data.body_xpos[main], base)
+    pl = P.place_point(env, spec)
+    return gp.tolist(), (None if pl is None else P.to_base(pl, base).tolist())
+
+
+def pointer_images(obs) -> dict:
+    ims = sim.images(obs, ("agentview", "wrist"), size=256)
+    return {"left": ims[0], "wrist": ims[1]}
+
+
+def pointer_point(pointer, env, obs, words: str, role: str) -> dict:
+    """Pointer pixel in the most trusted camera, lifted with that camera's live point map (base frame, metres)."""
+    from policy.pointer import choose_camera
+    pred = pointer.point(pointer_images(obs), words, role)
+    cam = choose_camera(pred, ("left", "wrist"))
+    u, v = pred[cam]["u"], pred[cam]["v"]
+    pm = P.point_map(env, P.CAM_NAMES["agentview" if cam == "left" else "wrist"], P.PM_SIZE, P.base_pose(env))
+    s = P.PM_SIZE / 256
+    x = pm[:, min(int(v * s), P.PM_SIZE - 1), min(int(u * s), P.PM_SIZE - 1)]
+    return {"cam": cam, "u": u, "v": v, "peak": pred[cam]["peak"], "vis": pred[cam]["vis"],
+            "xyz": None if not np.isfinite(x).all() else [float(t) for t in x]}
+
+
+def step_targets(pointer, env, obs, info: dict) -> dict:
+    g = pointer_point(pointer, env, obs, info["grasp_words"], "grasp")
+    p = None if info["place_words"] is None else pointer_point(pointer, env, obs, info["place_words"], "place")
+    return {"grasp": g, "place": p}
+
+
+def err_cm(a, b) -> float | None:
+    if a is None or b is None:
+        return None
+    return round(100 * float(np.linalg.norm(np.asarray(a) - np.asarray(b))), 1)
+
+
+# ------------------------------------------------------------------ env and policy
+def make(task: int):
+    env = sim.make_env(bddl_path("libero_10", L10[task]), size=sim.RAW_SIZE)
+    from libero.libero import benchmark
+    bm = benchmark.get_benchmark_dict()["libero_10"]()
+    tid = [bm.get_task(i).name for i in range(bm.n_tasks)].index(L10[task])
+    t = bm.get_task(tid)
+    return env, sim.init_states(t), t.language
+
+
+def reset(env, states, i: int):
+    obs = sim.reset_to_state(env, states[i % len(states)])
+    for _ in range(sim.WAIT_STEPS):
+        obs, _, _, _ = env.step(sim.NOOP)
+    return obs
+
+
+def run_step(env, runner, obs, info: dict, grasp, place, budget: int, frames=None, execute: int = 8):
+    """One skill with the given base-frame points; stops on its budget or the whole task's success."""
+    runner.env = env
+    runner.set_task(info["key"], info["kv_text"])
+    runner.set_points(info["kv_text"], grasp, place)
+    t = 0
+    while t < budget:
+        chunk = runner.act(obs)
+        for a in np.asarray(chunk, np.float64)[:execute]:
+            a = a.copy()
+            a[6] = 1.0 if a[6] > 0 else -1.0
+            obs, _, _, _ = env.step(np.clip(a, -1, 1))
+            t += 1
+            if frames is not None:
+                frames.append(np.concatenate(list(sim.images(obs, size=None)), axis=1))
+            if env.check_success() or t >= budget:
+                return obs, t
+    return obs, t
+
+
+def save_video(frames, path: Path) -> None:
+    if frames:
+        import imageio.v3 as iio
+        path.parent.mkdir(parents=True, exist_ok=True)
+        iio.imwrite(path, np.stack(frames[::2]), fps=10)
+
+
+# ------------------------------------------------------------------ LLM
+SYSTEM = """You control a robot arm in a simulated room by calling skills. Each skill is a short task the robot was
+trained on; it runs to its end and then you get new camera images. Skills you can call (use the exact text):
+{skills}
+Reply with one JSON object only:
+{{"thought": "<short>", "plan": ["<skill>", ...], "action": "run_skill" or "done", "skill": "<skill>"}}
+"plan" lists the skills still needed to finish the instruction, in order, starting with the one you call now.
+"skill" is the skill to call now (the first item of plan). Use "action": "done" when the instruction is finished
+(or cannot be finished), with an empty plan. Call only skills that the instruction needs."""
+
+
+def chat_from_args(a, log_path: Path):
+    from policy.commander.open_model import Chat, server_url
+    return Chat(url=server_url(a.url), model=a.model, max_tokens=a.max_tokens, timeout=600, log_path=log_path,
+                api_key=os.environ.get(a.api_key_env, "") if a.api_key_env else "", json_schema=None,
+                extra={}, retries=a.retries, retry_budget_s=a.retry_budget)
+
+
+def images_msg(obs, text: str, size: int = 256) -> dict:
+    from policy.commander.open_model import png_b64
+    ims = sim.images(obs, ("agentview", "wrist"), size=256)
+    parts = [{"type": "text", "text": text}]
+    for name, im in zip(("front camera", "wrist camera"), ims):
+        parts.append({"type": "text", "text": name + ":"})
+        parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + png_b64(im, size)}})
+    return {"role": "user", "content": parts}
+
+
+def ask(chat, messages: list) -> dict:
+    from policy.commander.open_model import parse_json
+    reply = chat(messages)
+    messages.append({"role": "assistant", "content": reply})
+    d = parse_json(reply) or {}
+    return d if isinstance(d, dict) else {}
+
+
+def skill_by_text(text: str) -> str | None:
+    t = (text or "").strip().lower().rstrip(".")
+    for k in SKILLS:
+        if skill_text(k) == t:
+            return k
+    return None
+
+
+def system_msg() -> dict:
+    return {"role": "system", "content": SYSTEM.format(skills="\n".join("- " + skill_text(k) for k in SKILLS))}
+
+
+# ------------------------------------------------------------------ gate 1 pieces
+def cmd_plan(a) -> None:
+    out = open_out(a, ["task", "scene", "ok", "plan", "skill", "action", "seconds", "prompt_tokens",
+                       "completion_tokens"])
+    for task in a.tasks:
+        env, states, lang = make(task)
+        for i in range(a.start, a.start + a.scenes):
+            obs = reset(env, states, i)
+            d = Path(a.epdir) / f"plan_t{task}_s{i}"
+            d.mkdir(parents=True, exist_ok=True)
+            chat = chat_from_args(a, d / "calls.jsonl")
+            msgs = [system_msg(), images_msg(obs, f"Instruction: {lang}")]
+            r = ask(chat, msgs)
+            plan = r.get("plan") or []
+            ok = plan_ok(task, plan) if isinstance(plan, list) else False
+            row = dict(task=task, scene=i, ok=int(ok), plan=json.dumps(plan), skill=r.get("skill"),
+                       action=r.get("action"), seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
+                       completion_tokens=chat.completion_tokens)
+            out.writerow(row)
+            print("PLAN", row, flush=True)
+        env.close()
+
+
+def cmd_point(a) -> None:
+    from policy.pointer import Pointer
+    pointer = Pointer(a.pointer, device="cpu")
+    out = open_out(a, ["task", "scene", "skill", "role", "cam", "u", "v", "peak", "vis", "xyz", "oracle", "err_cm"])
+    for task in a.tasks:
+        env, states, _ = make(task)
+        for i in range(a.start, a.start + a.scenes):
+            obs = reset(env, states, i)
+            for k in EXPECTED[task]["steps"]:
+                info = skill_info(k)
+                g = step_pred(env, info)
+                og, op = oracle_points(env, g)
+                tg = step_targets(pointer, env, obs, info)
+                for role, pr, orc in (("grasp", tg["grasp"], og), ("place", tg["place"], op)):
+                    if pr is None:
+                        continue
+                    row = dict(task=task, scene=i, skill=skill_text(k), role=role, cam=pr["cam"],
+                               u=round(pr["u"], 1), v=round(pr["v"], 1), peak=round(pr["peak"], 3),
+                               vis=round(pr["vis"], 3), xyz=json.dumps(pr["xyz"]), oracle=json.dumps(orc),
+                               err_cm=err_cm(pr["xyz"], orc))
+                    out.writerow(row)
+                    print("POINT", row, flush=True)
+            if a.save_images:
+                import imageio.v3 as iio
+                ims = pointer_images(obs)
+                Path(a.epdir).mkdir(parents=True, exist_ok=True)
+                iio.imwrite(Path(a.epdir) / f"point_t{task}_s{i}.png", np.concatenate([ims["left"], ims["wrist"]], 1))
+        env.close()
+
+
+def cmd_step(a) -> None:
+    """Gate 1 c: the first expected step of each task, alone, with the pointer's target (and --oracle-targets twin)."""
+    from policy.libero.eval import LiberoPolicyRunner
+    from policy.pointer import Pointer
+    runner = LiberoPolicyRunner(a.ckpt, device="cpu")
+    pointer = None if a.oracle_targets else Pointer(a.pointer, device="cpu")
+    out = open_out(a, ["task", "scene", "skill", "targets", "step_ok", "task_success", "steps", "budget",
+                       "grasp_err_cm", "place_err_cm", "seconds"])
+    for task in a.tasks:
+        env, states, _ = make(task)
+        k = EXPECTED[task]["steps"][a.step_index]
+        info = skill_info(k)
+        for i in range(a.start, a.start + a.scenes):
+            t0 = time.time()
+            obs = reset(env, states, i)
+            g = step_pred(env, info)
+            og, op = oracle_points(env, g)
+            if pointer is None:
+                gp, pp = og, op
+            else:
+                tg = step_targets(pointer, env, obs, info)
+                gp, pp = tg["grasp"]["xyz"], (None if tg["place"] is None else tg["place"]["xyz"])
+            frames = [] if i - a.start < a.video else None
+            obs, used = run_step(env, runner, obs, info, gp, pp, info["budget"], frames)
+            ok = pred_holds(env, g)
+            save_video(frames, Path(a.epdir) / f"step_t{task}_s{i}_{'ok' if ok else 'fail'}.mp4")
+            row = dict(task=task, scene=i, skill=skill_text(k), targets="oracle" if pointer is None else "pointer",
+                       step_ok=int(ok), task_success=int(env.check_success()), steps=used, budget=info["budget"],
+                       grasp_err_cm=err_cm(gp, og), place_err_cm=err_cm(pp, op), seconds=round(time.time() - t0, 1))
+            out.writerow(row)
+            print("STEP", row, flush=True)
+        env.close()
+
+
+def cmd_check(a) -> None:
+    """Gate 1 e: the grader on demo replays (should pass every step and the task) and on obvious failures (the arm
+    does nothing for the task's horizon; should fail)."""
+    import h5py
+    from policy.libero.data import demo_path
+    out = open_out(a, ["task", "case", "steps_true", "task_true", "expected", "correct"])
+    for task in a.tasks:
+        env, states, _ = make(task)
+        preds = [step_pred(env, skill_info(k)) for k in EXPECTED[task]["steps"]]
+        with h5py.File(demo_path("libero_10/" + L10[task]), "r") as h:
+            keys = sim.demo_keys(h)
+            for j in range(a.demos):
+                d = h["data"][keys[j]]
+                sim.reset_to_demo(env, d)
+                for act in np.asarray(d["actions"]):
+                    env.step(act)
+                st = [pred_holds(env, g) for g in preds]
+                ts = bool(env.check_success())
+                ok = all(st) and ts
+                out.writerow(dict(task=task, case=f"demo{j}", steps_true=json.dumps(st), task_true=int(ts),
+                                  expected="success", correct=int(ok)))
+                print("CHECK", task, f"demo{j}", st, ts, "correct" if ok else "WRONG", flush=True)
+        for j in range(a.fails):
+            reset(env, states, j)
+            for _ in range(sim.MAX_STEPS["libero_10"]):
+                env.step(sim.NOOP)
+            st = [pred_holds(env, g) for g in preds]
+            ts = bool(env.check_success())
+            ok = not any(st) and not ts
+            out.writerow(dict(task=task, case=f"noop{j}", steps_true=json.dumps(st), task_true=int(ts),
+                              expected="failure", correct=int(ok)))
+            print("CHECK", task, f"noop{j}", st, ts, "correct" if ok else "WRONG", flush=True)
+        env.close()
+
+
+# ------------------------------------------------------------------ full episode (gates 2-5)
+def cmd_episode(a) -> None:
+    from policy.libero.eval import LiberoPolicyRunner
+    from policy.pointer import Pointer
+    runner = LiberoPolicyRunner(a.ckpt, device="cpu")
+    pointer = None if a.oracle_targets else Pointer(a.pointer, device="cpu")
+    out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "llm_calls", "llm_seconds",
+                       "prompt_tokens", "completion_tokens", "n_skill", "skills", "steps_true", "end_reason", "targets"])
+    H = sim.MAX_STEPS["libero_10"]
+    for task in a.tasks:
+        env, states, lang = make(task)
+        preds = [step_pred(env, skill_info(k)) for k in EXPECTED[task]["steps"]]
+        for i in range(a.start, a.start + a.scenes):
+            t0 = time.time()
+            d = Path(a.epdir) / f"ep_t{task}_s{i}"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "calls.jsonl").unlink(missing_ok=True)
+            (d / "steps.jsonl").unlink(missing_ok=True)
+            chat = chat_from_args(a, d / "calls.jsonl")
+            obs = reset(env, states, i)
+            frames = [] if i - a.start < a.video else None
+            msgs = [system_msg(), images_msg(obs, f"Instruction: {lang}")]
+            t, skills, end = 0, [], "max_calls"
+            for call in range(a.max_calls):
+                r = ask(chat, msgs)
+                if r.get("action") == "done":
+                    end = "llm_done"
+                    break
+                k = skill_by_text(r.get("skill", ""))
+                if k is None:
+                    msgs.append({"role": "user", "content": "That is not one of the skills. Use the exact text."})
+                    continue
+                info = skill_info(k)
+                g = step_pred(env, info)
+                og, op = (None, None) if g is None else oracle_points(env, g)
+                if pointer is None and g is not None:
+                    gp, pp, tg = og, op, None
+                elif pointer is None:
+                    gp, pp, tg = None, None, None
+                else:
+                    tg = step_targets(pointer, env, obs, info)
+                    gp, pp = tg["grasp"]["xyz"], (None if tg["place"] is None else tg["place"]["xyz"])
+                if gp is None:
+                    rec = {"call": chat.n, "skill": skill_text(k), "skipped": "no grasp point"}
+                    msgs.append(images_msg(obs, "The skill could not run (no target found). Choose again."))
+                else:
+                    budget = min(info["budget"], H - t)
+                    obs, used = run_step(env, runner, obs, info, gp, pp, budget, frames)
+                    t += used
+                    rec = {"call": chat.n, "skill": skill_text(k), "used": used, "budget": budget,
+                           "grasp": gp, "place": pp, "oracle_grasp": og, "oracle_place": op,
+                           "grasp_err_cm": err_cm(gp, og), "place_err_cm": err_cm(pp, op),
+                           "pointer": tg, "step_pred": None if g is None else bool(pred_holds(env, g)),
+                           "task_success": bool(env.check_success()), "t": t}
+                    skills.append(skill_text(k))
+                    msgs.append(images_msg(obs, f"The skill '{skill_text(k)}' finished. New images."))
+                with open(d / "steps.jsonl", "a") as f:
+                    f.write(json.dumps(rec) + "\n")
+                if env.check_success():
+                    end = "task_success"
+                    break
+                if t >= H:
+                    end = "horizon"
+                    break
+            succ = int(env.check_success())
+            save_video(frames, d / f"video_{'ok' if succ else 'fail'}.mp4")
+            row = dict(task=task, scene=i, success=succ, steps=t, robot_seconds=round(t / 20, 1),
+                       seconds=round(time.time() - t0, 1), llm_calls=chat.n, llm_seconds=round(chat.seconds, 1),
+                       prompt_tokens=chat.prompt_tokens, completion_tokens=chat.completion_tokens,
+                       n_skill=len(skills), skills=json.dumps(skills),
+                       steps_true=json.dumps([pred_holds(env, g) for g in preds]), end_reason=end,
+                       targets="oracle" if pointer is None else "pointer")
+            out.writerow(row)
+            print("EPISODE", row, flush=True)
+        env.close()
+
+
+# ------------------------------------------------------------------ cli
+def open_out(a, cols):
+    path = Path(a.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    f = open(path, "a", newline="", buffering=1)
+    w = csv.DictWriter(f, fieldnames=cols + ["code_commit", "note"], extrasaction="ignore")
+    if new:
+        w.writeheader()
+    commit = paths.code_commit()
+
+    class W:
+        def writerow(self, row):
+            w.writerow({**row, "code_commit": commit, "note": a.note})
+            f.flush()
+    return W()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=("plan", "point", "step", "check", "episode"))
+    ap.add_argument("--tasks", type=int, nargs="+", default=sorted(L10))
+    ap.add_argument("--scenes", type=int, default=5)
+    ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--ckpt", default="")
+    ap.add_argument("--pointer", default="")
+    ap.add_argument("--oracle-targets", action="store_true", help="simulator targets instead of the pointer")
+    ap.add_argument("--step-index", type=int, default=0)
+    ap.add_argument("--video", type=int, default=0)
+    ap.add_argument("--demos", type=int, default=2)
+    ap.add_argument("--fails", type=int, default=2)
+    ap.add_argument("--save-images", action="store_true")
+    ap.add_argument("--max-calls", type=int, default=6)
+    ap.add_argument("--url", default=os.environ.get("OPENAI_BASE_URL", ""))
+    ap.add_argument("--model", default="Qwen3.8-Flash-Next")
+    ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    ap.add_argument("--max-tokens", type=int, default=4096)
+    ap.add_argument("--retries", type=int, default=50)
+    ap.add_argument("--retry-budget", type=float, default=600.0)
+    ap.add_argument("--epdir", default="runs/full_system_v2")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--note", default="")
+    a = ap.parse_args()
+    {"plan": cmd_plan, "point": cmd_point, "step": cmd_step, "check": cmd_check, "episode": cmd_episode}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
