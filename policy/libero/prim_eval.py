@@ -255,7 +255,10 @@ def main() -> None:
                 cmd = oracle_cmd(nm, g, disp)
                 if a.grasp_rule == "lift3" and nm == "carry" and k >= 2 and seq[k - 2] == "grasp":
                     g.probe, g.lift_ok = g.obj_z(), None
-                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, budget.get(nm, 64), t_left=H - t)
+                nb = budget.get(nm, 64)
+                if nm == "grasp" and a.grasp_rule == "hold15":
+                    nb += g.grasp_need  # the demo grasp budget (~16 steps) leaves no room for a 15-step hold
+                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t)
                 g.probe = None
                 t += used
                 ran.append(nm if g.lift_ok is not False or nm != "carry" else "carry_lost")
