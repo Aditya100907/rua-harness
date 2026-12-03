@@ -17,7 +17,8 @@ from policy.libero import sim
 
 
 def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
-                  dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5):
+                  dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5,
+                  head_size: str = "new100m"):
     """Same as policy.model.build_policy, with LIBERO's action and state sizes. points_2d is plain DEM
     (only the inputs change: kv_text and marks on the agentview image)."""
     from dem import DEM, DEMConfig
@@ -26,7 +27,7 @@ def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, f
     return DEM(DEMConfig(action_dim=sim.ACTION_DIM, proprio_dim=sim.STATE_DIM, chunk=16, num_cameras=cams,
                          freeze_vision=freeze_vision, vision_pretrained=not offline,
                          language_pretrained=not offline, dispersive_weight=dispersive_weight,
-                         ratio_r_eq_t=ratio_r_eq_t))
+                         ratio_r_eq_t=ratio_r_eq_t, head_size=head_size))
 
 
 _FMT: dict = {}
