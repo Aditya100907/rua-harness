@@ -351,7 +351,9 @@ def cmd_check(a) -> None:
     does nothing for the task's horizon; should fail)."""
     import h5py
     from policy.libero.data import demo_path
-    out = open_out(a, ["task", "case", "steps_true", "task_true", "expected", "correct"])
+    import imageio.v3 as iio
+    out = open_out(a, ["task", "case", "steps_true", "task_true", "ever_true", "expected", "correct"])
+    Path(a.epdir).mkdir(parents=True, exist_ok=True)
     for task in a.tasks:
         env, states, _ = make(task)
         preds = [step_pred(env, skill_info(k)) for k in EXPECTED[task]["steps"]]
@@ -360,23 +362,28 @@ def cmd_check(a) -> None:
             for j in range(a.demos):
                 d = h["data"][keys[j]]
                 sim.reset_to_demo(env, d)
+                ever = False
                 for act in np.asarray(d["actions"]):
-                    env.step(act)
+                    obs, _, _, _ = env.step(act)
+                    ever = ever or bool(env.check_success())
                 st = [pred_holds(env, g) for g in preds]
                 ts = bool(env.check_success())
                 ok = all(st) and ts
+                iio.imwrite(Path(a.epdir) / f"check_t{task}_demo{j}.png", np.concatenate(list(sim.images(obs, size=None)), 1))
                 out.writerow(dict(task=task, case=f"demo{j}", steps_true=json.dumps(st), task_true=int(ts),
-                                  expected="success", correct=int(ok)))
+                                  ever_true=int(ever), expected="success", correct=int(ok)))
                 print("CHECK", task, f"demo{j}", st, ts, "correct" if ok else "WRONG", flush=True)
         for j in range(a.fails):
             reset(env, states, j)
+            ever = False
             for _ in range(sim.MAX_STEPS["libero_10"]):
                 env.step(sim.NOOP)
+                ever = ever or bool(env.check_success())
             st = [pred_holds(env, g) for g in preds]
             ts = bool(env.check_success())
-            ok = not any(st) and not ts
+            ok = not any(st) and not ts and not ever
             out.writerow(dict(task=task, case=f"noop{j}", steps_true=json.dumps(st), task_true=int(ts),
-                              expected="failure", correct=int(ok)))
+                              ever_true=int(ever), expected="failure", correct=int(ok)))
             print("CHECK", task, f"noop{j}", st, ts, "correct" if ok else "WRONG", flush=True)
         env.close()
 
