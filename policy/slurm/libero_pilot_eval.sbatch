@@ -12,6 +12,13 @@
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/libero_peval_%A_%a.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/libero_common.sh
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+# scavenge can place this CPU job on a GPU node, where hardware EGL fails without a GPU allocation: use mesa's
+# software EGL device there (same fix as eval_array.sbatch, Nov 30)
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 T=($(cat $TASKS_FILE)); KEY=${T[$SLURM_ARRAY_TASK_ID]}; SUITE=${KEY%%/*}; NAME=${KEY#*/}
 EPISODES=${EPISODES:-3}; VIDEO=${VIDEO:-$EPISODES}; NPROC=${NPROC:-3}; NOTE=${NOTE:-pilot}
 TID=$(python -c "
