@@ -139,7 +139,20 @@ def build(task: str, which: str, out: Path, fracs=None, limit: int = 0) -> int:
         for i in eps:
             d = h["data"][keys[i]]
             states = d["states"][()]
-            sim.reset_to_demo(env, d)
+            try:
+                sim.reset_to_demo(env, d)
+            except ValueError as ex:
+                # some LIBERO-90 demo XMLs name objects the task's own scene lacks (LIVING_ROOM_SCENE4,
+                # new_salad_dressing_1_g0): rebuild the env from the BDDL and load the demo's states into it
+                print(f"demo xml fails for {task} demo {i} ({str(ex)[:80]}); using the BDDL scene", flush=True)
+                env.close()
+                env = sim.make_env(bddl_path("libero_90", task), size=sim.RAW_SIZE)
+                env.reset()
+                try:
+                    env.set_init_state(states[0])
+                except Exception as ex2:               # states do not fit the BDDL scene either: skip the task
+                    print(f"skip task {task}: {str(ex2)[:120]}", flush=True)
+                    break
             for fr in fracs:
                 t = int(round(fr * (len(states) - 1)))
                 obs = env.set_init_state(states[t])
