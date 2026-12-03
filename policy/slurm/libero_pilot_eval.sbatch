@@ -21,15 +21,15 @@ echo "task $KEY tid $TID episodes $EPISODES on $(hostname)"
 D=$REPO/results/parts/libero_pilot_${NOTE}_${NAME}
 mkdir -p $D
 for s in $(seq 0 $((NPROC-1))); do
-  python -m policy.libero.eval --ckpt $CKPT_A --suite $SUITE --tasks $TID --episodes $EPISODES --device cpu \
+  [[ "${ARMS:-AP}" == *A* ]] && python -m policy.libero.eval --ckpt $CKPT_A --suite $SUITE --tasks $TID --episodes $EPISODES --device cpu \
     --shard $s --nshards $NPROC --video $VIDEO --out $D/A_shard$s.csv > $D/A_shard$s.log 2>&1 &
-  python -m policy.libero.prim_eval --ckpt $CKPT_P --prims-dir $PRIMS_DIR --task $KEY --mode seq --episodes $EPISODES \
+  [[ "${ARMS:-AP}" == *P* ]] && python -m policy.libero.prim_eval --ckpt $CKPT_P --prims-dir $PRIMS_DIR --task $KEY --mode seq --episodes $EPISODES \
     --device cpu --shard $s --nshards $NPROC --video $VIDEO ${PARGS_P:-} --out $D/P_shard$s.csv > $D/P_shard$s.log 2>&1 &
 done
 wait
 python - <<PY
 import csv, glob
-for arm in "AP":
+for arm in "${ARMS:-AP}":
     rows = [r for f in sorted(glob.glob("$D/" + arm + "_shard*.csv")) for r in csv.DictReader(open(f))]
     k = sum(int(r["success"]) for r in rows)
     print(f"ARM {arm} $NAME {k}/{len(rows)}", "failed_at:", [r.get("failed_at", "") for r in rows if r["success"] == "0"])
