@@ -35,3 +35,6 @@ elif [ "$STEP" -lt "$WANT" ] && [ -z "${NO_RESUBMIT:-}" ] && [ ! -f $OUT/STOP ];
     sbatch --job-name=$SLURM_JOB_NAME --partition=${PARTS:-$SLURM_JOB_PARTITION} ${CONSTRAINT:+--constraint=$CONSTRAINT} \
     --time=$(squeue -j $SLURM_JOB_ID -h -o %l) $REPO/policy/slurm/libero_train.sbatch
 fi
+# a finished run exits 0 (afterok dependencies), otherwise the training exit code
+[ "$STEP" -ge "$WANT" ] && exit 0
+exit $RC
