@@ -126,7 +126,14 @@ def run_primitive(env, runner, grader: Grader, name: str, target, goal, obs: dic
                 break
     if success_any is not None:
         success_any.append(task_ok)
-    return obs, {"ok": int(ok), "steps": t, "min_dist_cm": round(min_d * 100, 2) if np.isfinite(min_d) else ""}
+    # end-of-primitive distances (failure diagnosis, Adi Dec 2): gripper to target, object to goal
+    eef = np.asarray(obs["robot0_eef_pos"])
+    end_d = "" if target is None else round(float(np.linalg.norm(eef - np.asarray(target))) * 100, 1)
+    obj = grader.obj_pos() if hasattr(grader, "obj_pos") else None
+    goal_d = "" if (obj is None or goal is None) else round(float(np.linalg.norm(obj - np.asarray(goal))) * 100, 1)
+    return obs, {"ok": int(ok), "steps": t, "min_dist_cm": round(min_d * 100, 2) if np.isfinite(min_d) else "",
+                 "end_eef_target_cm": end_d, "end_obj_goal_cm": goal_d, "touching": int(grader.touching()),
+                 "budget": budget}
 
 
 # ---------------------------------------------------------------- (a) from demo states

@@ -13,6 +13,8 @@ placed).
         --starts-file policy/ladder_starts_v2.json --seed0 2000 --episodes 395 --out results/x.csv
 All policy.ladder arguments apply; set RUA_DRIVE_TUCK=-0.10,0,-0.25 for the paper's seam rule.
 """
+import json
+import os
 import time
 
 from policy import ladder
@@ -65,6 +67,11 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
             t += r["steps"]
             attempt.append({"primitive": name, "done": r["ok"], "steps": r["steps"]})
             trail.append(f"{name}:{r['ok']}:{r['steps']}")
+            if os.environ.get("RUA_PRIM_TRACE"):      # failure diagnosis: why each primitive ended
+                print("PRIM_TRACE " + json.dumps({"task": step.task, "primitive": name, "done_rule_fired": r["ok"],
+                      "steps": r["steps"], "budget": r["budget"], "end_eef_target_cm": r["end_eef_target_cm"],
+                      "end_obj_goal_cm": r["end_obj_goal_cm"], "touching": r["touching"],
+                      "min_reach_cm": r["min_dist_cm"], "task_success": int(bool(step.check(env)))}), flush=True)
             if any(hit) or step.check(env):
                 ever = True
                 if gated:
