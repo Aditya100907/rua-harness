@@ -334,7 +334,9 @@ def cmd_trace(a) -> None:
                 if fn.exists() and not a.force:
                     continue
                 tr = trace_demo(env, f["data"][k], pm=not a.no_pm)
-                chk = pm_check(env, f["data"][k], tr) if not a.no_pm and i < 3 else float("nan")
+                chk = pm_check(env, f["data"][k], tr) if not a.no_pm and i < 3 else float("nan")   # before pm is split off
+                if "pm" in tr:      # point maps uncompressed for memory-mapped reads in training
+                    np.save(out / f"ep_{i:03d}_pm.npy", tr.pop("pm"))
                 np.savez_compressed(fn, **tr)
                 print(task, i, "frames", tr["n"], "target contact", int(tr["contact_target"].sum()),
                       "pm_check_cm", round(100 * chk, 1), flush=True)
@@ -386,6 +388,10 @@ def report(task: str, labels: dict, fails: list) -> None:
               f"p90 {np.percentile(a, 90):.0f}")
     for ep, why in fails[:10]:
         print("   fail", ep, why)
+
+
+def pm_file(root: str, task: str, ep: int) -> Path:
+    return _trace_dir(root, task) / f"ep_{ep:03d}_pm.npy"
 
 
 def load_labels(root: str, task: str) -> dict:
