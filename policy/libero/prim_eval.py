@@ -157,6 +157,7 @@ def main() -> None:
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--note", default="")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--video", type=int, default=0, help="seq mode: save the first N episodes as mp4 (failure notes)")
     a = ap.parse_args()
     import torch
     suite, name = a.task.split("/")
@@ -190,6 +191,15 @@ def main() -> None:
     for i in range(a.shard, a.episodes, a.nshards):
         torch.manual_seed(i)
         t0 = time.time()
+        frames = [] if (a.mode == "seq" and i < a.video) else None
+        if frames is not None:
+            step0 = env.step
+
+            def _step(act, _s=step0):
+                out = _s(act)
+                frames.append(np.concatenate(list(sim.images(out[0], size=None)), axis=1))
+                return out
+            env.step = _step
         if a.mode == "seq":
             obs = sim.reset_to_state(env, info_states[i % len(info_states)])
             for _ in range(sim.WAIT_STEPS):
@@ -239,6 +249,14 @@ def main() -> None:
                     ok, used, obs = run_primitive(env, runner, g, sg["name"], cmd, obs, budget.get(sg["name"], 64))
                     rows.append(dict(task=a.task, episode=ep, seed=ep, success=int(ok), steps=used,
                                      primitive=sg["name"]))
+        if frames is not None:
+            env.step = step0
+            if frames:
+                import imageio
+                vd = out.with_suffix("")
+                vd.mkdir(parents=True, exist_ok=True)
+                tag = "ok" if rows[0]["success"] else f"fail_{rows[0].get('failed_at') or 'timeout'}"
+                imageio.mimsave(vd / f"{name}_ep{i:03d}_{tag}.mp4", frames[::2], fps=10)
         for row in rows:
             row.update(seconds=round(time.time() - t0, 2), llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0,
                        code_commit=commit, checkpoint_step=step, format="points_3d_dist", run_id=ck.parent.name,
