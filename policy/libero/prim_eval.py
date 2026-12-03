@@ -174,7 +174,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     new = not out.exists()
     f = open(out, "a", newline="")
-    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps",
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
                                              "failed_at", "primitive"], extrasaction="ignore")
     if new:
         w.writeheader()
@@ -206,7 +206,7 @@ def main() -> None:
                 obs, _, _, _ = env.step(sim.NOOP)
             runner.env, runner.cmd = env, None
             g = Grader(env)
-            oks, steps, failed, t = [], [], "", 0
+            oks, steps, failed, t, ends = [], [], "", 0, []
             for nm in seq:
                 # held check (research D64 amendment): a carry or pull (push and turn need no hold) that starts with nothing in the
                 # gripper is not a test of that primitive; stop and record why instead of running it empty
@@ -217,6 +217,10 @@ def main() -> None:
                 ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, budget.get(nm, 64), t_left=H - t)
                 t += used
                 oks.append(int(ok)); steps.append(used)
+                # end state per primitive (failure notes): gripper-to-target and object-to-goal (cm), touching
+                gd = "" if cmd.get("goal") is None else round(100 * float(np.linalg.norm(g.target() - np.asarray(cmd["goal"]))), 1)
+                ends.append(f"{nm}:eef{round(100 * float(np.linalg.norm(g.eef() - np.asarray(cmd['target']))), 1)}"
+                            f":goal{gd}:touch{int(g.touching())}")
                 if env.check_success():
                     break
                 if not ok:
@@ -224,7 +228,8 @@ def main() -> None:
                     break
             succ = int(env.check_success())
             row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(seq),
-                       prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed)
+                       prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
+                       prim_end=" ".join(ends))
             rows = [row]
         else:       # gate 1: each primitive of held-out demo i (labels' last demos), from its start state
             import h5py
