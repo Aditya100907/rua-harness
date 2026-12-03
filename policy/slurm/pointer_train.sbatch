@@ -15,11 +15,11 @@
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 export HF_HUB_OFFLINE=1
 # wait for the sample jobs (pointer_data) if any are still running
-while squeue -u $USER -h -n pointer_data | grep -q .; do sleep 60; done
+while squeue -u $USER -h -n ${WAIT_FOR:-pointer_data} | grep -q .; do sleep 60; done
 RUN=${RUN:-pointer_v1}
 OUT=$PROJ/checkpoints/$RUN
 mkdir -p $OUT
 echo "job $SLURM_JOB_ID on $(hostname) $(nvidia-smi --query-gpu=name --format=csv,noheader) commit $(cat $REPO/.commit 2>/dev/null)"
-python -m policy.pointer train --data $SCR/pointer --out $OUT --steps ${STEPS:-8000} --batch ${BATCH:-64} \
+python -m policy.pointer train --data ${DATA:-$SCR/pointer} --out $OUT --steps ${STEPS:-8000} --batch ${BATCH:-64} \
   --workers 7 ${EXTRA:-} ${ARGS:-} 2>&1 | tee $OUT/train.log
-python -m policy.pointer eval --ckpt $OUT/pointer.pt --data $SCR/pointer --out $OUT/eval_heldout.csv 2>&1 | tail -40
+python -m policy.pointer eval --ckpt $OUT/pointer.pt --data ${DATA:-$SCR/pointer} --out $OUT/eval_heldout.csv ${EVAL_ARGS:-} 2>&1 | tail -40
