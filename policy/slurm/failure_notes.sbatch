@@ -20,8 +20,8 @@ mkdir -p $VDIR
 TAG=${TAG:-$(basename $(dirname $CKPT))}
 python - "$ITEMS" > $VDIR/.items.txt <<'PY'
 import json, sys
-for t, s in json.load(open(sys.argv[1]))[:int(__import__("os").environ.get("N", "100"))]:
-    print(t, s)
+for it in json.load(open(sys.argv[1]))[:int(__import__("os").environ.get("N", "100"))]:
+    print(it[0], it[1])
 PY
 NPROC=${NPROC:-5}; i=0
 while read TASK SEED; do
