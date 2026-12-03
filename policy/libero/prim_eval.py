@@ -4,6 +4,8 @@ Modes
   seq    one libero_90 task from its benchmark init states: the task's most common primitive sequence (from the
          training labels), oracle targets from the simulator, oracle termination rules. Gate 2 compares this with
          arm A (policy.libero.eval, the whole-task 3D command) on the same init states.
+  Before carry or pull the sequence checks the gripper touches the target; if not it stops with failed_at
+  "<primitive>_not_held" (a failed grasp, not a failed move).
   demo   gate 1: each primitive started from a held-out demo's own state at the segment start (labels' last
          demos, left out of training with --libero-holdout), oracle target, oracle termination; success = the
          termination rule fires within the budget.
@@ -196,6 +198,11 @@ def main() -> None:
             g = Grader(env)
             oks, steps, failed, t = [], [], "", 0
             for nm in seq:
+                # held check (research D64 amendment): a carry or pull (push and turn need no hold) that starts with nothing in the
+                # gripper is not a test of that primitive; stop and record why instead of running it empty
+                if nm in ("carry", "pull") and not g.touching():
+                    failed = f"{nm}_not_held"
+                    break
                 cmd = oracle_cmd(nm, g, disp)
                 ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, budget.get(nm, 64), t_left=H - t)
                 t += used
