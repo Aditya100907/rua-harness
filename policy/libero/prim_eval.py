@@ -13,6 +13,8 @@ Modes
 Oracle termination (debug, labelled oracle in the CSV; RoboCasa prim_eval's Grader rules):
   reach    gripper touches the target, or the grip site is within 6 cm of the target point
   grasp    close commanded and the gripper touching the target for 5 steps in a row
+           (--grasp-rule hold15: 15 steps; lift3: 5 steps, then the next carry must lift the object 3 cm in contact
+            within 20 steps, else the sequence goes back to reach + grasp once; prim_seq then lists carry_lost)
   carry    the object is within 8 cm of the place point (BDDL region site) while touching, or the task succeeds
   turn / push / pull   the task's success check
   release  gripper open and not touching the target
@@ -97,7 +99,7 @@ class Grader:
         if name == "grasp":
             ok = self.touching() and self._last_close      # close commanded and the fingers on the target
             self.run = self.run + 1 if ok else 0
-            return self.run >= 5
+            return self.run >= self.grasp_need
         if name == "carry":
             g = cmd.get("goal")
             if self.carry_rule is not None:     # research D69: demo-derived, frozen in carry_thresholds.json
@@ -120,6 +122,12 @@ class Grader:
 
     _last_close = False
     carry_rule = None       # per-task thresholds dict when --carry-rule demo
+    grasp_need = 5          # closed + touching steps for grasp done (--grasp-rule hold15: 15)
+    probe = None            # --grasp-rule lift3: (object z at carry start, steps) until the lift is confirmed
+    lift_ok = None          # lift3 result of the last carry: True lifted, False lost or no lift, None not probed
+
+    def obj_z(self) -> float:
+        return float(self.env.env.sim.data.body_xpos[self.main][2])
 
 
 def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
@@ -134,6 +142,9 @@ def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
     return {"target": t.tolist(), "goal": (t + d).tolist()}
 
 
+LIFT_M, LIFT_STEPS = 0.03, 20     # --grasp-rule lift3 (Adi, Dec 3: grasp-to-carry seam test)
+
+
 def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
                   t_left: int = 10 ** 9) -> tuple[bool, int, dict]:
     runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
@@ -146,6 +157,12 @@ def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int
             g._last_close = a[6] > 0
             obs, _, _, _ = env.step(np.clip(a, -1, 1))
             used += 1
+            if g.probe is not None:     # lift3: the grasp holds only if the object rises 3 cm, in contact, within 20 steps
+                if g.touching() and g.obj_z() - g.probe >= LIFT_M:
+                    g.probe, g.lift_ok = None, True
+                elif not g.touching() or used >= LIFT_STEPS:
+                    g.probe, g.lift_ok = None, False
+                    return False, used, obs
             if g.done(name, obs, cmd):
                 return True, used, obs
             if used >= min(budget, t_left):
@@ -169,6 +186,10 @@ def main() -> None:
     ap.add_argument("--carry-rule", default="dist8", choices=("dist8", "demo"),
                     help="carry done rule: dist8 = object within 8 cm of the place point while touching; demo = "
                          "frozen demo-derived xy/dz window (policy/libero/carry_thresholds.json, research D69)")
+    ap.add_argument("--grasp-rule", default="touch5", choices=("touch5", "hold15", "lift3"),
+                    help="grasp done rule (seam test, Adi Dec 3): touch5 = close + touching 5 steps (default); hold15 = "
+                         "15 steps; lift3 = touch5, then the carry must lift the object 3 cm in contact within 20 steps, "
+                         "else one retry of reach + grasp")
     ap.add_argument("--video", type=int, default=0, help="seq mode: save the first N episodes as mp4 (failure notes)")
     a = ap.parse_args()
     import torch
@@ -221,16 +242,23 @@ def main() -> None:
             if a.carry_rule == "demo":
                 from policy.libero.carry_thresholds import load as _ct
                 g.carry_rule = _ct().get(a.task)
-            oks, steps, failed, t, ends = [], [], "", 0, []
-            for nm in seq:
+            g.grasp_need = 15 if a.grasp_rule == "hold15" else 5
+            oks, steps, failed, t, ends, ran, retries, k = [], [], "", 0, [], [], 0, 0
+            while k < len(seq):
+                nm = seq[k]
+                k += 1
                 # held check (research D64 amendment): a carry or pull (push and turn need no hold) that starts with nothing in the
                 # gripper is not a test of that primitive; stop and record why instead of running it empty
                 if nm in ("carry", "pull") and not g.touching():
                     failed = f"{nm}_not_held"
                     break
                 cmd = oracle_cmd(nm, g, disp)
+                if a.grasp_rule == "lift3" and nm == "carry" and k >= 2 and seq[k - 2] == "grasp":
+                    g.probe, g.lift_ok = g.obj_z(), None
                 ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, budget.get(nm, 64), t_left=H - t)
+                g.probe = None
                 t += used
+                ran.append(nm if g.lift_ok is not False or nm != "carry" else "carry_lost")
                 oks.append(int(ok)); steps.append(used)
                 # end state per primitive (failure notes): gripper-to-target and object-to-goal (cm), touching
                 gd = "" if cmd.get("goal") is None else round(100 * float(np.linalg.norm(g.target() - np.asarray(cmd["goal"]))), 1)
@@ -238,11 +266,16 @@ def main() -> None:
                             f":goal{gd}:touch{int(g.touching())}")
                 if env.check_success():
                     break
+                if ran[-1] == "carry_lost" and retries < 1 and "reach" in seq[:k]:
+                    retries += 1                    # lift3: object left behind, go back to reach + grasp once
+                    k = max(i for i in range(k - 1) if seq[i] == "reach")
+                    g.lift_ok = None
+                    continue
                 if not ok:
                     failed = nm
                     break
             succ = int(env.check_success())
-            row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(seq),
+            row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(ran),
                        prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
                        prim_end=" ".join(ends))
             rows = [row]
