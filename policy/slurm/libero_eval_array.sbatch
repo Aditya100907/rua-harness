@@ -3,6 +3,8 @@
 # of the episodes. Merges the shards into results/<date>_libero_<suite>_<note>_task<id>.csv.
 #   CKPT=$PROJ/checkpoints/libero_points_2d/ckpt_0060000.pt SUITE=libero_spatial EPISODES=50 \
 #     sbatch --array=0-9 policy/slurm/libero_eval_array.sbatch
+# LIBERO-PRO (eval --pro): SUITE=libero_goal_swap EXTRA=--pro EPISODES=10 NPROC=10 sbatch --array=0 ...
+# VIDEO=all records every shard's episodes (the look-first pilot).
 #SBATCH --partition=day
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=120G
@@ -19,7 +21,8 @@ mkdir -p $D; rm -f $D/shard*.csv
 echo "suite $SUITE task $TID note $NOTE ckpt $CKPT nproc $NPROC on $(hostname) (CPU)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.libero.eval --ckpt $CKPT --suite $SUITE --tasks $TID --episodes $EPISODES --device cpu \
-    --shard $s --nshards $NPROC --video $([ $s -eq 0 ] && echo 1 || echo 0) --out $D/shard$s.csv \
+    --shard $s --nshards $NPROC --video $([ "${VIDEO:-}" = all ] && echo $EPISODES || { [ $s -eq 0 ] && echo 1 || echo 0; }) \
+    --out $D/shard$s.csv ${EXTRA:-} \
     > $D/shard$s.log 2>&1 &
 done
 wait
