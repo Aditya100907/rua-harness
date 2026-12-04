@@ -267,7 +267,7 @@ class PolicyRunner:
 
 
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
-                reset_obs: dict | None = None, record: bool = False, on_step=None) -> dict:
+                reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0) -> dict:
     """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict."""
     t0 = time.time()
     if reset_obs is None:
@@ -277,13 +277,29 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
         obs = reset_obs
     traj = {"eef": [], "grip_cmd": [], "obj": []} if record else None
     success, t, model_s = False, 0, 0.0
+    prev = None
     while t < horizon and not success:
         tm = time.time()
         chunk = act_fn(obs, t)
         model_s += time.time() - tm
         if chunk is None or len(chunk) == 0:
             break
-        for a in sim.lerobot_to_env_action(np.asarray(chunk)[:execute]):
+        chunk = np.asarray(chunk)
+        if blend > 0:
+            # receding horizon with bridging (Adi, Dec 4): each chunk's executed horizon is `execute` steps, and the
+            # next chunk is queried `blend` steps before that horizon ends, so steps run in periods of
+            # execute - blend. In each period the step k < blend is a linear cross-fade from the previous chunk
+            # (its steps execute-blend .. execute-1) to the new chunk (its steps 0 .. blend-1).
+            period = execute - blend
+            run = chunk[:period].copy()
+            if prev is not None:
+                for k in range(min(blend, period)):
+                    w = (k + 1) / (blend + 1)
+                    run[k] = (1 - w) * prev[period + k] + w * chunk[k]
+            prev = chunk
+        else:
+            run = chunk[:execute]
+        for a in sim.lerobot_to_env_action(run):
             obs, _, _, _ = env.step(a)
             t += 1
             if on_step is not None:
@@ -361,6 +377,7 @@ def main() -> None:
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed0", type=int, default=1000, help="episode i uses seed seed0 + i")
     ap.add_argument("--execute", type=int, default=8)
+    ap.add_argument("--blend", type=int, default=0, help="receding horizon: query the next chunk this many steps before the executed horizon ends and cross-fade the overlap (0 = off; Adi Dec 4: --execute 8 --blend 4)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--wiring", action="store_true", help="D1 test 1: play demo actions through this loop")
     ap.add_argument("--video", type=int, default=2, help="save videos of the first N episodes per task")
@@ -454,6 +471,7 @@ def main() -> None:
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
+                       + (["execute", "blend"] if args.blend > 0 else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
                        + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",
@@ -499,7 +517,7 @@ def main() -> None:
                 extra_row["image_err0"] = float(np.abs(sim.images(obs0, ["left"])[0].astype(int) - v0).mean())
                 instr = sim.episode_extras(ds, i)[2].get("lang", "")
                 r = run_episode(env, task, seed, lambda o, t: acts[t:t + 16], len(acts) + 50,
-                                execute=args.execute, video=frames, reset_obs=obs0, record=args.save_traj)
+                                execute=args.execute, blend=args.blend, video=frames, reset_obs=obs0, record=args.save_traj)
             elif runner.format == "pose_path":
                 # held-out demo scenes: episodes not in the run's training split
                 tr = runner.cfg.get("episodes_json")
@@ -527,7 +545,7 @@ def main() -> None:
                 def act_fn(o, t):
                     t_ref[0] = t
                     return runner.act(o)
-                r = run_episode(env, task, seed, act_fn, H, execute=args.execute, video=frames,
+                r = run_episode(env, task, seed, act_fn, H, execute=args.execute, blend=args.blend, video=frames,
                                 reset_obs=obs0, record=args.save_traj)
                 extra_row.update(command_mode=f"demo_scene_{ep}" + ("_TRAINED" if ep in train_eps else ""))
             else:
@@ -640,7 +658,7 @@ def main() -> None:
                         ep_, er_ = homing.pose_error(sim.state16(obs0), pre, hp["quat"])
                         wp = {"waypoint_steps": hr["home_steps"],
                               "waypoint_err_cm": round(100 * float(np.linalg.norm(ep_)), 1)}
-                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute,
+                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
                                 video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l)
                 r.update(wp)
                 if args.log_signals:
@@ -697,6 +715,7 @@ def main() -> None:
                        z0=getattr(runner, "z0", ""),
                        determinism_fix=int(__import__("policy.determinism", fromlist=["x"]).enabled()),
                        depth_noise=(getattr(runner, "depth_noise", "") or "clean") if runner else "",
+                       **({"execute": args.execute, "blend": args.blend} if args.blend > 0 else {}),
                        **extra_row)
             w.writerow(row)
             f.flush()
