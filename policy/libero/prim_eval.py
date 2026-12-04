@@ -145,13 +145,36 @@ def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
 LIFT_M, LIFT_STEPS = 0.03, 20     # --grasp-rule lift3 (Adi, Dec 3: grasp-to-carry seam test)
 
 
+def bridge_chunk(chunk: np.ndarray, bridge: dict | None, execute: int, blend: int) -> np.ndarray:
+    """Receding horizon with bridging (Adi, Dec 4). Without blend: the first `execute` steps. With blend: the next
+    chunk is queried `blend` steps before the executed horizon ends, so a chunk runs for execute - blend steps, and
+    step k < blend is a linear cross-fade (weight (k+1)/(blend+1) on the new chunk) from the previous chunk's
+    step since+k to the new chunk's step k, where `since` counts the steps run since the previous chunk was
+    queried. The bridge state persists across primitives, so a primitive that ends mid-chunk (grasp done) hands its
+    unexecuted plan into the next primitive's first chunk: the grasp-to-carry seam."""
+    chunk = np.asarray(chunk, np.float64)
+    if blend <= 0 or bridge is None:
+        return chunk[:execute]
+    run = chunk[:execute - blend].copy()
+    prev, since = bridge.get("prev"), bridge.get("since", 0)
+    if prev is not None:
+        for k in range(min(blend, len(run))):
+            if since + k < len(prev):
+                w = (k + 1) / (blend + 1)
+                run[k] = (1 - w) * prev[since + k] + w * chunk[k]
+    bridge["prev"], bridge["since"] = chunk, 0
+    return run
+
+
 def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
-                  t_left: int = 10 ** 9) -> tuple[bool, int, dict]:
+                  t_left: int = 10 ** 9, blend: int = 0, bridge: dict | None = None) -> tuple[bool, int, dict]:
     runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
     g.run, used = 0, 0
     while used < min(budget, t_left):
         chunk = runner.act(obs)
-        for a in np.asarray(chunk, np.float64)[:execute]:
+        for a in bridge_chunk(chunk, bridge, execute, blend):
+            if bridge is not None:
+                bridge["since"] = bridge.get("since", 0) + 1
             a = a.copy()
             a[6] = 1.0 if a[6] > 0 else -1.0
             g._last_close = a[6] > 0
@@ -191,6 +214,8 @@ def main() -> None:
                          "15 steps; lift3 = touch5, then the carry must lift the object 3 cm in contact within 20 steps, "
                          "else one retry of reach + grasp")
     ap.add_argument("--video", type=int, default=0, help="seq mode: save the first N episodes as mp4 (failure notes)")
+    ap.add_argument("--blend", type=int, default=0, help="seq mode: receding horizon with bridging (0 = off; Adi Dec 4: "
+                    "4 = query every 4 steps, cross-fade 4 steps, bridged across primitive hand-offs)")
     a = ap.parse_args()
     import torch
     suite, name = a.task.split("/")
@@ -208,7 +233,8 @@ def main() -> None:
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
-                                             "failed_at", "primitive"], extrasaction="ignore")
+                                             "failed_at", "primitive"] + (["blend"] if a.blend > 0 else []),
+                       extrasaction="ignore")
     if new:
         w.writeheader()
     env = sim.make_env(bddl, size=sim.RAW_SIZE)
@@ -244,6 +270,7 @@ def main() -> None:
                 g.carry_rule = _ct().get(a.task)
             g.grasp_need = 15 if a.grasp_rule == "hold15" else 5
             oks, steps, failed, t, ends, ran, retries, k = [], [], "", 0, [], [], 0, 0
+            bridge = {} if a.blend > 0 else None
             while k < len(seq):
                 nm = seq[k]
                 k += 1
@@ -258,7 +285,7 @@ def main() -> None:
                 nb = budget.get(nm, 64)
                 if nm == "grasp" and a.grasp_rule == "hold15":
                     nb += g.grasp_need  # the demo grasp budget (~16 steps) leaves no room for a 15-step hold
-                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t)
+                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t, blend=a.blend, bridge=bridge)
                 g.probe = None
                 t += used
                 ran.append(nm if g.lift_ok is not False or nm != "carry" else "carry_lost")
@@ -280,7 +307,7 @@ def main() -> None:
             succ = int(env.check_success())
             row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(ran),
                        prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
-                       prim_end=" ".join(ends))
+                       prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))
             rows = [row]
         else:       # gate 1: each primitive of held-out demo i (labels' last demos), from its start state
             import h5py
