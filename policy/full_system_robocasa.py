@@ -27,6 +27,7 @@ import numpy as np
 from policy import ladder, paths, sim
 
 STEP_MARGIN = 1.2
+BUDGET_PCT = 90       # step budget = STEP_MARGIN x this percentile of the task's demo lengths (--budget-pct, --budget-margin)
 SEAM_MODE = {"oracle": "gated_home_base_oracle2", "seen": "gated_home_base_seen2"}
 LLM_CAMS = ("left", "wrist")
 
@@ -64,7 +65,7 @@ def step_budget(task: str) -> int:
     if task not in _BUDGET:
         from policy.extract_frames import episode_lengths
         n = episode_lengths(paths.task_dir(task))
-        _BUDGET[task] = int(STEP_MARGIN * np.percentile(n, 90))
+        _BUDGET[task] = int(STEP_MARGIN * np.percentile(n, BUDGET_PCT))
     return _BUDGET[task]
 
 
@@ -197,7 +198,7 @@ def cmd_plan(a) -> None:
 def cmd_episode(a) -> None:
     import torch
     runner, homer, env = _setup_policy(a)
-    out = open_out(a, ["chain", "seed", "base", "targets", "success", "steps", "robot_seconds", "seconds",
+    out = open_out(a, ["chain", "seed", "base", "targets", "step_end", "budget_rule", "success", "steps", "robot_seconds", "seconds",
                        "llm_calls", "llm_seconds", "prompt_tokens", "completion_tokens", "n_skill", "skills",
                        "steps_true", "end_reason", "agent_claimed_success", "false_success", "instruction"])
     for k, (seed, steps, obs) in enumerate(scenes(a, env)):
@@ -234,7 +235,10 @@ def cmd_episode(a) -> None:
                         if kk in hr}
                 t += used0
             budget = max(min(step_budget(step.task) - used0, H - t), 1)
-            obs, used, ms = run_step(env, runner, step, steps, obs, budget, a.oracle_targets, frames)
+            # --step-end check: the step also ends when its own chain check holds (simulator: an oracle done signal,
+            # a labelled reference row like --oracle-targets); default budget: only the budget or the whole chain
+            obs, used, ms = run_step(env, runner, step, [step] if a.step_end == "check" else steps, obs, budget,
+                                     a.oracle_targets, frames)
             t += used
             name = next(k for k, v in names.items() if v is step)
             ran.append(name)
@@ -256,6 +260,7 @@ def cmd_episode(a) -> None:
             import imageio.v3 as iio
             iio.imwrite(d / f"video_{'ok' if succ else 'fail'}.mp4", np.stack(frames), fps=10)
         row = dict(chain=a.chain, seed=seed, base=a.base, targets="oracle" if a.oracle_targets else "pointer",
+                   step_end=a.step_end, budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}",
                    success=succ, steps=t, robot_seconds=round(t / 20, 1), seconds=round(time.time() - t0, 1),
                    llm_calls=chat.n, llm_seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
                    completion_tokens=chat.completion_tokens, n_skill=len(ran), skills=json.dumps(ran),
@@ -373,6 +378,11 @@ def main() -> None:
     ap.add_argument("--starts-file", default="policy/ladder_starts_v2.json")
     ap.add_argument("--video", type=int, default=0)
     ap.add_argument("--max-calls", type=int, default=8)
+    ap.add_argument("--step-end", default="budget", choices=["budget", "check"],
+                    help="budget: a step ends on its budget or when every chain step holds (no simulator signal); "
+                         "check: also when the step's own check holds (oracle done signal, reference row)")
+    ap.add_argument("--budget-pct", type=float, default=90.0)
+    ap.add_argument("--budget-margin", type=float, default=1.2)
     ap.add_argument("--horizon-factor", type=float, default=2.0,
                     help="robot-step cap per chain: this x the sum of the chain's step budgets (seams count)")
     ap.add_argument("--url", default=os.environ.get("OPENAI_BASE_URL", ""))
@@ -385,6 +395,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
+    global STEP_MARGIN, BUDGET_PCT
+    STEP_MARGIN, BUDGET_PCT = a.budget_margin, a.budget_pct
     {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check}[a.cmd](a)
 
 
