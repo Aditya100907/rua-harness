@@ -314,6 +314,31 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
 
 
 
+def _nav_signals(runner, obs: dict, chunk, execute: int) -> dict:
+    """--log-signals extras (research D78 trace): base pose, executed base/mode actions, the point token, and
+    whether the place (goal) point projects inside each agent-view camera. Empty when the command has no place point."""
+    from scipy.spatial.transform import Rotation as R
+    from policy.variants import world_to_base, base_to_pixel
+    cmd = getattr(runner, "cmd", None) or {}
+    st = sim.state16(obs)
+    ch = np.asarray(chunk)[:execute]
+    out = {"base": np.round(st[0:3], 3).tolist(),
+           "yaw": round(float(R.from_quat(st[3:7]).as_euler("xyz")[2]), 3),
+           "base_act": np.round(ch[:, 0:3].mean(0), 3).tolist(), "mode": round(float(ch[:, 4].mean()), 2)}
+    pw = cmd.get("place_world")
+    if pw is None:
+        return out
+    pb = world_to_base(np.asarray(pw, float), st)
+    out["goal_base"] = np.round(pb, 3).tolist()
+    for cam in ("left", "right"):
+        u, v, d = base_to_pixel(pb, cam)
+        out[f"goal_in_{cam}"] = int(d > 0 and 0 <= u < 256 and 0 <= v < 256)
+    if runner.format in ("points_3d", "points_3d_rgb"):
+        from policy.commands_gt import points_tensor_input
+        out["token"] = np.round(points_tensor_input(cmd, st), 3).tolist()
+    return out
+
+
 def done_seeds(out, task: str) -> set:
     """RUA_RESUME=1 (scavenge with --requeue): (task, seed) episodes already in the output CSV, so a preempted and
     requeued job redoes only the missing ones. A row cut off mid-write (no success value) does not count."""
@@ -580,6 +605,7 @@ def main() -> None:
                             rec["dis"] = round(float(np.sqrt(((holder["prev"][args.execute:] - cn[:k]) ** 2).mean())), 4)
                         if monitor is not None:
                             rec["prog"] = round(monitor.progress(runner._last_vis, runner._last_sn, task), 4)
+                        rec.update(_nav_signals(runner, o, ch, args.execute))
                         holder["prev"] = cn
                         sig.append(rec)
                     return ch
