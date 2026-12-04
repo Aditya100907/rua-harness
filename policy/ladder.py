@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "step_pointer", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -294,9 +294,41 @@ def set_step(runner, env, step: Step) -> dict:
     return out
 
 
+_STEP_POINTER = {"model": None, "log": []}   # research D60: perceived per-step commands (RUA_STEP_POINTER)
+
+
+def perceive_step_command(env, runner, obs, step: Step | None = None) -> None:
+    """With RUA_STEP_POINTER set (a loaded pointing model in _STEP_POINTER["model"]), replace the step's perfect
+    grasp/place points with the pointing model's plus depth (policy/eval_pointer.pointer_command, kv_text words, left/
+    right/wrist cameras) right after the step's command is set. The perfect points are kept for grading only; each
+    step's errors are appended to _STEP_POINTER["log"]. Off by default; no effect on sentence checkpoints."""
+    model = _STEP_POINTER["model"]
+    if model is None or getattr(runner, "cmd", None) is None:
+        return
+    from policy.eval_pointer import pointer_command
+    true_p = np.asarray(runner.cmd["place_world"], float).copy() if runner.cmd["has"][1] else None
+    info = pointer_command(model, env, obs, runner.cmd, runner.cmd["kv_text"])
+    # RUA_STEP_POINTER_FACE=1 (research, D23 rule): for a cabinet place (PickPlaceCounterToCabinet) take the place
+    # point from the cabinet face (eval_pointer.place_from_face, frozen D23 constants: 'Open the cabinet door.', 0.25 m
+    # past the seen face, z 1.85 m); the pointing model's own place role misses inside cabinets (~90 cm). If the face
+    # is not found the pointer's place point stays, as in eval_pointer --place-face.
+    if (os.environ.get("RUA_STEP_POINTER_FACE") == "1" and step is not None and true_p is not None
+            and step.task == "PickPlaceCounterToCabinet"):
+        from policy.eval_pointer import place_from_face
+        pf = place_from_face(env, obs, model, "Open the cabinet door.", 0.25, 1.85)
+        info["face_found"] = int(pf["found"])
+        if pf["found"]:
+            runner.cmd["place_world"] = pf["p"]
+            info["place_err_cm"] = round(100 * float(np.linalg.norm(np.asarray(pf["p"], float) - true_p)), 1)
+    _STEP_POINTER["log"].append("/".join(f"{k}={info[k]}" for k in ("grasp_err_cm", "place_err_cm", "face_found")
+                                         if k in info)
+                                or "-")
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
+    perceive_step_command(env, runner, obs, step)
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
@@ -687,24 +719,25 @@ def end_nearest(env, obs: dict, steps: list, k: int) -> str:
         return f"?{type(ex).__name__}"
 
 
-_STATE_SEED = {"seed": None}   # research D52: the chain seed whose step-start states are saved
+_STATE_SEED = {"seed": None, "chain": ""}   # research D52: the chain seed whose step-start states are saved
 
 
 def save_step_state(env, i: int, used: int) -> None:
     """RUA_SAVE_STEP_STATES=DIR: save the full simulator state at a step start (after homing and base placement,
-    right before the policy acts) as DIR/<seed>_<i>.npz (state, steps already used). Off by default."""
+    right before the policy acts) as DIR/<chain>_<seed>_<i>.npz (state, steps already used). Off by default. The chain
+    is in the name: chains share seed numbers (a first version without it let cab states overwrite fix states)."""
     out = os.environ.get("RUA_SAVE_STEP_STATES", "")
     if not out or _STATE_SEED["seed"] is None:
         return
     Path(out).mkdir(parents=True, exist_ok=True)
-    np.savez(Path(out) / f"{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
+    np.savez(Path(out) / f"{_STATE_SEED['chain']}_{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
              used=np.int64(used))
 
 
-def load_step_state(env, seed: int, i: int):
-    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<seed>_<i>.npz). Returns steps used, or None
+def load_step_state(env, chain: str, seed: int, i: int):
+    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<chain>_<seed>_<i>.npz). Returns steps used, or None
     when no state was saved (that step was never reached)."""
-    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{seed}_{i}.npz"
+    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{chain}_{seed}_{i}.npz"
     if not f.exists():
         return None
     z = np.load(f)
@@ -812,6 +845,9 @@ def main() -> None:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     if args.mode == "gated_home_restore":
         homer, restore_ctx = restore_homer()
+    if os.environ.get("RUA_STEP_POINTER"):
+        from policy.pointer import Pointer
+        _STEP_POINTER["model"] = Pointer(os.environ["RUA_STEP_POINTER"], device=args.device)
     if seen:
         if not args.pointer:
             raise SystemExit("gated_home_base_seen needs --pointer")
@@ -899,10 +935,11 @@ def main() -> None:
                 if w:
                     w.writerow(row); f.flush()
                 continue
-        _STATE_SEED["seed"] = seed
+        _STATE_SEED["seed"], _STATE_SEED["chain"] = seed, args.chain
+        _STEP_POINTER["log"] = []
         if args.mode.startswith("replay"):     # research D52: step k alone from a saved chain step-start state
             k = int(args.mode[6:]) - 1
-            used = load_step_state(env, seed, k)
+            used = load_step_state(env, args.chain, seed, k)
             if used is None:
                 row.update(valid=0, invalid_reason="no saved state", success=0, steps=0,
                            seconds=round(time.time() - t0, 2))
@@ -964,6 +1001,7 @@ def main() -> None:
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
                    step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),
                    step_steps=",".join(map(str, nst)),
+                   step_pointer=";".join(_STEP_POINTER["log"]),
                    shift_base_m=",".join(f"{x[0]:.3f}" for x in sh), shift_yaw_deg=",".join(f"{x[1]:.1f}" for x in sh),
                    shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
         print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",

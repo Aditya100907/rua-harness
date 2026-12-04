@@ -1,0 +1,68 @@
+{
+ "libero_90/KITCHEN_SCENE3_put_the_frying_pan_on_the_stove": {
+  "dz_max": 0.1652,
+  "dz_min": 0.0047,
+  "n": 44,
+  "xy_max": 0.1
+ },
+ "libero_90/KITCHEN_SCENE3_put_the_moka_pot_on_the_stove": {
+  "dz_max": 0.1265,
+  "dz_min": 0.0712,
+  "n": 43,
+  "xy_max": 0.064
+ },
+ "libero_90/KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet": {
+  "dz_max": 0.064,
+  "dz_min": -0.073,
+  "n": 40,
+  "xy_max": 0.0937
+ },
+ "libero_90/KITCHEN_SCENE4_put_the_black_bowl_on_top_of_the_cabinet": {
+  "dz_max": 0.0399,
+  "dz_min": -0.0191,
+  "n": 45,
+  "xy_max": 0.0795
+ },
+ "libero_90/KITCHEN_SCENE4_put_the_wine_bottle_in_the_bottom_drawer_of_the_cabinet": {
+  "dz_max": 0.14,
+  "dz_min": -0.0135,
+  "n": 43,
+  "xy_max": 0.1347
+ },
+ "libero_90/KITCHEN_SCENE4_put_the_wine_bottle_on_the_wine_rack": {
+  "dz_max": 0.0542,
+  "dz_min": -0.0013,
+  "n": 36,
+  "xy_max": 0.1087
+ },
+ "libero_90/LIVING_ROOM_SCENE2_pick_up_the_alphabet_soup_and_put_it_in_the_basket": {
+  "dz_max": 0.1542,
+  "dz_min": -0.0309,
+  "n": 45,
+  "xy_max": 0.069
+ },
+ "libero_90/LIVING_ROOM_SCENE2_pick_up_the_butter_and_put_it_in_the_basket": {
+  "dz_max": 0.144,
+  "dz_min": 0.0576,
+  "n": 45,
+  "xy_max": 0.0519
+ },
+ "libero_90/LIVING_ROOM_SCENE2_pick_up_the_milk_and_put_it_in_the_basket": {
+  "dz_max": 0.1175,
+  "dz_min": 0.0268,
+  "n": 45,
+  "xy_max": 0.0575
+ },
+ "libero_90/LIVING_ROOM_SCENE2_pick_up_the_orange_juice_and_put_it_in_the_basket": {
+  "dz_max": 0.1297,
+  "dz_min": -0.0153,
+  "n": 45,
+  "xy_max": 0.0912
+ },
+ "libero_90/LIVING_ROOM_SCENE2_pick_up_the_tomato_sauce_and_put_it_in_the_basket": {
+  "dz_max": 0.1329,
+  "dz_min": 0.0109,
+  "n": 45,
+  "xy_max": 0.0666
+ }
+}

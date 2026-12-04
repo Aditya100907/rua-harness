@@ -81,6 +81,9 @@ def place_from_face(env, obs, pointer, sentence: str, depth_in: float, z: float,
     return {"found": True, "p": q, "seen": p, "psi": psi, "facing_ok": r["facing_ok"], "cam": r["cam"]}
 
 
+from policy.eval import done_seeds  # noqa: E402  (RUA_RESUME)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -119,6 +122,7 @@ def main():
                     "stock pose). Tuned on seeds 2000-2019: 0.62,-0.01")
     ap.add_argument("--probe", action="store_true", help="score the command points only, no policy episode")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--video-dir", default="", help="save every episode as <task>_seed<seed>_<ok|fail>.mp4 (failure notes)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
     import torch
@@ -146,8 +150,11 @@ def main():
         env = sim.make_env(paths.task_dir(task), cams=["left", "right", "wrist"], size=256, depth=True)
         H = paths.horizon(task)
         n_ok = 0
+        skip = done_seeds(out, task)
         for i in range(a.shard, a.episodes, a.nshards):
             seed = a.seed0 + i
+            if seed in skip:
+                continue
             torch.manual_seed(seed)
             demo_ep = ""
             if a.demo_scenes:
@@ -233,7 +240,13 @@ def main():
                 print(json.dumps({k: row.get(k) for k in ("seed", "grasp_err_cm", "place_err_cm", "place_err_xy_cm",
                                                           "face_found")}), flush=True)
                 continue
-            r = run_episode(env, task, seed, policy_fn, H, reset_obs=obs0, on_step=on_step)
+            frames = [] if a.video_dir else None
+            r = run_episode(env, task, seed, policy_fn, H, reset_obs=obs0, on_step=on_step, video=frames)
+            if frames:
+                import imageio
+                Path(a.video_dir).mkdir(parents=True, exist_ok=True)
+                imageio.mimsave(Path(a.video_dir) / f"{task}_seed{seed}_{'ok' if r['success'] else 'fail'}.mp4",
+                                frames[::2], fps=10)
             if a.repoint or a.repoint_once_vis:
                 info.update(repoint_calls=rp["n"], repoint_updates=rp["upd"], place_err_final_cm=rp["err"] if rp["err"] is not None else info.get("place_err_cm", ""))
             n_ok += r["success"]
