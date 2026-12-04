@@ -17,6 +17,7 @@ if nvidia-smi -L > /dev/null 2>&1; then
 fi
 module load ycrc-llm >/dev/null 2>&1; echo "endpoint ${OPENAI_BASE_URL:-none}"
 export RUA_DRIVE_TUCK=${RUA_DRIVE_TUCK--0.10,0,-0.25}      # the paper seam rule (home, tuck, drive, home)
+export RUA_STEP_POINTER_FACE=${RUA_STEP_POINTER_FACE-1}     # D23 rule: cabinet place point from the cabinet face (the pointer misses inside cabinets, ~90 cm; gate 1d saw 93-98 cm)
 export HF_HUB_OFFLINE=1
 CKPT=${CKPT:-$PROJ/checkpoints/fsc_points_3d_dist_all18/ckpt_0150000.pt}
 POINTER=${POINTER:-$PROJ/checkpoints/pointer_v1/pointer.pt}
