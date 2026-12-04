@@ -244,6 +244,53 @@ def go_home(env, obs, home: tuple, frames=None, max_steps: int = HOME_MAX):
     return obs, used, round(err, 1), touch
 
 
+OPEN_MAX, BACK_M, BACK_MAX = 15, 0.06, 20   # home_backoff seam (Adi, Dec 4): open fully, back straight off 6 cm, then home
+
+
+def go_home_backoff(env, obs, home: tuple, frames=None, max_steps: int = HOME_MAX):
+    """Moka seam fix (Adi, Dec 4). Seam in three phases, each with zero rotation until the last:
+    1. open: hold the hand still and open the gripper until the fingers stop moving (at most OPEN_MAX steps);
+    2. back off: move straight back along the gripper's approach axis (eef frame z) by BACK_M, no rotation;
+    3. home: go_home (rise first, then move across and rotate to the start pose).
+    Returns obs, steps used, final error (cm), steps in contact (all phases)."""
+    from robosuite.utils import transform_utils as T
+    used, touch = 0, 0
+
+    def step(a):
+        nonlocal obs, used, touch
+        obs, _, _, _ = env.step(a)
+        used += 1
+        touch += int(_robot_contacts(env) > 0)
+        if frames is not None:
+            frames.append(np.concatenate(list(sim.images(obs, size=None)), axis=1))
+
+    prev = None
+    while used < min(OPEN_MAX, max_steps):
+        a = np.zeros(7)
+        a[6] = -1.0
+        step(a)
+        w = float(np.sum(np.abs(np.asarray(obs["robot0_gripper_qpos"], np.float64))))
+        if prev is not None and abs(w - prev) < 1e-4:
+            break
+        prev = w
+    p0 = np.asarray(obs["robot0_eef_pos"], np.float64).copy()
+    back = -T.quat2mat(np.asarray(obs["robot0_eef_quat"], np.float64))[:, 2]   # opposite the approach direction
+    goal = p0 + BACK_M * back
+    n0 = used
+    print("SEAM_BACKOFF", json.dumps({"open_steps": used, "width": round(float(np.sum(np.abs(obs["robot0_gripper_qpos"]))), 4),
+                                      "back_dir": np.round(back, 3).tolist()}), flush=True)
+    while used < max_steps and used - n0 < BACK_MAX:
+        p = np.asarray(obs["robot0_eef_pos"], np.float64)
+        if np.linalg.norm(goal - p) < 0.01:
+            break
+        a = np.zeros(7)
+        a[:3] = np.clip((goal - p) / 0.05, -1, 1)
+        a[6] = -1.0
+        step(a)
+    obs, hu, err, ht = go_home(env, obs, home, frames, max(0, max_steps - used))
+    return obs, used + hu, err, touch + ht
+
+
 def save_video(frames, path: Path) -> None:
     if frames:
         import imageio.v3 as iio
@@ -477,8 +524,10 @@ def cmd_episode(a) -> None:
                     msgs.append(images_msg(obs, "The skill could not run (no target found). Choose again."))
                 else:
                     seam = None
-                    if a.seam == "home" and skills and t < H:
-                        obs, hu, herr, htouch = go_home(env, obs, home, frames, min(HOME_MAX, H - t))
+                    if a.seam in ("home", "home_backoff") and skills and t < H:
+                        hf = go_home if a.seam == "home" else go_home_backoff
+                        hm = HOME_MAX if a.seam == "home" else HOME_MAX + OPEN_MAX + BACK_MAX
+                        obs, hu, herr, htouch = hf(env, obs, home, frames, min(hm, H - t))
                         t += hu
                         seam = {"steps": hu, "err_cm": herr, "contact_steps": htouch}
                     budget = min(info["budget"], H - t)
@@ -546,8 +595,9 @@ def main() -> None:
     ap.add_argument("--fails", type=int, default=2)
     ap.add_argument("--save-images", action="store_true")
     ap.add_argument("--max-calls", type=int, default=6)
-    ap.add_argument("--seam", choices=("home", "none"), default="home",
-                    help="between steps: return to the start pose (home) or start the next step where the last ended")
+    ap.add_argument("--seam", choices=("home", "home_backoff", "none"), default="home",
+                    help="between steps: return to the start pose (home), the same after opening fully and backing "
+                         "straight off 6 cm (home_backoff, Adi Dec 4 moka seam fix), or start where the last step ended")
     ap.add_argument("--url", default=os.environ.get("OPENAI_BASE_URL", ""))
     ap.add_argument("--model", default="Qwen3.8-Flash-Next")
     ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
