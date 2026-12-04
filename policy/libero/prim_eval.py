@@ -129,6 +129,25 @@ class Grader:
     def obj_z(self) -> float:
         return float(self.env.env.sim.data.body_xpos[self.main][2])
 
+    def contact_detail(self) -> list[dict]:
+        """Gripper-target contacts (--trace, seam diagnosis): gripper body, contact point relative to the target body
+        origin in the world frame (cm), normal force (N). Grading and diagnosis only."""
+        import mujoco
+        e = self.env.env
+        m, d = e.sim.model, e.sim.data
+        mm, dd = getattr(m, "_model", m), getattr(d, "_data", d)
+        o = d.body_xpos[self.main]
+        out, f6 = [], np.zeros(6)
+        for j, c in enumerate(d.contact[:d.ncon]):
+            b1, b2 = int(m.geom_bodyid[c.geom1]), int(m.geom_bodyid[c.geom2])
+            gb = b1 if b1 in self.grip and b2 in self.tgt else b2 if b2 in self.grip and b1 in self.tgt else None
+            if gb is None:
+                continue
+            mujoco.mj_contactForce(mm, dd, j, f6)
+            out.append(dict(body=m.body(gb).name.replace("gripper0_", ""),
+                            rel=np.round(100 * (np.asarray(c.pos) - o), 1).tolist(), fn=round(float(abs(f6[0])), 2)))
+        return out
+
 
 def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
     t = g.target()
@@ -166,8 +185,20 @@ def bridge_chunk(chunk: np.ndarray, bridge: dict | None, execute: int, blend: in
     return run
 
 
+TRACE_CARRY = 20     # --trace: carry steps logged after a grasp (drops happen in the first ~4-8)
+
+
+def trace_step(g: Grader, name: str, used: int, a: np.ndarray, obs: dict) -> dict:
+    """One --trace line: gripper command and opening, object height, eef-to-object offset, contacts."""
+    q = obs.get("robot0_gripper_qpos")
+    return dict(prim=name, k=used, close=int(a[6] > 0), width=None if q is None else round(float(abs(q[0]) + abs(q[1])) * 100, 2),
+                obj_z=round(100 * g.obj_z(), 1),
+                eef_obj=np.round(100 * (g.eef() - g.target()), 1).tolist(), contacts=g.contact_detail())
+
+
 def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
-                  t_left: int = 10 ** 9, blend: int = 0, bridge: dict | None = None) -> tuple[bool, int, dict]:
+                  t_left: int = 10 ** 9, blend: int = 0, bridge: dict | None = None,
+                  trace: list | None = None) -> tuple[bool, int, dict]:
     runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
     g.run, used = 0, 0
     while used < min(budget, t_left):
@@ -180,6 +211,8 @@ def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int
             g._last_close = a[6] > 0
             obs, _, _, _ = env.step(np.clip(a, -1, 1))
             used += 1
+            if trace is not None and (name == "grasp" or (name == "carry" and used <= TRACE_CARRY)):
+                trace.append(trace_step(g, name, used, a, obs))
             if g.probe is not None:     # lift3: the grasp holds only if the object rises 3 cm, in contact, within 20 steps
                 if g.touching() and g.obj_z() - g.probe >= LIFT_M:
                     g.probe, g.lift_ok = None, True
@@ -214,6 +247,8 @@ def main() -> None:
                          "15 steps; lift3 = touch5, then the carry must lift the object 3 cm in contact within 20 steps, "
                          "else one retry of reach + grasp")
     ap.add_argument("--video", type=int, default=0, help="seq mode: save the first N episodes as mp4 (failure notes)")
+    ap.add_argument("--trace", type=int, default=0, help="seq mode: for the first N episodes write a JSONL per-step "
+                    "trace of grasp and the first 20 carry steps (gripper width, object z, contacts with force)")
     ap.add_argument("--blend", type=int, default=0, help="seq mode: receding horizon with bridging (0 = off; Adi Dec 4: "
                     "4 = query every 4 steps, cross-fade 4 steps, bridged across primitive hand-offs)")
     a = ap.parse_args()
@@ -271,6 +306,7 @@ def main() -> None:
             g.grasp_need = 15 if a.grasp_rule == "hold15" else 5
             oks, steps, failed, t, ends, ran, retries, k = [], [], "", 0, [], [], 0, 0
             bridge = {} if a.blend > 0 else None
+            trace = [] if i < a.trace else None
             while k < len(seq):
                 nm = seq[k]
                 k += 1
@@ -285,7 +321,7 @@ def main() -> None:
                 nb = budget.get(nm, 64)
                 if nm == "grasp" and a.grasp_rule == "hold15":
                     nb += g.grasp_need  # the demo grasp budget (~16 steps) leaves no room for a 15-step hold
-                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t, blend=a.blend, bridge=bridge)
+                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t, blend=a.blend, bridge=bridge, trace=trace)
                 g.probe = None
                 t += used
                 ran.append(nm if g.lift_ok is not False or nm != "carry" else "carry_lost")
@@ -309,6 +345,12 @@ def main() -> None:
                        prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
                        prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))
             rows = [row]
+            if trace:
+                td = out.with_suffix("")
+                td.mkdir(parents=True, exist_ok=True)
+                with open(td / f"{name}_ep{i:03d}_trace.jsonl", "w") as tf:
+                    for ln in trace:
+                        tf.write(json.dumps(ln) + "\n")
         else:       # gate 1: each primitive of held-out demo i (labels' last demos), from its start state
             import h5py
             eps = sorted(e for e in labels["episodes"] if e >= 50 - a.holdout)
