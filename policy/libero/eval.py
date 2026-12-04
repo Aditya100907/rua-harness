@@ -116,6 +116,66 @@ class LiberoPolicyRunner:
         return qa.unnormalize(a[0].float().cpu().numpy())        # [16, 7]
 
 
+def pro_task(suite: str, tid: int, pro_dir: Path) -> dict:
+    """A LIBERO-PRO task (e.g. libero_goal_swap t0) for our LIBERO: the BDDL and init states that
+    policy.libero.pro_simcheck copied out of liberopro, and the base task it perturbs (same instruction,
+    same goal, same task order), whose name is the checkpoint's task key."""
+    base = suite.rsplit("_", 1)[0]
+    tag = f"{suite}_t{tid}"
+    b = sim.task_info(base, tid)
+    return {"tag": tag, "bddl": str(pro_dir / f"{tag}.bddl"), "init_states": np.load(pro_dir / f"{tag}_init.npy"),
+            "key": f"{base}/{b['name']}", "language": b["language"], "base": base}
+
+
+def fixture_ids(env) -> list[int]:
+    """Bodies placed at reset by LIBERO's fixture sampler: children of the world body with no joint of their
+    own (cabinet, stove, wine rack, ...), not the robot."""
+    m = env.env.sim.model
+    out = []
+    for i in range(1, m.nbody):
+        name = m.body_id2name(i) or ""
+        if m.body_parentid[i] == 0 and m.body_jntnum[i] == 0 and not name.startswith(("robot", "mount", "gripper")):
+            out.append(i)
+    return out
+
+
+def pro_reset(env, info: dict, seed: int, pro_dir: Path):
+    """HexaShell's LIBERO-PRO reset (benches/libero/sim.py): np.random.seed(s), env.seed(s), reset,
+    init state s % 50. robosuite 1.4.1 places the fixtures 1-2.3 cm away from liberopro's robosuite 1.5.2
+    for the same seed (pro_simcheck, Dec 4; movable objects and robot joints match exactly), so the fixture
+    bodies are then moved to liberopro's positions for this seed, read from the pro_simcheck dump.
+    Returns (obs, the dump's settled fixture positions by body name) for the after-settle check."""
+    from robosuite.utils.errors import RandomizationError
+    np.random.seed(seed)
+    env.seed(seed)
+    for _ in range(20):
+        try:
+            env.env.reset()
+            break
+        except RandomizationError:
+            continue
+    obs = env.set_init_state(info["init_states"][seed % len(info["init_states"])])
+    d = np.load(pro_dir / f"pro_{info['tag']}_s{seed}.npz")
+    ref = {str(n): (p, q) for n, p, q in zip(d["names"], d["xpos"], d["xquat"])}
+    e = env.env
+    moved = {}
+    for i in fixture_ids(env):
+        n = e.sim.model.body_id2name(i)
+        if n in ref:
+            e.sim.model.body_pos[i] = ref[n][0]
+            e.sim.model.body_quat[i] = ref[n][1]
+            moved[n] = ref[n][0]
+    e.sim.forward()
+    return obs, moved
+
+
+def fixture_err_cm(env, moved: dict) -> float:
+    e = env.env
+    if not moved:
+        return float("nan")
+    return float(max(np.linalg.norm(e.sim.data.body_xpos[e.sim.model.body_name2id(n)] - p) for n, p in moved.items()) * 100)
+
+
 def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=None,
                 wait: int = sim.WAIT_STEPS) -> dict:
     """act_fn(obs, t) -> [H, 7] raw actions (t counts policy steps, after the wait). Returns a result dict."""
@@ -160,6 +220,10 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     ap.add_argument("--shard", type=int, default=0, help="run episodes shard, shard + nshards, ...")
     ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--pro", action="store_true", help="--suite is a LIBERO-PRO suite (e.g. libero_goal_swap): "
+                    "its BDDL + init states from --pro-dir, HexaShell's seed protocol, liberopro's fixture positions; "
+                    "episode i is seed i")
+    ap.add_argument("--pro-dir", default=None, help="policy.libero.pro_simcheck output (default $SCR/pro_simcheck)")
     args = ap.parse_args()
     import torch
     dev = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -177,14 +241,19 @@ def main() -> None:
     f = open(out, "a", newline="")
     if runner:
         fmt = runner.format
-    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0"], extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0", "fixture_err_cm"], extrasaction="ignore")
     if new:
         w.writeheader()
     tids = args.tasks if args.tasks is not None else list(range(sim.n_tasks(args.suite)))
-    H = sim.MAX_STEPS[args.suite]
+    pro_dir = Path(args.pro_dir) if args.pro_dir else paths.BOUCHET_SCRATCH / "pro_simcheck"
+    H = sim.MAX_STEPS[args.suite.rsplit("_", 1)[0] if args.pro else args.suite]
     for tid in tids:
-        info = sim.task_info(args.suite, tid)
-        key = f"{args.suite}/{info['name']}"
+        if args.pro:
+            info = pro_task(args.suite, tid, pro_dir)
+            key = info["key"]
+        else:
+            info = sim.task_info(args.suite, tid)
+            key = f"{args.suite}/{info['name']}"
         env = sim.make_env(info["bddl"], size=sim.RAW_SIZE)
         if runner:
             runner.set_task(key, info["language"])
@@ -202,8 +271,22 @@ def main() -> None:
                                     len(acts) + 50, args.execute, frames, wait=0)
             else:
                 init = info["init_states"][i % len(info["init_states"])]
+                moved = {}
+                if args.pro:
+                    def init(i=i):
+                        obs, m = pro_reset(env, info, i, pro_dir)
+                        moved.update(m)
+                        return obs
                 runner.env, runner.cmd = env, None          # points_2d: command from this episode's scene
-                r = run_episode(env, init, lambda o, t: runner.act(o), H, args.execute, frames)
+                act = lambda o, t: runner.act(o)
+                if args.pro:     # after the settle steps: the scene must be liberopro's (fixtures within 0.1 cm)
+                    def act(o, t, inner=act):
+                        if t == 0:
+                            ferr = fixture_err_cm(env, moved)
+                            row_extra["fixture_err_cm"] = round(ferr, 3)
+                        return inner(o, t)
+                row_extra = {}
+                r = run_episode(env, init, act, H, args.execute, frames)
                 if runner.mark_check is not None and i == 0:     # what the policy saw: check the marks by eye
                     import imageio
                     vd = out.with_suffix("")
@@ -216,7 +299,10 @@ def main() -> None:
                        format=fmt, run_id=run_id or "wiring", steps=r["steps"],
                        instruction=(runner.cmd or {}).get("kv_text", info["language"]) if runner else info["language"],
                        suite=args.suite, model_seconds=r["model_seconds"],
-                       objective=getattr(runner, "objective", ""), z0=getattr(runner, "z0", ""))
+                       objective=getattr(runner, "objective", ""), z0=getattr(runner, "z0", ""),
+                       **(row_extra if not args.wiring else {}))
+            if args.pro:
+                row["task"], row["suite"] = info["tag"], args.suite
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row[k] for k in ("task", "episode", "success", "steps", "seconds")}), flush=True)

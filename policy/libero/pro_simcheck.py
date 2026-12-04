@@ -46,6 +46,9 @@ def dump(env, rs, path: str) -> None:
 
 
 def run_side(side: str, out: str) -> None:
+    rev = side == "pro_rev"     # same as pro with the seeds in reverse order: is a scene independent of the
+    if rev:                     # episodes before it in the process (hard_reset=False keeps one model)?
+        side = "pro"
     if side == "pro":
         from liberopro.liberopro import benchmark, get_libero_path
         from liberopro.liberopro.envs import OffScreenRenderEnv
@@ -62,16 +65,17 @@ def run_side(side: str, out: str) -> None:
             task = s.get_task(idx)
             states = np.asarray(s.get_task_init_states(idx))
             bddl = os.path.join(get_libero_path("bddl_files"), task.problem_folder, task.bddl_file)
-            shutil.copy(bddl, os.path.join(out, tag + ".bddl"))
-            np.save(os.path.join(out, tag + "_init.npy"), states)
+            if not rev:
+                shutil.copy(bddl, os.path.join(out, tag + ".bddl"))
+                np.save(os.path.join(out, tag + "_init.npy"), states)
             meta[tag] = {"bddl": bddl, "language": str(task.language), "n_init": int(len(states))}
-        else:
+        else:   # ours: the files the pro side wrote
             bddl = os.path.join(out, tag + ".bddl")
             states = np.load(os.path.join(out, tag + "_init.npy"))
         env = OffScreenRenderEnv(bddl_file_name=bddl, camera_names=CAMS, camera_heights=SIZE, camera_widths=SIZE,
                                  camera_depths=False, use_camera_obs=False, hard_reset=False)
         rs = env.env
-        for seed in SEEDS:
+        for seed in (reversed(SEEDS) if rev else SEEDS):
             np.random.seed(seed)
             env.seed(seed)
             for _ in range(20):
@@ -83,8 +87,8 @@ def run_side(side: str, out: str) -> None:
             env.set_init_state(states[seed % len(states)])
             for _ in range(10):
                 env.step(SETTLE.copy())
-            dump(env, rs, os.path.join(out, f"{side}_{tag}_s{seed}.npz"))
-            if seed < 3:   # controller check: the same fixed actions on both sides, hand path in world frame
+            dump(env, rs, os.path.join(out, f"{'prorev' if rev else side}_{tag}_s{seed}.npz"))
+            if seed < 3 and not rev:   # controller check: the same fixed actions on both sides, hand path in world frame
                 path = []
                 for k in range(40):
                     obs, *_ = env.step(MOVES[k // 10].copy())
@@ -92,7 +96,7 @@ def run_side(side: str, out: str) -> None:
                 np.save(os.path.join(out, f"{side}_{tag}_s{seed}_eef.npy"), np.stack(path))
             print(side, tag, seed, flush=True)
         env.close()
-    json.dump(meta, open(os.path.join(out, f"{side}_meta.json"), "w"), indent=1)
+    json.dump(meta, open(os.path.join(out, f"{'prorev' if rev else side}_meta.json"), "w"), indent=1)
 
 
 def compare(out: str) -> None:
@@ -122,13 +126,55 @@ def compare(out: str) -> None:
     json.dump(rows, open(os.path.join(out, "compare.json"), "w"), indent=1)
 
 
+def compare_rev(out: str) -> None:
+    """pro (seeds 0..9 in one process) vs pro_rev (9..0): max body position difference per scene."""
+    for suite, idx in TASKS:
+        tag = f"{suite}_t{idx}"
+        errs = []
+        for seed in SEEDS:
+            a = np.load(os.path.join(out, f"pro_{tag}_s{seed}.npz"))
+            b = np.load(os.path.join(out, f"prorev_{tag}_s{seed}.npz"))
+            errs.append(round(float(np.linalg.norm(a["xpos"] - b["xpos"], axis=1).max() * 100), 3))
+        print(json.dumps({"task": tag, "pro_vs_reverse_order_max_cm": errs}))
+
+
+def check_eval(out: str) -> None:
+    """Our eval's pro_reset (policy.libero.eval) + 10 settle steps vs the pro dump, every common body."""
+    from pathlib import Path
+    from policy.libero import eval as E
+    from policy.libero import sim
+    res = []
+    for suite, idx in TASKS:
+        info = E.pro_task(suite, idx, Path(out))
+        env = sim.make_env(info["bddl"], size=sim.RAW_SIZE)
+        for seed in SEEDS:
+            E.pro_reset(env, info, seed, Path(out))
+            for _ in range(sim.WAIT_STEPS):
+                env.step(sim.NOOP)
+            d = np.load(os.path.join(out, f"pro_{info['tag']}_s{seed}.npz"))
+            m, dd = env.env.sim.model, env.env.sim.data
+            ours = {m.body_id2name(i): np.asarray(dd.body_xpos[i]) for i in range(m.nbody)}
+            err = {str(n): float(np.linalg.norm(p - ours[str(n)]) * 100) for n, p in zip(d["names"], d["xpos"])
+                   if str(n) in ours}
+            worst = max(err.items(), key=lambda kv: kv[1])
+            res.append(worst[1])
+            print(json.dumps({"task": info["tag"], "seed": seed, "key": info["key"], "max_cm": round(worst[1], 3),
+                              "worst": worst[0], "success": int(env.check_success())}))
+        env.close()
+    print("CHECK_EVAL max over all scenes (cm):", round(max(res), 3))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("side", choices=["pro", "ours", "compare"])
+    ap.add_argument("side", choices=["pro", "pro_rev", "ours", "compare", "compare_rev", "check_eval"])
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.side == "compare":
         compare(a.out)
+    elif a.side == "compare_rev":
+        compare_rev(a.out)
+    elif a.side == "check_eval":
+        check_eval(a.out)
     else:
         run_side(a.side, a.out)
 
