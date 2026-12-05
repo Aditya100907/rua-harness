@@ -174,7 +174,7 @@ class PolicyRunner:
     def _images(self, obs: dict) -> np.ndarray:
         if getattr(self, "blank_images", False):          # control: no visual input
             return np.zeros((len(self.cams), 256, 256, 3), np.uint8)
-        if self.format in ("points_3d", "points_3d_dist", "sentence_pm"):   # geometric image from live depth
+        if self.format in ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist"):   # geometric image from live depth
             from policy.variants import pointmap_to_image
             from simlib.camera import views
             if self.env is None:
@@ -193,11 +193,12 @@ class PolicyRunner:
             for c in self.cams:
                 pm = v[sim.CAMERAS[c]].point_map()                      # [H, W, 3] world
                 pb = R.from_quat(st[3:7]).inv().apply(pm.reshape(-1, 3) - st[0:3]).reshape(pm.shape)
-                if self.format == "points_3d_dist":
-                    from policy.variants import distmap_to_image, world_to_base
+                if self.format in ("points_3d_dist", "points_3d_pmdist"):
+                    from policy.variants import distmap_to_image, pmdist_to_image, world_to_base
                     gp, pp = [world_to_base(self.cmd[k], st) if h else None
                               for k, h in zip(("grasp_world", "place_world"), self.cmd["has"])]
-                    out.append(distmap_to_image(pb.transpose(2, 0, 1), gp, pp))
+                    f = pmdist_to_image if self.format == "points_3d_pmdist" else distmap_to_image
+                    out.append(f(pb.transpose(2, 0, 1), gp, pp))
                 else:
                     out.append(pointmap_to_image(pb.transpose(2, 0, 1)))
             pmi = np.stack(out)
@@ -238,7 +239,7 @@ class PolicyRunner:
 
     def act(self, obs: dict, extra: dict | None = None) -> np.ndarray:
         torch = self.torch
-        from dem import preprocess_images
+        from policy.variants import prep_images as preprocess_images   # 5-channel points_3d_pmdist frames too
         qs, qa = self.quant
         sn = qs.normalize(sim.state16(obs))
         if self.stats.get("clip"):
@@ -490,7 +491,7 @@ def main() -> None:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
-                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask in ("sam3", "sam3_ball"))))
+                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist") or args.mask in ("sam3", "sam3_ball"))))
         n_ok = 0
         skip = done_seeds(out, task)
         for i in range(args.shard, args.episodes, args.nshards):
