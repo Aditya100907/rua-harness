@@ -91,6 +91,15 @@ class LiberoPolicyRunner:
             out.append(cv2.resize(im, (256, 256), interpolation=cv2.INTER_NEAREST))
         return np.stack(out)
 
+    def pm_images(self, obs: dict) -> np.ndarray:
+        """sentence_pm: live xyz point maps (base frame) per camera, as in training; the sentence is the command."""
+        import cv2
+        from policy.libero import prims as P
+        from policy.variants import pointmap_to_image
+        base = P.base_pose(self.env)
+        return np.stack([cv2.resize(pointmap_to_image(P.point_map(self.env, P.CAM_NAMES[c], P.PM_SIZE, base)),
+                                    (256, 256), interpolation=cv2.INTER_NEAREST) for c in self.cams])
+
     def act(self, obs: dict) -> np.ndarray:
         torch = self.torch
         from dem import preprocess_images
@@ -107,6 +116,8 @@ class LiberoPolicyRunner:
                 self.mark_check = raw[self.cams.index(points.CAM)]
         if self.format == "points_3d_dist":
             raw = self.dist_images(obs)
+        if self.format == "sentence_pm":
+            raw = self.pm_images(obs)
         imgs = preprocess_images(raw, size=256, device=self.device)[None]
         st = torch.as_tensor(qs.normalize(sim.state8(obs)), dtype=torch.float32, device=self.device)[None]
         extra = {"z0": torch.zeros(1, 16, sim.ACTION_DIM, device=self.device)} if self.z0 == "zero" else {}
@@ -177,13 +188,17 @@ def fixture_err_cm(env, moved: dict) -> float:
 
 
 def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=None,
-                wait: int = sim.WAIT_STEPS) -> dict:
+                wait: int = sim.WAIT_STEPS, eef=None) -> dict:
     """act_fn(obs, t) -> [H, 7] raw actions (t counts policy steps, after the wait). Returns a result dict."""
     t0 = time.time()
     obs = init_state() if callable(init_state) else sim.reset_to_state(env, init_state)
     for _ in range(wait):
         obs, _, _, _ = env.step(sim.NOOP)
     success, t, model_s = False, 0, 0.0
+    bodies0 = None
+    if eef is not None:     # object positions after the settle steps (grading/analysis only, never fed to the policy)
+        m = env.env.sim.model
+        bodies0 = {m.body_id2name(i): env.env.sim.data.body_xpos[i].copy() for i in range(1, m.nbody)}
     while t < horizon and not success:
         tm = time.time()
         chunk = act_fn(obs, t)
@@ -195,6 +210,8 @@ def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=N
             a[6] = 1.0 if a[6] > 0 else -1.0          # gripper is binary in the demos
             obs, _, _, _ = env.step(np.clip(a, -1, 1))
             t += 1
+            if eef is not None:         # --log-eef: world-frame end-effector position after each policy step
+                eef.append(np.asarray(obs["robot0_eef_pos"], np.float64).copy())
             if video is not None:
                 video.append(np.concatenate(list(sim.images(obs, size=None)), axis=1))
             if env.check_success():
@@ -203,7 +220,7 @@ def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=N
             if t >= horizon:
                 break
     return {"success": int(success), "steps": t, "seconds": round(time.time() - t0, 2),
-            "model_seconds": round(model_s, 2)}
+            "model_seconds": round(model_s, 2), "bodies0": bodies0}
 
 
 def main() -> None:
@@ -223,6 +240,8 @@ def main() -> None:
     ap.add_argument("--pro", action="store_true", help="--suite is a LIBERO-PRO suite (e.g. libero_goal_swap): "
                     "its BDDL + init states from --pro-dir, HexaShell's seed protocol, liberopro's fixture positions; "
                     "episode i is seed i")
+    ap.add_argument("--log-eef", action="store_true", help="save each episode's per-step end-effector position "
+                    "(world frame) and all body positions after the settle steps to <out>_eef/task<tid>_ep<i>.npz")
     ap.add_argument("--pro-dir", default=None, help="policy.libero.pro_simcheck output (default $SCR/pro_simcheck)")
     args = ap.parse_args()
     import torch
@@ -286,7 +305,14 @@ def main() -> None:
                             row_extra["fixture_err_cm"] = round(ferr, 3)
                         return inner(o, t)
                 row_extra = {}
-                r = run_episode(env, init, act, H, args.execute, frames)
+                eef = [] if args.log_eef else None
+                r = run_episode(env, init, act, H, args.execute, frames, eef=eef)
+                if eef is not None:
+                    ed = Path(str(out.with_suffix("")) + "_eef")
+                    ed.mkdir(parents=True, exist_ok=True)
+                    b0 = r.get("bodies0") or {}
+                    np.savez(ed / f"task{tid:02d}_ep{i:03d}.npz", eef=np.asarray(eef), body_names=np.array(list(b0)),
+                             body_xpos0=np.asarray(list(b0.values())))
                 if runner.mark_check is not None and i == 0:     # what the policy saw: check the marks by eye
                     import imageio
                     vd = out.with_suffix("")

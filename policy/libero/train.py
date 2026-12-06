@@ -22,8 +22,8 @@ def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, f
     """Same as policy.model.build_policy, with LIBERO's action and state sizes. points_2d is plain DEM
     (only the inputs change: kv_text and marks on the agentview image)."""
     from dem import DEM, DEMConfig
-    if fmt not in ("sentence", "points_2d", "points_3d_dist"):
-        raise ValueError("LIBERO training supports the sentence, points_2d and points_3d_dist formats")
+    if fmt not in ("sentence", "points_2d", "points_3d_dist", "sentence_pm"):
+        raise ValueError("LIBERO training supports the sentence, points_2d, points_3d_dist and sentence_pm formats")
     return DEM(DEMConfig(action_dim=sim.ACTION_DIM, proprio_dim=sim.STATE_DIM, chunk=16, num_cameras=cams,
                          freeze_vision=freeze_vision, vision_pretrained=not offline,
                          language_pretrained=not offline, dispersive_weight=dispersive_weight,
@@ -57,6 +57,8 @@ def main(argv=None) -> None:
     if fa.format == "points_3d_dist":
         _FMT.update(prims_dir=a.prims_dir, primitives=a.libero_primitives, holdout=a.libero_holdout,
                     point_noise_cm=fa.point_noise_cm)
+    if fa.format == "sentence_pm":       # arm A's demos and holdout, point-map images, sentence command
+        _FMT.update(prims_dir=a.prims_dir, holdout=a.libero_holdout)
     from policy.libero.data import suite_tasks
     tasks = [t for s in a.suites for t in suite_tasks(s)]
     if a.task_filter:

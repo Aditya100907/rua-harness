@@ -66,8 +66,8 @@ class LiberoDataset:
                  prims_dir: str | None = None, primitives: bool = False, holdout: int = 0,
                  point_noise_cm: float = 2.0):
         self.tasks, self.cams, self.chunk, self.size = list(tasks), list(cams), chunk, size
-        if fmt not in ("sentence", "points_2d", "points_3d_dist"):
-            raise ValueError(f"LIBERO supports the sentence, points_2d and points_3d_dist formats, not {fmt!r}")
+        if fmt not in ("sentence", "points_2d", "points_3d_dist", "sentence_pm"):
+            raise ValueError(f"LIBERO supports the sentence, points_2d, points_3d_dist and sentence_pm formats, not {fmt!r}")
         self.fmt, self.mark_radius = fmt, mark_radius
         self.labels = None
         if fmt == "points_2d":      # kv_text + marks on agentview (policy/libero/points.py)
@@ -81,10 +81,12 @@ class LiberoDataset:
         self.point_noise = point_noise_cm / 100.0      # Gaussian noise on the command points (RoboCasa default 2 cm)
         if primitives and fmt != "points_3d_dist":
             raise ValueError("LIBERO primitives use the points_3d_dist format")
-        if fmt == "points_3d_dist":
+        # sentence_pm (the matched sentence arm for arm A): each camera image is the xyz point map of the same
+        # re-rendered demo (RoboCasa's sentence_pm), the command is the task's sentence; same demos as arm A.
+        if fmt in ("points_3d_dist", "sentence_pm"):
             from policy.libero import prims as P
             if not prims_dir:
-                raise ValueError("points_3d_dist needs --prims-dir (policy.libero.prims trace + segment)")
+                raise ValueError(f"{fmt} needs --prims-dir (policy.libero.prims trace + segment)")
             self.plabels = [P.load_labels(prims_dir, t) for t in self.tasks]
             seg_eps = {t: sorted(d["episodes"]) for t, d in zip(self.tasks, self.plabels)}
             if holdout:     # the last `holdout` demos of each task stay out (primitive scoring from demo states)
@@ -127,7 +129,7 @@ class LiberoDataset:
             from policy.libero.prims import prim_text
             return sorted({prim_text(sg["name"]) for d in self.plabels for v in d["episodes"].values()
                            for sg in v["segments"]})
-        if self.plabels is not None:
+        if self.plabels is not None and self.fmt != "sentence_pm":
             return sorted({d["text"] for d in self.plabels})
         if self.labels is not None:
             return sorted({c["kv_text"] for d in self.labels.values() for c in d.values()})
@@ -162,6 +164,13 @@ class LiberoDataset:
             out.append(cv2.resize(im, (self.size, self.size), interpolation=cv2.INTER_NEAREST))
         return np.stack(out)
 
+    def _pm_images(self, ti: int, ep: int, t: int) -> np.ndarray:
+        import cv2
+        from policy.variants import pointmap_to_image
+        pm = self._pm(ti, ep)[t].astype(np.float32)          # [K, 3, 128, 128]
+        return np.stack([cv2.resize(pointmap_to_image(pm[k]), (self.size, self.size), interpolation=cv2.INTER_NEAREST)
+                         for k in range(len(self.cams))])
+
     def __getitem__(self, i: int) -> dict:
         ti, ep, t, g, si = (int(v) for v in self.index[i])
         tb = self.tables[ti]
@@ -173,7 +182,9 @@ class LiberoDataset:
         mask = steps < end
         rows = int(tb["starts"][ep]) + np.minimum(steps, end - 1)
         qs, qa = self.quant[ti]
-        if self.plabels is not None:
+        if self.fmt == "sentence_pm":
+            images, text = self._pm_images(ti, ep, t), tb["instr"][ep]
+        elif self.plabels is not None:
             lab = self.plabels[ti]["episodes"][ep]
             if si >= 0:
                 from policy.libero.prims import prim_text
