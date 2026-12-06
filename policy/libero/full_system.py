@@ -291,6 +291,17 @@ def go_home_backoff(env, obs, home: tuple, frames=None, max_steps: int = HOME_MA
     return obs, used + hu, err, touch + ht
 
 
+def save_final(env, d: Path, size: int) -> None:
+    """Final front and wrist images at `size` px (the agent sees 128) and the flattened sim state, for
+    policy.libero.done_check --full-res."""
+    import imageio
+    rs = env.env
+    for cam in ("agentview", "robot0_eye_in_hand"):
+        im = np.asarray(rs.sim.render(camera_name=cam, width=size, height=size))[::-1]
+        imageio.imwrite(d / f"final_{cam}_{size}.png", im)
+    np.save(d / "final_state.npy", np.asarray(rs.sim.get_state().flatten()))
+
+
 def save_video(frames, path: Path) -> None:
     if frames:
         import imageio.v3 as iio
@@ -550,6 +561,8 @@ def cmd_episode(a) -> None:
                     break
             succ = int(env.check_success())
             save_video(frames, d / f"video_{'ok' if succ else 'fail'}.mp4")
+            if a.final_size:      # done-check at full resolution: the final scene, both cameras, plus the sim state
+                save_final(env, d, a.final_size)
             row = dict(task=task, scene=i, success=succ, steps=t, robot_seconds=round(t / 20, 1),
                        seconds=round(time.time() - t0, 1), llm_calls=chat.n, llm_seconds=round(chat.seconds, 1),
                        prompt_tokens=chat.prompt_tokens, completion_tokens=chat.completion_tokens,
@@ -594,6 +607,8 @@ def main() -> None:
     ap.add_argument("--demos", type=int, default=2)
     ap.add_argument("--fails", type=int, default=2)
     ap.add_argument("--save-images", action="store_true")
+    ap.add_argument("--final-size", type=int, default=0, help="episode: save the final front/wrist images at this size "
+                    "and the sim state (done-check at full resolution); 0 = off")
     ap.add_argument("--max-calls", type=int, default=6)
     ap.add_argument("--seam", choices=("home", "home_backoff", "none"), default="home",
                     help="between steps: return to the start pose (home), the same after opening fully and backing "

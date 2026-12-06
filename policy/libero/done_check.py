@@ -74,13 +74,15 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int, default=4096)
     ap.add_argument("--size", type=int, default=256, help="each view is resized to this before sending (agent: 256)")
     ap.add_argument("--log", default="")
+    ap.add_argument("--full-res", type=int, default=0, help="use the episode's final_<cam>_<N>.png (full_system "
+                    "--final-size N) instead of the last 128 px video frame; send them at --size")
     a = ap.parse_args()
     rows = load_rows(a.csv)
     chat = Chat(url=server_url(a.url), model=a.model, max_tokens=a.max_tokens, timeout=600,
                 log_path=Path(a.log or Path(a.out).with_suffix(".calls.jsonl")),
                 api_key=os.environ.get(a.api_key_env, "") if a.api_key_env else "", json_schema=None, extra={},
                 retries=50, retry_budget_s=600.0)
-    cols = ["task", "scene", "q", "question", "sim", "llm", "agree", "raw", "episode_success", "agent_claimed_success",
+    cols = ["res", "task", "scene", "q", "question", "sim", "llm", "agree", "raw", "episode_success", "agent_claimed_success",
             "model", "prompt_tokens", "completion_tokens"]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     f = open(a.out, "w", newline="")
@@ -91,7 +93,13 @@ def main() -> None:
         if not vids:
             print("no video", task, scene, flush=True)
             continue
-        views = split_views(last_frame(vids[0]))
+        if a.full_res:
+            import imageio.v3 as iio
+            ed = vids[0].parent
+            views = [np.asarray(iio.imread(ed / f"final_{c}_{a.full_res}.png"))[..., :3]
+                     for c in ("agentview", "robot0_eye_in_hand")]
+        else:
+            views = split_views(last_frame(vids[0]))
         truth = json.loads(r["steps_true"])
         for qi, q in enumerate(QUESTIONS[task]):
             parts = [{"type": "text", "text": PROMPT.format(q=q)}]
@@ -103,7 +111,7 @@ def main() -> None:
             text = chat([{"role": "user", "content": parts}])
             ans = parse_answer(text)
             sim_ans = int(bool(truth[qi]))
-            row = dict(task=task, scene=scene, q=qi, question=q, sim=sim_ans, llm=ans,
+            row = dict(res=a.full_res or 128, task=task, scene=scene, q=qi, question=q, sim=sim_ans, llm=ans,
                        agree=None if ans is None else int(ans == sim_ans), raw=text[:200].replace("\n", " "),
                        episode_success=r["success"], agent_claimed_success=r.get("agent_claimed_success", ""), model=a.model,
                        prompt_tokens=chat.prompt_tokens - p0, completion_tokens=chat.completion_tokens - c0)
