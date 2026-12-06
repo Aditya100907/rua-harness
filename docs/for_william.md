@@ -6,9 +6,9 @@ Current as of Saturday night, Dec 5 2026. This is the one page you need. Older n
 
 ### 1. HexaShell + the policy on the three LIBERO-PRO swap tasks (seeds 0-9)
 - **Context.** On `libero_spatial_swap`, `libero_object_swap` and `libero_goal_swap` (task 0 each, seeds 0-9), your agent
-  alone got 14/30 (3, 9, 2). Our policy alone got 0/30. The swap moves the objects 17-30 cm from where they were in the
-  policy's training demos, and the policy does not follow them. It scores 8/9 on the unswapped versions of the same tasks,
-  and our scenes match LIBERO-PRO's to 0.0 cm, so the 0/30 is real.
+  alone got 14/30 (3, 9, 2). Policy alone: 0/30, cause not checked. What we know: the swap moves the objects 17-30 cm
+  from where they were in the policy's training demos; the same policy scores 8/9 on the unswapped versions of the same
+  tasks; and our scenes match LIBERO-PRO's to 0.0 cm.
 - **The question.** When the policy fails, does the agent notice and fall back to its own tools?
 - **Report, per task and seed:** success, LLM calls, prompt and completion tokens, wall time, and whether the agent fell
   back (used its own tools after a `run_skill` call that did not finish the job).
