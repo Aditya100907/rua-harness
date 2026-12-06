@@ -47,6 +47,7 @@ def main() -> None:
     rows = []
     for task, name in FS.L10.items():
         env = FS.sim.make_env(FS.bddl_path("libero_10", name), size=sim.RAW_SIZE)
+        env.env.sim.model.site_rgba[:, 3] = 0.0     # hide debug sites (grip-site ray), as in the camera observations
         for r in csv.DictReader(open(Path(a.csv_root) / f"fsv2_{a.note}_t{task}.csv")):
             scene = int(r["scene"])
             ed = Path(a.epdir_root) / f"{a.note}_t{task}" / f"ep_t{task}_s{scene}"
