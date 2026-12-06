@@ -1,0 +1,121 @@
+task,task_name,scene,step,statement,sim_answer,episode_success,agent_said_done,frame_prefix
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,0,0,alphabet soup is in the basket,1,1,0,frames/t0_s00
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,0,1,tomato sauce is in the basket,1,1,0,frames/t0_s00
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,1,0,alphabet soup is in the basket,1,1,0,frames/t0_s01
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,1,1,tomato sauce is in the basket,1,1,0,frames/t0_s01
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,2,0,alphabet soup is in the basket,1,1,0,frames/t0_s02
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,2,1,tomato sauce is in the basket,1,1,0,frames/t0_s02
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,3,0,alphabet soup is in the basket,1,1,0,frames/t0_s03
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,3,1,tomato sauce is in the basket,1,1,0,frames/t0_s03
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,4,0,alphabet soup is in the basket,1,1,0,frames/t0_s04
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,4,1,tomato sauce is in the basket,1,1,0,frames/t0_s04
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,5,0,alphabet soup is in the basket,1,1,0,frames/t0_s05
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,5,1,tomato sauce is in the basket,1,1,0,frames/t0_s05
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,6,0,alphabet soup is in the basket,1,1,0,frames/t0_s06
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,6,1,tomato sauce is in the basket,1,1,0,frames/t0_s06
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,7,0,alphabet soup is in the basket,1,1,0,frames/t0_s07
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,7,1,tomato sauce is in the basket,1,1,0,frames/t0_s07
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,8,0,alphabet soup is in the basket,1,1,0,frames/t0_s08
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,8,1,tomato sauce is in the basket,1,1,0,frames/t0_s08
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,9,0,alphabet soup is in the basket,1,1,0,frames/t0_s09
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,9,1,tomato sauce is in the basket,1,1,0,frames/t0_s09
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,10,0,alphabet soup is in the basket,1,1,0,frames/t0_s10
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,10,1,tomato sauce is in the basket,1,1,0,frames/t0_s10
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,11,0,alphabet soup is in the basket,1,1,0,frames/t0_s11
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,11,1,tomato sauce is in the basket,1,1,0,frames/t0_s11
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,12,0,alphabet soup is in the basket,1,1,0,frames/t0_s12
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,12,1,tomato sauce is in the basket,1,1,0,frames/t0_s12
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,13,0,alphabet soup is in the basket,1,1,0,frames/t0_s13
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,13,1,tomato sauce is in the basket,1,1,0,frames/t0_s13
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,14,0,alphabet soup is in the basket,1,1,0,frames/t0_s14
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,14,1,tomato sauce is in the basket,1,1,0,frames/t0_s14
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,15,0,alphabet soup is in the basket,1,1,0,frames/t0_s15
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,15,1,tomato sauce is in the basket,1,1,0,frames/t0_s15
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,16,0,alphabet soup is in the basket,1,1,0,frames/t0_s16
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,16,1,tomato sauce is in the basket,1,1,0,frames/t0_s16
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,17,0,alphabet soup is in the basket,1,1,0,frames/t0_s17
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,17,1,tomato sauce is in the basket,1,1,0,frames/t0_s17
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,18,0,alphabet soup is in the basket,0,0,1,frames/t0_s18
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,18,1,tomato sauce is in the basket,1,0,1,frames/t0_s18
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,19,0,alphabet soup is in the basket,1,1,0,frames/t0_s19
+0,LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket,19,1,tomato sauce is in the basket,1,1,0,frames/t0_s19
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,0,0,stove is turned on,0,0,0,frames/t2_s00
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,0,1,moka pot is on the stove,0,0,0,frames/t2_s00
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,1,0,stove is turned on,1,1,0,frames/t2_s01
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,1,1,moka pot is on the stove,1,1,0,frames/t2_s01
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,2,0,stove is turned on,1,1,0,frames/t2_s02
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,2,1,moka pot is on the stove,1,1,0,frames/t2_s02
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,3,0,stove is turned on,0,0,1,frames/t2_s03
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,3,1,moka pot is on the stove,0,0,1,frames/t2_s03
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,4,0,stove is turned on,0,0,1,frames/t2_s04
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,4,1,moka pot is on the stove,0,0,1,frames/t2_s04
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,5,0,stove is turned on,1,1,0,frames/t2_s05
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,5,1,moka pot is on the stove,1,1,0,frames/t2_s05
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,6,0,stove is turned on,0,0,1,frames/t2_s06
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,6,1,moka pot is on the stove,0,0,1,frames/t2_s06
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,7,0,stove is turned on,1,1,0,frames/t2_s07
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,7,1,moka pot is on the stove,1,1,0,frames/t2_s07
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,8,0,stove is turned on,1,1,0,frames/t2_s08
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,8,1,moka pot is on the stove,1,1,0,frames/t2_s08
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,9,0,stove is turned on,1,1,0,frames/t2_s09
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,9,1,moka pot is on the stove,1,1,0,frames/t2_s09
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,10,0,stove is turned on,1,1,0,frames/t2_s10
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,10,1,moka pot is on the stove,1,1,0,frames/t2_s10
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,11,0,stove is turned on,1,1,0,frames/t2_s11
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,11,1,moka pot is on the stove,1,1,0,frames/t2_s11
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,12,0,stove is turned on,1,1,0,frames/t2_s12
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,12,1,moka pot is on the stove,1,1,0,frames/t2_s12
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,13,0,stove is turned on,1,1,0,frames/t2_s13
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,13,1,moka pot is on the stove,1,1,0,frames/t2_s13
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,14,0,stove is turned on,1,0,1,frames/t2_s14
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,14,1,moka pot is on the stove,0,0,1,frames/t2_s14
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,15,0,stove is turned on,1,0,1,frames/t2_s15
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,15,1,moka pot is on the stove,0,0,1,frames/t2_s15
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,16,0,stove is turned on,1,0,1,frames/t2_s16
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,16,1,moka pot is on the stove,0,0,1,frames/t2_s16
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,17,0,stove is turned on,1,1,0,frames/t2_s17
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,17,1,moka pot is on the stove,1,1,0,frames/t2_s17
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,18,0,stove is turned on,1,0,1,frames/t2_s18
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,18,1,moka pot is on the stove,0,0,1,frames/t2_s18
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,19,0,stove is turned on,0,0,1,frames/t2_s19
+2,KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it,19,1,moka pot is on the stove,0,0,1,frames/t2_s19
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,0,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s00
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,0,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s00
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,1,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s01
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,1,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s01
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,2,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s02
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,2,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s02
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,3,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s03
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,3,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s03
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,4,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s04
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,4,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s04
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,5,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s05
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,5,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s05
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,6,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s06
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,6,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s06
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,7,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s07
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,7,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s07
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,8,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s08
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,8,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s08
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,9,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s09
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,9,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s09
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,10,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s10
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,10,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s10
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,11,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s11
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,11,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s11
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,12,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s12
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,12,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s12
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,13,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s13
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,13,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s13
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,14,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s14
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,14,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s14
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,15,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s15
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,15,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s15
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,16,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s16
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,16,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s16
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,17,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s17
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,17,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s17
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,18,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s18
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,18,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s18
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,19,0,black bowl is in the bottom drawer of the cabinet,1,1,0,frames/t3_s19
+3,KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it,19,1,bottom drawer of the cabinet is closed,1,1,0,frames/t3_s19

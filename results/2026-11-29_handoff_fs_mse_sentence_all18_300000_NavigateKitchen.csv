@@ -1,0 +1,101 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,frac,demo_episode,demo_len,t0,horizon_left,already_success,state_err0,grip_closed0,pert_target_cm,pert_achieved_cm,pert_rot_deg,pert_steps,pert_err_cm,agent_source,mode
+NavigateKitchen,0,1000,0,279.93,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,378,Navigate to the stove.,mid50,0.5,475,144,72,378,0,0.0,0,,,,,,,policy
+NavigateKitchen,1,1001,0,207.95,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,392,Navigate to the electric kettle.,mid50,0.5,476,117,58,392,0,0.0,0,,,,,,,policy
+NavigateKitchen,2,1002,0,223.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,377,Navigate to the stand mixer.,mid50,0.5,477,147,73,377,0,0.0,0,,,,,,,policy
+NavigateKitchen,3,1003,0,216.26,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,380,Navigate to the dishwasher.,mid50,0.5,478,141,70,380,0,0.0,0,,,,,,,policy
+NavigateKitchen,4,1004,1,147.56,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,222,Navigate to the coffee machine.,mid50,0.5,479,194,96,354,0,0.0,0,,,,,,,policy
+NavigateKitchen,5,1005,1,77.83,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,127,Navigate to the fridge.,mid50,0.5,480,186,92,358,0,0.0,0,,,,,,,policy
+NavigateKitchen,6,1006,0,156.34,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,368,Navigate to the coffee machine.,mid50,0.5,481,164,82,368,0,0.0,0,,,,,,,policy
+NavigateKitchen,7,1007,0,222.78,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,362,Navigate to the stand mixer.,mid50,0.5,482,176,88,362,0,0.0,0,,,,,,,policy
+NavigateKitchen,8,1008,0,236.29,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,426,Navigate to the shelves.,mid50,0.5,483,48,24,426,0,0.0,0,,,,,,,policy
+NavigateKitchen,9,1009,0,183.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,392,Navigate to the shelves.,mid50,0.5,484,118,58,392,0,0.0,0,,,,,,,policy
+NavigateKitchen,10,1010,1,83.81,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,148,Navigate to the dishwasher.,mid50,0.5,485,145,72,378,0,0.0,0,,,,,,,policy
+NavigateKitchen,11,1011,0,221.92,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,377,Navigate to the fridge.,mid50,0.5,486,147,73,377,0,0.0,0,,,,,,,policy
+NavigateKitchen,12,1012,0,301.33,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,408,Navigate to the sink.,mid50,0.5,487,84,42,408,0,0.0,0,,,,,,,policy
+NavigateKitchen,13,1013,0,250.52,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,374,Navigate to the electric kettle.,mid50,0.5,488,153,76,374,0,0.0,0,,,,,,,policy
+NavigateKitchen,14,1014,0,262.93,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,378,Navigate to the dishwasher.,mid50,0.5,489,146,72,378,0,0.0,0,,,,,,,policy
+NavigateKitchen,15,1015,1,52.68,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,91,Navigate to the stand mixer.,mid50,0.5,490,171,85,365,0,0.0,0,,,,,,,policy
+NavigateKitchen,16,1016,0,256.45,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,402,Navigate to the stove.,mid50,0.5,491,96,48,402,0,0.0,0,,,,,,,policy
+NavigateKitchen,17,1017,0,205.34,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,389,Navigate to the sink.,mid50,0.5,492,123,61,389,0,0.0,0,,,,,,,policy
+NavigateKitchen,18,1018,0,170.48,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,380,Navigate to the fridge.,mid50,0.5,493,140,70,380,0,0.0,0,,,,,,,policy
+NavigateKitchen,19,1019,0,283.94,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,365,Navigate to the stove.,mid50,0.5,494,171,85,365,0,0.0,0,,,,,,,policy
+NavigateKitchen,20,1020,0,224.11,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,382,Navigate to the stove.,mid50,0.5,495,138,68,382,0,0.0,0,,,,,,,policy
+NavigateKitchen,21,1021,0,251.27,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,384,Navigate to the microwave.,mid50,0.5,496,134,66,384,0,0.0,0,,,,,,,policy
+NavigateKitchen,22,1022,0,190.3,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,340,Navigate to the electric kettle.,mid50,0.5,497,221,110,340,0,0.0,0,,,,,,,policy
+NavigateKitchen,23,1023,0,262.38,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,386,Navigate to the sink.,mid50,0.5,498,130,64,386,0,0.0,0,,,,,,,policy
+NavigateKitchen,24,1024,0,256.83,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,344,Navigate to the oven.,mid50,0.5,499,213,106,344,0,0.0,0,,,,,,,policy
+NavigateKitchen,0,1000,0,298.46,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,pert0,0.0,475,144,0,450,0,0.0,0,8.5,9.3,,18,0.9,,policy
+NavigateKitchen,1,1001,0,290.34,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,pert0,0.0,476,117,0,450,0,0.0,0,16.1,29.7,,110,24.2,,policy
+NavigateKitchen,2,1002,0,344.86,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,pert0,0.0,477,147,0,450,0,0.0,0,16.3,15.9,,21,0.4,,policy
+NavigateKitchen,3,1003,0,303.04,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,pert0,0.0,478,141,0,450,0,0.0,0,13.6,17.9,,110,13.2,,policy
+NavigateKitchen,4,1004,0,348.43,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,pert0,0.0,479,194,0,450,0,0.0,0,12.6,12.3,,19,0.3,,policy
+NavigateKitchen,5,1005,0,349.7,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,pert0,0.0,480,186,0,450,0,0.0,0,5.6,5.2,,16,0.3,,policy
+NavigateKitchen,6,1006,0,281.31,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,pert0,0.0,481,164,0,450,0,0.0,0,11.6,12.3,,22,0.9,,policy
+NavigateKitchen,7,1007,0,334.38,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,pert0,0.0,482,176,0,450,0,0.0,0,16.2,16.7,,29,0.7,,policy
+NavigateKitchen,8,1008,0,288.03,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the shelves.,pert0,0.0,483,48,0,450,0,0.0,0,12.5,13.2,,24,0.9,,policy
+NavigateKitchen,9,1009,0,260.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the shelves.,pert0,0.0,484,118,0,450,0,0.0,0,11.6,11.9,,25,0.4,,policy
+NavigateKitchen,10,1010,0,327.4,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,pert0,0.0,485,145,0,450,0,0.0,0,11.1,10.7,,18,0.6,,policy
+NavigateKitchen,11,1011,0,371.46,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,pert0,0.0,486,147,0,450,0,0.0,0,10.8,11.2,,19,1.0,,policy
+NavigateKitchen,12,1012,0,186.65,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,pert0,0.0,487,84,0,450,0,0.0,0,10.6,10.9,,26,0.4,,policy
+NavigateKitchen,13,1013,0,330.35,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,pert0,0.0,488,153,0,450,0,0.0,0,10.5,64.4,,110,58.1,,policy
+NavigateKitchen,14,1014,0,329.39,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,pert0,0.0,489,146,0,450,0,0.0,0,14.7,14.8,,23,0.9,,policy
+NavigateKitchen,15,1015,0,324.99,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,pert0,0.0,490,171,0,450,0,0.0,0,18.8,9.9,,110,14.4,,policy
+NavigateKitchen,16,1016,0,298.09,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,pert0,0.0,491,96,0,450,0,0.0,0,12.5,13.4,,110,3.7,,policy
+NavigateKitchen,17,1017,0,281.37,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,pert0,0.0,492,123,0,450,0,0.0,0,13.3,13.7,,23,0.9,,policy
+NavigateKitchen,18,1018,0,258.59,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,pert0,0.0,493,140,0,450,0,0.0,0,14.2,35.8,,110,26.7,,policy
+NavigateKitchen,19,1019,0,335.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,pert0,0.0,494,171,0,450,0,0.0,0,19.9,20.1,,32,0.2,,policy
+NavigateKitchen,20,1020,0,336.32,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,pert0,0.0,495,138,0,450,0,0.0,0,5.8,5.5,,16,0.5,,policy
+NavigateKitchen,21,1021,0,342.95,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the microwave.,pert0,0.0,496,134,0,450,0,0.0,0,19.4,21.6,,110,16.6,,policy
+NavigateKitchen,22,1022,0,339.88,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,pert0,0.0,497,221,0,450,0,0.0,0,6.4,6.2,,17,0.5,,policy
+NavigateKitchen,23,1023,0,357.83,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,pert0,0.0,498,130,0,450,0,0.0,0,12.9,12.6,,21,0.9,,policy
+NavigateKitchen,24,1024,0,180.41,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the oven.,pert0,0.0,499,213,0,450,0,0.0,0,17.2,17.7,,31,0.6,,policy
+NavigateKitchen,0,1000,0,146.1,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,378,Navigate to the stove.,pert50,0.5,475,144,72,378,0,0.0,0,8.5,9.5,,110,9.0,,policy
+NavigateKitchen,1,1001,0,235.18,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,392,Navigate to the electric kettle.,pert50,0.5,476,117,58,392,0,0.0,0,16.1,50.8,,110,42.2,,policy
+NavigateKitchen,2,1002,0,211.93,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,377,Navigate to the stand mixer.,pert50,0.5,477,147,73,377,0,0.0,0,16.3,32.2,,110,17.8,,policy
+NavigateKitchen,3,1003,0,283.04,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,380,Navigate to the dishwasher.,pert50,0.5,478,141,70,380,0,0.0,0,13.6,8.8,,110,9.0,,policy
+NavigateKitchen,4,1004,0,220.96,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,354,Navigate to the coffee machine.,pert50,0.5,479,194,96,354,0,0.0,0,12.6,15.7,,110,11.9,,policy
+NavigateKitchen,5,1005,0,303.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,358,Navigate to the fridge.,pert50,0.5,480,186,92,358,0,0.0,0,5.6,12.3,,110,7.5,,policy
+NavigateKitchen,6,1006,0,251.07,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,368,Navigate to the coffee machine.,pert50,0.5,481,164,82,368,0,0.0,0,11.6,36.4,,110,29.2,,policy
+NavigateKitchen,7,1007,0,189.98,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,362,Navigate to the stand mixer.,pert50,0.5,482,176,88,362,0,0.0,0,16.2,34.1,,110,18.0,,policy
+NavigateKitchen,8,1008,1,63.31,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,94,Navigate to the shelves.,pert50,0.5,483,48,24,426,0,0.0,0,12.5,36.8,,110,27.1,,policy
+NavigateKitchen,9,1009,0,236.38,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,392,Navigate to the shelves.,pert50,0.5,484,118,58,392,0,0.0,0,11.6,14.3,,110,19.7,,policy
+NavigateKitchen,10,1010,0,274.52,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,378,Navigate to the dishwasher.,pert50,0.5,485,145,72,378,0,0.0,0,11.1,58.8,,110,49.9,,policy
+NavigateKitchen,11,1011,0,224.98,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,377,Navigate to the fridge.,pert50,0.5,486,147,73,377,0,0.0,0,10.8,28.5,,110,20.1,,policy
+NavigateKitchen,12,1012,0,168.85,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,408,Navigate to the sink.,pert50,0.5,487,84,42,408,0,0.0,0,10.6,15.3,,110,13.3,,policy
+NavigateKitchen,13,1013,0,147.94,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,374,Navigate to the electric kettle.,pert50,0.5,488,153,76,374,0,0.0,0,10.5,33.1,,110,41.0,,policy
+NavigateKitchen,14,1014,0,141.67,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,378,Navigate to the dishwasher.,pert50,0.5,489,146,72,378,0,0.0,0,14.7,16.2,,110,21.0,,policy
+NavigateKitchen,15,1015,0,208.0,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,365,Navigate to the stand mixer.,pert50,0.5,490,171,85,365,0,0.0,0,18.8,35.0,,110,25.7,,policy
+NavigateKitchen,16,1016,0,150.31,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,402,Navigate to the stove.,pert50,0.5,491,96,48,402,0,0.0,0,12.5,43.5,,110,49.0,,policy
+NavigateKitchen,17,1017,0,179.82,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,389,Navigate to the sink.,pert50,0.5,492,123,61,389,0,0.0,0,13.3,40.2,,110,28.2,,policy
+NavigateKitchen,18,1018,0,188.06,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,380,Navigate to the fridge.,pert50,0.5,493,140,70,380,0,0.0,0,14.2,41.2,,110,37.7,,policy
+NavigateKitchen,19,1019,0,135.71,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,365,Navigate to the stove.,pert50,0.5,494,171,85,365,0,0.0,0,19.9,40.5,,110,21.7,,policy
+NavigateKitchen,20,1020,0,282.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,382,Navigate to the stove.,pert50,0.5,495,138,68,382,0,0.0,0,5.8,20.1,,110,15.2,,policy
+NavigateKitchen,21,1021,0,164.19,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,384,Navigate to the microwave.,pert50,0.5,496,134,66,384,0,0.0,0,19.4,29.6,,110,26.8,,policy
+NavigateKitchen,22,1022,0,179.56,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,340,Navigate to the electric kettle.,pert50,0.5,497,221,110,340,0,0.0,0,6.4,15.0,,110,17.1,,policy
+NavigateKitchen,23,1023,0,125.94,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,386,Navigate to the sink.,pert50,0.5,498,130,64,386,0,0.0,0,12.9,30.7,,110,26.1,,policy
+NavigateKitchen,24,1024,0,131.74,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,344,Navigate to the oven.,pert50,0.5,499,213,106,344,0,0.0,0,17.2,49.9,,110,46.3,,policy
+NavigateKitchen,0,1000,0,261.23,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,start,0.0,475,144,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,1,1001,0,263.77,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,start,0.0,476,117,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,2,1002,0,298.06,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,start,0.0,477,147,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,3,1003,0,286.91,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,start,0.0,478,141,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,4,1004,0,299.78,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,start,0.0,479,194,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,5,1005,0,274.61,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,start,0.0,480,186,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,6,1006,0,262.07,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the coffee machine.,start,0.0,481,164,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,7,1007,0,301.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stand mixer.,start,0.0,482,176,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,8,1008,1,10.09,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,33,Navigate to the shelves.,start,0.0,483,48,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,9,1009,0,232.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the shelves.,start,0.0,484,118,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,10,1010,0,278.37,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,start,0.0,485,145,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,11,1011,0,256.58,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,start,0.0,486,147,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,12,1012,0,268.89,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,start,0.0,487,84,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,13,1013,0,265.99,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,start,0.0,488,153,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,14,1014,0,276.98,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the dishwasher.,start,0.0,489,146,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,15,1015,1,143.31,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,227,Navigate to the stand mixer.,start,0.0,490,171,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,16,1016,0,246.55,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,start,0.0,491,96,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,17,1017,0,255.01,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,start,0.0,492,123,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,18,1018,0,258.38,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the fridge.,start,0.0,493,140,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,19,1019,0,275.62,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,start,0.0,494,171,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,20,1020,0,264.2,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the stove.,start,0.0,495,138,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,21,1021,0,270.55,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the microwave.,start,0.0,496,134,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,22,1022,0,232.51,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the electric kettle.,start,0.0,497,221,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,23,1023,0,251.53,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the sink.,start,0.0,498,130,0,450,0,0.0,0,,,,,,,policy
+NavigateKitchen,24,1024,0,239.21,0,0,0,0,772f896e-dirty,300000,sentence,fs_mse_sentence_all18,450,Navigate to the oven.,start,0.0,499,213,0,450,0,0.0,0,,,,,,,policy

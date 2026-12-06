@@ -1,0 +1,404 @@
+"""Full system v2 on RoboCasa chains (Table 3, docs/full_system_v2.md): the LLM reads one instruction for a 3-step
+kitchen chain and picks the steps; the pointer gives each step's targets; the whole-task 3D policy executes; the seam
+rule (home, tuck, drive the base, home) runs before every step after the first.
+
+Chains and fixtures are policy/ladder.py's (cab, sink, fix). Two base rows, as Adi asked (Dec 3): oracle base first
+(ladder's gated_home_base_oracle2 seam: base goal from the fixture's simulator pose, an upper bound), then perceived
+base (gated_home_base_seen2: the pointer and depth find the fixture). Per-step targets: pointer_v1 + depth
+(ladder.perceive_step_command), or --oracle-targets (the step's perfect command, a reference row).
+
+As LIBERO v2: a step ends on its own budget (1.2 x p90 of its atomic task's demo length, minus the seam's steps) or when
+the whole chain holds; each step's own check is logged for grading and never stops the step; the LLM sees images only.
+
+    python -m policy.full_system_robocasa plan --chain cab --episodes 5 --out x.csv
+    python -m policy.full_system_robocasa episode --chain cab --base oracle --ckpt C --pointer P --episodes 1 --video 1 --out x.csv
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+
+from policy import ladder, paths, sim
+
+STEP_MARGIN = 1.2
+BUDGET_PCT = 90       # step budget = STEP_MARGIN x this percentile of the task's demo lengths (--budget-pct, --budget-margin)
+SEAM_MODE = {"oracle": "gated_home_base_oracle2", "seen": "gated_home_base_seen2"}
+LLM_CAMS = ("left", "wrist")
+
+
+def instruction(chain: str, steps: list) -> str:
+    """One goal for the whole chain. The skills themselves are offered separately; the order is the LLM's to find
+    (cab: the cabinet door starts closed, so it must be opened before the object can go in)."""
+    s = {x.task: x.sentence.rstrip(".") for x in steps}
+    if chain == "cab":
+        pick = s["PickPlaceCounterToCabinet"]
+        return f"{pick[0].upper() + pick[1:]}, and leave the drawer open as well."
+    if chain == "sink":
+        pick = s["PickPlaceSinkToCounter"]
+        return f"Run the water, {pick[0].lower() + pick[1:]}, and open the cabinet."
+    return "Run the water, then open the cabinet and the drawer."
+
+
+def plan_ok(chain: str, steps: list, plan: list[str]) -> bool:
+    """Gate 1 a: every step named once; cab also needs the door opened before the pick."""
+    want = [x.sentence.strip().lower().rstrip(".") for x in steps]
+    got = [p.strip().lower().rstrip(".") for p in plan]
+    if sorted(got) != sorted(want):
+        return False
+    if chain == "cab":
+        door = next(x.sentence for x in steps if x.task == "OpenCabinet").strip().lower().rstrip(".")
+        pick = next(x.sentence for x in steps if x.task == "PickPlaceCounterToCabinet").strip().lower().rstrip(".")
+        return got.index(door) < got.index(pick)
+    return True
+
+
+_BUDGET: dict = {}
+
+
+def step_budget(task: str) -> int:
+    if task not in _BUDGET:
+        from policy.extract_frames import episode_lengths
+        n = episode_lengths(paths.task_dir(task))
+        _BUDGET[task] = int(STEP_MARGIN * np.percentile(n, BUDGET_PCT))
+    return _BUDGET[task]
+
+
+SYSTEM = """You control a mobile robot arm in a simulated kitchen by calling skills. Each skill is a short task the
+robot was trained on; it runs to its end and then you get new camera images. Skills you can call (use the exact text):
+{skills}
+Reply with one JSON object only:
+{{"thought": "<short>", "plan": ["<skill>", ...], "action": "run_skill" or "done", "skill": "<skill>"}}
+"plan" lists the skills still needed to finish the instruction, in order, starting with the one you call now.
+"skill" is the skill to call now (the first item of plan). Use "action": "done" when the instruction is finished
+(or cannot be finished), with an empty plan. Call only skills that the instruction needs."""
+
+
+def system_msg(steps: list) -> dict:
+    return {"role": "system", "content": SYSTEM.format(skills="\n".join("- " + x.sentence for x in steps))}
+
+
+def images_msg(obs, text: str, size: int = 256) -> dict:
+    from policy.commander.open_model import png_b64
+    ims = sim.images(obs, list(LLM_CAMS))
+    parts = [{"type": "text", "text": text}]
+    for name, im in zip(("front camera", "wrist camera"), ims):
+        parts.append({"type": "text", "text": name + ":"})
+        parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + png_b64(im, size)}})
+    return {"role": "user", "content": parts}
+
+
+def chat_from_args(a, log_path: Path):
+    from policy.commander.open_model import Chat, server_url
+    return Chat(url=server_url(a.url), model=a.model, max_tokens=a.max_tokens, timeout=600, log_path=log_path,
+                api_key=os.environ.get(a.api_key_env, "") if a.api_key_env else "", json_schema=None,
+                extra={}, retries=a.retries, retry_budget_s=a.retry_budget)
+
+
+def ask(chat, messages: list) -> dict:
+    from policy.commander.open_model import parse_json
+    reply = chat(messages)
+    messages.append({"role": "assistant", "content": reply})
+    d = parse_json(reply) or {}
+    return d if isinstance(d, dict) else {}
+
+
+def step_by_text(names: dict, text: str):
+    """names: the skill text the LLM was given -> Step (fixed at the episode start: a seam drive can rename a drawer's
+    side in step.sentence, but the LLM keeps the names it was shown)."""
+    t = (text or "").strip().lower().rstrip(".")
+    for k, x in names.items():
+        if k.strip().lower().rstrip(".") == t:
+            return x
+    return None
+
+
+def frame(obs) -> np.ndarray:
+    return np.concatenate(list(sim.images(obs, ["left", "wrist"])), axis=1)
+
+
+def run_step(env, runner, step, steps: list, obs, budget: int, oracle_targets: bool, frames=None, execute: int = 8):
+    """One skill: its command (perfect, then replaced by the pointer's unless oracle_targets), then the policy until
+    the budget ends or every chain step holds. Returns obs, steps used, model seconds."""
+    ladder.set_step(runner, env, step)
+    if not oracle_targets:
+        ladder.perceive_step_command(env, runner, obs, step)
+    t, ms = 0, 0.0
+    while t < budget:
+        tm = time.time()
+        chunk = runner.act(obs)
+        ms += time.time() - tm
+        for a in sim.lerobot_to_env_action(chunk[:execute]):
+            obs, _, _, _ = env.step(a)
+            t += 1
+            if frames is not None and t % 2 == 0:
+                frames.append(frame(obs))
+            if all(x.check(env) for x in steps) or t >= budget:
+                return obs, t, ms
+    return obs, t, ms
+
+
+def open_out(a, cols):
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = not out.exists()
+    f = open(out, "a", newline="")
+    w = csv.DictWriter(f, fieldnames=cols + ["code_commit", "note"], extrasaction="ignore")
+    if new:
+        w.writeheader()
+    commit = paths.code_commit()
+
+    class W:
+        def writerow(self, row):
+            w.writerow(dict(row, code_commit=commit, note=a.note))
+            f.flush()
+    return W()
+
+
+def scenes(a, env):
+    """Valid chain scenes from seed0 on (ladder's invalid scenes skipped): yields (seed, steps, obs)."""
+    got, seed = 0, a.seed0
+    while got < a.episodes and seed < a.seed0 + 20 * max(a.episodes, 1):
+        env.rng = np.random.default_rng(seed)
+        obs = env.reset()
+        steps, why = ladder.build_chain(env, a.chain, obs)
+        if steps is not None:
+            got += 1
+            yield seed, steps, ladder.refresh(env)
+        else:
+            print(f"seed {seed} invalid: {why}", flush=True)
+        seed += 1
+
+
+def cmd_plan(a) -> None:
+    base, _ = ladder.CHAINS[a.chain]
+    env = ladder.make_env(base, ["left", "right", "wrist"])
+    out = open_out(a, ["chain", "seed", "ok", "instruction", "plan", "skill", "action", "seconds", "prompt_tokens",
+                       "completion_tokens"])
+    for seed, steps, obs in scenes(a, env):
+        d = Path(a.epdir) / f"plan_{a.chain}_{seed}"
+        d.mkdir(parents=True, exist_ok=True)
+        chat = chat_from_args(a, d / "calls.jsonl")
+        text = instruction(a.chain, steps)
+        r = ask(chat, [system_msg(steps), images_msg(obs, f"Instruction: {text}")])
+        plan = r.get("plan") or []
+        row = dict(chain=a.chain, seed=seed, ok=int(isinstance(plan, list) and plan_ok(a.chain, steps, plan)),
+                   instruction=text, plan=json.dumps(plan), skill=r.get("skill"), action=r.get("action"),
+                   seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
+                   completion_tokens=chat.completion_tokens)
+        out.writerow(row)
+        print("PLAN", row, flush=True)
+
+
+def cmd_episode(a) -> None:
+    import torch
+    runner, homer, env = _setup_policy(a)
+    out = open_out(a, ["chain", "seed", "base", "targets", "step_end", "budget_rule", "success", "steps", "robot_seconds", "seconds",
+                       "llm_calls", "llm_seconds", "prompt_tokens", "completion_tokens", "n_skill", "skills",
+                       "steps_true", "end_reason", "agent_claimed_success", "false_success", "instruction"])
+    for k, (seed, steps, obs) in enumerate(scenes(a, env)):
+        t0 = time.time()
+        torch.manual_seed(seed)
+        d = Path(a.epdir) / f"ep_{a.chain}_{seed}"
+        d.mkdir(parents=True, exist_ok=True)
+        for n in ("calls.jsonl", "steps.jsonl"):
+            (d / n).unlink(missing_ok=True)
+        chat = chat_from_args(a, d / "calls.jsonl")
+        text = instruction(a.chain, steps)
+        H = int(a.horizon_factor * sum(step_budget(x.task) for x in steps))
+        frames = [] if k < a.video else None
+        msgs = [system_msg(steps), images_msg(obs, f"Instruction: {text}")]
+        names = {x.sentence: x for x in steps}
+        t, ran, end = 0, [], "max_calls"
+        for _ in range(a.max_calls):
+            r = ask(chat, msgs)
+            if r.get("action") == "done":
+                end = "llm_done"
+                break
+            step = step_by_text(names, r.get("skill", ""))
+            if step is None:
+                msgs.append({"role": "user", "content": "That is not one of the skills. Use the exact text."})
+                continue
+            ladder._STEP_POINTER["log"] = []
+            seam = None
+            used0 = 0
+            if ran:
+                obs, hr = homer(env, obs, step)
+                used0 = int(hr.get("home_steps", 0) or 0)
+                seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m",
+                                                  "drive_contacts", "tuck_err_cm", "goal_err_cm", "goal_err_deg")
+                        if kk in hr}
+                t += used0
+            budget = max(min(step_budget(step.task) - used0, H - t), 1)
+            # --step-end check: the step also ends when its own chain check holds (simulator: an oracle done signal,
+            # a labelled reference row like --oracle-targets); default budget: only the budget or the whole chain
+            obs, used, ms = run_step(env, runner, step, [step] if a.step_end == "check" else steps, obs, budget,
+                                     a.oracle_targets, frames)
+            t += used
+            name = next(k for k, v in names.items() if v is step)
+            ran.append(name)
+            rec = {"call": chat.n, "skill": name, "sentence_now": step.sentence, "task": step.task, "seam": seam, "used": used,
+                   "budget": budget, "pointer": ";".join(ladder._STEP_POINTER["log"]),
+                   "step_check": bool(step.check(env)), "all_checks": [bool(x.check(env)) for x in steps], "t": t}
+            with open(d / "steps.jsonl", "a") as f:
+                f.write(json.dumps(rec, default=str) + "\n")
+            print("STEP", seed, rec, flush=True)
+            if all(x.check(env) for x in steps):
+                end = "task_success"
+                break
+            if t >= H:
+                end = "horizon"
+                break
+            msgs.append(images_msg(obs, f"The skill '{step.sentence}' finished. New images."))
+        succ = int(all(x.check(env) for x in steps))
+        if frames:
+            import imageio.v3 as iio
+            iio.imwrite(d / f"video_{'ok' if succ else 'fail'}.mp4", np.stack(frames), fps=10)
+        row = dict(chain=a.chain, seed=seed, base=a.base, targets="oracle" if a.oracle_targets else "pointer",
+                   step_end=a.step_end, budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}",
+                   success=succ, steps=t, robot_seconds=round(t / 20, 1), seconds=round(time.time() - t0, 1),
+                   llm_calls=chat.n, llm_seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
+                   completion_tokens=chat.completion_tokens, n_skill=len(ran), skills=json.dumps(ran),
+                   steps_true=json.dumps([bool(x.check(env)) for x in steps]), end_reason=end,
+                   agent_claimed_success=int(end == "llm_done"), false_success=int(end == "llm_done" and not succ),
+                   instruction=text)
+        out.writerow(row)
+        print("EPISODE", row, flush=True)
+
+
+def _setup_policy(a):
+    from policy.eval import PolicyRunner
+    from policy.pointer import Pointer
+    if a.starts_file:
+        from policy import ladder_home
+        ladder_home.set_starts_file(a.starts_file)
+    runner = PolicyRunner(a.ckpt, device="cpu")
+    pointer = Pointer(a.pointer, device="cpu") if a.pointer else None
+    if not a.oracle_targets:
+        if pointer is None:
+            raise SystemExit("pointer targets need --pointer")
+        ladder._STEP_POINTER["model"] = pointer
+    if a.base == "seen":
+        if pointer is None:
+            raise SystemExit("--base seen needs --pointer")
+        homer = lambda e, o, s: ladder.home_base_seen(e, o, s, pointer, v2=True)      # noqa: E731
+    else:
+        homer = ladder.HOMERS[SEAM_MODE[a.base]]
+    base, _ = ladder.CHAINS[a.chain]
+    env = ladder.make_env(base, sorted(set(runner.cams) | {"left", "right", "wrist"}), depth=True)
+    return runner, homer, env
+
+
+def cmd_step(a) -> None:
+    """Gate 1 c (and d for a later step): chain step --step-index alone, scripted. Earlier steps' effects are set by
+    privileged reset where they have one (door open, water on; ladder alone<k>), then the seam runs (k > 0), then the
+    step with its targets. Video."""
+    import torch
+    runner, homer, env = _setup_policy(a)
+    out = open_out(a, ["chain", "seed", "step", "task", "targets", "base", "step_ok", "used", "budget", "seam",
+                       "pointer", "seconds"])
+    k = a.step_index
+    for n, (seed, steps, obs) in enumerate(scenes(a, env)):
+        t0 = time.time()
+        torch.manual_seed(seed)
+        for x in steps[:k]:
+            if x.pre is not None:
+                x.pre(env)
+        obs = ladder.refresh(env)
+        step = steps[k]
+        frames = [] if n < a.video else None
+        seam, used0 = None, 0
+        ladder._STEP_POINTER["log"] = []
+        if k > 0:
+            obs, hr = homer(env, obs, step)
+            used0 = int(hr.get("home_steps", 0) or 0)
+            seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "drive_contacts",
+                                              "tuck_err_cm", "goal_err_cm") if kk in hr}
+        budget = max(step_budget(step.task) - used0, 1)
+        obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames)
+        ok = int(step.check(env))
+        d = Path(a.epdir)
+        d.mkdir(parents=True, exist_ok=True)
+        if frames:
+            import imageio.v3 as iio
+            iio.imwrite(d / f"step{k}_{a.chain}_{seed}_{'ok' if ok else 'fail'}.mp4", np.stack(frames), fps=10)
+        row = dict(chain=a.chain, seed=seed, step=k, task=step.task, targets="oracle" if a.oracle_targets else "pointer",
+                   base=a.base, step_ok=ok, used=used, budget=budget, seam=json.dumps(seam, default=str),
+                   pointer=";".join(ladder._STEP_POINTER["log"]), seconds=round(time.time() - t0, 1))
+        out.writerow(row)
+        print("STEP", row, flush=True)
+
+
+def cmd_check(a) -> None:
+    """Gate 1 e: each chain step's check is False in the chain's start state and after the robot does nothing for the
+    whole chain horizon, and True once the step's effect is set by privileged reset (door, drawer, faucet). The
+    pick-place checks are the atomic tasks' own, already passed by the demo replay test (tests before trust)."""
+    base, _ = ladder.CHAINS[a.chain]
+    env = ladder.make_env(base, ["left", "right", "wrist"])
+    out = open_out(a, ["chain", "seed", "case", "checks", "expected", "correct"])
+    for seed, steps, obs in scenes(a, env):
+        st0 = [bool(x.check(env)) for x in steps]
+        H = int(a.horizon_factor * sum(step_budget(x.task) for x in steps))
+        zero = np.zeros(env.action_dim)
+        for _ in range(H):
+            env.step(zero)
+        st1 = [bool(x.check(env)) for x in steps]
+        for case, st in (("start", st0), ("noop", st1)):
+            out.writerow(dict(chain=a.chain, seed=seed, case=case, checks=json.dumps(st), expected="all false",
+                              correct=int(not any(st))))
+            print("CHECK", a.chain, seed, case, st, flush=True)
+        for x in steps:
+            if x.task == "OpenDrawer":           # no stock setter in ladder: open every drawer joint
+                x.fixture.set_door_state(min=1.0, max=1.0, env=env)
+            elif x.pre is not None:
+                x.pre(env)
+        ladder.refresh(env)
+        st2 = [bool(x.check(env)) if (x.pre is not None or x.task == "OpenDrawer") else None for x in steps]
+        out.writerow(dict(chain=a.chain, seed=seed, case="set", checks=json.dumps(st2), expected="set steps true",
+                          correct=int(all(v for v in st2 if v is not None))))
+        print("CHECK", a.chain, seed, "set", st2, flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=("plan", "episode", "step", "check"))
+    ap.add_argument("--step-index", type=int, default=0)
+    ap.add_argument("--chain", required=True, choices=sorted(ladder.CHAINS))
+    ap.add_argument("--base", default="oracle", choices=sorted(SEAM_MODE))
+    ap.add_argument("--episodes", type=int, default=5)
+    ap.add_argument("--seed0", type=int, default=2000)
+    ap.add_argument("--ckpt", default="")
+    ap.add_argument("--pointer", default="")
+    ap.add_argument("--oracle-targets", action="store_true")
+    ap.add_argument("--starts-file", default="policy/ladder_starts_v2.json")
+    ap.add_argument("--video", type=int, default=0)
+    ap.add_argument("--max-calls", type=int, default=8)
+    ap.add_argument("--step-end", default="budget", choices=["budget", "check"],
+                    help="budget: a step ends on its budget or when every chain step holds (no simulator signal); "
+                         "check: also when the step's own check holds (oracle done signal, reference row)")
+    ap.add_argument("--budget-pct", type=float, default=90.0)
+    ap.add_argument("--budget-margin", type=float, default=1.2)
+    ap.add_argument("--horizon-factor", type=float, default=2.0,
+                    help="robot-step cap per chain: this x the sum of the chain's step budgets (seams count)")
+    ap.add_argument("--url", default=os.environ.get("OPENAI_BASE_URL", ""))
+    ap.add_argument("--model", default="Qwen3.8-Flash-Next")
+    ap.add_argument("--api-key-env", default="OPENAI_API_KEY")
+    ap.add_argument("--max-tokens", type=int, default=4096)
+    ap.add_argument("--retries", type=int, default=50)
+    ap.add_argument("--retry-budget", type=float, default=600.0)
+    ap.add_argument("--epdir", default="runs/full_system_robocasa")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--note", default="")
+    a = ap.parse_args()
+    global STEP_MARGIN, BUDGET_PCT
+    STEP_MARGIN, BUDGET_PCT = a.budget_margin, a.budget_pct
+    {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

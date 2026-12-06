@@ -1,0 +1,367 @@
+diff --git a/hexashell/benches/results.py b/hexashell/benches/results.py
+index db2f1ec..a02c463 100644
+--- a/hexashell/benches/results.py
++++ b/hexashell/benches/results.py
+@@ -254,6 +254,39 @@ class Waited:
+     __str__ = __repr__
+ 
+ 
++#: why a skill stopped, as the model reads it (rua-harness's run_skill).  The episode's success check also
++#: ends the episode, and the model learns that from the episode ending, as after any other call
++SKILL_STOPS = {"max_seconds": "stopped at its time limit", "max_steps": "stopped: the episode's step budget ran out",
++               "success_check": "stopped before its time limit"}
++
++
++@dataclass
++class Skill:
++    """What robot.run_skill returns (added for rua-harness: a trained policy as a robot call)."""
++
++    skill: str
++    words: str  # what the skill model read (a sentence or its structured text)
++    reason: str  # max_seconds, max_steps or success_check (shown as words)
++    steps: int
++    seconds: float
++    points: list = field(default_factory=list)  # [(role, xyz start frame, how it was given)]
++    cams: list = field(default_factory=list)  # pictures attached
++    notes: list[str] = field(default_factory=list)
++    steps_left: int | None = None
++
++    def __repr__(self) -> str:
++        head = (f"Skill: {self.skill} ran {self.steps} steps ({self.seconds:.1f} s), "
++                f"{SKILL_STOPS.get(self.reason, 'stopped')}{_left(self.steps_left)}")
++        lines = [head, f"  sent: {self.words!r}"]
++        lines += [f"  {role} point {_xyz(xyz)} {how}" for role, xyz, how in self.points]
++        lines += [f"  note: {n}" for n in self.notes]
++        if self.cams:
++            lines.append(f"[picture attached: {', '.join(self.cams)} at the end]")
++        return "\n".join(lines)
++
++    __str__ = __repr__
++
++
+ @dataclass
+ class Status:
+     step: int | None
+diff --git a/hexashell/benches/robocasa/host.py b/hexashell/benches/robocasa/host.py
+index 78925a0..76fcd54 100644
+--- a/hexashell/benches/robocasa/host.py
++++ b/hexashell/benches/robocasa/host.py
+@@ -13,15 +13,19 @@ import numpy as np
+ 
+ from ...errors import Refused
+ from ...geometry import wrap_deg
++from ...vision.rgbd import spot
+ from ...kernel.host import CallFailed
+ from ...robot import results as RR
+ from ...vision.rim import rim_of
+ from .. import results as R
+ from ..arm import planar_pose
+ from ..armhost import ARM_CALLS, GIVE_WAY_CM, ArmHost, brief, camera_checker, describe, gave_way_how, number, point_of  # noqa: F401  (describe: for the session)
++from ..armhost import HOLD_MIN_M, no_roll
++from ..pose import shown_angles
+ from . import protocol as P
+ 
+-PUBLIC = ARM_CALLS + ("drive", "push_arc", "rim_pick")
++#: run_skill: rua-harness's trained policy as a robot call (its server side: rua-harness's policy/hexashell_tool)
++PUBLIC = ARM_CALLS + ("drive", "push_arc", "rim_pick", "run_skill")
+ CAMS = tuple(P.CAMERAS)
+ ALIASES = {"agentview_left": "left", "robot0_agentview_left": "left", "agentview_right": "right",
+            "robot0_agentview_right": "right", "eye_in_hand": "wrist", "robot0_eye_in_hand": "wrist", "hand": "wrist"}
+@@ -207,6 +211,80 @@ class CasaHost(ArmHost):
+                     f"toward the base: turn={-turn:g}")
+         return way, shuts
+ 
++    # -- a learned skill (rua-harness) ---------------------------------------------------------------
++    def _run_skill(self, skill, *, object=None, target=None, source=None, direction=None, instruction=None,
++                   max_seconds=None):
++        """The trained policy runs in the server until max_seconds or the episode's end; pixels the model
++        gives are lifted to start-frame points here, as to_world does."""
++        refs, points = {}, []
++        for role, value in (("object", object), ("target", target)):
++            name, xyz, how = self._skill_ref(value, role)
++            refs[role] = name
++            if xyz is not None:
++                refs[role + "_xyz"] = [float(v) for v in xyz]
++                points.append((role, tuple(round(float(v), 3) for v in xyz), how))
++        for value, what in ((source, "source"), (direction, "direction"), (instruction, "instruction")):
++            if value is not None and not isinstance(value, str):
++                raise Refused(f"run_skill: {what} is a string")
++        res = self._call("run_skill", skill=str(skill), source=source, direction=direction, instruction=instruction,
++                         max_seconds=max_seconds, **refs)["result"]
++        # the policy moved the arm and the gripper: what the host knows of the grasp starts again from the gap now
++        width, level = self._width(), float(res["level"])
++        self.grip_goal = round((1.0 - level) / 2.0, 2)
++        self.holding = level > 0.0 and width > HOLD_MIN_M
++        self.held_width = self.grasp_width = width if self.holding else None
++        self.carry_width = self.slip_limit = self.hold_gap = None
++        self.slip_stopped = False
++        if self.scene is not None:
++            if self.holding:
++                self.scene.grasped(self._tcp())
++            else:
++                self.scene.released(self._tcp())
++        self.asked = no_roll(shown_angles(self._tcp()[:3, :3]))
++        cams = []
++        for cam, image in (res.get("pictures") or {}).items():
++            self.attach("run_skill", np.asarray(image), f"run_skill: {cam} at the end")
++            cams.append(cam)
++        # the record keeps the success flag for grading; the model gets only the Skill
++        self.log({"kind": "run_skill", "skill": str(skill), "object": refs.get("object"), "target": refs.get("target"),
++                  "source": source, "direction": direction, "instruction": instruction, "points": points,
++                  **{k: res.get(k) for k in ("words", "format", "reason", "steps", "max_seconds", "chunks", "wall_s",
++                                             "model_s", "img_rowdiff0", "policy", "object_world", "target_world",
++                                             "grading_only")}})
++        return R.Skill(skill=str(skill), words=str(res["words"]), reason=str(res["reason"]), steps=int(res["steps"]),
++                       seconds=float(res["seconds"]), points=points, cams=cams, notes=list(res.get("notes") or []),
++                       steps_left=self._left())
++
++    def _skill_ref(self, value, role: str):
++        """(name, start-frame point or None, how the point was given) of run_skill's object or target."""
++        if value is None:
++            return None, None, None
++        if isinstance(value, str):
++            if not value.strip():
++                raise Refused(f"run_skill: {role} is a name, not an empty string")
++            return value.strip(), None, None
++        if not isinstance(value, dict) or not isinstance(value.get("name"), str) or not value["name"].strip():
++            raise Refused(f"run_skill: {role} is a name, or {{'name': ..., 'camera': ..., 'uv': (x, y)}}, or "
++                          "{'name': ..., 'xyz': (x, y, z)}")
++        name = value["name"].strip()
++        uv = value.get("uv", value.get("xy"))
++        if value.get("xyz") is not None:
++            if value.get("camera") is not None or uv is not None:
++                raise Refused(f"run_skill: {role}: give xyz or camera and uv, not both")
++            return name, point_of(value["xyz"]), "given"
++        if (value.get("camera") is None) != (uv is None):
++            raise Refused(f"run_skill: {role} needs both 'camera' and 'uv' to point, or neither")
++        if uv is None:
++            return name, None, None
++        cam = self.check_cam(value["camera"])
++        sp = spot(self.views(), cam, uv, check_cam=self.check_cam)
++        if sp.xyz is None:
++            raise RR.NotFound(f"run_skill: {role}: no point at {cam} {tuple(sp.px)}: {sp.warning}")
++        how = f"from {cam} ({sp.px[0]:g}, {sp.px[1]:g}) on the depth picture"
++        if sp.warning:
++            how += f" ({sp.warning})"
++        return name, np.asarray(sp.xyz, float), how
++
+     # -- a dish by its rim -------------------------------------------------------------------------
+     def _rim_pick(self, target, *, pitch=45.0, inset=0.012, under=0.015, lift=0.10, outer=False, dry_run=False):
+         tilt, ins, down, up = (number(v, n) for v, n in ((pitch, "pitch"), (inset, "inset"), (under, "under"),
+diff --git a/hexashell/benches/robocasa/proxy.py b/hexashell/benches/robocasa/proxy.py
+index e8b8efe..f1fa24c 100644
+--- a/hexashell/benches/robocasa/proxy.py
++++ b/hexashell/benches/robocasa/proxy.py
+@@ -113,6 +113,28 @@ class Robot:
+         return self._call("drive", (), dict(forward=forward, left=left, turn=turn, to=to, heading=heading,
+                                             about=about, dry_run=dry_run))
+ 
++    def run_skill(self, skill, *, object=None, target=None, source=None, direction=None, instruction=None,
++                  max_seconds=None):
++        """Run one fast learned skill (rua-harness's trained policy) until the episode's success check
++        ends it or ``max_seconds`` of robot time pass (default 30, at most 30; uses steps).
++
++        skill: 'open', 'close', 'pick_place', 'slide', 'press', 'turn', 'insert' or 'navigate'.
++        object / target: what the hand acts on / where it goes: a short name ('drawer', 'red apple'),
++        or a dict {'name': ..., 'camera': 'left' | 'right' | 'wrist', 'uv': (x, y)} with a pixel on the
++        part to act on (the handle, the grasp point, the spot to place on), lifted to 3-D from the
++        depth picture as to_world does, or {'name': ..., 'xyz': (x, y, z)} with a start-frame point.
++        source: where the object is now ('counter').  direction: 'on', 'off', 'in', 'out', 'up',
++        'down', 'left' or 'right'.  Fields each skill takes: pick_place object + target (+ source);
++        open, close: object; slide, turn: object + direction; press: object (+ direction); insert:
++        object + target; navigate: target.  instruction: a sentence for skill models that read
++        sentences (e.g. robot.task.instruction); without it one is built from the fields.
++        Returns a Skill (.steps, .seconds, .reason, .words, .points); the pictures at the end are
++        attached.  Bad fields raise ValueError (nothing moved).
++        """
++        return self._call("run_skill", (skill,), dict(object=object, target=target, source=source,
++                                                      direction=direction, instruction=instruction,
++                                                      max_seconds=max_seconds))
++
+     # -- perception (free: no steps) -------------------------------------------------------------
+     def find(self, cam, text=None, *, at=None, points=None, labels=None, box=None):
+         """Outline objects in one camera's current picture with SAM3.
+diff --git a/hexashell/benches/robocasa/server.py b/hexashell/benches/robocasa/server.py
+index b739287..fdeb0cc 100644
+--- a/hexashell/benches/robocasa/server.py
++++ b/hexashell/benches/robocasa/server.py
+@@ -3,12 +3,14 @@
+ Started by the episode side (:class:`hexashell.benches.session.BenchSession`) with one end of a
+ socket pair as file descriptor ``fd`` (or kept warm by :mod:`hexashell.benches.daemon`), in the RoboCasa Python environment.  It answers the requests
+ of :class:`hexashell.benches.armserver.ArmServer` (open, observe, state, reach, goto, arc,
+-push_arc, home, gripper, wait, close) and ``drive``.  The log rows of a motion end with the base's x, y and
++push_arc, home, gripper, wait, close), ``drive`` and ``run_skill`` (rua-harness's trained policy, see
++:meth:`Server.op_run_skill`).  The log rows of a motion end with the base's x, y and
+ heading.  Poses are 4x4 in the start frame (see :mod:`.sim`); the hand's are of the tool axes.
+ """
+ 
+ from __future__ import annotations
+ 
++import os
+ import sys
+ import time
+ 
+@@ -58,6 +60,29 @@ class Server(ArmServer):
+                 raise Refused("drive: about is a floor point (x, y)")
+         return self._reply(self.robot.drive(target, about))
+ 
++    def op_run_skill(self, skill, object=None, target=None, source=None, direction=None, instruction=None,
++                     max_seconds=None, object_xyz=None, target_xyz=None) -> dict:
++        """rua-harness's trained policy plays control steps through ``CasaSim.step`` until ``max_seconds``
++        or the episode is over.  The policy runs in rua-harness's policy service ($RUA_POLICY_SOCKET); its
++        client code is rua-harness's policy/hexashell_tool/casa.py ($RUA_HARNESS on the path)."""
++        rua = os.environ.get("RUA_HARNESS", "")
++        if rua and rua not in sys.path:
++            sys.path.append(rua)
++        try:
++            from policy.hexashell_tool import casa
++        except ImportError as exc:
++            raise Refused(f"run_skill: no skill model in this run (rua-harness not importable: {exc})") from None
++        try:
++            out = casa.run_on_casa(self.sim, skill=skill, object=object, target=target, source=source,
++                                   direction=direction, instruction=instruction, object_xyz=object_xyz,
++                                   target_xyz=target_xyz, max_seconds=max_seconds)
++        except casa.SkillRefused as exc:
++            raise Refused(exc.text) from None
++        finally:
++            casa.settle_controller(self.robot)  # HexaShell's controller holds the arm where the policy left it
++        out["level"] = self.robot.level()
++        return self._reply(out)
++
+ 
+ if __name__ == "__main__":
+     serve_main(sys.argv[1:], Server())
+diff --git a/hexashell/benches/robocasa/session.py b/hexashell/benches/robocasa/session.py
+index b4e26ec..1926941 100644
+--- a/hexashell/benches/robocasa/session.py
++++ b/hexashell/benches/robocasa/session.py
+@@ -9,13 +9,14 @@ files; ``states.jsonl`` has one line per control step.
+ from __future__ import annotations
+ 
+ import math
++import os
+ from pathlib import Path
+ from typing import Any
+ 
+ import numpy as np
+ 
+ from ..pose import shown_angles
+-from ..session import ArmSession
++from ..session import ArmSession, read_env_file
+ from . import protocol as P
+ from .host import FINGER_STROKE_M, CasaHost
+ 
+@@ -48,6 +49,13 @@ class CasaSession(ArmSession):
+     def open_args(self) -> dict[str, Any]:
+         return {"task": self.task, "seed": self.seed, "split": self.split}
+ 
++    def prompt_variant(self) -> str | None:
++        """``skill`` (prompts/robocasa/03_api.skill.md, the API with robot.run_skill) when the server has
++        rua-harness's policy service ($RUA_POLICY_SOCKET in its env file or this environment); else none, and
++        the prompt is HexaShell's own."""
++        on = os.environ.get("RUA_POLICY_SOCKET") or read_env_file(self.env_file).get("RUA_POLICY_SOCKET")
++        return "skill" if on else None
++
+     # -- names -----------------------------------------------------------------------------------
+     def record_name(self) -> str | None:
+         return f"{self.task}_s{self.seed}"
+diff --git a/prompts/robocasa/03_api.skill.md b/prompts/robocasa/03_api.skill.md
+new file mode 100644
+index 0000000..b56fcdf
+--- /dev/null
++++ b/prompts/robocasa/03_api.skill.md
+@@ -0,0 +1,94 @@
++# 3. The `robot` API
++
++Cameras are named 'left', 'right' and 'wrist'. There is one arm, so motions name no arm.
++
++Motion - uses steps; each call returns when the motion is done:
++
++| call | what it does | returns |
++|---|---|---|
++| `robot.goto(xyz, pitch=, yaw=, roll=, grip=)` | moves the grasp point to `xyz` with those angles in a straight line, turning the hand on the way; `grip` ('open', 'close' or 0..1) starts as the move starts: open on the approach with it, but let go of a held object with `gripper` once there | Move |
++| `robot.goto(by=(dx, dy, dz))` | moves relative to where it is (with `xyz` too: relative to `xyz`) | Move |
++| `robot.goto(..., dry_run=True)` | only checks whether the pose is reachable from where the base is (not whether something is in the way); nothing moves | Move |
++| `robot.goto(..., speed=0.05)` | the same at most that many m/s (0.01 to 0.25, the most and the default), turning slower in proportion; `arc` takes it too (holding something 0.25 m or more from its line, a door's handle, an arc defaults to 0.1 until arcs holding it have turned the door 30 degrees: faster, the bar slips out of the fingers as the door starts to open) | Move |
++| `robot.arc(center, angle, axis='z')` | swings the grasp point by `angle` degrees around the line through `center` along `axis` ('x', 'y', 'z', '-z' or a direction), turning the hand with it by the same angle about the same axis (about 'y' that changes the pitch): the path of a handle about its hinge; + is counter-clockwise seen from the axis's tip (about 'z': seen from above, so a point ahead of `center` swings to the left); at most 180 at a time | Move |
++| `robot.push_arc(center, angle, axis='z', push=None, press=0.03, tilt=25)` | pushes a hinged part the hand touches (a lid, a head, a free edge) up to `angle` degrees around its hinge (`center`, `axis` and the sign as for `arc`) without holding it: the hand goes along `push` (a direction into the part; None: along its circle about the hinge) until it meets the part, then keeps pressing `press` m (0.01-0.05) past itself, leaned `tilt` degrees from `push` toward the way the part turns, the push and the hand turning as the part turns, harder while it turns slowly; `.turned` is how far the hand went around, `.stop` why it stopped ('angle' = all the way) | Push |
++| `robot.rim_pick(target, pitch=45)` | picks a round open dish (a bowl, a deep plate, a pot without handles) by the near side of its rim: `target` as for `measure`, or a point on it. From the depth around it, it finds the rim's outer edge on the side facing the base, comes down at `pitch` degrees (30-60) with roll 90 onto a point just inside that edge and under the rim's top, pinches the wall (once more nearer the edge if the fingers close on nothing) and lifts 0.1 m (`lift=`). The dish hangs level while the hand keeps that pitch and roll: carry it so, and set it down by moving the hand, not by turning it. It wants the dish within 50 degrees of the base's heading, its middle about 0.6 m away (else it says how to drive); `dry_run=True` only says where it would pinch | RimPick |
++| `robot.gripper(opening)` | 'open', 'close', 'light' (closes, then holds lightly: small soft food only, see "The gripper" in section 5) or 0..1 (1 = 8 cm between the pads, 0.5 = 4 cm) | Grip |
++| `robot.home()` | lifts (if low) and brings the arm back to its start pose relative to the base; the gripper is left as it is | Homing |
++| `robot.wait(n)` | holds everything still for n steps (n <= 400) | Waited |
++| `robot.drive(forward, left, turn)` | drives the base from where it is: metres forward and to its left, degrees of turn (+ to the left); the arm rides along, keeping its pose relative to the base | Drive |
++| `robot.drive(to=(x, y), heading=)` | drives the base to a floor point and/or heading of the start frame (at most 4 m per call) | Drive |
++| `robot.drive(turn=, about=(x, y))` | turns the base by `turn` degrees (+ to the left) about that floor point of the start frame instead of about itself: the base and the hand go round it on circles, the arm keeping its pose relative to the base. With the hand closed on a door's handle and `about` at its hinge, the door swings with them. `dry_run=True`: where the base and the hand would end and which way the hand first goes, nothing moves | Drive |
++| `robot.run_skill(skill, object=, target=, source=, direction=, instruction=, max_seconds=)` | runs a fast learned skill (a trained policy that moves the base, arm and gripper from the cameras) until the task is done or `max_seconds` (default 30, at most 30) of robot time pass. `skill`: 'open', 'close', 'pick_place', 'slide', 'press', 'turn', 'insert' or 'navigate'. `object` / `target`: a short name ('drawer', 'red apple'), or `{'name': 'drawer', 'camera': 'left', 'uv': (x, y)}` with a pixel on the part to act on (the handle, the grasp point, the spot to place on), or `{'name': ..., 'xyz': (x, y, z)}`. `source`: where the object is now ('counter'). `direction`: 'on', 'off', 'in', 'out', 'up', 'down', 'left' or 'right'. `instruction`: the sentence the policy reads. The current policy reads only this sentence (not the other fields or points), so pass the task's own sentence, `robot.task.instruction`, when the skill is the whole task, or a sentence in the same style for a part of it. Fields: pick_place object + target (+ source); open, close: object; slide, turn: object + direction; press: object; insert: object + target; navigate: target. The pictures at the end are attached | Skill |
++
++Seeing and measuring - no steps used:
++
++| call | what it does | returns |
++|---|---|---|
++| `robot.look(cams='all', grid=, marks=, masks=, crop=, zoom=, tile=)` | attaches the current picture(s) to this call's result (see section 4) | Picture |
++| `robot.find(cam, 'red mug')` | outlines every instance the words describe, best first | list of Mask |
++| `robot.find(cam, at=(x, y))` | outlines the object under that pixel | list of Mask |
++| `robot.find(cam, points=[(x, y), ...], labels=[1, 0, ...])`, `box=(x0, y0, x1, y1)` | outline from several points (1 = on the object, 0 = not on it) or a box | list of Mask |
++| `robot.measure(target)` | 3-D position, top, size and grasp angle of one object from the depth pictures; `target` is words, a Mask, `(cam, (x, y))`, a list of Masks of the same object in different cameras, or a Thing measured before | Thing |
++| `robot.to_world(cam, (x, y))` | the point seen at a pixel, from the depth picture; `z=` or `pair=(cam2, (x2, y2))` (section 4) | Spot |
++| `robot.to_pixel(xyz, cam)` | where a point appears in a camera's picture now, or None | (x, y) |
++
++Reading - no steps used:
++
++| call | what it gives |
++|---|---|
++| `robot.task` | instruction, steps used and left, the start pose |
++| `robot.state()` | grasp point, angles, gripper, holding, distance from the start pose; base position and heading; steps. Fields: `.at`, `.angles`, `.gripper`, `.holding`, `.base`, `.heading` |
++| `robot.image(cam)` | the current picture as an RGB numpy array (512, 512, 3) |
++| `robot.depth(cam)` | the current depth picture (512, 512): metres along the camera's axis |
++| `robot.camera(cam)` | a camera's focal length, centre and pose now |
++| `robot.things` | every object measured so far (the latest measurement of each) |
++
++Results print as one line or a few, with problems first. Their fields can be used in code:
++
++```
++Move: at (0.612, -0.083, 0.981) pitch 90 yaw 12 roll 0  ±2 mm 1°  18 steps  [842 steps left]
++```
++`.ok` (reached and not blocked), `.reached`, `.blocked`, `.at`, `.angles`, `.steps`. A pose that
++cannot be reached from where the base is raises `NotExecuted` (`Move: NOT executed` with the
++reason): nothing moved, and the rest of the cell does not run. `BLOCKED`: the hand stopped short -
++it is pressing on something. `short of target`: it ended farther from the target than usual.
++
++```
++Grip: closed on something ~3.4 cm wide (holding)  12 steps  [830 steps left]
++```
++`.holding` (True: the fingers stopped on something; False: open, or closed fully; None: still
++moving), `.width_m`, `.opening`.
++
++```
++Drive: base at (0.400, 0.000) heading 0  31 steps  [799 steps left]
++```
++`.reached`, `.blocked`, `.at` (x, y), `.heading`.
++
++```
++Skill: open ran 600 steps (30.0 s), stopped at its time limit  [150 steps left]
++  sent: 'Open the drawer.'
++[picture attached: left, right at the end]
++```
++`.steps`, `.seconds`, `.reason`, `.words` (what the skill read), `.points` (where a pixel or xyz was lifted to). A skill does not say whether it succeeded: look. If it finished the task, the episode ends as after any other call.
++
++```
++Thing#3 'red mug'  center (0.712, -0.083, 0.951)  top 0.995  size 0.101×0.083×0.088  grip_yaw 12°  on z 0.907  2 views (left, right)
++```
++`.center` (x, y, z: the middle of what the cameras see of it), `.top` (its highest point), `.size`
++(length, width, height), `.grip_yaw` (the yaw that closes down-pointing fingers across its narrow
++side; None when round: any yaw), `.on_z` (the height of its lowest visible point - about the surface
++it stands on; `.on` is the same as text), `.views`, `.masks`. A warning comes first when there is
++one. When the object is not found it prints `NOT FOUND` with the reason, and `.center` raises
++NotFound.
++
++```
++Mask#7 left 'red mug' score 0.91  centroid (412, 233)  box (391, 210)-(433, 258)  1520 px
++Spot (0.712, -0.083, 0.995) from left (412, 220) on the depth picture  (~1.6 mm per pixel)
++```
++
++Errors are Python exceptions with a message saying what to change: `ValueError` (bad or impossible
++arguments; nothing happened), `NotExecuted` (a motion that cannot be done; nothing moved),
++`NotFound`, `RobotError` (`NotExecuted` is one); the names are defined in the session. Catch them
++in code when you have a plan B, or check a doubtful pose first with `dry_run=True`, which reports
++instead of raising.

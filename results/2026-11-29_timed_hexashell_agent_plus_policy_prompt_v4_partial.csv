@@ -1,0 +1,7 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,condition,steps,robot_seconds,llm_seconds,policy_model_s,skill_steps,skill_wall_s,chunks,skill_calls,sam3_s,open_s,gateway_lost_s,end
+OpenDrawer,0,1000,0,301.7,12,149046,7965,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,745,37.25,250.9,9.23,600,30.81,75,1,0.45,13.4,0.0,finish
+OpenDrawer,1,1001,0,668.0,11,135449,11686,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,750,37.5,615.49,9.3,600,30.93,75,1,0.69,14.5,0.0,episode_over
+OpenDrawer,2,1002,1,54.2,1,10464,319,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,300,15.0,24.38,4.7,300,16.51,38,1,0.0,12.5,0.0,episode_over
+OpenDrawer,3,1003,1,571.8,8,97034,10299,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,423,21.15,534.17,6.54,423,21.65,53,1,0.71,14.3,0.0,episode_over
+OpenDrawer,4,1004,0,210.1,8,91354,2010,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,750,37.5,157.37,9.29,600,34.09,75,1,0.31,11.3,0.0,episode_over
+OpenDrawer,5,1005,0,461.9,7,81353,4993,0,0a2099b-dirty rua-harness 11bfe2d,agent_plus_policy_pretrain_prompt_v4_partial,750,37.5,412.7,9.29,600,31.58,75,1,0.37,10.9,0.0,episode_over

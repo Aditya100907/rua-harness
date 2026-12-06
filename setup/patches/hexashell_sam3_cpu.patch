@@ -1,0 +1,171 @@
+diff --git a/services/sam3_server.py b/services/sam3_server.py
+index bd73b39..0bf69ad 100644
+--- a/services/sam3_server.py
++++ b/services/sam3_server.py
+@@ -42,6 +42,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import base64
++import contextlib
+ import binascii
+ import ctypes
+ import gc
+@@ -71,6 +72,7 @@ import torch
+ from PIL import Image
+ from torch import nn
+ from torch.nn import functional as F
++from torch.overrides import TorchFunctionMode
+ 
+ DEFAULT_PORT = 18300
+ DEFAULT_CHECKPOINT = str(Path(__file__).resolve().parents[1] / "checkpoints" / "sam3.pt")
+@@ -177,10 +179,42 @@ class CpuEmbedding(nn.Module):
+         return F.embedding(ids.cpu(), self.table).to(ids.device)
+ 
+ 
++# rua-harness: SAM3_DEVICE=cpu runs the same model on the CPU (bf16 autocast, as on the GPU), for nodes with no
++# GPU; the default (cuda) is unchanged.
++DEVICE = os.environ.get("SAM3_DEVICE", "cuda")
++ON_GPU = DEVICE == "cuda"
++
++
++class CudaToCpu(TorchFunctionMode):
++    """CPU mode only: the sam3 package names device "cuda" in a few places (position-encoding and coordinate
++    caches built with the model, some .cuda() and .pin_memory() calls); keep those on the CPU instead."""
++
++    @staticmethod
++    def _cpu(d):
++        return "cpu" if isinstance(d, (str, torch.device)) and torch.device(d).type == "cuda" else d
++
++    def __torch_function__(self, func, types, args=(), kwargs=None):
++        kwargs = dict(kwargs or {})
++        if func in (torch.Tensor.cuda, torch.Tensor.pin_memory):  # pinned memory needs CUDA too
++            return args[0]
++        if kwargs.get("pin_memory"):
++            kwargs["pin_memory"] = False
++        if "device" in kwargs:
++            kwargs["device"] = self._cpu(kwargs["device"])
++        if func is torch.Tensor.to and len(args) > 1:
++            args = (args[0], self._cpu(args[1]), *args[2:])
++        return func(*args, **kwargs)
++
++
++def on_device():
++    """Context for sam3 calls: nothing on the GPU; CudaToCpu on the CPU (the mode is per thread)."""
++    return contextlib.nullcontext() if ON_GPU else CudaToCpu()
++
++
+ def to_host(t: torch.Tensor) -> torch.Tensor:
+     """A copy of t in pinned CPU memory (quick to copy back), with t's strides: the trunk output is a
+     channels-last view, and the neck's convolutions give slightly different numbers for another layout."""
+-    out = torch.empty_strided(t.size(), t.stride(), dtype=t.dtype, pin_memory=True)
++    out = torch.empty_strided(t.size(), t.stride(), dtype=t.dtype, pin_memory=ON_GPU)
+     out.copy_(t)  # waits for the GPU
+     return out
+ 
+@@ -202,7 +236,7 @@ class Engine:
+     """SAM3 on the first visible GPU.  Only the service's one GPU thread calls it."""
+ 
+     def __init__(self, checkpoint: str, *, fp32_weights: bool = False, text_cache: int = 128):
+-        if not torch.cuda.is_available():
++        if ON_GPU and not torch.cuda.is_available():
+             raise RuntimeError("no CUDA device is visible")
+         torch.backends.cuda.matmul.allow_tf32 = True
+         torch.backends.cudnn.allow_tf32 = True
+@@ -213,20 +247,21 @@ class Engine:
+             from sam3.model_builder import build_sam3_image_model
+ 
+             # built on the CPU, so the fp32 copy of the converted weights never reaches the GPU
+-            model = build_sam3_image_model(device="cpu", checkpoint_path=checkpoint, load_from_HF=False,
+-                                           enable_inst_interactivity=True)
++            with on_device():
++                model = build_sam3_image_model(device="cpu", checkpoint_path=checkpoint, load_from_HF=False,
++                                               enable_inst_interactivity=True)
+         self.bf16_values = 0 if fp32_weights else bf16_weights(model)
+         text_encoder = model.backbone.language_backbone.encoder
+         text_encoder.token_embedding = CpuEmbedding(text_encoder.token_embedding.weight)
+-        model.to("cuda")
++        model.to(DEVICE)
+         model.eval()
+         neck = model.backbone.vision_backbone
+         self.tap = TrunkTap(neck.trunk)
+         neck.trunk = self.tap
+         self.model = model
+-        self.proc = Sam3Processor(model, device="cuda", confidence_threshold=0.0)
++        self.proc = Sam3Processor(model, device=DEVICE, confidence_threshold=0.0)
+         self.interpolate = interpolate
+-        self.gpu_name = torch.cuda.get_device_name(0)
++        self.gpu_name = torch.cuda.get_device_name(0) if ON_GPU else f"cpu ({torch.get_num_threads()} threads)"
+         self._blank: dict[tuple[int, int], torch.Tensor] = {}
+         self._text: OrderedDict[str, dict] = OrderedDict()
+         self._text_cap = max(0, text_cache)
+@@ -234,7 +269,12 @@ class Engine:
+     @staticmethod
+     def _autocast():
+         # no weight-cast cache: it would keep bf16 copies of fp32 weights alive (600 MB)
+-        return torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False)
++        if not ON_GPU:
++            stack = contextlib.ExitStack()
++            stack.enter_context(CudaToCpu())
++            stack.enter_context(torch.autocast(DEVICE, dtype=torch.bfloat16, cache_enabled=False))
++            return stack
++        return torch.autocast(DEVICE, dtype=torch.bfloat16, cache_enabled=False)
+ 
+     # pictures
+ 
+@@ -255,8 +295,8 @@ class Engine:
+         key = (pic.h, pic.w)
+         if key not in self._blank:
+             # stand-in input: the trunk is replayed, so only the size matters
+-            self._blank[key] = torch.zeros((3, pic.h, pic.w), dtype=torch.uint8, device="cuda")
+-        self.tap.replay = [t.to("cuda", non_blocking=True) for t in pic.trunk]
++            self._blank[key] = torch.zeros((3, pic.h, pic.w), dtype=torch.uint8, device=DEVICE)
++        self.tap.replay = [t.to(DEVICE, non_blocking=True) for t in pic.trunk]
+         try:
+             return self.proc.set_image(self._blank[key])
+         finally:
+@@ -269,7 +309,7 @@ class Engine:
+         if feats is not None:
+             self._text.move_to_end(text)
+             return feats
+-        out = self.model.backbone.forward_text([text], device="cuda")
++        out = self.model.backbone.forward_text([text], device=DEVICE)
+         feats = {k: out[k] for k in ("language_features", "language_mask")}  # language_embeds is never read
+         if self._text_cap:
+             self._text[text] = feats
+@@ -326,6 +366,8 @@ class Engine:
+ 
+     @staticmethod
+     def memory() -> dict:
++        if not ON_GPU:
++            return {"torch_alloc_mb": 0, "torch_reserved_mb": 0, "torch_peak_mb": 0}
+         c = torch.cuda
+         return {"torch_alloc_mb": round(c.memory_allocated() / MB), "torch_reserved_mb": round(c.memory_reserved() / MB),
+                 "torch_peak_mb": round(c.max_memory_allocated() / MB)}
+@@ -333,6 +375,8 @@ class Engine:
+     @staticmethod
+     def trim(slack_mb: float) -> None:
+         """Hand unused allocator memory back to the GPU when more than slack_mb of it is held."""
++        if not ON_GPU:
++            return
+         c = torch.cuda
+         if c.memory_reserved() - c.memory_allocated() > slack_mb * MB:
+             c.empty_cache()
+@@ -764,7 +808,7 @@ def main(argv: list[str] | None = None) -> int:
+     if not Path(checkpoint).is_file():
+         log(f"checkpoint not found: {checkpoint}")
+         return 2
+-    torch.set_num_threads(min(4, os.cpu_count() or 1))
++    torch.set_num_threads(min(4, os.cpu_count() or 1) if ON_GPU else int(os.environ.get("SAM3_THREADS", os.cpu_count() or 1)))
+     log(f"starting: pid {os.getpid()}, CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES')}, "
+         f"port {args.port}, checkpoint {checkpoint}")
+     t0 = time.time()
+@@ -775,7 +819,8 @@ def main(argv: list[str] | None = None) -> int:
+     log(f"CPU memory {rss} MB after load, {host_rss_mb()} MB after giving back freed memory")
+     service = Service(engine, args.cache_images, args.slack_mb, checkpoint)
+     service.gpu.submit(engine.warm_up).result()  # its working memory stays reserved: the footprint is known now
+-    torch.cuda.reset_peak_memory_stats()
++    if ON_GPU:
++        torch.cuda.reset_peak_memory_stats()
+     log(f"model ready in {time.time() - t0:.0f}s on {engine.gpu_name}: {engine.bf16_values / 1e6:.0f}M weight values "
+         f"in bf16, {loaded} MB after load, {engine.memory()} after warm-up")
+ 

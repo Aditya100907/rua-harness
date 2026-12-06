@@ -1,0 +1,13 @@
+cap 300                      OpenDrawer lost 1/24 steps 0.53 | PickPlaceC lost 1/13 steps 0.46 | TurnOnMicr lost 3/26 steps 0.77 | pooled lost 5/63 steps 0.55
+cap 400                      OpenDrawer lost 1/24 steps 0.63 | PickPlaceC lost 0/13 steps 0.58 | TurnOnMicr lost 0/26 steps 0.93 | pooled lost 1/63 steps 0.68
+stall 80                     OpenDrawer lost 3/24 steps 0.70 | PickPlaceC lost 0/13 steps 0.84 | TurnOnMicr lost 6/26 steps 0.92 | pooled lost 9/63 steps 0.81
+stall 120                    OpenDrawer lost 1/24 steps 0.76 | PickPlaceC lost 0/13 steps 0.88 | TurnOnMicr lost 2/26 steps 0.97 | pooled lost 3/63 steps 0.86
+stall 160                    OpenDrawer lost 1/24 steps 0.87 | PickPlaceC lost 0/13 steps 0.91 | TurnOnMicr lost 2/26 steps 0.99 | pooled lost 3/63 steps 0.91
+stall120 or cap400           OpenDrawer lost 1/24 steps 0.59 | PickPlaceC lost 0/13 steps 0.55 | TurnOnMicr lost 2/26 steps 0.90 | pooled lost 3/63 steps 0.64
+dis>0.15                     OpenDrawer lost 5/24 steps 0.70 | PickPlaceC lost 0/13 steps 0.49 | TurnOnMicr lost 15/26 steps 0.59 | pooled lost 20/63 steps 0.58
+dis>0.25                     OpenDrawer lost 2/24 steps 0.77 | PickPlaceC lost 0/13 steps 0.66 | TurnOnMicr lost 10/26 steps 0.82 | pooled lost 12/63 steps 0.74
+dis>0.4                      OpenDrawer lost 0/24 steps 0.98 | PickPlaceC lost 0/13 steps 0.86 | TurnOnMicr lost 1/26 steps 0.99 | pooled lost 1/63 steps 0.93
+progress plateau 120         OpenDrawer lost 1/24 steps 0.58 | PickPlaceC lost 0/13 steps 0.72 | TurnOnMicr lost 7/26 steps 0.82 | pooled lost 8/63 steps 0.69
+progress plateau 160         OpenDrawer lost 0/24 steps 0.64 | PickPlaceC lost 0/13 steps 0.75 | TurnOnMicr lost 3/26 steps 0.89 | pooled lost 3/63 steps 0.75
+progress plateau 240         OpenDrawer lost 0/24 steps 0.76 | PickPlaceC lost 0/13 steps 0.80 | TurnOnMicr lost 1/26 steps 0.95 | pooled lost 1/63 steps 0.82
+plateau160 or cap400         OpenDrawer lost 1/24 steps 0.58 | PickPlaceC lost 0/13 steps 0.54 | TurnOnMicr lost 3/26 steps 0.84 | pooled lost 4/63 steps 0.62

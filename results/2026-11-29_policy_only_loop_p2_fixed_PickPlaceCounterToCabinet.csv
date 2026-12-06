@@ -1,0 +1,51 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,condition,signal,threshold,handbacks,handback_steps,recover_steps,success_try,model_seconds,members,samples,agent_actions,llm_seconds
+PickPlaceCounterToCabinet,0,1050,0,304.43,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jug wide opening from counter to cabinet,fixed,,,0,,0,,54.71,,0,,0
+PickPlaceCounterToCabinet,1,1051,1,97.91,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,224,skill pick place object cookie dough ball from counter to cabinet,fixed,,,0,,0,1,16.85,,0,,0
+PickPlaceCounterToCabinet,2,1052,1,102.04,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,172,skill pick place object hotdog bun from counter to cabinet,fixed,,,0,,0,1,12.97,,0,,0
+PickPlaceCounterToCabinet,3,1053,0,386.94,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object blender jug from counter to cabinet,fixed,,,0,,0,,55.08,,0,,0
+PickPlaceCounterToCabinet,4,1054,0,379.04,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object orange from counter to cabinet,fixed,,,0,,0,,55.71,,0,,0
+PickPlaceCounterToCabinet,5,1055,0,318.91,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread flat from counter to cabinet,fixed,,,0,,0,,54.85,,0,,0
+PickPlaceCounterToCabinet,6,1056,0,502.7,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cake from counter to cabinet,fixed,,,0,,0,,54.87,,0,,0
+PickPlaceCounterToCabinet,7,1057,1,110.27,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,222,skill pick place object bar from counter to cabinet,fixed,,,0,,0,1,16.18,,0,,0
+PickPlaceCounterToCabinet,8,1058,0,432.14,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object tomato from counter to cabinet,fixed,,,0,,0,,54.81,,0,,0
+PickPlaceCounterToCabinet,9,1059,0,334.56,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cheese grater from counter to cabinet,fixed,,,0,,0,,55.46,,0,,0
+PickPlaceCounterToCabinet,10,1060,1,147.83,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,352,skill pick place object mug from counter to cabinet,fixed,,,0,,0,1,25.82,,0,,0
+PickPlaceCounterToCabinet,11,1061,0,377.58,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object aluminum foil from counter to cabinet,fixed,,,0,,0,,55.23,,0,,0
+PickPlaceCounterToCabinet,12,1062,1,148.38,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,256,skill pick place object dish brush from counter to cabinet,fixed,,,0,,0,1,18.55,,0,,0
+PickPlaceCounterToCabinet,13,1063,0,378.72,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jar from counter to cabinet,fixed,,,0,,0,,53.88,,0,,0
+PickPlaceCounterToCabinet,14,1064,0,327.33,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cupcake from counter to cabinet,fixed,,,0,,0,,54.54,,0,,0
+PickPlaceCounterToCabinet,15,1065,0,338.51,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread flat from counter to cabinet,fixed,,,0,,0,,54.33,,0,,0
+PickPlaceCounterToCabinet,16,1066,0,396.55,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object canned food from counter to cabinet,fixed,,,0,,0,,55.37,,0,,0
+PickPlaceCounterToCabinet,17,1067,0,370.68,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object coffee cup from counter to cabinet,fixed,,,0,,0,,54.32,,0,,0
+PickPlaceCounterToCabinet,18,1068,1,102.76,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,212,skill pick place object squash from counter to cabinet,fixed,,,0,,0,1,15.89,,0,,0
+PickPlaceCounterToCabinet,19,1069,0,360.85,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jar from counter to cabinet,fixed,,,0,,0,,54.98,,0,,0
+PickPlaceCounterToCabinet,20,1070,0,316.59,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object apple from counter to cabinet,fixed,,,0,,0,,55.44,,0,,0
+PickPlaceCounterToCabinet,21,1071,0,343.12,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object pizza cutter from counter to cabinet,fixed,,,0,,0,,55.04,,0,,0
+PickPlaceCounterToCabinet,22,1072,0,349.84,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jar from counter to cabinet,fixed,,,0,,0,,55.83,,0,,0
+PickPlaceCounterToCabinet,23,1073,1,163.29,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,347,skill pick place object steak from counter to cabinet,fixed,,,0,,0,1,25.62,,0,,0
+PickPlaceCounterToCabinet,24,1074,0,370.3,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object glass cup from counter to cabinet,fixed,,,0,,0,,55.27,,0,,0
+PickPlaceCounterToCabinet,25,1075,0,427.34,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object syrup bottle from counter to cabinet,fixed,,,0,,0,,55.48,,0,,0
+PickPlaceCounterToCabinet,26,1076,0,379.51,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object sugar cube from counter to cabinet,fixed,,,0,,0,,54.16,,0,,0
+PickPlaceCounterToCabinet,27,1077,0,405.6,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cupcake from counter to cabinet,fixed,,,0,,0,,55.73,,0,,0
+PickPlaceCounterToCabinet,28,1078,0,337.46,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object bread from counter to cabinet,fixed,,,0,,0,,55.12,,0,,0
+PickPlaceCounterToCabinet,29,1079,0,336.72,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object reamer from counter to cabinet,fixed,,,0,,0,,56.23,,0,,0
+PickPlaceCounterToCabinet,30,1080,0,376.59,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object peeler from counter to cabinet,fixed,,,0,,0,,55.32,,0,,0
+PickPlaceCounterToCabinet,31,1081,0,346.14,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object potato from counter to cabinet,fixed,,,0,,0,,54.81,,0,,0
+PickPlaceCounterToCabinet,32,1082,0,345.39,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object pitcher from counter to cabinet,fixed,,,0,,0,,51.89,,0,,0
+PickPlaceCounterToCabinet,33,1083,1,117.69,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,227,skill pick place object cake from counter to cabinet,fixed,,,0,,0,1,16.89,,0,,0
+PickPlaceCounterToCabinet,34,1084,0,442.16,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cheese grater from counter to cabinet,fixed,,,0,,0,,54.24,,0,,0
+PickPlaceCounterToCabinet,35,1085,1,166.28,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,349,skill pick place object salt and pepper shaker from counter to cabinet,fixed,,,0,,0,1,24.78,,0,,0
+PickPlaceCounterToCabinet,36,1086,0,350.64,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object soap dispenser from counter to cabinet,fixed,,,0,,0,,56.74,,0,,0
+PickPlaceCounterToCabinet,37,1087,0,376.1,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object pitcher from counter to cabinet,fixed,,,0,,0,,53.72,,0,,0
+PickPlaceCounterToCabinet,38,1088,0,320.01,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jug from counter to cabinet,fixed,,,0,,0,,52.81,,0,,0
+PickPlaceCounterToCabinet,39,1089,1,184.63,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,421,skill pick place object corn from counter to cabinet,fixed,,,0,,0,1,31.12,,0,,0
+PickPlaceCounterToCabinet,40,1090,0,314.33,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object mug from counter to cabinet,fixed,,,0,,0,,51.26,,0,,0
+PickPlaceCounterToCabinet,41,1091,1,156.7,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,306,skill pick place object wooden spoon from counter to cabinet,fixed,,,0,,0,1,22.84,,0,,0
+PickPlaceCounterToCabinet,42,1092,0,308.97,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object hot dog from counter to cabinet,fixed,,,0,,0,,54.34,,0,,0
+PickPlaceCounterToCabinet,43,1093,0,399.09,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object hot dog from counter to cabinet,fixed,,,0,,0,,51.34,,0,,0
+PickPlaceCounterToCabinet,44,1094,0,354.34,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object hot dog from counter to cabinet,fixed,,,0,,0,,52.61,,0,,0
+PickPlaceCounterToCabinet,45,1095,0,342.92,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object condiment bottle from counter to cabinet,fixed,,,0,,0,,52.6,,0,,0
+PickPlaceCounterToCabinet,46,1096,0,353.25,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object cheese grater from counter to cabinet,fixed,,,0,,0,,50.83,,0,,0
+PickPlaceCounterToCabinet,47,1097,0,320.42,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,750,skill pick place object jug wide opening from counter to cabinet,fixed,,,0,,0,,54.72,,0,,0
+PickPlaceCounterToCabinet,48,1098,1,106.47,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,224,skill pick place object turmeric from counter to cabinet,fixed,,,0,,0,1,14.91,,0,,0
+PickPlaceCounterToCabinet,49,1099,1,99.07,0,0,0,0,2590473,20000,points_2d,fs_mse_points_2d,227,skill pick place object tangerine from counter to cabinet,fixed,,,0,,0,1,15.5,,0,,0

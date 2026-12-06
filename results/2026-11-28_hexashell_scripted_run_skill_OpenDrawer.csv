@@ -1,0 +1,11 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,steps,robot_seconds,skill_calls,checkpoint,condition
+OpenDrawer,0,1000,0,79.2,0,0,0,0,f3d489e,750,37.5,2,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,1,1001,1,44.6,0,0,0,0,f3d489e,299,14.95,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,2,1002,1,57.0,0,0,0,0,f3d489e,337,16.85,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,3,1003,1,43.9,0,0,0,0,f3d489e,309,15.45,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,4,1004,0,84.1,0,0,0,0,f3d489e,750,37.5,2,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,5,1005,1,42.2,0,0,0,0,f3d489e,297,14.85,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,6,1006,1,47.0,0,0,0,0,f3d489e,279,13.95,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,7,1007,1,51.6,0,0,0,0,f3d489e,262,13.1,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,8,1008,1,41.0,0,0,0,0,f3d489e,300,15.0,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill
+OpenDrawer,9,1009,1,44.2,0,0,0,0,f3d489e,259,12.95,1,/nfs/roberts/project/pi_dr877/ak3288/checkpoints/fs_mse_sentence_all18/ckpt_0300000.pt,hexashell_scripted_run_skill

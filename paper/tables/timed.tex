@@ -1,0 +1,23 @@
+\begin{tabular}{lcccccc}
+\toprule
+System & Success & Robot s & LLM s & Real s (est.) & Tasks / 10.0 min (robot) & Tasks / 10.0 min (real est.) \\
+\midrule
+Policy alone, 18 tasks (sentence all18 300k) & 921/1800 & 23 & 0 & 31 & 13.2 & 10.0 \\
+Policy alone, 3 smoke tasks (all18 300k) & 165/300 & 22 & 0 & 29 & 15.2 & 11.5 \\
+Policy alone, smoke sentence 20k & 115/300 & 25 & 0 & 33 & 9.3 & 7.0 \\
+Policy alone, smoke sentence 20k, seeds 1000-1019 & 27/60 & 24 & 0 & 32 & 11.3 & 8.5 \\
+Policy alone, smoke p2 20k (perfect points), seeds 1000-1019 & 37/60 & 20 & 0 & 26 & 19.0 & 14.3 \\
+Diffusion Policy alone, 18 tasks (300k) & 230/1800 & 31 & 0 & 41 & 2.5 & 1.9 \\
+Diffusion Policy alone, smoke 20k (3 seeds) & 74/900 & 31 & 0 & 41 & 1.6 & 1.2 \\
+Rules + SAM 3 + policy (sentence 20k) & 63/150 & 24 & 0 & 32 & 10.4 & 7.9 \\
+Rules + SAM 3 + policy (points\_2d 20k) & 60/150 & 24 & 0 & 32 & 9.9 & 7.4 \\
+Agent (Flash-Next) + policy, sentence, as written & 9/60 & 29 & 2 & 41 & 3.1 & 2.2 \\
+Full system, sentence (canonical words) & 27/60 & 24 & 7 & 39 & 11.2 & 6.9 \\
+Agent (Flash-Next) + policy, p2, as written & 14/60 & 28 & 2 & 39 & 5.0 & 3.6 \\
+Full system, p2 (canonical + pointer) & 35/60 & 20 & 7 & 34 & 17.3 & 10.4 \\
+HexaShell: policy alone (scripted run\_skill, all18 300k) & 7/30 & 27 & 0 & 36 & 5.2 & 3.9 \\
+HexaShell: agent + policy, prompt v2 & 3/30 & 24 & 471 & 499 & 2.5 & 0.1 \\
+HexaShell: agent + policy, prompt v3 & 7/30 & 26 & 187 & 221 & 5.3 & 0.6 \\
+HexaShell: agent + policy, prompt v4 & 2/6 & 31 & 333 & 372 & 6.5 & 0.5 \\
+\bottomrule
+\end{tabular}

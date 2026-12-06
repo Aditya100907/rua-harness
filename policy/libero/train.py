@@ -1,0 +1,79 @@
+"""Train DEM (sentence or points_2d format) on LIBERO demos, reusing `policy.train` unchanged.
+
+`policy.train.main` is run with two substitutions: the dataset is `LiberoDataset` (agentview + wrist,
+8-number state, 7-number action) and the policy is built with `DEMConfig(action_dim=7, proprio_dim=8)`.
+Everything else (optimizer, schedule, bf16, checkpoints, --resume, --max-hours, norm_stats.json,
+train_log.csv) is the RoboCasa code path. Runs in the `envs/libero` env (DEM is installed there) or
+in `envs/dem` (needs only h5py and opencv; no simulator).
+
+    python -m policy.libero.train --suites libero_spatial --steps 30000 --out RUN_DIR [policy.train args]
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+from policy.libero import sim
+
+
+def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
+                  dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5,
+                  head_size: str = "new100m"):
+    """Same as policy.model.build_policy, with LIBERO's action and state sizes. points_2d is plain DEM
+    (only the inputs change: kv_text and marks on the agentview image)."""
+    from dem import DEM, DEMConfig
+    if fmt not in ("sentence", "points_2d", "points_3d_dist"):
+        raise ValueError("LIBERO training supports the sentence, points_2d and points_3d_dist formats")
+    return DEM(DEMConfig(action_dim=sim.ACTION_DIM, proprio_dim=sim.STATE_DIM, chunk=16, num_cameras=cams,
+                         freeze_vision=freeze_vision, vision_pretrained=not offline,
+                         language_pretrained=not offline, dispersive_weight=dispersive_weight,
+                         ratio_r_eq_t=ratio_r_eq_t, head_size=head_size))
+
+
+_FMT: dict = {}
+
+
+def _dataset(tasks, cams=sim.DEFAULT_CAMS, norm_stats=None, episodes=None, use_video=False, **_):
+    from policy.libero.data import LiberoDataset
+    return LiberoDataset(tasks, cams=tuple(cams), norm_stats=norm_stats, episodes=episodes, **_FMT)
+
+
+def main(argv=None) -> None:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument("--suites", nargs="+", default=["libero_spatial"])
+    ap.add_argument("--libero-labels", default=None, help="points_2d labels folder (policy.libero.label_points)")
+    ap.add_argument("--task-filter", default="", help="regex: keep only matching '<suite>/<task>' keys")
+    ap.add_argument("--prims-dir", default=None, help="policy.libero.prims output (traces with point maps, labels)")
+    ap.add_argument("--libero-primitives", action="store_true", help="arm P: train on primitive segments")
+    ap.add_argument("--libero-holdout", type=int, default=0, help="last N demos per task left out (points_3d_dist)")
+    a, rest = ap.parse_known_args(argv)
+    fp = argparse.ArgumentParser(add_help=False)
+    fp.add_argument("--format", default="sentence")
+    fp.add_argument("--mark-radius", type=int, default=4)
+    fp.add_argument("--point-noise-cm", type=float, default=2.0)
+    fa, _ = fp.parse_known_args(rest)       # also passed on to policy.train (it records them in config.json)
+    _FMT.update(fmt=fa.format, labels_dir=a.libero_labels, mark_radius=fa.mark_radius)
+    if fa.format == "points_3d_dist":
+        _FMT.update(prims_dir=a.prims_dir, primitives=a.libero_primitives, holdout=a.libero_holdout,
+                    point_noise_cm=fa.point_noise_cm)
+    from policy.libero.data import suite_tasks
+    tasks = [t for s in a.suites for t in suite_tasks(s)]
+    if a.task_filter:
+        import re
+        tasks = [t for t in tasks if re.search(a.task_filter, t)]
+    if not tasks:
+        raise FileNotFoundError(f"no LIBERO demos for {a.suites} under {sim.data_root()}")
+    if "--cams" not in rest:
+        rest += ["--cams", *sim.DEFAULT_CAMS]
+    import policy.model
+    import policy.train
+    policy.model.build_policy = _build_policy
+    policy.model.wrap_dataset = lambda ds, args: ds      # LiberoDataset builds the command itself
+    policy.train.RoboCasaDataset = _dataset
+    print(f"LIBERO training on {len(tasks)} tasks from {a.suites}", flush=True)
+    policy.train.main(["--tasks", *tasks, *rest])
+
+
+if __name__ == "__main__":
+    main()

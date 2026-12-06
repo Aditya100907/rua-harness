@@ -9,3 +9,8 @@ runs/
 logs/
 .env
 *.key
+COMMIT
+results/parts/
+
+# MuJoCo crash logs
+MUJOCO_LOG.TXT
