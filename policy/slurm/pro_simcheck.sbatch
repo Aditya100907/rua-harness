@@ -12,6 +12,10 @@ source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 OUT=${OUT:-$SCR/pro_simcheck}
 cd $REPO
+if [ "${MODE:-}" = "targets" ]; then  # oracle targets, base vs swap scene
+  python -m policy.libero.pro_simcheck targets --out $OUT
+  exit
+fi
 if [ "${MODE:-}" = "extra" ]; then    # after a full run: seed-order check and our eval's pro_reset vs the dump
   echo "== pro side, seeds in reverse order"
   ( source $PROJ/libero-pro/env.sh; unset CUDA_VISIBLE_DEVICES; $LIBERO_BENCH_PY -I policy/libero/pro_simcheck.py pro_rev --out $OUT ) || exit 1

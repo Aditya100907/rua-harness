@@ -164,9 +164,45 @@ def check_eval(out: str) -> None:
     print("CHECK_EVAL max over all scenes (cm):", round(max(res), 3))
 
 
+def targets(out: str) -> None:
+    """Oracle whole-task targets (what policy.libero.eval commands) in the base scene and the swap scene, seeds
+    0-2: target body, its world position, and the place point. Shows whether the swap moved the commanded object."""
+    from pathlib import Path
+    from policy.libero import eval as E
+    from policy.libero import prims as P
+    from policy.libero import sim
+    for suite, idx in TASKS:
+        info = E.pro_task(suite, idx, Path(out))
+        b = sim.task_info(info["base"], idx)
+        st = b["init_states"]
+        st = np.load(st) if isinstance(st, str) else np.asarray(st)
+        for mode in ("base", "swap"):
+            env = sim.make_env(info["bddl"] if mode == "swap" else b["bddl"], size=sim.RAW_SIZE)
+            for seed in range(3):
+                if mode == "swap":
+                    E.pro_reset(env, info, seed, Path(out))
+                else:
+                    np.random.seed(seed)
+                    env.seed(seed)
+                    env.env.reset()
+                    env.set_init_state(st[seed % len(st)])
+                for _ in range(sim.WAIT_STEPS):
+                    env.step(sim.NOOP)
+                spec = P.goal_spec(env)
+                _, main_ = P.target_bodies(env, spec)
+                e = env.env
+                pl = P.place_point(env, spec)
+                print(json.dumps({"task": info["tag"], "scene": mode, "seed": seed,
+                                  "target": e.sim.model.body_id2name(main_),
+                                  "target_xyz": np.round(e.sim.data.body_xpos[main_], 3).tolist(),
+                                  "place_xyz": None if pl is None else np.round(np.asarray(pl), 3).tolist(),
+                                  "text": P.command_text(spec)}), flush=True)
+            env.close()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("side", choices=["pro", "pro_rev", "ours", "compare", "compare_rev", "check_eval"])
+    ap.add_argument("side", choices=["pro", "pro_rev", "ours", "compare", "compare_rev", "check_eval", "targets"])
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.side == "compare":
@@ -175,6 +211,8 @@ def main() -> None:
         compare_rev(a.out)
     elif a.side == "check_eval":
         check_eval(a.out)
+    elif a.side == "targets":
+        targets(a.out)
     else:
         run_side(a.side, a.out)
 
