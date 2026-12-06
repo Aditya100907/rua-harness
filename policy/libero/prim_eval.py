@@ -198,17 +198,38 @@ def trace_step(g: Grader, name: str, used: int, a: np.ndarray, obs: dict) -> dic
 
 def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
                   t_left: int = 10 ** 9, blend: int = 0, bridge: dict | None = None,
-                  trace: list | None = None) -> tuple[bool, int, dict]:
+                  trace: list | None = None, alog: list | None = None, lg: dict | None = None) -> tuple[bool, int, dict]:
+    """alog / lg (--log-actions, bridging check): one record per executed step; lg carries the previous chunk and the
+    steps run since it was queried across primitives, so a hand-off's raw jump compares against the old plan."""
     runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
     g.run, used = 0, 0
+    first = True
+    handoff = alog is not None and lg.get("n", 0) > 0
+    if alog is not None:
+        lg["n"] = lg.get("n", 0) + 1
     while used < min(budget, t_left):
         chunk = runner.act(obs)
-        for a in bridge_chunk(chunk, bridge, execute, blend):
+        raw_prev = None
+        if alog is not None:
+            pv, sn = lg.get("prev"), lg.get("since", 0)
+            raw_prev = None if pv is None or sn >= len(pv) else np.asarray(pv[sn], float)
+            lg["prev"], lg["since"] = np.asarray(chunk, float), 0
+        for j, a in enumerate(bridge_chunk(chunk, bridge, execute, blend)):
             if bridge is not None:
                 bridge["since"] = bridge.get("since", 0) + 1
             a = a.copy()
+            if alog is not None:
+                rec = dict(prim=name, k=used, chunk_start=int(j == 0), handoff=int(j == 0 and first and handoff),
+                           a=np.round(a, 5).tolist())
+                if j == 0:
+                    rec["raw_new"] = np.round(np.asarray(chunk[0], float), 5).tolist()
+                    rec["raw_prev"] = None if raw_prev is None else np.round(raw_prev, 5).tolist()
+                alog.append(rec)
+                lg["since"] += 1
             a[6] = 1.0 if a[6] > 0 else -1.0
             g._last_close = a[6] > 0
+            if alog is not None:
+                alog[-1]["a_exec"] = np.round(np.clip(a, -1, 1), 5).tolist()
             obs, _, _, _ = env.step(np.clip(a, -1, 1))
             used += 1
             if trace is not None and (name == "grasp" or (name == "carry" and used <= TRACE_CARRY)):
@@ -223,6 +244,7 @@ def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int
                 return True, used, obs
             if used >= min(budget, t_left):
                 break
+        first = False
     return False, used, obs
 
 
@@ -251,6 +273,11 @@ def main() -> None:
                     "trace of grasp and the first 20 carry steps (gripper width, object z, contacts with force)")
     ap.add_argument("--blend", type=int, default=0, help="seq mode: receding horizon with bridging (0 = off; Adi Dec 4: "
                     "4 = query every 4 steps, cross-fade 4 steps, bridged across primitive hand-offs)")
+    ap.add_argument("--execute", type=int, default=8, help="seq mode: chunk steps executed per query (with --blend, "
+                    "execute - blend run; --execute 4 --blend 0 matches blend 4's replanning rate without the fade)")
+    ap.add_argument("--log-actions", type=int, default=0, help="seq mode: for the first N episodes write a JSONL per "
+                    "executed step (prim, chunk_start, handoff, action before and after gripper binarisation, raw jump "
+                    "inputs raw_new / raw_prev at each new chunk): bridging check")
     a = ap.parse_args()
     import torch
     suite, name = a.task.split("/")
@@ -307,6 +334,7 @@ def main() -> None:
             oks, steps, failed, t, ends, ran, retries, k = [], [], "", 0, [], [], 0, 0
             bridge = {} if a.blend > 0 else None
             trace = [] if i < a.trace else None
+            alog, lg = ([], {}) if i < a.log_actions else (None, None)
             while k < len(seq):
                 nm = seq[k]
                 k += 1
@@ -321,7 +349,8 @@ def main() -> None:
                 nb = budget.get(nm, 64)
                 if nm == "grasp" and a.grasp_rule == "hold15":
                     nb += g.grasp_need  # the demo grasp budget (~16 steps) leaves no room for a 15-step hold
-                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, t_left=H - t, blend=a.blend, bridge=bridge, trace=trace)
+                ok, used, obs = run_primitive(env, runner, g, nm, cmd, obs, nb, execute=a.execute, t_left=H - t,
+                                              blend=a.blend, bridge=bridge, trace=trace, alog=alog, lg=lg)
                 g.probe = None
                 t += used
                 ran.append(nm if g.lift_ok is not False or nm != "carry" else "carry_lost")
@@ -345,6 +374,12 @@ def main() -> None:
                        prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
                        prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))
             rows = [row]
+            if alog:
+                td = out.with_suffix("")
+                td.mkdir(parents=True, exist_ok=True)
+                with open(td / f"{name}_ep{i:03d}_actions.jsonl", "w") as tf:
+                    for ln in alog:
+                        tf.write(json.dumps(dict(ln, episode=i, success=succ, blend=a.blend, execute=a.execute)) + "\n")
             if trace:
                 td = out.with_suffix("")
                 td.mkdir(parents=True, exist_ok=True)
