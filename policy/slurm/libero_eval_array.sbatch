@@ -14,6 +14,13 @@
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/libero_common.sh
 TID=$SLURM_ARRAY_TASK_ID; SUITE=${SUITE:-libero_spatial}; EPISODES=${EPISODES:-50}; NPROC=${NPROC:-10}
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 LP_NUM_THREADS=2
+# scavenge can place this CPU job on a GPU node, where hardware EGL fails without a GPU allocation (Dec 5:
+# "Cannot initialize a EGL device display" on a1125u09n01): use mesa's software EGL device there, as eval_array.sbatch
+if nvidia-smi -L > /dev/null 2>&1; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+  export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+  echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
+fi
 RUNID=$(basename $(dirname $CKPT)); STEP=$(basename $CKPT .pt | sed 's/ckpt_0*//')
 NOTE=${NOTE:-${RUNID}_${STEP}}
 D=$REPO/results/parts/libero_${SUITE}_${NOTE}_task${TID}
