@@ -42,8 +42,14 @@ class LiberoPolicyRunner:
         self.cfg = json.loads(cfg_p.read_text()) if cfg_p.exists() else {}
         self.cams = list(self.cfg.get("cams") or sim.DEFAULT_CAMS)
         c = self.policy.config
-        assert (c.action_dim, c.proprio_dim) == (sim.ACTION_DIM, sim.STATE_DIM), \
-            f"checkpoint has action/proprio dims {(c.action_dim, c.proprio_dim)}, LIBERO needs (7, 8)"
+        self.spline = None
+        if (d / "spline_stats.json").exists():      # B-spline pilot: the head predicts K x 13 spline tokens
+            from policy.libero import spline_glue as SG
+            self.spline = SG.TokenStats.load(d)
+            assert (c.action_dim, c.chunk) == (SG.TOKEN_DIM, SG.N_CTRL), (c.action_dim, c.chunk)
+        else:
+            assert (c.action_dim, c.proprio_dim) == (sim.ACTION_DIM, sim.STATE_DIM), \
+                f"checkpoint has action/proprio dims {(c.action_dim, c.proprio_dim)}, LIBERO needs (7, 8)"
         self.quant = None
         self.format = self.cfg.get("format", "sentence")
         self.objective = self.cfg.get("objective", "meanflow")
@@ -120,10 +126,14 @@ class LiberoPolicyRunner:
             raw = self.pm_images(obs)
         imgs = preprocess_images(raw, size=256, device=self.device)[None]
         st = torch.as_tensor(qs.normalize(sim.state8(obs)), dtype=torch.float32, device=self.device)[None]
-        extra = {"z0": torch.zeros(1, 16, sim.ACTION_DIM, device=self.device)} if self.z0 == "zero" else {}
+        c = self.policy.config
+        extra = {"z0": torch.zeros(1, c.chunk, c.action_dim, device=self.device)} if self.z0 == "zero" else {}
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device.startswith("cuda")):
             vis = self.policy.encode_vision(imgs)
             a = self.policy.act(None, st, vis_tokens=vis.float(), nfe=self.nfe, **extra)
+        if self.spline is not None:     # tokens -> the remaining segment's actions [h, 7] (his decoder)
+            from policy.libero import spline_glue as SG
+            return SG.decode(self.spline.unnormalize(a[0].float().cpu().numpy()))
         return qa.unnormalize(a[0].float().cpu().numpy())        # [16, 7]
 
 

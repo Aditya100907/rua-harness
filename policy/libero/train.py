@@ -16,6 +16,9 @@ import sys
 from policy.libero import sim
 
 
+_SPLINE: dict = {}
+
+
 def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
                   dispersive_weight: float = 0.25, ratio_r_eq_t: float = 0.5,
                   head_size: str = "new100m"):
@@ -24,7 +27,12 @@ def _build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, f
     from dem import DEM, DEMConfig
     if fmt not in ("sentence", "points_2d", "points_3d_dist", "sentence_pm"):
         raise ValueError("LIBERO training supports the sentence, points_2d, points_3d_dist and sentence_pm formats")
-    return DEM(DEMConfig(action_dim=sim.ACTION_DIM, proprio_dim=sim.STATE_DIM, chunk=16, num_cameras=cams,
+    if _SPLINE:     # B-spline pilot: the head predicts K x 13 spline tokens instead of 16 x 7 actions
+        from policy.libero.spline_glue import N_CTRL, TOKEN_DIM
+        adim, chunk = TOKEN_DIM, N_CTRL
+    else:
+        adim, chunk = sim.ACTION_DIM, 16
+    return DEM(DEMConfig(action_dim=adim, proprio_dim=sim.STATE_DIM, chunk=chunk, num_cameras=cams,
                          freeze_vision=freeze_vision, vision_pretrained=not offline,
                          language_pretrained=not offline, dispersive_weight=dispersive_weight,
                          ratio_r_eq_t=ratio_r_eq_t, head_size=head_size))
@@ -46,6 +54,8 @@ def main(argv=None) -> None:
     ap.add_argument("--task-filter", default="", help="regex: keep only matching '<suite>/<task>' keys")
     ap.add_argument("--prims-dir", default=None, help="policy.libero.prims output (traces with point maps, labels)")
     ap.add_argument("--libero-primitives", action="store_true", help="arm P: train on primitive segments")
+    ap.add_argument("--libero-spline", action="store_true", help="B-spline pilot: K x 13 spline tokens of the "
+                    "remaining primitive segment as the target (policy/libero/spline_glue.py); needs --libero-primitives")
     ap.add_argument("--libero-holdout", type=int, default=0, help="last N demos per task left out (points_3d_dist)")
     a, rest = ap.parse_known_args(argv)
     fp = argparse.ArgumentParser(add_help=False)
@@ -57,6 +67,11 @@ def main(argv=None) -> None:
     if fa.format == "points_3d_dist":
         _FMT.update(prims_dir=a.prims_dir, primitives=a.libero_primitives, holdout=a.libero_holdout,
                     point_noise_cm=fa.point_noise_cm)
+        if a.libero_spline:
+            op = argparse.ArgumentParser(add_help=False)
+            op.add_argument("--out", default=None)
+            _FMT.update(spline=True, spline_out=op.parse_known_args(rest)[0].out)
+            _SPLINE["on"] = True
     if fa.format == "sentence_pm":       # arm A's demos and holdout, point-map images, sentence command
         _FMT.update(prims_dir=a.prims_dir, holdout=a.libero_holdout)
     from policy.libero.data import suite_tasks
@@ -73,6 +88,16 @@ def main(argv=None) -> None:
     policy.model.build_policy = _build_policy
     policy.model.wrap_dataset = lambda ds, args: ds      # LiberoDataset builds the command itself
     policy.train.RoboCasaDataset = _dataset
+    if _SPLINE:     # the tokens are standardized in the dataset: identity stage-2 action normalizer, 13 columns
+        import numpy as np
+        from dem import Normalizer
+        from policy.libero.spline_glue import TOKEN_DIM
+        zs = policy.train.zscore_normalizers
+
+        def _z(stats, zs=zs):
+            _, p = zs(stats)
+            return Normalizer.from_mean_std(np.zeros(TOKEN_DIM), np.ones(TOKEN_DIM)), p
+        policy.train.zscore_normalizers = _z
     print(f"LIBERO training on {len(tasks)} tasks from {a.suites}", flush=True)
     policy.train.main(["--tasks", *tasks, *rest])
 

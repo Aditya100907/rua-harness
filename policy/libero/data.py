@@ -64,7 +64,7 @@ class LiberoDataset:
                  norm_stats: dict | None = None, episodes: dict | None = None, root: Path | None = None,
                  size: int = 256, fmt: str = "sentence", labels_dir: str | None = None, mark_radius: int = 4,
                  prims_dir: str | None = None, primitives: bool = False, holdout: int = 0,
-                 point_noise_cm: float = 2.0):
+                 point_noise_cm: float = 2.0, spline: bool = False, spline_out: str | None = None):
         self.tasks, self.cams, self.chunk, self.size = list(tasks), list(cams), chunk, size
         if fmt not in ("sentence", "points_2d", "points_3d_dist", "sentence_pm"):
             raise ValueError(f"LIBERO supports the sentence, points_2d, points_3d_dist and sentence_pm formats, not {fmt!r}")
@@ -120,6 +120,24 @@ class LiberoDataset:
                                          np.full(n, -1)], 1))
         self.index = np.concatenate(idx).astype(np.int64)
         self._fh: dict = {}
+        # B-spline pilot (policy/libero/spline_glue.py): the target is the remaining segment's K x 13 spline tokens,
+        # standardized with stats from a fixed stride of the training samples, saved next to the checkpoint
+        self.spline = None
+        if spline:
+            if not primitives:
+                raise ValueError("--libero-spline needs --libero-primitives")
+            from policy.libero import spline_glue as SG
+            sub = self.index[:: max(1, len(self.index) // 4000)]
+            self.spline = SG.TokenStats.from_tokens(np.stack([self._tokens(*(int(v) for v in r)) for r in sub]))
+            if spline_out:
+                self.spline.save(spline_out)
+
+    def _tokens(self, ti: int, ep: int, t: int, g: int, si: int) -> np.ndarray:
+        from policy.libero import spline_glue as SG
+        tb = self.tables[ti]
+        end = self.plabels[ti]["episodes"][ep]["segments"][si]["end"]
+        s0 = int(tb["starts"][ep])
+        return SG.fit(tb["actions"][s0 + t: s0 + max(end, t + 1)])
 
     def __len__(self) -> int:
         return len(self.index)
@@ -202,9 +220,14 @@ class LiberoDataset:
             text = cmd["kv_text"]
             images = np.stack([mark(im, cmd, self.mark_radius) if c == CAM else im
                                for c, im in zip(self.cams, images)])
+        if self.spline is not None:
+            from policy.libero.spline_glue import N_CTRL
+            acts, mask = self.spline.normalize(self._tokens(ti, ep, t, g, si)), np.ones(N_CTRL, bool)
+        else:
+            acts = qa.normalize(tb["actions"][rows]).astype(np.float32)
         return {"images": images,
                 "state": qs.normalize(tb["states"][g]).astype(np.float32),
-                "actions": qa.normalize(tb["actions"][rows]).astype(np.float32),
+                "actions": acts,
                 "mask": mask, "text": text, "task": ti, "episode": ep, "frame": t,
                 "progress": np.float32(t / max(1, n - 1))}
 
