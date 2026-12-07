@@ -163,7 +163,7 @@ def items(rows: list[dict]) -> list[tuple[int, str, str]]:
             if role == "place" and not (s.get("has_place") or s["task"].startswith(("PickPlace", "CoffeeSetupMug"))):
                 continue
             for c in CAMS:
-                if c in s["img"]:          # LIBERO samples have no right camera
+                if c in s.get("img", CAMS):     # LIBERO samples have no right camera; rows without images: all
                     out.append((i, c, role))
     return out
 
