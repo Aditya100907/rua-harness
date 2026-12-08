@@ -268,7 +268,8 @@ class PolicyRunner:
 
 
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
-                reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0) -> dict:
+                reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0,
+                slog=None) -> dict:
     """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict."""
     t0 = time.time()
     if reset_obs is None:
@@ -303,6 +304,8 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
         for a in sim.lerobot_to_env_action(run):
             obs, _, _, _ = env.step(a)
             t += 1
+            if slog is not None:        # D82 state log (grading only)
+                slog.step(float(a[6]))
             if on_step is not None:
                 on_step(obs)
             if video is not None:
@@ -395,6 +398,8 @@ def main() -> None:
                          "perfect grasp point (home rotation); 0 = off")
     ap.add_argument("--place-error-cm", type=float, default=0.0,
                     help="research D21: shift only the place point by this much, random horizontal direction")
+    ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state (distance to the "
+                    "target, contact, lift, forces) and a stage label per episode; grading only")
     ap.add_argument("--grasp-shift-cm", type=float, default=0.0,
                     help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
                          "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
@@ -477,6 +482,8 @@ def main() -> None:
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["execute", "blend"] if args.blend > 0 else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
+                       + (["stage_label", "tags", "min_dist_cm", "first_close_step", "max_lift_cm", "max_joint_move",
+                           "max_force_n", "close_nearest"] if args.state_log else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
                        + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",
@@ -667,9 +674,17 @@ def main() -> None:
                         ep_, er_ = homing.pose_error(sim.state16(obs0), pre, hp["quat"])
                         wp = {"waypoint_steps": hr["home_steps"],
                               "waypoint_err_cm": round(100 * float(np.linalg.norm(ep_)), 1)}
+                slog = None
+                if args.state_log:
+                    from policy.state_log import RoboCasaStateLog
+                    slog = RoboCasaStateLog(env, task)
                 r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
-                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l)
+                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog)
                 r.update(wp)
+                if slog is not None:
+                    extra_row.update(slog.label(H_run, r["steps"], bool(r["success"])))
+                    outdir.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(outdir / f"{task}_ep{i:03d}_state.npz", **slog.arrays())
                 if args.log_signals:
                     fin = {}
                     if monitor is not None:          # the state the episode ended in (success or horizon)

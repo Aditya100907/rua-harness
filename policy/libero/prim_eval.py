@@ -375,6 +375,7 @@ def main() -> None:
     ap.add_argument("--handoff", default="", choices=("", "ap", "pa"),
                     help="D80: ap = arm A (--ckpt-a) until grasp + 3 cm lift, then arm P (--ckpt) from carry; pa = "
                          "arm P through grasp, then arm A. Per-step object z / contact / gripper saved per episode")
+    ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state and a stage label")
     ap.add_argument("--ckpt-a", default=None, help="--handoff: the whole-task (arm A) checkpoint")
     ap.add_argument("--inits", type=int, nargs="+", default=None, help="seq mode: run these init states only")
     a = ap.parse_args()
@@ -395,7 +396,9 @@ def main() -> None:
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
                                              "failed_at", "primitive"] + (["blend"] if a.blend > 0 else [])
-                       + (["handoff", "lifted_a"] if a.handoff else []),
+                       + (["handoff", "lifted_a"] if a.handoff else [])
+                       + (["stage_label", "tags", "min_dist_cm", "first_close_step", "max_lift_cm", "max_joint_move",
+                           "max_force_n", "close_nearest"] if a.state_log else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()
@@ -437,6 +440,16 @@ def main() -> None:
                 from policy.libero.carry_thresholds import load as _ct
                 g.carry_rule = _ct().get(a.task)
             g.grasp_need = 15 if a.grasp_rule == "hold15" else 5
+            slog, _st_slog = None, None
+            if a.state_log:         # D82: per-step simulator state over the whole episode (grading only)
+                from policy.state_log import LiberoStateLog
+                slog, _st_slog = LiberoStateLog(env), env.step
+
+                def _sl_step(act, _s=_st_slog):
+                    o = _s(act)
+                    slog.step(float(np.asarray(act)[6]))
+                    return o
+                env.step = _sl_step
             oks, steps, failed, t, ends, ran, retries, k = [], [], "", 0, [], [], 0, 0
             bridge = {} if a.blend > 0 else None
             trace = [] if i < a.trace else None
@@ -491,6 +504,12 @@ def main() -> None:
                 rows = [dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(ran),
                              prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
                              prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))]
+            if slog is not None:
+                env.step = _st_slog
+                rows[0].update(slog.label(H, int(rows[0]["steps"]), bool(rows[0]["success"])))
+                td = out.with_suffix("")
+                td.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(td / f"{name}_ep{i:03d}_state.npz", **slog.arrays())
             if alog:
                 td = out.with_suffix("")
                 td.mkdir(parents=True, exist_ok=True)

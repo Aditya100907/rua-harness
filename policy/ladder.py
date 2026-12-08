@@ -325,10 +325,18 @@ def perceive_step_command(env, runner, obs, step: Step | None = None) -> None:
                                 or "-")
 
 
+_SLOG = {"on": False, "logs": []}     # D82 (--state-log): one state log per chain step's policy segment, grading only
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
     perceive_step_command(env, runner, obs, step)
+    slog = None
+    if _SLOG["on"]:
+        from policy.state_log import RoboCasaStateLog
+        slog = RoboCasaStateLog(step_env(env, step), step.task)
+        _SLOG["logs"].append((step.task, slog, budget))
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
@@ -337,6 +345,8 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
         for a in sim.lerobot_to_env_action(chunk[:execute]):
             obs, _, _, _ = env.step(a)
             t += 1
+            if slog is not None:
+                slog.step(float(a[6]))
             if step.check(env):
                 ever = True
                 if gated:
@@ -816,6 +826,8 @@ def main() -> None:
                     "(default policy/ladder_starts.json, v1; the v2 modes need policy/ladder_starts_v2.json)")
     ap.add_argument("--video-dir", default="", help="D81 failure notes: save each episode as mp4 (left + right + "
                     "wrist views, every 2nd env step) to <dir>/<chain>_seed<seed>_<ok|fail>.mp4")
+    ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state for each chain step's "
+                    "policy segment, stage label of the first failed step (grading only)")
     ap.add_argument("--seeds-file", default="", help="JSON {chain: [seeds]}: run exactly these seeds "
                                                      "(episode = seed - seed0), not seed0..seed0+episodes-1")
     args = ap.parse_args()
@@ -891,7 +903,10 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         new = not out.exists()
         f = open(out, "a", newline="")
-        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+        d82c = ["d82_step", "d82_task"] + [f"d82_{c}" for c in ("stage_label", "tags", "min_dist_cm", "first_close_step",
+                                                                   "max_lift_cm", "max_joint_move", "max_force_n",
+                                                                   "close_nearest")]
+        w = csv.DictWriter(f, fieldnames=COLS + (d82c if args.state_log else []), extrasaction="ignore")
         if new:
             w.writeheader()
     seed_list = [args.seed0 + i for i in range(args.episodes)]
@@ -906,6 +921,7 @@ def main() -> None:
         env.rng = np.random.default_rng(seed)
         obs = env.reset()
         VID["frames"], VID["n"] = ([] if args.video_dir else None), 0
+        _SLOG["on"], _SLOG["logs"] = bool(args.state_log), []
         steps, why = build_chain(env, args.chain, obs)
         row = dict(task=f"ladder_{args.chain}", episode=i, seed=seed, llm_calls=0, input_tokens=0, output_tokens=0,
                    cost_usd=0, code_commit=commit, checkpoint_step=step_ckpt, format=runner.format if runner else "",
@@ -1021,6 +1037,19 @@ def main() -> None:
                    shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
         print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",
                                                   "shift_eef_m", "seconds")}), flush=True)
+        if _SLOG["logs"]:       # D82: label the first failed step (gated chains stop there)
+            k = next((j for j, v in enumerate(succ) if not v), None)
+            if k is not None and k < len(_SLOG["logs"]):
+                tk, sl, bud = _SLOG["logs"][k]
+                lab = sl.label(bud, int(nst[k]), False)
+                if ever[k]:
+                    lab["tags"] = (lab["tags"] + " undid_success").strip()
+                row.update({f"d82_{c}": v for c, v in lab.items()}, d82_step=k + 1, d82_task=tk)
+            sd = Path(args.video_dir or (Path(args.out).parent if args.out else ".")) / "state"
+            sd.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(sd / f"{args.chain}_seed{seed}_state.npz",
+                                **{f"s{j + 1}_{c}": v for j, (_, sl, _) in enumerate(_SLOG["logs"])
+                                   for c, v in sl.arrays().items()})
         if VID["frames"]:
             import imageio
             Path(args.video_dir).mkdir(parents=True, exist_ok=True)
