@@ -38,7 +38,8 @@ CLOSE_WIN = 10         # aim miss: nearest target distance over the first 10 ste
 D85_COLS = ["d85_label", "d85_tags", "d85_event_step", "d85_steps", "aim_dist_cm", "aim_err_target_cm",
             "aim_err_policy_cm", "aim_err_go_cm", "hover_speed_cms", "slip_lift_cm", "collateral_obj",
             "collateral_cm", "collateral_fixture_move", "handover", "aim_site_dist_cm", "aim_two_finger",
-            "d85_label_touch_rule", "grasp_budget_no_close", "d85_unlabelled_sub"]
+            "d85_label_touch_rule", "grasp_budget_no_close", "d85_unlabelled_sub", "d85_label_rule_a",
+            "d85_label_rule_c", "aim_pad_local_cm", "aim_opening_cm"]
 LABEL_COLS = LABEL_COLS + D85_COLS
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -74,7 +75,7 @@ class StateLog:
         self.z0 = None if self.obj_body is None else float(self.d.xpos[self.obj_body][2])
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
         self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove",
-                                    "gpos", "tpos", "two", "coll", "cfix", "tilt")}
+                                    "gpos", "tpos", "two", "coll", "cfix", "tilt", "sdist", "inpad")}
         self.closes = []            # D85: every close onset: step, G, T, O, O_surf, nearest other object (name, cm)
         self.T = None               # D83: the target point given to the policy (world), set by the caller; None = none
         self.close_info = None      # D83: G, T, O (body / interaction point and nearest surface point) at the first close
@@ -104,6 +105,12 @@ class StateLog:
         self.cjoints = [int(self.m.jnt_qposadr[j]) for j in range(self.m.njnt)
                         if int(self.m.jnt_type[j]) in (2, 3) and int(self.m.jnt_qposadr[j]) not in own
                         and not bn(self.m.jnt_bodyid[j]).startswith(robot_pre)]
+        gn = lambda g: mj.mj_id2name(self.m, mj.mjtObj.mjOBJ_GEOM, int(g)) or ""      # noqa: E731
+        pads = [g for g in self._gset if "pad" in gn(g)]
+        self._padL = [g for g in pads if g in self._lf or "finger1" in gn(g)]
+        self._padR = [g for g in pads if g in self._rf or "finger2" in gn(g)]
+        if not (self._padL and self._padR):           # no pad geoms: the finger geoms stand in
+            self._padL, self._padR = sorted(self._lf), sorted(self._rf)
         self.cq0 = np.array([self.d.qpos[a] for a in self.cjoints]) if self.cjoints else np.zeros(0)
         self.R0 = None if self.obj_body is None else np.asarray(self.d.xmat[self.obj_body], float).reshape(3, 3).copy()
 
@@ -169,6 +176,66 @@ class StateLog:
             best = min(best, float(np.linalg.norm(np.asarray(self.d.site_xpos[sid]) - p)))
         return best
 
+    def target_points(self, c=None) -> np.ndarray:
+        """World points standing for the target: mesh vertices, and for other geoms the 8 box corners plus the box
+        point nearest c."""
+        out = []
+        for g in self.target:
+            R = np.asarray(self.d.geom_xmat[g], float).reshape(3, 3)
+            x = np.asarray(self.d.geom_xpos[g], float)
+            if int(self.m.geom_type[g]) == 7 and int(self.m.geom_dataid[g]) >= 0:
+                mid = int(self.m.geom_dataid[g])
+                a0, n = int(self.m.mesh_vertadr[mid]), int(self.m.mesh_vertnum[mid])
+                out.append(x + np.asarray(self.m.mesh_vert[a0:a0 + n], float) @ R.T)
+            else:
+                aabb = np.asarray(self.m.geom_aabb[g], float)
+                cen, h = x + R @ aabb[:3], aabb[3:]
+                corners = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * h
+                pts = [cen + corners @ R.T]
+                if c is not None:
+                    pts.append((cen + R @ np.clip(R.T @ (np.asarray(c) - cen), -h, h))[None])
+                out.append(np.vstack(pts))
+        for sid in self.points:
+            out.append(np.asarray(self.d.site_xpos[sid], float)[None])
+        return np.vstack(out) if out else np.zeros((0, 3))
+
+    def pad_region(self):
+        """D85 rule (b): the box swept by the closing pads. Centre = midpoint of the pad centres, axis 0 = pad to pad
+        (half size = half the opening), axes 1-2 = the left pad's other two axes (half sizes = its box half sizes)."""
+        if not (self._padL and self._padR):
+            return None
+        L = np.asarray(self.d.geom_xpos[self._padL], float).mean(0)
+        Rr = np.asarray(self.d.geom_xpos[self._padR], float).mean(0)
+        u = Rr - L
+        op = float(np.linalg.norm(u))
+        if op < 1e-6:
+            return None
+        u /= op
+        g = self._padL[0]
+        Rp = np.asarray(self.d.geom_xmat[g], float).reshape(3, 3)
+        hs = np.asarray(self.m.geom_aabb[g], float)[3:]
+        k = int(np.argmax(np.abs(Rp.T @ u)))
+        others = [i for i in range(3) if i != k]
+        a1 = Rp[:, others[0]] - (Rp[:, others[0]] @ u) * u
+        a1 /= np.linalg.norm(a1)
+        a2 = np.cross(u, a1)
+        return (L + Rr) / 2, np.stack([u, a1, a2], 1), np.array([op / 2, hs[others[0]], hs[others[1]]]), op
+
+    def in_pad(self, margin: float = AIM_M):
+        """(target inside the pad region grown by margin, the target point nearest the region centre in the region's
+        frame (cm), opening (cm))"""
+        reg = self.pad_region()
+        if reg is None:
+            return 0, None, None
+        c, R, h, op = reg
+        pts = self.target_points(c)
+        if not len(pts):
+            return 0, None, round(100 * op, 1)
+        loc = (pts - c) @ R
+        ins = bool((np.abs(loc) <= h + margin).all(1).any())
+        near = loc[int(np.argmin(np.linalg.norm(np.maximum(np.abs(loc) - h, 0), axis=1)))]
+        return int(ins), np.round(100 * near, 1), round(100 * op, 1)
+
     def grip_pos(self):
         return np.asarray(self.d.site_xpos[self.site])
 
@@ -211,7 +278,14 @@ class StateLog:
                                 "O_surf": self.surface_point(p), "near": near,
                                 "T": None if self.T is None else np.asarray(self.T, float).copy()})
         if self.closes and len(self.rec["dist"]) - self.closes[-1]["step"] < CLOSE_WIN:
-            self.closes[-1].setdefault("sd", []).append(self.site_dist(p))
+            c_ = self.closes[-1]
+            c_.setdefault("sd", []).append(self.site_dist(p))
+            ip, loc, op = self.in_pad()
+            c_.setdefault("ip", []).append(ip)
+            c_.setdefault("loc", []).append(loc)
+            c_.setdefault("op", []).append(op)
+            if getattr(self, "frame_fn", None) is not None:
+                self.frame_fn(c_["step"], len(self.rec["dist"]) - c_["step"], loc, op)
         if closed and self.close_nearest is None and self.others:
             self.close_nearest = min(self.others, key=lambda n: np.linalg.norm(
                 np.asarray(self.d.xpos[self.others[n]]) - p))
@@ -219,6 +293,8 @@ class StateLog:
         r["dist"].append(dist); r["dist_box"].append(dbox); r["dist_center"].append(dcen); r["grip"].append(float(grip_cmd)); r["touch"].append(touch); r["force"].append(fmax)
         r["obj_dz"].append(np.nan if self.obj_body is None else float(self.d.xpos[self.obj_body][2]) - self.z0)
         r["gpos"].append(p.copy())
+        r["sdist"].append(self.site_dist(p))      # grip site to target (vertex / box); inside box <=> dist_box == 0
+        r["inpad"].append(self.in_pad()[0] if closed else 0)
         r["two"].append(int(bool(tl and tr)) if (self._lf and self._rf) else touch)
         r["coll"].append(max((float(np.linalg.norm(np.asarray(self.d.xpos[v]) - self._oth0[k])) for k, v in
                               self._oth.items()), default=0.0))
@@ -263,7 +339,7 @@ class StateLog:
             return ""
         return max(self._oth, key=lambda k: float(np.linalg.norm(np.asarray(self.d.xpos[self._oth[k]]) - self._oth0[k])))
 
-    def d85(self, a: dict, handover: dict | None = None, rule: str = "fingers") -> dict:
+    def d85(self, a: dict, handover: dict | None = None, rule: str = "b") -> dict:
         """D85 primary label = the earliest event: bad_handover (step start), aim_miss (close onset), slip (contact lost),
         collateral / collateral_fixture (first crossing), hovering (end); none = unlabelled. Tags: collateral,
         collateral_fixture, bad_handover wherever they occur; wrong_object on an aim miss closing nearer another object."""
@@ -291,12 +367,23 @@ class StateLog:
             dmin = float(a["dist"][w].min())
             if rule == "touch":      # first D85 version: any gripper-target contact or gripper geoms within 2 cm exempts
                 miss = dmin > AIM_M and not bool((a["touch"][w] > 0).any())
-            else:                    # 4a, Dec 8: target between the fingers (both pads touch it) or grip site within 2 cm
+            else:
+                # rule b (4a, Dec 8, final): exempt = two-finger contact, or the target inside the pad region grown by
+                # 2 cm; rule a = two-finger contact only; rule c = two-finger contact or grip site within 2 cm
                 sd = c.get("sd") or [float("inf")]
+                ip = c.get("ip") or [0]
                 two = bool((a["two"][w] > 0).any())
-                miss = min(sd[:e - k] or sd[:1]) > AIM_M and not two
+                m_ = max(e - k, 1)
+                if rule == "a":
+                    miss = not two
+                elif rule == "c":
+                    miss = min(sd[:m_]) > AIM_M and not two
+                else:
+                    miss = not any(ip[:m_]) and not two
+                loc = next((x for x in (c.get("loc") or []) if x is not None), None)
                 out.update(aim_site_dist_cm=round(100 * min(sd), 1) if np.isfinite(min(sd)) else "",
-                           aim_two_finger=int(two))
+                           aim_two_finger=int(two), aim_pad_local_cm="" if loc is None else " ".join(map(str, loc)),
+                           aim_opening_cm=next((x for x in (c.get("op") or []) if x is not None), ""))
             if miss:
                 ev.append((k, "aim_miss"))
                 cm = lambda u, v: round(100 * float(np.linalg.norm(np.asarray(u) - np.asarray(v))), 1)   # noqa: E731
@@ -397,9 +484,12 @@ class StateLog:
         out.update(self.approach(a))
         out.update(self.d85(a, handover))
         out["d85_label_touch_rule"] = self.d85(a, handover, rule="touch")["d85_label"]
+        out["d85_label_rule_a"] = self.d85(a, handover, rule="a")["d85_label"]
+        out["d85_label_rule_c"] = self.d85(a, handover, rule="c")["d85_label"]
         out["grasp_budget_no_close"] = getattr(self, "budget_no_close", "")
         if success:
-            out["d85_label"] = out["d85_label_touch_rule"] = "success"
+            for k_ in ("d85_label", "d85_label_touch_rule", "d85_label_rule_a", "d85_label_rule_c"):
+                out[k_] = "success"
         return out
 
 
@@ -435,6 +525,22 @@ class RoboCasaStateLog(StateLog):
         self.others = {k: v for k, v in obj_ids.items()}
         self.rate = float(getattr(env, "control_freq", 20))
         self._init_common()
+        import os
+        fd = os.environ.get("RUA_CLOSE_FRAMES")      # diagnosis: frames of the first 10 steps of each close
+        if fd:
+            from pathlib import Path
+            self._fd, self._env = Path(fd), env
+            self._fd.mkdir(parents=True, exist_ok=True)
+            self._tag = f"{task}_{id(self) % 10000:04d}"
+            self.frame_fn = self._save_frame
+
+    def _save_frame(self, close_step: int, j: int, loc, op) -> None:
+        import imageio
+        cams = ["robot0_agentview_left", "robot0_agentview_right", "robot0_eye_in_hand"]
+        ims = [self._env.sim.render(width=320, height=320, camera_name=c)[::-1] for c in cams]
+        loc_s = "na" if loc is None else "_".join(f"{v:+.1f}" for v in loc)
+        imageio.imwrite(self._fd / f"{self._tag}_close{close_step:04d}_k{j:02d}_padloc{loc_s}_open{op}.png",
+                        np.concatenate(ims, 1))
 
 
 class LiberoStateLog(StateLog):
