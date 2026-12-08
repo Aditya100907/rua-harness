@@ -54,6 +54,7 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
         from policy.state_log import RoboCasaStateLog
         step_log, step0 = RoboCasaStateLog(view, step.task), env.step
         ladder.mark_handover(step_log)
+        step_log.budget_no_close = 0
         ladder._SLOG["logs"].append((step.task, step_log, budget))
 
         def _stl(a, _s=step0):
@@ -107,6 +108,10 @@ def _prim_loop(env, runner, step, obs, budget, gated, execute, agent, view, ps, 
                     fh.write(json.dumps({"seed": ladder._STATE_SEED.get("seed"), "chain_task": step.task,
                                          "primitive": name, "ok": r["ok"], "steps": r["steps"], "budget": b,
                                          "T": None if tgt is None else [float(x) for x in tgt], **lab}) + "\n")
+            if step_log is not None and name == "grasp" and not r["ok"] and r["steps"] >= b:
+                # D85 (4a): the grasp primitive used its whole 1.5 x p90 budget without one close command
+                if not any(g > 0 for g in step_log.rec["grip"][-r["steps"]:]):
+                    step_log.budget_no_close = getattr(step_log, "budget_no_close", 0) + 1
             ms += time.time() - tm
             t += r["steps"]
             attempt.append({"primitive": name, "done": r["ok"], "steps": r["steps"]})
