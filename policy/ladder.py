@@ -814,6 +814,8 @@ def main() -> None:
     ap.add_argument("--pointer", default="", help="pointing model checkpoint (gated_home_base_seen)")
     ap.add_argument("--starts-file", default="", help="fixture offsets / joints file for the oracle and seen modes "
                     "(default policy/ladder_starts.json, v1; the v2 modes need policy/ladder_starts_v2.json)")
+    ap.add_argument("--video-dir", default="", help="D81 failure notes: save each episode as mp4 (left + right + "
+                    "wrist views, every 2nd env step) to <dir>/<chain>_seed<seed>_<ok|fail>.mp4")
     ap.add_argument("--seeds-file", default="", help="JSON {chain: [seeds]}: run exactly these seeds "
                                                      "(episode = seed - seed0), not seed0..seed0+episodes-1")
     args = ap.parse_args()
@@ -863,6 +865,18 @@ def main() -> None:
         env = make_env(base, sorted(cams), depth=True)
     else:
         env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=(seen or (runner is not None and runner.format in DEPTH_FORMATS)) and not args.probe)
+    VID = {"frames": None, "n": 0}
+    if args.video_dir:      # D81: one wrapper on env.step, so every policy, homing and drive step is recorded
+        vcams = [c for c in ("left", "right", "wrist") if c in (set(runner.cams) | cams)]
+        _st0 = env.step
+
+        def _vstep(a, _s=_st0):
+            out = _s(a)
+            if VID["frames"] is not None and VID["n"] % 2 == 0:
+                VID["frames"].append(np.concatenate(list(sim.images(out[0], vcams)), axis=1))
+            VID["n"] += 1
+            return out
+        env.step = _vstep
     step_ckpt = ""
     if args.ckpt:
         import re
@@ -891,6 +905,7 @@ def main() -> None:
         torch.manual_seed(seed)
         env.rng = np.random.default_rng(seed)
         obs = env.reset()
+        VID["frames"], VID["n"] = ([] if args.video_dir else None), 0
         steps, why = build_chain(env, args.chain, obs)
         row = dict(task=f"ladder_{args.chain}", episode=i, seed=seed, llm_calls=0, input_tokens=0, output_tokens=0,
                    cost_usd=0, code_commit=commit, checkpoint_step=step_ckpt, format=runner.format if runner else "",
@@ -1006,6 +1021,11 @@ def main() -> None:
                    shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
         print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",
                                                   "shift_eef_m", "seconds")}), flush=True)
+        if VID["frames"]:
+            import imageio
+            Path(args.video_dir).mkdir(parents=True, exist_ok=True)
+            imageio.mimsave(Path(args.video_dir) / f"{args.chain}_seed{seed}_{'ok' if row['success'] else 'fail'}.mp4",
+                            VID["frames"], fps=10)
         if w:
             w.writerow(row); f.flush()
 
