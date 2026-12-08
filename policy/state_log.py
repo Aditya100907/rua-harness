@@ -32,6 +32,13 @@ LABEL_COLS = ["stage_label", "stage_height_rule", "tags", "dist_kind", "min_dist
               "approach_class", "approach_speed_cms", "close_err_target_cm", "close_err_policy_cm",
               "close_err_go_body_cm", "close_err_go_surf_cm"]
 MOVE_EPS = 0.02        # fixture joint change (rad or m) counted as "moved"
+# D85 (Adi, Dec 8: FINAL label set; thresholds fixed before results, research agent's picks where Adi gave none)
+AIM_M, SLIP_CMS, COLL_M, COLL_FIX, TILT_DEG = 0.02, 1.0, 0.03, 0.02, 20.0
+CLOSE_WIN = 10         # aim miss: nearest target distance over the first 10 steps of a close (fingers closing)
+D85_COLS = ["d85_label", "d85_tags", "d85_event_step", "d85_steps", "aim_dist_cm", "aim_err_target_cm",
+            "aim_err_policy_cm", "aim_err_go_cm", "hover_speed_cms", "slip_lift_cm", "collateral_obj",
+            "collateral_cm", "collateral_fixture_move", "handover"]
+LABEL_COLS = LABEL_COLS + D85_COLS
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
 
@@ -66,7 +73,8 @@ class StateLog:
         self.z0 = None if self.obj_body is None else float(self.d.xpos[self.obj_body][2])
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
         self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove",
-                                    "gpos", "tpos")}
+                                    "gpos", "tpos", "two", "coll", "cfix", "tilt")}
+        self.closes = []            # D85: every close onset: step, G, T, O, O_surf, nearest other object (name, cm)
         self.T = None               # D83: the target point given to the policy (world), set by the caller; None = none
         self.close_info = None      # D83: G, T, O (body / interaction point and nearest surface point) at the first close
         if not hasattr(self, "rate"):
@@ -81,6 +89,22 @@ class StateLog:
         coll = lambda g: int(self.m.geom_contype[g]) or int(self.m.geom_conaffinity[g])     # noqa: E731
         self._gcoll = [g for g in sorted(self._gset) if coll(g)] or sorted(self._gset)
         self._tcoll = [g for g in self.target if coll(g)] or list(self.target)
+        # D85: finger sides (two-finger contact), other objects (collateral), other fixtures' joints (collateral-fixture),
+        # the object's start orientation (tilt)
+        import mujoco as mj
+        bn = lambda b: mj.mj_id2name(self.m, mj.mjtObj.mjOBJ_BODY, int(b)) or ""    # noqa: E731
+        side = {g: bn(self.m.geom_bodyid[g]) for g in self._gset}
+        self._lf = {g for g, n in side.items() if "leftfinger" in n or "joint1_tip" in n or "left_inner" in n}
+        self._rf = {g for g, n in side.items() if "rightfinger" in n or "joint2_tip" in n or "right_inner" in n}
+        self._oth = {k: v for k, v in (self.others or {}).items() if v != self.obj_body}
+        self._oth0 = {k: np.asarray(self.d.xpos[v], float).copy() for k, v in self._oth.items()}
+        robot_pre = ("robot0_", "gripper0_", "mobilebase0_", "mount0_")
+        own = set(self.joints)
+        self.cjoints = [int(self.m.jnt_qposadr[j]) for j in range(self.m.njnt)
+                        if int(self.m.jnt_type[j]) in (2, 3) and int(self.m.jnt_qposadr[j]) not in own
+                        and not bn(self.m.jnt_bodyid[j]).startswith(robot_pre)]
+        self.cq0 = np.array([self.d.qpos[a] for a in self.cjoints]) if self.cjoints else np.zeros(0)
+        self.R0 = None if self.obj_body is None else np.asarray(self.d.xmat[self.obj_body], float).reshape(3, 3).copy()
 
     def true_dist(self, want_point: bool = False):
         """min distance between gripper and target collision geoms (capped at 0.2 m); with want_point also the target-
@@ -92,7 +116,11 @@ class StateLog:
             for g2 in self._tcoll:
                 v = float(mujoco.mj_geomDistance(self.m, self.d, g1, g2, best, ft))
                 if v < best:
-                    best, pt = v, ft[3:6].copy()
+                    # fromto can come back in either order (MuJoCo orders the pair by geom type): keep the end that
+                    # lies on the target geom
+                    a_, b_ = ft[0:3].copy(), ft[3:6].copy()
+                    best = v
+                    pt = b_ if box_dist(self.m, self.d, [g2], b_) <= box_dist(self.m, self.d, [g2], a_) else a_
         best = max(best, 0.0)
         return (best, pt if pt is not None else self.obj_point()) if want_point else best
 
@@ -132,7 +160,7 @@ class StateLog:
             dp = min(float(np.linalg.norm(np.asarray(self.d.site_xpos[s]) - p)) for s in self.points)
             dist, dbox = min(dist, dp), min(dbox, dp)
         dcen = float("nan") if self.obj_body is None else float(np.linalg.norm(np.asarray(self.d.xpos[self.obj_body]) - p))
-        touch, fmax = 0, 0.0
+        touch, fmax, tl, tr = 0, 0.0, 0, 0
         f6 = np.zeros(6)
         import mujoco
         for j in range(self.d.ncon):
@@ -143,8 +171,10 @@ class StateLog:
                 continue
             other = g2 if r1 else g1
             if other in self._tset:
-                if (g1 if r1 else g2) in self._gset:
+                rg = g1 if r1 else g2
+                if rg in self._gset:
                     touch = 1
+                tl, tr = tl or rg in self._lf, tr or rg in self._rf
             elif other not in self._rset:
                 mujoco.mj_contactForce(self.m, self.d, j, f6)
                 fmax = max(fmax, abs(float(f6[0])))
@@ -153,6 +183,13 @@ class StateLog:
             self.close_info = {"step": len(self.rec["dist"]), "G": p.copy(), "O": self.obj_point(),
                                "O_surf": self.surface_point(p),
                                "T": None if self.T is None else np.asarray(self.T, float).copy()}
+        prev_open = not self.rec["grip"] or self.rec["grip"][-1] <= 0
+        if closed and prev_open:
+            near = min(((k, float(np.linalg.norm(np.asarray(self.d.xpos[v]) - p))) for k, v in self._oth.items()),
+                       key=lambda x: x[1], default=("", np.inf))
+            self.closes.append({"step": len(self.rec["dist"]), "G": p.copy(), "O": self.obj_point(),
+                                "O_surf": self.surface_point(p), "near": near,
+                                "T": None if self.T is None else np.asarray(self.T, float).copy()})
         if closed and self.close_nearest is None and self.others:
             self.close_nearest = min(self.others, key=lambda n: np.linalg.norm(
                 np.asarray(self.d.xpos[self.others[n]]) - p))
@@ -160,6 +197,17 @@ class StateLog:
         r["dist"].append(dist); r["dist_box"].append(dbox); r["dist_center"].append(dcen); r["grip"].append(float(grip_cmd)); r["touch"].append(touch); r["force"].append(fmax)
         r["obj_dz"].append(np.nan if self.obj_body is None else float(self.d.xpos[self.obj_body][2]) - self.z0)
         r["gpos"].append(p.copy())
+        r["two"].append(int(bool(tl and tr)) if (self._lf and self._rf) else touch)
+        r["coll"].append(max((float(np.linalg.norm(np.asarray(self.d.xpos[v]) - self._oth0[k])) for k, v in
+                              self._oth.items()), default=0.0))
+        r["cfix"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.cjoints]) - self.cq0).max())
+                         if self.cjoints else 0.0)
+        if self.R0 is not None:
+            R = np.asarray(self.d.xmat[self.obj_body], float).reshape(3, 3)
+            c = np.clip((np.trace(self.R0.T @ R) - 1) / 2, -1, 1)
+            r["tilt"].append(float(np.degrees(np.arccos(c))))
+        else:
+            r["tilt"].append(np.nan)
         r["tpos"].append(np.full(3, np.nan) if self.T is None else np.asarray(self.T, float))
         r["jmove"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.joints]) - self.q0).max())
                           if self.joints else 0.0)
@@ -188,10 +236,83 @@ class StateLog:
                    close_err_policy_cm="" if T is None else cm(G, T))
         return out
 
+    def coll_name(self) -> str:
+        if not self._oth:
+            return ""
+        return max(self._oth, key=lambda k: float(np.linalg.norm(np.asarray(self.d.xpos[self._oth[k]]) - self._oth0[k])))
+
+    def d85(self, a: dict, handover: dict | None = None) -> dict:
+        """D85 primary label = the earliest event: bad_handover (step start), aim_miss (close onset), slip (contact lost),
+        collateral / collateral_fixture (first crossing), hovering (end); none = unlabelled. Tags: collateral,
+        collateral_fixture, bad_handover wherever they occur; wrong_object on an aim miss closing nearer another object."""
+        n = len(a["dist"])
+        out = {c: "" for c in D85_COLS}
+        out["d85_steps"] = n
+        if not n:
+            out.update(d85_label="unlabelled", d85_event_step=-1)
+            return out
+        g = a["gpos"]
+        sp = np.r_[0.0, np.linalg.norm(np.diff(g, axis=0), axis=1)] * self.rate * 100          # cm/s per step
+        sp5 = np.convolve(sp, np.ones(5) / 5, mode="full")[:n]                                  # trailing 5-step mean
+        ev, tags = [], []
+        if handover and handover.get("bad"):
+            ev.append((-1, "bad_handover")); tags.append("bad_handover")
+            out["handover"] = handover.get("why", "")
+        for c in self.closes:                                    # aim miss: first close that never gets within 2 cm
+            k = c["step"]
+            if k >= n:
+                continue
+            e = k
+            while e < min(n, k + CLOSE_WIN) and a["grip"][e] > 0:
+                e += 1
+            dmin = float(a["dist"][k:max(e, k + 1)].min())
+            on = bool((a["touch"][k:max(e, k + 1)] > 0).any())
+            if dmin > AIM_M and not on:
+                ev.append((k, "aim_miss"))
+                cm = lambda u, v: round(100 * float(np.linalg.norm(np.asarray(u) - np.asarray(v))), 1)   # noqa: E731
+                G, O, Os, T = c["G"], c["O"], c["O_surf"], c["T"]
+                out.update(aim_dist_cm=round(100 * dmin, 1), aim_err_go_cm=cm(G, Os),
+                           aim_err_target_cm="" if T is None else cm(T, O),
+                           aim_err_policy_cm="" if T is None else cm(G, T))
+                if c["near"][0] and c["near"][1] < float(np.linalg.norm(np.asarray(Os) - np.asarray(G))):
+                    tags.append("wrong_object")
+                break
+        if self.obj_body is not None:                                       # slip: objects
+            held = np.flatnonzero((a["obj_dz"] >= LIFT_M) & (a["two"] > 0))
+        else:                                                               # fixtures: handle / knob held closed
+            held = np.flatnonzero((a["touch"] > 0) & (a["grip"] > 0))
+        if len(held):
+            L = int(held[0])
+            lost = np.flatnonzero((a["touch"][L:] == 0) & (a["grip"][L:] > 0) & (sp5[L:] >= SLIP_CMS))
+            if len(lost):
+                ev.append((L + int(lost[0]), "slip"))
+                out["slip_lift_cm"] = "" if self.obj_body is None else round(100 * float(np.nanmax(a["obj_dz"][L:])), 1)
+        cc = np.flatnonzero(a["coll"] > COLL_M)
+        if len(cc):
+            ev.append((int(cc[0]), "collateral")); tags.append("collateral")
+            out.update(collateral_obj=self.coll_name(), collateral_cm=round(100 * float(a["coll"].max()), 1))
+        cf = np.flatnonzero(a["cfix"] >= COLL_FIX)
+        if len(cf):
+            ev.append((int(cf[0]), "collateral_fixture")); tags.append("collateral_fixture")
+            out["collateral_fixture_move"] = round(float(a["cfix"].max()), 3)
+        closed_on = bool(((a["grip"] > 0) & (a["touch"] > 0)).any())
+        hs = float(sp[max(1, n - HOVER_WINDOW):].mean()) if n > 1 else 0.0
+        out["hover_speed_cms"] = round(hs, 2)
+        if hs < HOVER_CMS and not closed_on:
+            ev.append((n - 1, "hovering"))
+        if ev:
+            t, lab = min(ev, key=lambda x: x[0])
+            out.update(d85_label=lab, d85_event_step=t)
+        else:
+            out.update(d85_label="unlabelled", d85_event_step=-1)
+        out["d85_tags"] = " ".join(dict.fromkeys(tags))
+        return out
+
     def arrays(self) -> dict:
         return {k: np.asarray(v, np.float64) for k, v in self.rec.items()}
 
-    def label(self, horizon: int, steps: int, success: bool, target_name: str = "obj") -> dict:
+    def label(self, horizon: int, steps: int, success: bool, target_name: str = "obj",
+              handover: dict | None = None) -> dict:
         a = self.arrays()
         n = len(a["dist"])
         out = {"min_dist_cm": round(100 * float(a["dist"].min()), 1) if n else "",
@@ -240,6 +361,9 @@ class StateLog:
                 height_stage = "grasped_lost" if dropped else "grasped_not_placed"
         out.update(stage_label=stage, tags=" ".join(tags), stage_height_rule=height_stage or stage)
         out.update(self.approach(a))
+        out.update(self.d85(a, handover))
+        if success:
+            out["d85_label"] = "success"
         return out
 
 
@@ -299,5 +423,5 @@ class LiberoStateLog(StateLog):
         self.rate = float(getattr(e, "control_freq", 20))
         self._init_common()
 
-    def label(self, horizon: int, steps: int, success: bool, target_name: str = "") -> dict:
-        return super().label(horizon, steps, success, target_name or self._main_name)
+    def label(self, horizon: int, steps: int, success: bool, target_name: str = "", handover=None) -> dict:
+        return super().label(horizon, steps, success, target_name or self._main_name, handover)

@@ -328,6 +328,32 @@ def perceive_step_command(env, runner, obs, step: Step | None = None) -> None:
 _SLOG = {"on": False, "logs": []}     # D82 (--state-log): one state log per chain step's policy segment, grading only
 
 
+def mark_handover(slog) -> None:
+    """D85: at a step's start, the previous step's object tilt from its own step-start orientation (deg)."""
+    slog.handover_tilt = None
+    if _SLOG["logs"]:
+        prev = _SLOG["logs"][-1][1]
+        if prev.R0 is not None:
+            R = np.asarray(prev.d.xmat[prev.obj_body], float).reshape(3, 3)
+            slog.handover_tilt = float(np.degrees(np.arccos(np.clip((np.trace(prev.R0.T @ R) - 1) / 2, -1, 1))))
+
+
+def handover_of(r: dict, k: int) -> dict | None:
+    """D85 bad hand-over at step k (> 0; the gated chain counted step k-1 done): step k-1's sim check false after
+    homing (prev_kept), or its object tilted > 20 deg. The 5 cm success-region test is the sim check itself."""
+    if k <= 0 or k >= len(_SLOG["logs"]):
+        return None
+    from policy.state_log import TILT_DEG
+    kept = r["prev_kept"][k - 1] if len(r.get("prev_kept", [])) >= k else None
+    tilt = getattr(_SLOG["logs"][k][1], "handover_tilt", None)
+    why = []
+    if kept == 0:
+        why.append("prev_check_false")
+    if tilt is not None and tilt > TILT_DEG:
+        why.append(f"tilt_{tilt:.0f}deg")
+    return {"bad": bool(why), "why": " ".join(why) or (f"ok tilt {tilt:.0f}" if tilt is not None else "ok")}
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
@@ -336,6 +362,7 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
     if _SLOG["on"]:
         from policy.state_log import RoboCasaStateLog
         slog = RoboCasaStateLog(step_env(env, step), step.task)
+        mark_handover(slog)
         _SLOG["logs"].append((step.task, slog, budget))
     t, ever, ms = 0, False, 0.0
     while t < budget:
@@ -1039,7 +1066,7 @@ def main() -> None:
             k = next((j for j, v in enumerate(succ) if not v), None)
             if k is not None and k < len(_SLOG["logs"]):
                 tk, sl, bud = _SLOG["logs"][k]
-                lab = sl.label(bud, int(nst[k]), False)
+                lab = sl.label(bud, int(nst[k]), False, handover=handover_of(r, k))
                 if ever[k]:
                     lab["tags"] = (lab["tags"] + " undid_success").strip()
                 row.update({f"d82_{c}": v for c, v in lab.items()}, d82_step=k + 1, d82_task=tk)
