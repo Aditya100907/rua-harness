@@ -20,6 +20,8 @@ if nvidia-smi -L > /dev/null 2>&1; then
   echo "GPU node: software EGL device $MUJOCO_EGL_DEVICE_ID"
 fi
 T=($(cat $TASKS_FILE)); KEY=${T[$SLURM_ARRAY_TASK_ID]}; SUITE=${KEY%%/*}; NAME=${KEY#*/}
+# fail loudly (sacct FAILED) on an unreadable or relative TASKS_FILE: libero_common.sh cds to runs/libero (Dec 8)
+[[ -n "$KEY" ]] || { echo "no task at index $SLURM_ARRAY_TASK_ID in TASKS_FILE=$TASKS_FILE (use an absolute path)"; exit 2; }
 EPISODES=${EPISODES:-3}; VIDEO=${VIDEO:-$EPISODES}; NPROC=${NPROC:-3}; NOTE=${NOTE:-pilot}
 TID=$(python -c "
 from policy.libero import sim
