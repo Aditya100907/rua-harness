@@ -63,7 +63,28 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
             tgt, goal = agent.points(env, view, obs, step, grader, ps, item)
             hit: list = []
             tm = time.time()
-            obs, r = run_primitive(env, runner, grader, name, tgt, goal, obs, b, execute=execute, success_any=hit)
+            slog, st0 = None, None
+            if os.environ.get("RUA_STATE_LOG"):     # D82/D83 (grading only): one state log per primitive run
+                from policy.state_log import RoboCasaStateLog
+                slog, st0 = RoboCasaStateLog(view, step.task), env.step
+                slog.T = None if tgt is None else list(tgt)
+
+                def _sl(a, _s=st0):
+                    o = _s(a)
+                    slog.step(float(a[6]))
+                    return o
+                env.step = _sl
+            try:
+                obs, r = run_primitive(env, runner, grader, name, tgt, goal, obs, b, execute=execute, success_any=hit)
+            finally:
+                if slog is not None:
+                    env.step = st0
+            if slog is not None:
+                lab = slog.label(b, r["steps"], bool(r["ok"]))
+                with open(os.environ["RUA_STATE_LOG"], "a") as fh:
+                    fh.write(json.dumps({"seed": ladder._STATE_SEED.get("seed"), "chain_task": step.task,
+                                         "primitive": name, "ok": r["ok"], "steps": r["steps"], "budget": b,
+                                         "T": None if tgt is None else [float(x) for x in tgt], **lab}) + "\n")
             ms += time.time() - tm
             t += r["steps"]
             attempt.append({"primitive": name, "done": r["ok"], "steps": r["steps"]})
