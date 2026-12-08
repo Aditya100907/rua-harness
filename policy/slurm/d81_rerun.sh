@@ -34,22 +34,22 @@ json.dump(d, open('$O/seeds.json', 'w'))"
   for CH in cab fix sink; do
     for s in $(seq 0 $((NPROC / 3))); do
       python -m policy.ladder --ckpt $C/fsc_points_3d_dist_all18/ckpt_0240000.pt --chain $CH --mode gated_home_base_oracle2 \
-        --seed0 2000 --episodes 395 --seeds-file $O/seeds.json --shard $s --nshards $((NPROC / 3 + 1)) --device cpu \
+        --seed0 2000 --episodes 395 --seeds-file $O/seeds.json --starts-file $PROJ/apollo-lab/rua-harness/policy/ladder_starts_v2.json --shard $s --nshards $((NPROC / 3 + 1)) --device cpu \
         --note d81_chain --state-log --video-dir $O/video --out $O/${CH}_shard$s.csv > $O/${CH}_shard$s.log 2>&1 &
     done
   done
   wait ;;
 libero_p)
-  python -c "
-import json; s=json.load(open('$SEL')); d={}
-for e in s['libero_p']: d.setdefault(e['task'], []).append(str(e['init']))
-for t, v in d.items(): print(t, ' '.join(v))" |
+  # process substitution, not a pipe: the loop must run in this shell so that wait sees its background jobs
   while read T INITS; do
     N=${T#*/}
     python -m policy.libero.prim_eval --ckpt $C/libero_pilot_P_mse/ckpt_0010000.pt --prims-dir $SCR/libero_prims \
       --task $T --mode seq --grasp-rule lift3 --carry-rule demo --inits $INITS --video 999 --trace 999 --state-log \
       --out $O/$N.csv > $O/$N.log 2>&1 &
-  done
+  done < <(python -c "
+import json; s=json.load(open('$SEL')); d={}
+for e in s['libero_p']: d.setdefault(e['task'], []).append(str(e['init']))
+for t, v in d.items(): print(t, ' '.join(v))")
   wait ;;
 esac
 echo D81_RERUN_DONE $SRC
