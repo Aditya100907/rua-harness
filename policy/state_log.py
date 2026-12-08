@@ -75,7 +75,8 @@ class StateLog:
         self.z0 = None if self.obj_body is None else float(self.d.xpos[self.obj_body][2])
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
         self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove",
-                                    "gpos", "tpos", "two", "coll", "cfix", "tilt", "sdist", "inpad")}
+                                    "gpos", "tpos", "two", "coll", "cfix", "tilt", "sdist", "inpad",
+                                    "padout", "opening")}
         self.closes = []            # D85: every close onset: step, G, T, O, O_surf, nearest other object (name, cm)
         self.T = None               # D83: the target point given to the policy (world), set by the caller; None = none
         self.close_info = None      # D83: G, T, O (body / interaction point and nearest surface point) at the first close
@@ -234,6 +235,7 @@ class StateLog:
         loc = (pts - c) @ R
         ins = bool((np.abs(loc) <= h + margin).all(1).any())
         near = loc[int(np.argmin(np.linalg.norm(np.maximum(np.abs(loc) - h, 0), axis=1)))]
+        self._last_out = float(np.linalg.norm(np.maximum(np.abs(loc) - h, 0), axis=1).min())   # m outside the region
         return int(ins), np.round(100 * near, 1), round(100 * op, 1)
 
     def grip_pos(self):
@@ -294,7 +296,12 @@ class StateLog:
         r["obj_dz"].append(np.nan if self.obj_body is None else float(self.d.xpos[self.obj_body][2]) - self.z0)
         r["gpos"].append(p.copy())
         r["sdist"].append(self.site_dist(p))      # grip site to target (vertex / box); inside box <=> dist_box == 0
-        r["inpad"].append(self.in_pad()[0] if closed else 0)
+        if closed:
+            self._last_out = np.nan
+            ip_, _, op_ = self.in_pad()
+            r["inpad"].append(ip_); r["padout"].append(self._last_out); r["opening"].append(np.nan if op_ is None else op_)
+        else:
+            r["inpad"].append(0); r["padout"].append(np.nan); r["opening"].append(np.nan)
         r["two"].append(int(bool(tl and tr)) if (self._lf and self._rf) else touch)
         r["coll"].append(max((float(np.linalg.norm(np.asarray(self.d.xpos[v]) - self._oth0[k])) for k, v in
                               self._oth.items()), default=0.0))
