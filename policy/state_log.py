@@ -26,8 +26,11 @@ from __future__ import annotations
 import numpy as np
 
 REACH_M, LIFT_M, DROP_M = 0.05, 0.03, 0.01
+HOVER_WINDOW, HOVER_CMS = 50, 1.0      # D83: last 50 control steps before the first close; under 1.0 cm/s = hovering
 LABEL_COLS = ["stage_label", "stage_height_rule", "tags", "dist_kind", "min_dist_cm", "min_dist_box_cm",
-              "center_dist_at_min_cm", "first_close_step", "max_lift_cm", "max_joint_move", "max_force_n", "close_nearest"]
+              "center_dist_at_min_cm", "first_close_step", "max_lift_cm", "max_joint_move", "max_force_n", "close_nearest",
+              "approach_class", "approach_speed_cms", "close_err_target_cm", "close_err_policy_cm",
+              "close_err_go_body_cm", "close_err_go_surf_cm"]
 MOVE_EPS = 0.02        # fixture joint change (rad or m) counted as "moved"
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -62,7 +65,12 @@ class StateLog:
     def _init_common(self):
         self.z0 = None if self.obj_body is None else float(self.d.xpos[self.obj_body][2])
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
-        self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove")}
+        self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove",
+                                    "gpos", "tpos")}
+        self.T = None               # D83: the target point given to the policy (world), set by the caller; None = none
+        self.close_info = None      # D83: G, T, O (body / interaction point and nearest surface point) at the first close
+        if not hasattr(self, "rate"):
+            self.rate = 20.0
         self.close_nearest = None
         self._tset, self._rset = set(self.target), set(self.robot)
         nm = getattr(self, "_names", None)
@@ -74,13 +82,44 @@ class StateLog:
         self._gcoll = [g for g in sorted(self._gset) if coll(g)] or sorted(self._gset)
         self._tcoll = [g for g in self.target if coll(g)] or list(self.target)
 
-    def true_dist(self) -> float:
+    def true_dist(self, want_point: bool = False):
+        """min distance between gripper and target collision geoms (capped at 0.2 m); with want_point also the target-
+        side nearest point (searched up to 2 m)."""
         import mujoco
-        best, ft = 0.2, np.zeros(6)
+        cap = 2.0 if want_point else 0.2
+        best, ft, pt = cap, np.zeros(6), None
         for g1 in self._gcoll:
             for g2 in self._tcoll:
-                best = min(best, float(mujoco.mj_geomDistance(self.m, self.d, g1, g2, best, ft)))
-        return max(best, 0.0)
+                v = float(mujoco.mj_geomDistance(self.m, self.d, g1, g2, best, ft))
+                if v < best:
+                    best, pt = v, ft[3:6].copy()
+        best = max(best, 0.0)
+        return (best, pt if pt is not None else self.obj_point()) if want_point else best
+
+    def obj_point(self) -> np.ndarray:
+        """O: the object's body position; fixture: the mean of the interaction geoms (or sites)."""
+        if self.obj_body is not None:
+            return np.asarray(self.d.xpos[self.obj_body], float).copy()
+        if len(self.target):
+            return np.asarray(self.d.geom_xpos[np.asarray(self.target)], float).mean(0)
+        if self.points:
+            return np.mean([np.asarray(self.d.site_xpos[s]) for s in self.points], 0)
+        return np.full(3, np.nan)
+
+    def surface_point(self, p) -> np.ndarray:
+        """Nearest point of the target to the grip site: geom distance (MuJoCo 3) or the nearest box point."""
+        if self.exact and self._tcoll:
+            return self.true_dist(want_point=True)[1]
+        if not len(self.target):
+            return self.obj_point()
+        g = np.asarray(self.target)
+        R = np.asarray(self.d.geom_xmat)[g].reshape(-1, 3, 3)
+        aabb = np.asarray(self.m.geom_aabb)[g]
+        c = np.asarray(self.d.geom_xpos)[g] + np.einsum("nij,nj->ni", R, aabb[:, :3])
+        loc = np.einsum("nji,nj->ni", R, np.asarray(p)[None] - c)
+        q = np.clip(loc, -aabb[:, 3:], aabb[:, 3:])
+        w = c + np.einsum("nij,nj->ni", R, q)
+        return w[int(np.argmin(np.linalg.norm(w - p, axis=1)))]
 
     def grip_pos(self):
         return np.asarray(self.d.site_xpos[self.site])
@@ -110,14 +149,44 @@ class StateLog:
                 mujoco.mj_contactForce(self.m, self.d, j, f6)
                 fmax = max(fmax, abs(float(f6[0])))
         closed = grip_cmd > 0
+        if closed and self.close_info is None:
+            self.close_info = {"step": len(self.rec["dist"]), "G": p.copy(), "O": self.obj_point(),
+                               "O_surf": self.surface_point(p),
+                               "T": None if self.T is None else np.asarray(self.T, float).copy()}
         if closed and self.close_nearest is None and self.others:
             self.close_nearest = min(self.others, key=lambda n: np.linalg.norm(
                 np.asarray(self.d.xpos[self.others[n]]) - p))
         r = self.rec
         r["dist"].append(dist); r["dist_box"].append(dbox); r["dist_center"].append(dcen); r["grip"].append(float(grip_cmd)); r["touch"].append(touch); r["force"].append(fmax)
         r["obj_dz"].append(np.nan if self.obj_body is None else float(self.d.xpos[self.obj_body][2]) - self.z0)
+        r["gpos"].append(p.copy())
+        r["tpos"].append(np.full(3, np.nan) if self.T is None else np.asarray(self.T, float))
         r["jmove"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.joints]) - self.q0).max())
                           if self.joints else 0.0)
+
+    def approach(self, a: dict) -> dict:
+        """D83: hover or commit, from the gripper-site speed over the last HOVER_WINDOW control steps before the
+        first close (or the end); and at the close, target error |T-O|, policy error |G-T|, and |G-O|."""
+        n = len(a["dist"])
+        ci = self.close_info
+        end = ci["step"] if ci is not None else n
+        g = a["gpos"][max(0, end - HOVER_WINDOW):end + (1 if ci is not None and end < n else 0)]
+        sp = float(np.linalg.norm(np.diff(g, axis=0), axis=1).mean() * self.rate * 100) if len(g) > 1 else 0.0
+        out = {"approach_speed_cms": round(sp, 2)}
+        if ci is None:
+            out["approach_class"] = "hovering" if sp < HOVER_CMS else "moving_no_close"
+            return out
+        k = ci["step"]
+        reopen = np.flatnonzero(a["grip"][k:] <= 0)
+        spell = slice(k, k + (int(reopen[0]) if len(reopen) else n - k))
+        on_target = bool((a["touch"][spell] > 0).any())
+        out["approach_class"] = "closed_on_target" if on_target else "committed_miss"
+        cm = lambda u, v: round(100 * float(np.linalg.norm(np.asarray(u) - np.asarray(v))), 1)    # noqa: E731
+        G, O, Os, T = ci["G"], ci["O"], ci["O_surf"], ci["T"]
+        out.update(close_err_go_body_cm=cm(G, O), close_err_go_surf_cm=cm(G, Os),
+                   close_err_target_cm="" if T is None else cm(T, O),
+                   close_err_policy_cm="" if T is None else cm(G, T))
+        return out
 
     def arrays(self) -> dict:
         return {k: np.asarray(v, np.float64) for k, v in self.rec.items()}
@@ -170,6 +239,7 @@ class StateLog:
                 dropped = ((a["obj_dz"][after] < DROP_M) & (a["touch"][after] == 0)).any()
                 height_stage = "grasped_lost" if dropped else "grasped_not_placed"
         out.update(stage_label=stage, tags=" ".join(tags), stage_height_rule=height_stage or stage)
+        out.update(self.approach(a))
         return out
 
 
@@ -203,6 +273,7 @@ class RoboCasaStateLog(StateLog):
             self.joints = [int(m.jnt_qposadr[j]) for j in range(m.njnt)
                            if (m.joint_id2name(j) or "").startswith(part.fixture + "_")]
         self.others = {k: v for k, v in obj_ids.items()}
+        self.rate = float(getattr(env, "control_freq", 20))
         self._init_common()
 
 
@@ -225,6 +296,7 @@ class LiberoStateLog(StateLog):
         objs = getattr(e, "obj_body_id", {}) or {}
         self.others = dict(objs)
         self._main_name = next((k for k, v in objs.items() if v == main), "")
+        self.rate = float(getattr(e, "control_freq", 20))
         self._init_common()
 
     def label(self, horizon: int, steps: int, success: bool, target_name: str = "") -> dict:
