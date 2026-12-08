@@ -248,6 +248,100 @@ def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int
     return False, used, obs
 
 
+def run_whole(env, runner, g: Grader, obs, t_left: int, stop_on_lift: bool, execute: int = 8):
+    """Arm A (whole-task policy) on the live scene. D80 hand-off test. Stops at success, at t_left, or (stop_on_lift)
+    at the lift3 condition: gripper closed and touching the target, and the target 3 cm above its height at the
+    first closed contact, with contact unbroken since. Returns (status, steps, obs, lifted)."""
+    runner.env, runner.cmd = env, None
+    used, z0, lifted = 0, None, False
+    while used < t_left:
+        chunk = runner.act(obs)
+        if chunk is None or len(chunk) == 0:
+            break
+        for a in np.asarray(chunk, np.float64)[:execute]:
+            a = a.copy()
+            a[6] = 1.0 if a[6] > 0 else -1.0
+            g._last_close = a[6] > 0
+            obs, _, _, _ = env.step(np.clip(a, -1, 1))
+            used += 1
+            if env.check_success():
+                return "success", used, obs, lifted
+            if g._last_close and g.touching():
+                z0 = g.obj_z() if z0 is None else z0
+                if g.obj_z() - z0 >= LIFT_M:
+                    lifted = True
+                    if stop_on_lift:
+                        return "lifted", used, obs, lifted
+            else:
+                z0 = None
+            if used >= t_left:
+                break
+    return "timeout", used, obs, lifted
+
+
+def run_handoff(env, runner_p, runner_a, g: Grader, obs, seq: list, budget: dict, disp: dict, H: int,
+                direction: str, execute: int = 8) -> dict:
+    """D80 (Adi, Dec 8): ap = arm A until the lift3 condition, then arm P's plan from its first carry;
+    pa = arm P's plan through its first grasp (touch5), then arm A to the end. Per-step log: phase, object z,
+    touching, gripper command (grading only)."""
+    log, phase = [], {"p": ""}
+    step0 = env.step
+
+    def _step(act, _s=step0):
+        out = _s(act)
+        log.append((phase["p"], g.obj_z(), int(g.touching()), float(np.asarray(act)[6])))
+        return out
+    env.step = _step
+    t, ran, failed, lifted_a = 0, [], "", None
+    try:
+        if direction == "ap":
+            phase["p"] = "A"
+            st, used, obs, lifted_a = run_whole(env, runner_a, g, obs, H, stop_on_lift=True, execute=execute)
+            t += used
+            ran.append(f"A:{st}")
+            if st == "lifted":
+                k = seq.index("carry")
+                for nm in seq[k:]:
+                    if nm in ("carry", "pull") and not g.touching():
+                        failed = f"{nm}_not_held"
+                        break
+                    phase["p"] = f"P:{nm}"
+                    ok, used, obs = run_primitive(env, runner_p, g, nm, oracle_cmd(nm, g, disp), obs,
+                                                  budget.get(nm, 64), execute=execute, t_left=H - t)
+                    t += used
+                    ran.append(f"P:{nm}:{int(ok)}")
+                    if env.check_success():
+                        break
+                    if not ok:
+                        failed = f"P:{nm}"
+                        break
+            elif st != "success":
+                failed = "A:no_lift"
+        else:
+            k = seq.index("grasp")
+            for nm in seq[:k + 1]:
+                phase["p"] = f"P:{nm}"
+                ok, used, obs = run_primitive(env, runner_p, g, nm, oracle_cmd(nm, g, disp), obs,
+                                              budget.get(nm, 64), execute=execute, t_left=H - t)
+                t += used
+                ran.append(f"P:{nm}:{int(ok)}")
+                if not ok:
+                    failed = f"P:{nm}"
+                    break
+            if not failed and not env.check_success():
+                phase["p"] = "A"
+                st, used, obs, lifted_a = run_whole(env, runner_a, g, obs, H - t, stop_on_lift=False,
+                                                    execute=execute)
+                t += used
+                ran.append(f"A:{st}")
+                if st != "success":
+                    failed = "A:timeout"
+    finally:
+        env.step = step0
+    return {"success": int(env.check_success()), "steps": t, "ran": " ".join(ran), "failed": failed,
+            "lifted_a": lifted_a, "log": log}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -278,6 +372,11 @@ def main() -> None:
     ap.add_argument("--log-actions", type=int, default=0, help="seq mode: for the first N episodes write a JSONL per "
                     "executed step (prim, chunk_start, handoff, action before and after gripper binarisation, raw jump "
                     "inputs raw_new / raw_prev at each new chunk): bridging check")
+    ap.add_argument("--handoff", default="", choices=("", "ap", "pa"),
+                    help="D80: ap = arm A (--ckpt-a) until grasp + 3 cm lift, then arm P (--ckpt) from carry; pa = "
+                         "arm P through grasp, then arm A. Per-step object z / contact / gripper saved per episode")
+    ap.add_argument("--ckpt-a", default=None, help="--handoff: the whole-task (arm A) checkpoint")
+    ap.add_argument("--inits", type=int, nargs="+", default=None, help="seq mode: run these init states only")
     a = ap.parse_args()
     import torch
     suite, name = a.task.split("/")
@@ -295,7 +394,8 @@ def main() -> None:
     new = not out.exists()
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
-                                             "failed_at", "primitive"] + (["blend"] if a.blend > 0 else []),
+                                             "failed_at", "primitive"] + (["blend"] if a.blend > 0 else [])
+                       + (["handoff", "lifted_a"] if a.handoff else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()
@@ -309,7 +409,13 @@ def main() -> None:
         tid = [bm.get_task(i).name for i in range(bm.n_tasks)].index(name)
         info_states = sim.init_states(bm.get_task(tid))
     print("plan", seq, "budget", budget, flush=True)
-    for i in range(a.shard, a.episodes, a.nshards):
+    runner_a = None
+    if a.handoff:
+        assert a.mode == "seq" and a.ckpt_a, "--handoff needs --mode seq and --ckpt-a"
+        runner_a = LiberoPolicyRunner(a.ckpt_a, device=a.device)
+        runner_a.set_task(a.task, P.prim_text(seq[0]))      # its command text comes from task_command() per episode
+    eps_run = a.inits if a.inits is not None else list(range(a.episodes))
+    for i in eps_run[a.shard::a.nshards]:
         torch.manual_seed(i)
         t0 = time.time()
         frames = [] if (a.mode == "seq" and i < a.video) else None
@@ -335,6 +441,17 @@ def main() -> None:
             bridge = {} if a.blend > 0 else None
             trace = [] if i < a.trace else None
             alog, lg = ([], {}) if i < a.log_actions else (None, None)
+            if a.handoff:
+                hr = run_handoff(env, runner, runner_a, g, obs, seq, budget, disp, H, a.handoff, execute=a.execute)
+                td = out.with_suffix("")
+                td.mkdir(parents=True, exist_ok=True)
+                lgx = hr.pop("log")
+                np.savez(td / f"{name}_ep{i:03d}_handoff.npz", phase=np.array([x[0] for x in lgx]),
+                         obj_z=np.array([x[1] for x in lgx]), touch=np.array([x[2] for x in lgx]),
+                         grip=np.array([x[3] for x in lgx]))
+                rows = [dict(task=a.task, episode=i, seed=i, success=hr["success"], steps=hr["steps"],
+                             prim_seq=hr["ran"], failed_at=hr["failed"], handoff=a.handoff, lifted_a=hr["lifted_a"])]
+                k = len(seq)        # skip the plain sequence below
             while k < len(seq):
                 nm = seq[k]
                 k += 1
@@ -370,10 +487,10 @@ def main() -> None:
                     failed = nm
                     break
             succ = int(env.check_success())
-            row = dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(ran),
-                       prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
-                       prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))
-            rows = [row]
+            if not a.handoff:
+                rows = [dict(task=a.task, episode=i, seed=i, success=succ, steps=t, prim_seq=" ".join(ran),
+                             prim_ok=",".join(map(str, oks)), prim_steps=",".join(map(str, steps)), failed_at=failed,
+                             prim_end=" ".join(ends), **({"blend": a.blend} if a.blend > 0 else {}))]
             if alog:
                 td = out.with_suffix("")
                 td.mkdir(parents=True, exist_ok=True)
