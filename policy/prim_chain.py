@@ -49,6 +49,26 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
     runner.env = env
     runner.quant = task_quantiles(runner.stats, step.task)
     agent.begin_step(env, obs, step, grader, ps)
+    step_log, step0 = None, None
+    if ladder._SLOG["on"]:      # D85 (--state-log): one state log for the whole chain step, labelled by ladder.main
+        from policy.state_log import RoboCasaStateLog
+        step_log, step0 = RoboCasaStateLog(view, step.task), env.step
+        ladder.mark_handover(step_log)
+        ladder._SLOG["logs"].append((step.task, step_log, budget))
+
+        def _stl(a, _s=step0):
+            o = _s(a)
+            step_log.step(float(a[6]))
+            return o
+        env.step = _stl
+    try:
+        return _prim_loop(env, runner, step, obs, budget, gated, execute, agent, view, ps, grader, step_log)
+    finally:
+        if step_log is not None:
+            env.step = step0
+
+
+def _prim_loop(env, runner, step, obs, budget, gated, execute, agent, view, ps, grader, step_log):
     t, ever, ms, trail, history = 0, False, 0.0, [], []
     while t < budget and not (gated and ever):
         items = agent.plan(env, obs, step, ps, history)
@@ -61,6 +81,8 @@ def prim_segment(env, runner, step, obs: dict, budget: int, gated: bool, execute
             if b <= 0:
                 break
             tgt, goal = agent.points(env, view, obs, step, grader, ps, item)
+            if step_log is not None:
+                step_log.T = None if tgt is None else list(tgt)
             hit: list = []
             tm = time.time()
             slog, st0 = None, None
