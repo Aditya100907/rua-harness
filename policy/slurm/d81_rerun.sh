@@ -16,7 +16,6 @@ if nvidia-smi -L > /dev/null 2>&1; then     # scavenge CPU job on a GPU node: so
   export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
   export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
 fi
-cd $PROJ/apollo-lab/rua-harness
 O=$SCR/d81/$SRC; mkdir -p $O
 SEL=$SCR/d81/selection.json
 case $SRC in
