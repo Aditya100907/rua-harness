@@ -37,7 +37,8 @@ AIM_M, SLIP_CMS, COLL_M, COLL_FIX, TILT_DEG = 0.02, 1.0, 0.03, 0.02, 20.0
 CLOSE_WIN = 10         # aim miss: nearest target distance over the first 10 steps of a close (fingers closing)
 D85_COLS = ["d85_label", "d85_tags", "d85_event_step", "d85_steps", "aim_dist_cm", "aim_err_target_cm",
             "aim_err_policy_cm", "aim_err_go_cm", "hover_speed_cms", "slip_lift_cm", "collateral_obj",
-            "collateral_cm", "collateral_fixture_move", "handover"]
+            "collateral_cm", "collateral_fixture_move", "handover", "aim_site_dist_cm", "aim_two_finger",
+            "d85_label_touch_rule", "grasp_budget_no_close"]
 LABEL_COLS = LABEL_COLS + D85_COLS
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -149,6 +150,25 @@ class StateLog:
         w = c + np.einsum("nij,nj->ni", R, q)
         return w[int(np.argmin(np.linalg.norm(w - p, axis=1)))]
 
+    def site_dist(self, p) -> float:
+        """Grip site to the target's nearest point (D85 aim test): mesh geoms = nearest mesh vertex (an upper bound,
+        tight on dense meshes), other geoms = oriented box (exact for boxes, a lower bound for round ones)."""
+        best = float("inf")
+        p = np.asarray(p, float)
+        for g in self.target:
+            if int(self.m.geom_type[g]) == 7 and int(self.m.geom_dataid[g]) >= 0:
+                mid = int(self.m.geom_dataid[g])
+                a0, n = int(self.m.mesh_vertadr[mid]), int(self.m.mesh_vertnum[mid])
+                v = np.asarray(self.m.mesh_vert[a0:a0 + n], float)
+                R = np.asarray(self.d.geom_xmat[g], float).reshape(3, 3)
+                w = np.asarray(self.d.geom_xpos[g], float) + v @ R.T
+                best = min(best, float(np.linalg.norm(w - p, axis=1).min()))
+            else:
+                best = min(best, box_dist(self.m, self.d, [g], p))
+        for sid in self.points:
+            best = min(best, float(np.linalg.norm(np.asarray(self.d.site_xpos[sid]) - p)))
+        return best
+
     def grip_pos(self):
         return np.asarray(self.d.site_xpos[self.site])
 
@@ -190,6 +210,8 @@ class StateLog:
             self.closes.append({"step": len(self.rec["dist"]), "G": p.copy(), "O": self.obj_point(),
                                 "O_surf": self.surface_point(p), "near": near,
                                 "T": None if self.T is None else np.asarray(self.T, float).copy()})
+        if self.closes and len(self.rec["dist"]) - self.closes[-1]["step"] < CLOSE_WIN:
+            self.closes[-1].setdefault("sd", []).append(self.site_dist(p))
         if closed and self.close_nearest is None and self.others:
             self.close_nearest = min(self.others, key=lambda n: np.linalg.norm(
                 np.asarray(self.d.xpos[self.others[n]]) - p))
@@ -241,7 +263,7 @@ class StateLog:
             return ""
         return max(self._oth, key=lambda k: float(np.linalg.norm(np.asarray(self.d.xpos[self._oth[k]]) - self._oth0[k])))
 
-    def d85(self, a: dict, handover: dict | None = None) -> dict:
+    def d85(self, a: dict, handover: dict | None = None, rule: str = "fingers") -> dict:
         """D85 primary label = the earliest event: bad_handover (step start), aim_miss (close onset), slip (contact lost),
         collateral / collateral_fixture (first crossing), hovering (end); none = unlabelled. Tags: collateral,
         collateral_fixture, bad_handover wherever they occur; wrong_object on an aim miss closing nearer another object."""
@@ -265,9 +287,17 @@ class StateLog:
             e = k
             while e < min(n, k + CLOSE_WIN) and a["grip"][e] > 0:
                 e += 1
-            dmin = float(a["dist"][k:max(e, k + 1)].min())
-            on = bool((a["touch"][k:max(e, k + 1)] > 0).any())
-            if dmin > AIM_M and not on:
+            w = slice(k, max(e, k + 1))
+            dmin = float(a["dist"][w].min())
+            if rule == "touch":      # first D85 version: any gripper-target contact or gripper geoms within 2 cm exempts
+                miss = dmin > AIM_M and not bool((a["touch"][w] > 0).any())
+            else:                    # 4a, Dec 8: target between the fingers (both pads touch it) or grip site within 2 cm
+                sd = c.get("sd") or [float("inf")]
+                two = bool((a["two"][w] > 0).any())
+                miss = min(sd[:e - k] or sd[:1]) > AIM_M and not two
+                out.update(aim_site_dist_cm=round(100 * min(sd), 1) if np.isfinite(min(sd)) else "",
+                           aim_two_finger=int(two))
+            if miss:
                 ev.append((k, "aim_miss"))
                 cm = lambda u, v: round(100 * float(np.linalg.norm(np.asarray(u) - np.asarray(v))), 1)   # noqa: E731
                 G, O, Os, T = c["G"], c["O"], c["O_surf"], c["T"]
@@ -362,8 +392,10 @@ class StateLog:
         out.update(stage_label=stage, tags=" ".join(tags), stage_height_rule=height_stage or stage)
         out.update(self.approach(a))
         out.update(self.d85(a, handover))
+        out["d85_label_touch_rule"] = self.d85(a, handover, rule="touch")["d85_label"]
+        out["grasp_budget_no_close"] = getattr(self, "budget_no_close", "")
         if success:
-            out["d85_label"] = "success"
+            out["d85_label"] = out["d85_label_touch_rule"] = "success"
         return out
 
 
