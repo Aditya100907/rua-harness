@@ -17,5 +17,9 @@ trap 'rm -f COMMIT' EXIT
 git rev-parse --short HEAD > COMMIT
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "$(cat COMMIT)-dirty" > COMMIT; fi
 if [ "$ON_BOUCHET" = 1 ]; then TARGET="$DEST/"; else TARGET="bouchet:$DEST/"; fi
-rsync -a ${SYNC_DRYRUN:+-n -i} --exclude .git --exclude __pycache__ --exclude paper/build --exclude /results/ ./ "$TARGET"   # results are written on the cluster; never push them (a push overwrote results/parts on Nov 29)
+# the primitives files and william/ are synced from their own worktree / not at all (rsync split, Dec 2); excluded here
+# so this script is the one sync for this tree and COMMIT stays current (it was stale from Nov 29 to Dec 8)
+rsync -a ${SYNC_DRYRUN:+-n -i} --exclude .git --exclude __pycache__ --exclude paper/build --exclude /results/ \
+  --exclude /william/ --exclude /policy/primitives.py --exclude /policy/prim_eval.py --exclude '/policy/slurm/prim_*' \
+  --exclude '/policy/slurm/primitives_*' --exclude '/scripts/prim_*' ./ "$TARGET"   # results are written on the cluster; never push them (a push overwrote results/parts on Nov 29)
 echo "${SYNC_DRYRUN:+dry run, nothing copied: }synced $(cat COMMIT) to $TARGET"
