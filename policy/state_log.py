@@ -38,7 +38,7 @@ CLOSE_WIN = 10         # aim miss: nearest target distance over the first 10 ste
 D85_COLS = ["d85_label", "d85_tags", "d85_event_step", "d85_steps", "aim_dist_cm", "aim_err_target_cm",
             "aim_err_policy_cm", "aim_err_go_cm", "hover_speed_cms", "slip_lift_cm", "collateral_obj",
             "collateral_cm", "collateral_fixture_move", "handover", "aim_site_dist_cm", "aim_two_finger",
-            "d85_label_touch_rule", "grasp_budget_no_close"]
+            "d85_label_touch_rule", "grasp_budget_no_close", "d85_unlabelled_sub"]
 LABEL_COLS = LABEL_COLS + D85_COLS
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -335,6 +335,10 @@ class StateLog:
             out.update(d85_label=lab, d85_event_step=t)
         else:
             out.update(d85_label="unlabelled", d85_event_step=-1)
+            # 4a, Dec 8: a named sub-count, not a label: still in a grasp at the end, gripper never opened after it
+            held = (a["two"][-1] > 0) if self._lf and self._rf else (a["touch"][-1] > 0)
+            if held and a["grip"][-1] > 0:
+                out["d85_unlabelled_sub"] = "never_released"
         out["d85_tags"] = " ".join(dict.fromkeys(tags))
         return out
 
