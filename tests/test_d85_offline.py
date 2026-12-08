@@ -1,0 +1,50 @@
+import numpy as np
+
+from policy.state_log import d85_offline
+
+
+def _arrays(n=60, close_at=30, padout=None, opening=None, two=None):
+    a = {k: np.zeros(n) for k in ("dist", "grip", "touch", "two", "obj_dz", "coll", "cfix", "sdist")}
+    a["grip"][:] = -1
+    a["grip"][close_at:] = 1
+    a["dist"][:] = 0.05
+    a["sdist"][:] = 0.05
+    a["gpos"] = np.cumsum(np.full((n, 3), 0.002), 0)          # moving 4 cm/s at 20 Hz: no hovering
+    a["tpos"] = np.zeros((n, 3))
+    a["opos"] = np.zeros((n, 3))
+    a["padout"] = np.full(n, np.nan)
+    a["opening"] = np.full(n, np.nan)
+    a["padax"] = np.full((n, 3), np.nan)
+    w = slice(close_at, close_at + 10)
+    a["padout"][w] = padout
+    a["opening"][w] = opening
+    a["padax"][w] = np.stack([np.zeros(10), np.asarray(padout), np.zeros(10)], 1)
+    if two is not None:
+        a["two"][w] = two
+    return a
+
+
+def test_sink_like_close_b_exempts_b1_misses():
+    # target top 0.9 cm under the pads at the first step, 3.6 cm when the fingers stop at 2.1 cm
+    po = np.linspace(0.009, 0.036, 10)
+    op = np.r_[np.linspace(8.6, 2.1, 9), 2.1]
+    a = _arrays(padout=po, opening=op)
+    assert d85_offline(a, "b")["label"] != "aim_miss"
+    r = d85_offline(a, "b1")
+    assert r["label"] == "aim_miss" and r["aim_step"] == 30
+    assert d85_offline(a, "b3")["label"] != "aim_miss"        # stopped at 2.1 cm, not under 1 cm: b3 = b here
+    assert d85_offline(a, "a")["label"] == "aim_miss"
+
+
+def test_grasp_between_pads_is_not_a_miss():
+    op = np.r_[np.linspace(8.0, 6.0, 5), np.full(5, 6.0)]     # stops on a 6 cm object
+    a = _arrays(padout=np.zeros(10), opening=op, two=np.r_[np.zeros(4), np.ones(6)])
+    for rule in ("b1", "b", "b2", "a", "c"):
+        assert d85_offline(a, rule)["label"] != "aim_miss", rule
+
+
+def test_height_split():
+    a = _arrays(padout=np.full(10, 0.05), opening=np.full(10, 1.0))
+    a["tpos"][30] = a["gpos"][30] - np.array([0.0, 0.0, 0.04])
+    r = d85_offline(a, "b1")
+    assert r["g_t_z_cm"] == 4.0 and r["g_t_xy_cm"] == 0.0

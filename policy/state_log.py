@@ -39,7 +39,7 @@ D85_COLS = ["d85_label", "d85_tags", "d85_event_step", "d85_steps", "aim_dist_cm
             "aim_err_policy_cm", "aim_err_go_cm", "hover_speed_cms", "slip_lift_cm", "collateral_obj",
             "collateral_cm", "collateral_fixture_move", "handover", "aim_site_dist_cm", "aim_two_finger",
             "d85_label_touch_rule", "grasp_budget_no_close", "d85_unlabelled_sub", "d85_label_rule_a",
-            "d85_label_rule_c", "aim_pad_local_cm", "aim_opening_cm"]
+            "d85_label_rule_c", "aim_pad_local_cm", "aim_opening_cm", "d85_label_b1"]
 LABEL_COLS = LABEL_COLS + D85_COLS
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -76,7 +76,7 @@ class StateLog:
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
         self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove",
                                     "gpos", "tpos", "two", "coll", "cfix", "tilt", "sdist", "inpad",
-                                    "padout", "opening")}
+                                    "padout", "opening", "padax", "opos")}
         self.closes = []            # D85: every close onset: step, G, T, O, O_surf, nearest other object (name, cm)
         self.T = None               # D83: the target point given to the policy (world), set by the caller; None = none
         self.close_info = None      # D83: G, T, O (body / interaction point and nearest surface point) at the first close
@@ -201,8 +201,9 @@ class StateLog:
         return np.vstack(out) if out else np.zeros((0, 3))
 
     def pad_region(self):
-        """D85 rule (b): the box swept by the closing pads. Centre = midpoint of the pad centres, axis 0 = pad to pad
-        (half size = half the opening), axes 1-2 = the left pad's other two axes (half sizes = its box half sizes)."""
+        """D85 rule (b): the box swept by the closing pads. Centre = midpoint of the pad centres; axis 0 = pad to pad
+        (half size = half the opening), axis 1 = approach (grip site z, made normal to axis 0), axis 2 = their cross
+        product; half sizes on axes 1-2 = the left pad box's extent along them."""
         if not (self._padL and self._padR):
             return None
         L = np.asarray(self.d.geom_xpos[self._padL], float).mean(0)
@@ -215,12 +216,12 @@ class StateLog:
         g = self._padL[0]
         Rp = np.asarray(self.d.geom_xmat[g], float).reshape(3, 3)
         hs = np.asarray(self.m.geom_aabb[g], float)[3:]
-        k = int(np.argmax(np.abs(Rp.T @ u)))
-        others = [i for i in range(3) if i != k]
-        a1 = Rp[:, others[0]] - (Rp[:, others[0]] @ u) * u
+        z = np.asarray(self.d.site_xmat[self.site], float).reshape(3, 3)[:, 2]     # grip site z = approach
+        a1 = z - (z @ u) * u
         a1 /= np.linalg.norm(a1)
         a2 = np.cross(u, a1)
-        return (L + Rr) / 2, np.stack([u, a1, a2], 1), np.array([op / 2, hs[others[0]], hs[others[1]]]), op
+        sup = lambda ax: float(np.abs(Rp.T @ ax) @ hs)       # noqa: E731  (the pad box's half extent along ax)
+        return (L + Rr) / 2, np.stack([u, a1, a2], 1), np.array([op / 2, sup(a1), sup(a2)]), op
 
     def in_pad(self, margin: float = AIM_M):
         """(target inside the pad region grown by margin, the target point nearest the region centre in the region's
@@ -235,7 +236,10 @@ class StateLog:
         loc = (pts - c) @ R
         ins = bool((np.abs(loc) <= h + margin).all(1).any())
         near = loc[int(np.argmin(np.linalg.norm(np.maximum(np.abs(loc) - h, 0), axis=1)))]
-        self._last_out = float(np.linalg.norm(np.maximum(np.abs(loc) - h, 0), axis=1).min())   # m outside the region
+        out_ = np.maximum(np.abs(loc) - h, 0)
+        j_ = int(np.argmin(np.linalg.norm(out_, axis=1)))
+        self._last_out = float(np.linalg.norm(out_[j_]))             # m outside the region
+        self._last_ax = out_[j_].copy()                              # per axis (pad-pad, pad axis 1, pad axis 2)
         return int(ins), np.round(100 * near, 1), round(100 * op, 1)
 
     def grip_pos(self):
@@ -297,11 +301,14 @@ class StateLog:
         r["gpos"].append(p.copy())
         r["sdist"].append(self.site_dist(p))      # grip site to target (vertex / box); inside box <=> dist_box == 0
         if closed:
-            self._last_out = np.nan
+            self._last_out, self._last_ax = np.nan, np.full(3, np.nan)
             ip_, _, op_ = self.in_pad()
             r["inpad"].append(ip_); r["padout"].append(self._last_out); r["opening"].append(np.nan if op_ is None else op_)
+            r["padax"].append(self._last_ax)
         else:
             r["inpad"].append(0); r["padout"].append(np.nan); r["opening"].append(np.nan)
+            r["padax"].append(np.full(3, np.nan))
+        r["opos"].append(self.obj_point())
         r["two"].append(int(bool(tl and tr)) if (self._lf and self._rf) else touch)
         r["coll"].append(max((float(np.linalg.norm(np.asarray(self.d.xpos[v]) - self._oth0[k])) for k, v in
                               self._oth.items()), default=0.0))
@@ -493,9 +500,12 @@ class StateLog:
         out["d85_label_touch_rule"] = self.d85(a, handover, rule="touch")["d85_label"]
         out["d85_label_rule_a"] = self.d85(a, handover, rule="a")["d85_label"]
         out["d85_label_rule_c"] = self.d85(a, handover, rule="c")["d85_label"]
+        b1 = d85_offline(a, "b1", self.rate, self.obj_body is not None, bool(handover and handover.get("bad")),
+                         bool(self._lf and self._rf))
+        out["d85_label_b1"] = b1["label"]
         out["grasp_budget_no_close"] = getattr(self, "budget_no_close", "")
         if success:
-            for k_ in ("d85_label", "d85_label_touch_rule", "d85_label_rule_a", "d85_label_rule_c"):
+            for k_ in ("d85_label", "d85_label_touch_rule", "d85_label_rule_a", "d85_label_rule_c", "d85_label_b1"):
                 out[k_] = "success"
         return out
 
@@ -574,3 +584,99 @@ class LiberoStateLog(StateLog):
 
     def label(self, horizon: int, steps: int, success: bool, target_name: str = "", handover=None) -> dict:
         return super().label(horizon, steps, success, target_name or self._main_name, handover)
+
+
+# ------------------------------------------------------------------------------------------------ D85, offline
+RULES = ("b1", "b", "b2", "b3", "a", "c", "touch")
+STOP_M = 0.001          # b1: the fingers have stopped when the opening changes by under 1 mm in a step
+
+
+def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = True, bad_handover: bool = False,
+                fingers: bool = True) -> dict:
+    """D85 primary label from the saved per-step arrays alone (state npz), for any aim rule:
+      b1  (primary, 4a Dec 8) judged at the step the fingers stop (opening change < 1 mm) or the window end: exempt if
+          two-finger contact by then, or the target inside the pad region grown by 2 cm at that step
+      b   exempt if inside the grown region at any step of the window, or two-finger contact
+      b2  as b, but no margin along the approach axis (2 cm on the other two)
+      b3  as b, and also a miss when the fingers close to under 1 cm with no two-finger contact
+      a   exempt only on two-finger contact;  c  two-finger contact or grip site within 2 cm;  touch  any contact or
+          gripper geoms within 2 cm (the first D85 version)
+    Aim-miss errors at the judged close: |G-T|, |G-O| (O = object body / fixture part centre) split into world z and
+    horizontal, and |T-O|."""
+    n = len(a["dist"])
+    out = {"label": "unlabelled", "event_step": -1, "aim_step": "", "g_t_cm": "", "g_t_z_cm": "", "g_t_xy_cm": "",
+           "g_o_cm": "", "g_o_z_cm": "", "g_o_xy_cm": "", "t_o_cm": "", "aim_opening_cm": "", "aim_padout_cm": "",
+           "sub": ""}
+    if not n:
+        return out
+    g = a["gpos"]
+    sp = np.r_[0.0, np.linalg.norm(np.diff(g, axis=0), axis=1)] * rate * 100
+    sp5 = np.convolve(sp, np.ones(5) / 5, mode="full")[:n]
+    grip, touch, two = a["grip"], a["touch"], a["two"] if fingers else a["touch"]
+    ev = [(-1, "bad_handover")] if bad_handover else []
+    onsets = [k for k in range(n) if grip[k] > 0 and (k == 0 or grip[k - 1] <= 0)]
+    for k in onsets:
+        e = k
+        while e < min(n, k + CLOSE_WIN) and grip[e] > 0:
+            e += 1
+        w = np.arange(k, max(e, k + 1))
+        tw = bool((two[w] > 0).any())
+        po, op, ax = a["padout"][w], a["opening"][w], a["padax"][w]
+        if rule == "touch":
+            miss = float(a["dist"][w].min()) > AIM_M and not bool((touch[w] > 0).any())
+        elif rule == "a":
+            miss = not tw
+        elif rule == "c":
+            miss = float(a["sdist"][w].min()) > AIM_M and not tw
+        elif rule == "b1":
+            j = len(w) - 1
+            for i in range(1, len(w)):
+                if np.isfinite(op[i]) and np.isfinite(op[i - 1]) and abs(op[i] - op[i - 1]) < 100 * STOP_M:
+                    j = i
+                    break
+            miss = not (bool((two[w[:j + 1]] > 0).any()) or (np.isfinite(po[j]) and po[j] <= AIM_M))
+        else:
+            if rule == "b2":
+                ins = np.isfinite(ax).all(1) & (ax[:, 1] <= 0) & (np.linalg.norm(ax[:, [0, 2]], axis=1) <= AIM_M)
+            else:
+                ins = np.isfinite(po) & (po <= AIM_M)
+            miss = not (bool(ins.any()) or tw)
+            if rule == "b3" and not miss:
+                miss = bool(np.nanmin(op) < 1.0) if np.isfinite(op).any() else False
+                miss = miss and not tw
+        if miss:
+            ev.append((k, "aim_miss"))
+            G, T, O = g[k], a["tpos"][k], a["opos"][k] if "opos" in a else np.full(3, np.nan)
+            f = lambda v: round(100 * float(v), 1) if np.isfinite(v) else ""                   # noqa: E731
+            out.update(aim_step=k, g_t_cm=f(np.linalg.norm(G - T)), g_t_z_cm=f(G[2] - T[2]),
+                       g_t_xy_cm=f(np.linalg.norm((G - T)[:2])), g_o_cm=f(np.linalg.norm(G - O)),
+                       g_o_z_cm=f(G[2] - O[2]), g_o_xy_cm=f(np.linalg.norm((G - O)[:2])),
+                       t_o_cm=f(np.linalg.norm(T - O)), aim_opening_cm=round(float(np.nanmin(op)), 1)
+                       if np.isfinite(op).any() else "", aim_padout_cm=round(100 * float(np.nanmin(po)), 1)
+                       if np.isfinite(po).any() else "")
+            break
+    if has_obj:
+        held = np.flatnonzero((a["obj_dz"] >= LIFT_M) & (two > 0))
+    else:
+        held = np.flatnonzero((touch > 0) & (grip > 0))
+    if len(held):
+        L = int(held[0])
+        lost = np.flatnonzero((touch[L:] == 0) & (grip[L:] > 0) & (sp5[L:] >= SLIP_CMS))
+        if len(lost):
+            ev.append((L + int(lost[0]), "slip"))
+    cc = np.flatnonzero(a["coll"] > COLL_M)
+    if len(cc):
+        ev.append((int(cc[0]), "collateral"))
+    cf = np.flatnonzero(a["cfix"] >= COLL_FIX)
+    if len(cf):
+        ev.append((int(cf[0]), "collateral_fixture"))
+    hs = float(sp[max(1, n - HOVER_WINDOW):].mean()) if n > 1 else 0.0
+    if hs < HOVER_CMS and not bool(((grip > 0) & (touch > 0)).any()):
+        ev.append((n - 1, "hovering"))
+    if ev:
+        out["event_step"], out["label"] = min(ev, key=lambda x: x[0])
+    elif two[-1] > 0 and grip[-1] > 0:
+        out["sub"] = "never_released"
+    out["tags"] = " ".join(t for t, c in (("collateral", len(cc)), ("collateral_fixture", len(cf)),
+                                          ("bad_handover", bad_handover)) if c)
+    return out
