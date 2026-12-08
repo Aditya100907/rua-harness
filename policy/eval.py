@@ -395,6 +395,9 @@ def main() -> None:
                          "perfect grasp point (home rotation); 0 = off")
     ap.add_argument("--place-error-cm", type=float, default=0.0,
                     help="research D21: shift only the place point by this much, random horizontal direction")
+    ap.add_argument("--grasp-shift-cm", type=float, default=0.0,
+                    help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
+                         "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
     ap.add_argument("--distractor-rate", type=float, default=0.0,
                     help="referent axis: per episode (by seed), put the grasp point on a distractor with this probability")
@@ -473,6 +476,7 @@ def main() -> None:
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["execute", "blend"] if args.blend > 0 else [])
+                       + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
                        + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",
@@ -588,6 +592,10 @@ def main() -> None:
                     opts["sentence_rename"] = True
                 if args.twin_point:
                     opts["twin"] = True
+                if args.grasp_shift_cm > 0:
+                    ang = np.random.default_rng(seed + 5179).uniform(0, 2 * np.pi)
+                    opts["grasp_shift"] = args.grasp_shift_cm / 100.0 * np.array([np.cos(ang), np.sin(ang), 0.0])
+                    extra_row["grasp_shift_xyz"] = " ".join(f"{v:.4f}" for v in opts["grasp_shift"])
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
                 instr = cmd["text"]
                 if runner.masker is not None:

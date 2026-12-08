@@ -71,7 +71,10 @@ class LiberoPolicyRunner:
         base = P.base_pose(self.env)
         _, main = P.target_bodies(self.env, spec)
         e = self.env.env
-        g = P.to_base(e.sim.data.body_xpos[main], base)
+        gw = np.asarray(e.sim.data.body_xpos[main], np.float64)
+        if getattr(self, "grasp_shift", None) is not None:      # D79 target-move test: world-frame, grasp only
+            gw = gw + self.grasp_shift
+        g = P.to_base(gw, base)
         pl = P.place_point(self.env, spec)
         return {"kv_text": P.command_text(spec), "grasp": g.tolist(),
                 "place": None if pl is None else P.to_base(pl, base).tolist(), "spec": spec}
@@ -198,7 +201,7 @@ def fixture_err_cm(env, moved: dict) -> float:
 
 
 def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=None,
-                wait: int = sim.WAIT_STEPS, eef=None) -> dict:
+                wait: int = sim.WAIT_STEPS, eef=None, grip=None) -> dict:
     """act_fn(obs, t) -> [H, 7] raw actions (t counts policy steps, after the wait). Returns a result dict."""
     t0 = time.time()
     obs = init_state() if callable(init_state) else sim.reset_to_state(env, init_state)
@@ -222,6 +225,8 @@ def run_episode(env, init_state, act_fn, horizon: int, execute: int = 8, video=N
             t += 1
             if eef is not None:         # --log-eef: world-frame end-effector position after each policy step
                 eef.append(np.asarray(obs["robot0_eef_pos"], np.float64).copy())
+            if grip is not None:
+                grip.append(float(a[6]))
             if video is not None:
                 video.append(np.concatenate(list(sim.images(obs, size=None)), axis=1))
             if env.check_success():
@@ -252,6 +257,9 @@ def main() -> None:
                     "episode i is seed i")
     ap.add_argument("--log-eef", action="store_true", help="save each episode's per-step end-effector position "
                     "(world frame) and all body positions after the settle steps to <out>_eef/task<tid>_ep<i>.npz")
+    ap.add_argument("--grasp-shift-cm", type=float, default=0.0,
+                    help="D79 target-move test: move the commanded grasp point this far, horizontally (world), "
+                         "direction from default_rng(episode + 5179); logged as grasp_shift_xyz; use with --log-eef")
     ap.add_argument("--pro-dir", default=None, help="policy.libero.pro_simcheck output (default $SCR/pro_simcheck)")
     args = ap.parse_args()
     import torch
@@ -270,7 +278,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     if runner:
         fmt = runner.format
-    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0", "fixture_err_cm"], extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0", "fixture_err_cm", "grasp_shift_xyz"], extrasaction="ignore")
     if new:
         w.writeheader()
     tids = args.tasks if args.tasks is not None else list(range(sim.n_tasks(args.suite)))
@@ -307,6 +315,10 @@ def main() -> None:
                         moved.update(m)
                         return obs
                 runner.env, runner.cmd = env, None          # points_2d: command from this episode's scene
+                runner.grasp_shift = None
+                if args.grasp_shift_cm > 0:
+                    ang = np.random.default_rng(i + 5179).uniform(0, 2 * np.pi)
+                    runner.grasp_shift = args.grasp_shift_cm / 100.0 * np.array([np.cos(ang), np.sin(ang), 0.0])
                 act = lambda o, t: runner.act(o)
                 if args.pro:     # after the settle steps: the scene must be liberopro's (fixtures within 0.1 cm)
                     def act(o, t, inner=act):
@@ -315,13 +327,16 @@ def main() -> None:
                             row_extra["fixture_err_cm"] = round(ferr, 3)
                         return inner(o, t)
                 row_extra = {}
+                if runner.grasp_shift is not None:
+                    row_extra["grasp_shift_xyz"] = " ".join(f"{v:.4f}" for v in runner.grasp_shift)
                 eef = [] if args.log_eef else None
-                r = run_episode(env, init, act, H, args.execute, frames, eef=eef)
+                grip = [] if args.log_eef else None
+                r = run_episode(env, init, act, H, args.execute, frames, eef=eef, grip=grip)
                 if eef is not None:
                     ed = Path(str(out.with_suffix("")) + "_eef")
                     ed.mkdir(parents=True, exist_ok=True)
                     b0 = r.get("bodies0") or {}
-                    np.savez(ed / f"task{tid:02d}_ep{i:03d}.npz", eef=np.asarray(eef), body_names=np.array(list(b0)),
+                    np.savez(ed / f"task{tid:02d}_ep{i:03d}.npz", eef=np.asarray(eef), grip=np.asarray(grip), body_names=np.array(list(b0)),
                              body_xpos0=np.asarray(list(b0.values())))
                 if runner.mark_check is not None and i == 0:     # what the policy saw: check the marks by eye
                     import imageio

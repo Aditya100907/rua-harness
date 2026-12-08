@@ -35,7 +35,8 @@ def _is_pick(task: str) -> bool:
 def perfect_command(env, task: str, rng: np.random.Generator | None = None, point_error_cm: float = 0.0,
                     place_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
-                    name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False) -> dict:
+                    name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False,
+                    grasp_shift=None) -> dict:
     from policy.paths import source_task
     from simlib.truth import object_names, object_position, target_part
     task = source_task(task)
@@ -72,6 +73,8 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
             v = rng.normal(size=3)
             p = np.asarray(p) + point_error_cm / 100.0 * v / np.linalg.norm(v)
         pts.append(None if p is None else np.asarray(p, dtype=np.float64))
+    if grasp_shift is not None and pts[0] is not None:     # D79 target-move test: grasp point only, fixed vector
+        pts[0] = pts[0] + np.asarray(grasp_shift, dtype=np.float64)
     if place_error_cm > 0 and pts[1] is not None:      # research D21: place point only, horizontal direction
         a = np.random.default_rng(int(rng.integers(1 << 31))).uniform(0, 2 * np.pi)
         pts[1] = pts[1] + place_error_cm / 100.0 * np.array([np.cos(a), np.sin(a), 0.0])
