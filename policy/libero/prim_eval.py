@@ -397,8 +397,7 @@ def main() -> None:
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
                                              "failed_at", "primitive"] + (["blend"] if a.blend > 0 else [])
                        + (["handoff", "lifted_a"] if a.handoff else [])
-                       + (["stage_label", "tags", "min_dist_cm", "first_close_step", "max_lift_cm", "max_joint_move",
-                           "max_force_n", "close_nearest"] if a.state_log else []),
+                       + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if a.state_log else []),
                        extrasaction="ignore")
     if new:
         w.writeheader()

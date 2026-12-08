@@ -482,8 +482,7 @@ def main() -> None:
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["execute", "blend"] if args.blend > 0 else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
-                       + (["stage_label", "tags", "min_dist_cm", "first_close_step", "max_lift_cm", "max_joint_move",
-                           "max_force_n", "close_nearest"] if args.state_log else [])
+                       + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
                        + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",

@@ -4,16 +4,19 @@ Per step: distance from the gripper's grip site to the target (the task object's
 handle, knob, button, rack), gripper command, gripper-target contact, object height, the largest contact normal
 force between the robot and anything that is not the target, and the target fixture's joint positions.
 
-Distance = grip site to the nearest target geom's bounding box (MuJoCo geom_aabb, in the geom frame). It is never
-more than the true surface distance (the box contains the geom), so "never reached" (> 5 cm) is conservative. The
-same measure runs in RoboCasa (MuJoCo 3.3.1) and LIBERO (2.3.7, which has no mj_geomDistance). For a target that
-is a site (no geoms), the site point is used.
+Distance (dist_kind): RoboCasa (MuJoCo 3.3.1) = true distance between the gripper's and the target's collision geoms
+(mj_geomDistance, capped at 20 cm). LIBERO (MuJoCo 2.3.7, no mj_geomDistance) = grip site to the nearest target geom's
+bounding box: a lower bound, loosest on long, thin or rotated geoms; LIBERO rows carry the caption "box distance (lower
+bound)" and, for borderline cases, center_dist_at_min_cm (grip site to the object's body origin). The box distance is
+logged in both (min_dist_box_cm). For a target that is a site (no geoms), the site point is used.
 
 Stage label (stage_label): one per failed episode.
   never_reached        min distance > 5 cm
   reached_no_grasp     within 5 cm, the object never rose 3 cm above its start while touched (lift3)
-  grasped_lost         lifted, then dropped: later back within 1 cm of its start height with no gripper contact
-  grasped_not_placed   lifted and not dropped back (still held, or set down somewhere else) at the end
+  grasped_lost         lifted, then gripper-target contact lost while the gripper is still commanded closed (slip or
+                       drop, at any height)
+  grasped_not_placed   lifted, then released (contact lost after the gripper was commanded open) or still held
+  stage_height_rule    the first drop rule, for comparison: lost = back within 1 cm of the start height, no contact
   reached_fixture_not_moved / reached_fixture_moved_partly   fixture tasks: largest joint change < / >= MOVE_EPS
 Secondary tags (tags): wrong_object (nearest scene object to the grip site at the first close is not the target),
 collision (robot contact force on a non-target body > FORCE_N), timeout (episode used its full horizon).
@@ -23,6 +26,8 @@ from __future__ import annotations
 import numpy as np
 
 REACH_M, LIFT_M, DROP_M = 0.05, 0.03, 0.01
+LABEL_COLS = ["stage_label", "stage_height_rule", "tags", "dist_kind", "min_dist_cm", "min_dist_box_cm",
+              "center_dist_at_min_cm", "first_close_step", "max_lift_cm", "max_joint_move", "max_force_n", "close_nearest"]
 MOVE_EPS = 0.02        # fixture joint change (rad or m) counted as "moved"
 FORCE_N = 50.0         # contact normal force counted as a collision (stated before any result)
 
@@ -57,20 +62,37 @@ class StateLog:
     def _init_common(self):
         self.z0 = None if self.obj_body is None else float(self.d.xpos[self.obj_body][2])
         self.q0 = np.array([self.d.qpos[a] for a in self.joints]) if self.joints else np.zeros(0)
-        self.rec = {k: [] for k in ("dist", "grip", "touch", "obj_dz", "force", "jmove")}
+        self.rec = {k: [] for k in ("dist", "dist_box", "dist_center", "grip", "touch", "obj_dz", "force", "jmove")}
         self.close_nearest = None
         self._tset, self._rset = set(self.target), set(self.robot)
         nm = getattr(self, "_names", None)
         self._gset = {g for g in self.robot if nm is None or nm[g].startswith("gripper0_")}      # touch: gripper only
+        # true geom distance (MuJoCo >= 3: mj_geomDistance): gripper collision geoms x target collision geoms
+        import mujoco
+        self.exact = hasattr(mujoco, "mj_geomDistance")
+        coll = lambda g: int(self.m.geom_contype[g]) or int(self.m.geom_conaffinity[g])     # noqa: E731
+        self._gcoll = [g for g in sorted(self._gset) if coll(g)] or sorted(self._gset)
+        self._tcoll = [g for g in self.target if coll(g)] or list(self.target)
+
+    def true_dist(self) -> float:
+        import mujoco
+        best, ft = 0.2, np.zeros(6)
+        for g1 in self._gcoll:
+            for g2 in self._tcoll:
+                best = min(best, float(mujoco.mj_geomDistance(self.m, self.d, g1, g2, best, ft)))
+        return max(best, 0.0)
 
     def grip_pos(self):
         return np.asarray(self.d.site_xpos[self.site])
 
     def step(self, grip_cmd: float) -> None:
         p = self.grip_pos()
-        dist = box_dist(self.m, self.d, self.target, p)
+        dbox = box_dist(self.m, self.d, self.target, p)
+        dist = self.true_dist() if (self.exact and self._tcoll) else dbox      # MuJoCo 2.3.7 (LIBERO): box only
         if self.points:
-            dist = min(dist, min(float(np.linalg.norm(np.asarray(self.d.site_xpos[s]) - p)) for s in self.points))
+            dp = min(float(np.linalg.norm(np.asarray(self.d.site_xpos[s]) - p)) for s in self.points)
+            dist, dbox = min(dist, dp), min(dbox, dp)
+        dcen = float("nan") if self.obj_body is None else float(np.linalg.norm(np.asarray(self.d.xpos[self.obj_body]) - p))
         touch, fmax = 0, 0.0
         f6 = np.zeros(6)
         import mujoco
@@ -92,7 +114,7 @@ class StateLog:
             self.close_nearest = min(self.others, key=lambda n: np.linalg.norm(
                 np.asarray(self.d.xpos[self.others[n]]) - p))
         r = self.rec
-        r["dist"].append(dist); r["grip"].append(float(grip_cmd)); r["touch"].append(touch); r["force"].append(fmax)
+        r["dist"].append(dist); r["dist_box"].append(dbox); r["dist_center"].append(dcen); r["grip"].append(float(grip_cmd)); r["touch"].append(touch); r["force"].append(fmax)
         r["obj_dz"].append(np.nan if self.obj_body is None else float(self.d.xpos[self.obj_body][2]) - self.z0)
         r["jmove"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.joints]) - self.q0).max())
                           if self.joints else 0.0)
@@ -104,6 +126,10 @@ class StateLog:
         a = self.arrays()
         n = len(a["dist"])
         out = {"min_dist_cm": round(100 * float(a["dist"].min()), 1) if n else "",
+               "dist_kind": "geom" if self.exact and self._tcoll else "box_lower_bound",
+               "min_dist_box_cm": round(100 * float(a["dist_box"].min()), 1) if n else "",
+               "center_dist_at_min_cm": "" if not n or self.obj_body is None
+               else round(100 * float(a["dist_center"][int(np.argmin(a["dist"]))]), 1),
                "first_close_step": int(np.flatnonzero(a["grip"] > 0)[0]) if n and (a["grip"] > 0).any() else -1,
                "max_lift_cm": "" if self.obj_body is None or not n else round(100 * float(np.nanmax(a["obj_dz"])), 1),
                "max_joint_move": round(float(a["jmove"].max()), 3) if n and self.joints else "",
@@ -116,6 +142,7 @@ class StateLog:
             tags.append("collision")
         if steps >= horizon:
             tags.append("timeout")
+        height_stage = None
         if success:
             stage = "success"
         elif not n or a["dist"].min() > REACH_M:
@@ -128,10 +155,21 @@ class StateLog:
             if not len(lifted):
                 stage = "reached_no_grasp"
             else:
-                after = slice(int(lifted[0]), None)
+                # gripper-state rule (4a, Dec 8): after the lift, the first loss of gripper-target contact; gripper
+                # still commanded closed = slip or drop at any height; commanded open = released (no success, so
+                # placed wrong); never lost = still held
+                L = int(lifted[0])
+                lost = np.flatnonzero(a["touch"][L:] == 0)
+                if not len(lost):
+                    stage = "grasped_not_placed"
+                else:
+                    k = L + int(lost[0])
+                    stage = "grasped_lost" if a["grip"][k] > 0 else "grasped_not_placed"
+                # start-height rule (first version), kept for comparison
+                after = slice(L, None)
                 dropped = ((a["obj_dz"][after] < DROP_M) & (a["touch"][after] == 0)).any()
-                stage = "grasped_lost" if dropped else "grasped_not_placed"
-        out.update(stage_label=stage, tags=" ".join(tags))
+                height_stage = "grasped_lost" if dropped else "grasped_not_placed"
+        out.update(stage_label=stage, tags=" ".join(tags), stage_height_rule=height_stage or stage)
         return out
 
 

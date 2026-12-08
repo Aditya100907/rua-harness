@@ -903,9 +903,7 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         new = not out.exists()
         f = open(out, "a", newline="")
-        d82c = ["d82_step", "d82_task"] + [f"d82_{c}" for c in ("stage_label", "tags", "min_dist_cm", "first_close_step",
-                                                                   "max_lift_cm", "max_joint_move", "max_force_n",
-                                                                   "close_nearest")]
+        d82c = ["d82_step", "d82_task"] + [f"d82_{c}" for c in __import__("policy.state_log", fromlist=["x"]).LABEL_COLS]
         w = csv.DictWriter(f, fieldnames=COLS + (d82c if args.state_log else []), extrasaction="ignore")
         if new:
             w.writeheader()
