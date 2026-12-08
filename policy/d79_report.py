@@ -54,18 +54,22 @@ def summarize(pairs: list) -> dict:
     return out
 
 
-def robocasa(base: Path, shift: Path) -> dict:
+def robocasa(base: str, shift: str) -> dict:
+    """base / shift: eval_array NOTEs (CSVs in results/parts/<NOTE>_<task>/, traj in runs/eval_media/<NOTE>/)."""
+    from policy import paths
+    parts, media = paths.REPO / "results" / "parts", paths.REPO.parent / "runs" / "eval_media"
     res = {}
     for task in ("PickPlaceCounterToCabinet", "OpenDrawer"):
-        csv_s = {int(r["seed"]): r for f in glob.glob(str(shift / f"**/*{task}*.csv"), recursive=True)
+        csv_s = {int(r["seed"]): r for f in glob.glob(str(parts / f"{shift}_{task}" / "shard*.csv"))
                  for r in csv.DictReader(open(f))}
-        csv_b = {int(r["seed"]): r for f in glob.glob(str(base / f"**/*{task}*.csv"), recursive=True)
+        csv_b = {int(r["seed"]): r for f in glob.glob(str(parts / f"{base}_{task}" / "shard*.csv"))
                  for r in csv.DictReader(open(f))}
+        base_d, shift_d = media / base, media / shift
         pairs = []
         for seed in sorted(set(csv_s) & set(csv_b)):
             i = seed - 1000
-            tb = glob.glob(str(base / f"**/{task}_ep{i:03d}_traj.npz"), recursive=True)
-            ts = glob.glob(str(shift / f"**/{task}_ep{i:03d}_traj.npz"), recursive=True)
+            tb = glob.glob(str(base_d / f"**/{task}_ep{i:03d}_traj.npz"), recursive=True)
+            ts = glob.glob(str(shift_d / f"**/{task}_ep{i:03d}_traj.npz"), recursive=True)
             if not tb or not ts:
                 continue
             B, S = np.load(tb[0]), np.load(ts[0])
@@ -110,7 +114,7 @@ def main() -> None:
     a = ap.parse_args()
     out = {}
     if a.robocasa_base:
-        out["robocasa"] = robocasa(Path(a.robocasa_base), Path(a.robocasa_shift))
+        out["robocasa"] = robocasa(a.robocasa_base, a.robocasa_shift)
     if a.libero_base:
         allp = []
         for b, sh in zip(a.libero_base, a.libero_shift):
