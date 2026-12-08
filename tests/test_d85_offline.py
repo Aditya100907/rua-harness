@@ -48,3 +48,18 @@ def test_height_split():
     a["tpos"][30] = a["gpos"][30] - np.array([0.0, 0.0, 0.04])
     r = d85_offline(a, "b1")
     assert r["g_t_z_cm"] == 4.0 and r["g_t_xy_cm"] == 0.0
+
+
+def test_subcounts():
+    # one pad, target in the region, no lift, never two-finger
+    a = _arrays(padout=np.zeros(10), opening=np.r_[np.linspace(8.0, 6.0, 5), np.full(5, 6.0)])
+    a["touch"][30:] = 1
+    a["dist"][:] = 0.0
+    r = d85_offline(a, "b1")
+    assert r["label"] == "unlabelled" and r["sub"] == "one_pad_close_no_lift"
+    # never within 5 cm and moving, never closed
+    b = _arrays(padout=np.full(10, np.nan), opening=np.full(10, np.nan))
+    b["grip"][:] = -1
+    b["dist"][:] = 0.2
+    r = d85_offline(b, "b1")
+    assert r["label"] == "unlabelled" and r["sub"] == "never_reached_moving"

@@ -83,7 +83,7 @@ def main() -> None:
         rep[s] = {"n_failed": len(R),
                   "labels_b1": dict(Counter(x["label_b1"] for x in R)),
                   "tags": dict(Counter(t for x in R for t in x["tags"].split())),
-                  "unlabelled_never_released": sum(x["sub"] == "never_released" for x in R),
+                  "unlabelled_sub": dict(Counter(x["sub"] for x in R if x["label_b1"] == "unlabelled" and x["sub"])),
                   "differ_from_b1": {k: sum(x[f"label_{k}"] != x["label_b1"] for x in R) for k in RULES if k != "b1"},
                   "aim_miss_median_cm": {k: med(k) for k in ("t_o_cm", "g_t_cm", "g_t_z_cm", "g_t_xy_cm", "g_o_cm",
                                                               "g_o_z_cm", "g_o_xy_cm")},

@@ -677,6 +677,11 @@ def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = T
         out["event_step"], out["label"] = min(ev, key=lambda x: x[0])
     elif two[-1] > 0 and grip[-1] > 0:
         out["sub"] = "never_released"
+    elif (has_obj and not (two > 0).any() and float(np.nanmax(a["obj_dz"])) < LIFT_M
+          and any(bool(((a["padout"][k:k + CLOSE_WIN] <= AIM_M) & (touch[k:k + CLOSE_WIN] > 0)).any()) for k in onsets)):
+        out["sub"] = "one_pad_close_no_lift"      # 4a, Dec 8 (pending Adi): closed on it with one pad, no lift
+    elif float(a["dist"].min()) > REACH_M and hs >= HOVER_CMS:
+        out["sub"] = "never_reached_moving"       # 4a, Dec 8 (pending Adi): never within 5 cm, still moving
     out["tags"] = " ".join(t for t, c in (("collateral", len(cc)), ("collateral_fixture", len(cf)),
                                           ("bad_handover", bad_handover)) if c)
     return out
