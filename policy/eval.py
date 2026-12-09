@@ -677,6 +677,8 @@ def main() -> None:
                 if args.state_log:
                     from policy.state_log import RoboCasaStateLog
                     slog = RoboCasaStateLog(env, task)
+                    gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
+                    slog.T = None if gw_ is None else list(np.asarray(gw_, float))      # D83: T = commanded point
                 r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
                                 video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog)
                 r.update(wp)

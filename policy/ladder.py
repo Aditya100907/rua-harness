@@ -363,6 +363,8 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
         from policy.state_log import RoboCasaStateLog
         slog = RoboCasaStateLog(step_env(env, step), step.task)
         mark_handover(slog)
+        gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
+        slog.T = None if gw_ is None else list(np.asarray(gw_, float))         # D83: T = the step's commanded point
         _SLOG["logs"].append((step.task, slog, budget))
     t, ever, ms = 0, False, 0.0
     while t < budget:

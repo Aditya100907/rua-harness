@@ -604,7 +604,7 @@ def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = T
     Aim-miss errors at the judged close: |G-T|, |G-O| (O = object body / fixture part centre) split into world z and
     horizontal, and |T-O|."""
     n = len(a["dist"])
-    out = {"label": "unlabelled", "event_step": -1, "aim_step": "", "g_t_cm": "", "g_t_z_cm": "", "g_t_xy_cm": "",
+    out = {"label": "unlabelled", "event_step": -1, "aim_step": "", "t_source": "", "g_t_cm": "", "g_t_z_cm": "", "g_t_xy_cm": "",
            "g_o_cm": "", "g_o_z_cm": "", "g_o_xy_cm": "", "t_o_cm": "", "aim_opening_cm": "", "aim_padout_cm": "",
            "sub": ""}
     if not n:
@@ -647,6 +647,12 @@ def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = T
         if miss:
             ev.append((k, "aim_miss"))
             G, T, O = g[k], a["tpos"][k], a["opos"][k] if "opos" in a else np.full(3, np.nan)
+            out["t_source"] = "command"
+            if not np.isfinite(T).all() and "opos" in a:
+                # no commanded point logged (D81 RoboCasa runs, oracle commands): proxy = the target point at the
+                # step start (object body / fixture part centre); |T-O| then = how far the target moved by the close
+                T = a["opos"][0]
+                out["t_source"] = "proxy_target_at_start"
             f = lambda v: round(100 * float(v), 1) if np.isfinite(v) else ""                   # noqa: E731
             out.update(aim_step=k, g_t_cm=f(np.linalg.norm(G - T)), g_t_z_cm=f(G[2] - T[2]),
                        g_t_xy_cm=f(np.linalg.norm((G - T)[:2])), g_o_cm=f(np.linalg.norm(G - O)),
