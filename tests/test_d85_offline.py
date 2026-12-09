@@ -79,3 +79,10 @@ def test_fixture_collateral_is_tag_only_and_new_subcounts():
     a["jmove"] = np.zeros(60)
     a["touch"][30:45] = 1; a["obj_dz"][35:45] = 0.05       # lifted in contact, then let go (no slip: open command)
     assert d85_offline(a, "b1")["sub"] == "grasped_not_placed"
+
+
+def test_libero_state_seed_is_stable():
+    from policy.libero.sim import state_seed
+    s = np.linspace(0, 1, 50)
+    assert state_seed(s) == state_seed(s.copy()) == state_seed(s + 1e-9)
+    assert state_seed(s) != state_seed(s + 1e-3)

@@ -118,8 +118,18 @@ def make_env(bddl: str, size: int = RAW_SIZE, render: bool = True, seed: int = 0
     return env
 
 
+def state_seed(state: np.ndarray) -> int:
+    """Stable seed from an init state's content (crc32 of the state rounded to 1e-6)."""
+    import zlib
+    return zlib.crc32(np.round(np.asarray(state, np.float64), 6).tobytes())
+
+
 def reset_to_state(env, state: np.ndarray) -> dict:
-    """Reset, then set the flattened MuJoCo state (a demo's first state or a benchmark init state)."""
+    """Reset, then set the flattened MuJoCo state (a demo's first state or a benchmark init state).
+    The global np.random is reseeded from the state first (Adi yes, Dec 9): env.reset() places some fixtures through
+    the model (body_pos, e.g. a wine rack moved 1.8 cm), which set_init_state does not restore, from the never
+    reseeded global RNG, so the scene depended on which episodes ran before in the process (Dec 8-9 order checks)."""
+    np.random.seed(state_seed(state))
     env.reset()
     return env.set_init_state(np.asarray(state))
 
