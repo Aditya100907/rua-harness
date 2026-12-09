@@ -27,9 +27,18 @@ def _arr(z, prefix=""):
 
 def episodes(root: Path, relabel: Path | None):
     """yield (setting, episode id, arrays, csv row, bad_handover, extra)"""
-    for f in sorted(glob.glob(str(root / "robocasa_single" / "*.csv"))):
-        # one episode per file; preempted passes append rows: the last row matches the last saved state npz
-        for r in list(csv.DictReader(open(f)))[-1:]:
+    files = sorted(glob.glob(str(root / "robocasa_single" / "*.csv")))
+    ref = next((h for h in (next(csv.reader(open(f)), []) for f in files) if "success" in h), None)
+    for f in files:
+        # one episode per file; preempted passes append rows: the last row matches the last saved state npz. A pass
+        # that appended after a truncation left 9 files without a header: they take the header of the others when the
+        # column count matches
+        raw = list(csv.reader(open(f)))
+        if raw and "success" not in raw[0]:
+            if ref is None or len(raw[-1]) != len(ref):
+                continue
+            raw = [ref] + raw
+        for r in [dict(zip(raw[0], x)) for x in raw[1:]][-1:]:
             st = glob.glob(str(Path(f).with_suffix("")) + "/**/*_state.npz", recursive=True)
             if st and not int(r["success"]):
                 yield "robocasa_single", f"{r['task']}_s{r['seed']}", _arr(np.load(st[0])), r, False, {}
