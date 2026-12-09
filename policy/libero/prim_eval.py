@@ -198,7 +198,8 @@ def trace_step(g: Grader, name: str, used: int, a: np.ndarray, obs: dict) -> dic
 
 def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int, execute: int = 8,
                   t_left: int = 10 ** 9, blend: int = 0, bridge: dict | None = None,
-                  trace: list | None = None, alog: list | None = None, lg: dict | None = None) -> tuple[bool, int, dict]:
+                  trace: list | None = None, alog: list | None = None, lg: dict | None = None,
+                  stop_on_lift: bool = False) -> tuple[bool, int, dict]:
     """alog / lg (--log-actions, bridging check): one record per executed step; lg carries the previous chunk and the
     steps run since it was queried across primitives, so a hand-off's raw jump compares against the old plan."""
     runner.set_points(P.prim_text(name), cmd["target"], cmd["goal"])
@@ -240,6 +241,8 @@ def run_primitive(env, runner, g: Grader, name: str, cmd: dict, obs, budget: int
                 elif not g.touching() or used >= LIFT_STEPS:
                     g.probe, g.lift_ok = None, False
                     return False, used, obs
+            if stop_on_lift and g.lift_ok:  # pa3 (D80 rerun): P's grasp ends at the confirmed 3 cm lift
+                return True, used, obs
             if g.done(name, obs, cmd):
                 return True, used, obs
             if used >= min(budget, t_left):
@@ -328,6 +331,19 @@ def run_handoff(env, runner_p, runner_a, g: Grader, obs, seq: list, budget: dict
                 if not ok:
                     failed = f"P:{nm}"
                     break
+            if direction == "pa3" and not failed and not env.check_success():
+                # Adi, Dec 9: P's grasp ends on a real lift: P's carry runs until the object is 3 cm up in contact
+                # (lift3, within 20 steps), then the hand-off to A
+                phase["p"] = "P:carry_to_lift3"
+                g.probe, g.lift_ok = g.obj_z(), None
+                ok, used, obs = run_primitive(env, runner_p, g, "carry", oracle_cmd("carry", g, disp), obs,
+                                              budget.get("carry", 64), execute=execute, t_left=H - t,
+                                              stop_on_lift=True)
+                t += used
+                ran.append(f"P:carry_to_lift3:{int(bool(g.lift_ok))}")
+                g.probe = None
+                if not g.lift_ok and not env.check_success():
+                    failed = "P:no_lift3"
             if not failed and not env.check_success():
                 phase["p"] = "A"
                 st, used, obs, lifted_a = run_whole(env, runner_a, g, obs, H - t, stop_on_lift=False,
@@ -372,9 +388,10 @@ def main() -> None:
     ap.add_argument("--log-actions", type=int, default=0, help="seq mode: for the first N episodes write a JSONL per "
                     "executed step (prim, chunk_start, handoff, action before and after gripper binarisation, raw jump "
                     "inputs raw_new / raw_prev at each new chunk): bridging check")
-    ap.add_argument("--handoff", default="", choices=("", "ap", "pa"),
+    ap.add_argument("--handoff", default="", choices=("", "ap", "pa", "pa3"),
                     help="D80: ap = arm A (--ckpt-a) until grasp + 3 cm lift, then arm P (--ckpt) from carry; pa = "
-                         "arm P through grasp, then arm A. Per-step object z / contact / gripper saved per episode")
+                         "arm P through grasp, then arm A; pa3 = as pa, but P's grasp ends at the lift3 condition (P's carry until "
+                         "3 cm up in contact). Per-step object z / contact / gripper saved per episode")
     ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state and a stage label")
     ap.add_argument("--ckpt-a", default=None, help="--handoff: the whole-task (arm A) checkpoint")
     ap.add_argument("--inits", type=int, nargs="+", default=None, help="seq mode: run these init states only")
