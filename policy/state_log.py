@@ -113,6 +113,13 @@ class StateLog:
         if not (self._padL and self._padR):           # no pad geoms: the finger geoms stand in
             self._padL, self._padR = sorted(self._lf), sorted(self._rf)
         self.cq0 = np.array([self.d.qpos[a] for a in self.cjoints]) if self.cjoints else np.zeros(0)
+        # RUA_CFIX_JOINTS=1 (4a, Dec 8, step-280 check): also log each fixture joint's change, with joint names
+        import os
+        self.cjoint_names = [mj.mj_id2name(self.m, mj.mjtObj.mjOBJ_JOINT, j) or str(j) for j in range(self.m.njnt)
+                             if int(self.m.jnt_qposadr[j]) in set(self.cjoints)] if os.environ.get("RUA_CFIX_JOINTS") \
+            else None
+        self._cbodies = [int(self.m.jnt_bodyid[j]) for j in range(self.m.njnt)
+                         if int(self.m.jnt_qposadr[j]) in set(self.cjoints)]
         self.R0 = None if self.obj_body is None else np.asarray(self.d.xmat[self.obj_body], float).reshape(3, 3).copy()
 
     def true_dist(self, want_point: bool = False):
@@ -314,6 +321,10 @@ class StateLog:
                               self._oth.items()), default=0.0))
         r["cfix"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.cjoints]) - self.cq0).max())
                          if self.cjoints else 0.0)
+        if getattr(self, "cjoint_names", None):
+            r.setdefault("cfix_j", []).append(np.array([self.d.qpos[a] for a in self.cjoints]) - self.cq0)
+            r.setdefault("cfix_gd", []).append(np.array([np.linalg.norm(np.asarray(self.d.xpos[b]) - r["gpos"][-1])
+                                                         for b in self._cbodies]))
         if self.R0 is not None:
             R = np.asarray(self.d.xmat[self.obj_body], float).reshape(3, 3)
             c = np.clip((np.trace(self.R0.T @ R) - 1) / 2, -1, 1)
@@ -444,7 +455,10 @@ class StateLog:
         return out
 
     def arrays(self) -> dict:
-        return {k: np.asarray(v, np.float64) for k, v in self.rec.items()}
+        out = {k: np.asarray(v, np.float64) for k, v in self.rec.items()}
+        if getattr(self, "cjoint_names", None):
+            out["cfix_names"] = np.array(self.cjoint_names)
+        return out
 
     def label(self, horizon: int, steps: int, success: bool, target_name: str = "obj",
               handover: dict | None = None) -> dict:
