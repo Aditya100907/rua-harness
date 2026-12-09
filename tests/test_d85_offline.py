@@ -63,3 +63,19 @@ def test_subcounts():
     b["dist"][:] = 0.2
     r = d85_offline(b, "b1")
     assert r["label"] == "unlabelled" and r["sub"] == "never_reached_moving"
+
+
+def test_fixture_collateral_is_tag_only_and_new_subcounts():
+    a = _arrays(padout=np.zeros(10), opening=np.full(10, 1.0), two=np.ones(10))   # good two-finger close
+    a["grip"][45:] = -1                                    # released: not never_released
+    a["cfix"][20:] = 0.05                                  # another fixture's joint moved early
+    a["jmove"] = np.zeros(60); a["jmove"][35:] = 0.03      # target fixture moved partly
+    a["obj_dz"][:] = np.nan
+    r = d85_offline(a, "b1", has_obj=False)
+    assert r["label"] == "unlabelled" and "collateral_fixture" in r["tags"]
+    assert r["sub"] == "fixture_moved_partly"
+    a = _arrays(padout=np.zeros(10), opening=np.full(10, 4.0), two=np.ones(10))
+    a["grip"][45:] = -1
+    a["jmove"] = np.zeros(60)
+    a["touch"][30:45] = 1; a["obj_dz"][35:45] = 0.05       # lifted in contact, then let go (no slip: open command)
+    assert d85_offline(a, "b1")["sub"] == "grasped_not_placed"

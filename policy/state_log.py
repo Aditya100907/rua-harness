@@ -366,7 +366,7 @@ class StateLog:
 
     def d85(self, a: dict, handover: dict | None = None, rule: str = "b") -> dict:
         """D85 primary label = the earliest event: bad_handover (step start), aim_miss (close onset), slip (contact lost),
-        collateral / collateral_fixture (first crossing), hovering (end); none = unlabelled. Tags: collateral,
+        collateral (first crossing), hovering (end); none = unlabelled (collateral_fixture is a tag only since Dec 8). Tags: collateral,
         collateral_fixture, bad_handover wherever they occur; wrong_object on an aim miss closing nearer another object."""
         n = len(a["dist"])
         out = {c: "" for c in D85_COLS}
@@ -435,7 +435,7 @@ class StateLog:
             out.update(collateral_obj=self.coll_name(), collateral_cm=round(100 * float(a["coll"].max()), 1))
         cf = np.flatnonzero(a["cfix"] >= COLL_FIX)
         if len(cf):
-            ev.append((int(cf[0]), "collateral_fixture")); tags.append("collateral_fixture")
+            tags.append("collateral_fixture")      # tag only (4a, Dec 8): it mostly measured a timed effect
             out["collateral_fixture_move"] = round(float(a["cfix"].max()), 3)
         closed_on = bool(((a["grip"] > 0) & (a["touch"] > 0)).any())
         hs = float(sp[max(1, n - HOVER_WINDOW):].mean()) if n > 1 else 0.0
@@ -688,8 +688,7 @@ def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = T
     if len(cc):
         ev.append((int(cc[0]), "collateral"))
     cf = np.flatnonzero(a["cfix"] >= COLL_FIX)
-    if len(cf):
-        ev.append((int(cf[0]), "collateral_fixture"))
+    # collateral_fixture: a tag only (4a, Dec 8), not a primary event
     hs = float(sp[max(1, n - HOVER_WINDOW):].mean()) if n > 1 else 0.0
     if hs < HOVER_CMS and not bool(((grip > 0) & (touch > 0)).any()):
         ev.append((n - 1, "hovering"))
@@ -702,6 +701,10 @@ def d85_offline(a: dict, rule: str = "b1", rate: float = 20.0, has_obj: bool = T
         out["sub"] = "one_pad_close_no_lift"      # 4a, Dec 8 (pending Adi): closed on it with one pad, no lift
     elif float(a["dist"].min()) > REACH_M and hs >= HOVER_CMS:
         out["sub"] = "never_reached_moving"       # 4a, Dec 8 (pending Adi): never within 5 cm, still moving
+    elif not has_obj and float(a["dist"].min()) <= REACH_M and float(np.nanmax(a["jmove"])) >= MOVE_EPS:
+        out["sub"] = "fixture_moved_partly"       # 4a, Dec 8: reached, target joint moved >= 0.02, no success
+    elif has_obj and bool(((a["obj_dz"] >= LIFT_M) & (touch > 0)).any()):
+        out["sub"] = "grasped_not_placed"         # 4a, Dec 8: lifted in contact, no success, no event
     out["tags"] = " ".join(t for t, c in (("collateral", len(cc)), ("collateral_fixture", len(cf)),
                                           ("bad_handover", bad_handover)) if c)
     return out
