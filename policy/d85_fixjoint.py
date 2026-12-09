@@ -19,6 +19,10 @@ def report(a: dict, tag: str) -> None:
     gd = a.get("cfix_gd")
     grip = a.get("grip")
     print(f"== {tag}: {len(d)} steps, {len(names)} fixture joints")
+    if "jmove" in a:
+        jm = np.asarray(a["jmove"])
+        cross = np.flatnonzero(jm >= COLL_FIX)
+        print(f"  TARGET joint(s): max move {np.nanmax(jm):.3f}, first >=0.02 at step {int(cross[0]) if len(cross) else -1}")
     for j in np.argsort(-d.max(0))[:5]:
         cross = np.flatnonzero(d[:, j] >= COLL_FIX)
         k = int(cross[0]) if len(cross) else -1
@@ -33,7 +37,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--task")
     ap.add_argument("--seed", type=int)
-    ap.add_argument("--steps", type=int, default=300)
+    ap.add_argument("--steps", type=int, default=0, help="0 = the task's horizon")
     ap.add_argument("--npz")
     ap.add_argument("--prefix", default="")
     a = ap.parse_args()
@@ -49,7 +53,8 @@ def main() -> None:
     env.reset()
     slog = RoboCasaStateLog(env, a.task)
     act = np.zeros(env.action_dim)
-    for _ in range(a.steps):
+    print("target joint qpos addresses:", slog.joints)
+    for _ in range(a.steps or paths.horizon(a.task)):
         env.step(act)
         slog.step(0.0)
     report(slog.arrays(), f"zero action {a.task} seed {a.seed}")
