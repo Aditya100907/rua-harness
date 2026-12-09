@@ -18,11 +18,18 @@ if nvidia-smi -L > /dev/null 2>&1; then     # scavenge CPU job on a GPU node: so
 fi
 O=${OUTROOT:-$SCR/d81}/$SRC; mkdir -p $O
 SEL=${SEL:-$SCR/d81/selection.json}
+# guard (research agent, Dec 8): an empty selection must fail loudly, not finish as COMPLETED with nothing run
+NSEL=$(python -c "import json; print(len(json.load(open('$SEL')).get('$SRC', [])))") || exit 2
+[ "$NSEL" -gt 0 ] || { echo "no $SRC episodes in $SEL"; exit 2; }
+echo "$SRC: $NSEL selected episodes"
 case $SRC in
 robocasa_single)
+  # resume after preemption: skip episodes whose CSV already holds a row
   python -c "
-import json; s=json.load(open('$SEL'))
-for e in s['robocasa_single']: print(e['task'], e['seed'])" |
+import json, os; s=json.load(open('$SEL'))
+for e in s['robocasa_single']:
+    f = '$O/%s_s%s.csv' % (e['task'], e['seed'])
+    if not (os.path.exists(f) and sum(1 for _ in open(f)) > 1): print(e['task'], e['seed'])" |
   xargs -P $NPROC -L 1 bash -c 'python -m policy.eval --ckpt '$C'/fsc_points_3d_dist_all18/ckpt_0150000.pt --tasks $0 \
     --seed0 $1 --episodes 1 --video 1 --save-traj --state-log --outdir '$O'/$0_s$1 --out '$O'/$0_s$1.csv > '$O'/$0_s$1.log 2>&1' ;;
 robocasa_chain)
