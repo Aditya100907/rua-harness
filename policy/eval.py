@@ -404,6 +404,10 @@ def main() -> None:
                     help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
                          "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
+    ap.add_argument("--referent-min-cm", type=float, default=0.0,
+                    help="D84: with --distractor, only objects at least this far from the target (pick tasks); "
+                         "drawer tasks then move the point to the nearest other drawer's handle. Logs referent and "
+                         "went_to (referent / target / neither, 5 cm)")
     ap.add_argument("--distractor-rate", type=float, default=0.0,
                     help="referent axis: per episode (by seed), put the grasp point on a distractor with this probability")
     ap.add_argument("--drop", default="", choices=["", "point", "name", "source", "all"],
@@ -482,6 +486,7 @@ def main() -> None:
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["execute", "blend"] if args.blend > 0 else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
+                       + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
@@ -590,7 +595,7 @@ def main() -> None:
                 wrong = args.distractor or (args.distractor_rate > 0 and
                                             np.random.default_rng(seed + 991).random() < args.distractor_rate)
                 opts = dict(point_error_cm=args.point_error_cm, place_error_cm=args.place_error_cm,
-                            distractor=wrong, drop=args.drop,
+                            distractor=wrong, drop=args.drop, referent_min_cm=args.referent_min_cm,
                             rename=args.rename.replace("_", " "), name_swap=args.name_swap)
                 if args.canonicalize:
                     opts["canonicalize"] = True
@@ -708,6 +713,12 @@ def main() -> None:
                                                                          if args.place_error_cm else 0.0),
                                  min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                                  min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "")
+                if args.referent_min_cm > 0 and wrong:
+                    dc_, dt_ = min(track["cmd"] or [np.inf]), min(track["true"] or [np.inf])
+                    extra_row.update(referent=cmd.get("distractor_name") or "",
+                                     referent_dist_cm=round(100 * float(np.linalg.norm(np.asarray(g_cmd) - np.asarray(g_true))), 1)
+                                     if g_cmd is not None and g_true is not None else "",
+                                     went_to=("neither" if min(dc_, dt_) > 0.05 else "referent" if dc_ < dt_ else "target"))
                 if args.waypoint_cm > 0:
                     extra_row["command_mode"] = f'{extra_row["command_mode"]}_waypoint{args.waypoint_cm:g}'
                     extra_row.update({k: r.get(k, "") for k in ("waypoint_steps", "waypoint_err_cm")})
