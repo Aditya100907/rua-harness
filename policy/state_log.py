@@ -105,7 +105,10 @@ class StateLog:
         own = set(self.joints)
         self.cjoints = [int(self.m.jnt_qposadr[j]) for j in range(self.m.njnt)
                         if int(self.m.jnt_type[j]) in (2, 3) and int(self.m.jnt_qposadr[j]) not in own
-                        and not bn(self.m.jnt_bodyid[j]).startswith(robot_pre)]
+                        and not bn(self.m.jnt_bodyid[j]).startswith(robot_pre)
+                        # timer knobs turn by themselves (oven_*_knob_time_joint crossed 0.02 at step 280 with zero
+                        # action, robot 5 m away; step-280 check, Dec 8): not collateral
+                        and "_time_joint" not in (mj.mj_id2name(self.m, mj.mjtObj.mjOBJ_JOINT, j) or "")]
         gn = lambda g: mj.mj_id2name(self.m, mj.mjtObj.mjOBJ_GEOM, int(g)) or ""      # noqa: E731
         pads = [g for g in self._gset if "pad" in gn(g)]
         self._padL = [g for g in pads if g in self._lf or "finger1" in gn(g)]
