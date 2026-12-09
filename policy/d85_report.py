@@ -28,7 +28,8 @@ def _arr(z, prefix=""):
 def episodes(root: Path, relabel: Path | None):
     """yield (setting, episode id, arrays, csv row, bad_handover, extra)"""
     for f in sorted(glob.glob(str(root / "robocasa_single" / "*.csv"))):
-        for r in csv.DictReader(open(f)):
+        # one episode per file; preempted passes append rows: the last row matches the last saved state npz
+        for r in list(csv.DictReader(open(f)))[-1:]:
             st = glob.glob(str(Path(f).with_suffix("")) + "/**/*_state.npz", recursive=True)
             if st and not int(r["success"]):
                 yield "robocasa_single", f"{r['task']}_s{r['seed']}", _arr(np.load(st[0])), r, False, {}
