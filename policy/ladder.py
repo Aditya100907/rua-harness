@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "step_pointer", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -254,8 +254,8 @@ def shift(obs0: dict, obs: dict) -> tuple[float, float, float, float]:
 
 
 # command formats whose perfect command is built from simulator truth at the start of each step (policy/commands_gt.py)
-POINT_FORMATS = ("kv_text", "points_2d", "points_3d", "points_3d_rgb", "points_3d_dist")
-DEPTH_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm")      # the policy input is built from live depth
+POINT_FORMATS = ("kv_text", "points_2d", "points_3d", "points_3d_rgb", "points_3d_dist", "points_3d_pmdist")
+DEPTH_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist")      # the policy input is built from live depth
 
 
 class FixtureView:
@@ -294,9 +294,78 @@ def set_step(runner, env, step: Step) -> dict:
     return out
 
 
+_STEP_POINTER = {"model": None, "log": []}   # research D60: perceived per-step commands (RUA_STEP_POINTER)
+
+
+def perceive_step_command(env, runner, obs, step: Step | None = None) -> None:
+    """With RUA_STEP_POINTER set (a loaded pointing model in _STEP_POINTER["model"]), replace the step's perfect
+    grasp/place points with the pointing model's plus depth (policy/eval_pointer.pointer_command, kv_text words, left/
+    right/wrist cameras) right after the step's command is set. The perfect points are kept for grading only; each
+    step's errors are appended to _STEP_POINTER["log"]. Off by default; no effect on sentence checkpoints."""
+    model = _STEP_POINTER["model"]
+    if model is None or getattr(runner, "cmd", None) is None:
+        return
+    from policy.eval_pointer import pointer_command
+    true_p = np.asarray(runner.cmd["place_world"], float).copy() if runner.cmd["has"][1] else None
+    info = pointer_command(model, env, obs, runner.cmd, runner.cmd["kv_text"])
+    # RUA_STEP_POINTER_FACE=1 (research, D23 rule): for a cabinet place (PickPlaceCounterToCabinet) take the place
+    # point from the cabinet face (eval_pointer.place_from_face, frozen D23 constants: 'Open the cabinet door.', 0.25 m
+    # past the seen face, z 1.85 m); the pointing model's own place role misses inside cabinets (~90 cm). If the face
+    # is not found the pointer's place point stays, as in eval_pointer --place-face.
+    if (os.environ.get("RUA_STEP_POINTER_FACE") == "1" and step is not None and true_p is not None
+            and step.task == "PickPlaceCounterToCabinet"):
+        from policy.eval_pointer import place_from_face
+        pf = place_from_face(env, obs, model, "Open the cabinet door.", 0.25, 1.85)
+        info["face_found"] = int(pf["found"])
+        if pf["found"]:
+            runner.cmd["place_world"] = pf["p"]
+            info["place_err_cm"] = round(100 * float(np.linalg.norm(np.asarray(pf["p"], float) - true_p)), 1)
+    _STEP_POINTER["log"].append("/".join(f"{k}={info[k]}" for k in ("grasp_err_cm", "place_err_cm", "face_found")
+                                         if k in info)
+                                or "-")
+
+
+_SLOG = {"on": False, "logs": []}     # D82 (--state-log): one state log per chain step's policy segment, grading only
+
+
+def mark_handover(slog) -> None:
+    """D85: at a step's start, the previous step's object tilt from its own step-start orientation (deg)."""
+    slog.handover_tilt = None
+    if _SLOG["logs"]:
+        prev = _SLOG["logs"][-1][1]
+        if prev.R0 is not None:
+            R = np.asarray(prev.d.xmat[prev.obj_body], float).reshape(3, 3)
+            slog.handover_tilt = float(np.degrees(np.arccos(np.clip((np.trace(prev.R0.T @ R) - 1) / 2, -1, 1))))
+
+
+def handover_of(r: dict, k: int) -> dict | None:
+    """D85 bad hand-over at step k (> 0; the gated chain counted step k-1 done): step k-1's sim check false after
+    homing (prev_kept), or its object tilted > 20 deg. The 5 cm success-region test is the sim check itself."""
+    if k <= 0 or k >= len(_SLOG["logs"]):
+        return None
+    from policy.state_log import TILT_DEG
+    kept = r["prev_kept"][k - 1] if len(r.get("prev_kept", [])) >= k else None
+    tilt = getattr(_SLOG["logs"][k][1], "handover_tilt", None)
+    why = []
+    if kept == 0:
+        why.append("prev_check_false")
+    if tilt is not None and tilt > TILT_DEG:
+        why.append(f"tilt_{tilt:.0f}deg")
+    return {"bad": bool(why), "why": " ".join(why) or (f"ok tilt {tilt:.0f}" if tilt is not None else "ok")}
+
+
 def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
+    perceive_step_command(env, runner, obs, step)
+    slog = None
+    if _SLOG["on"]:
+        from policy.state_log import RoboCasaStateLog
+        slog = RoboCasaStateLog(step_env(env, step), step.task)
+        mark_handover(slog)
+        gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
+        slog.T = None if gw_ is None else list(np.asarray(gw_, float))         # D83: T = the step's commanded point
+        _SLOG["logs"].append((step.task, slog, budget))
     t, ever, ms = 0, False, 0.0
     while t < budget:
         tm = time.time()
@@ -305,6 +374,8 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
         for a in sim.lerobot_to_env_action(chunk[:execute]):
             obs, _, _, _ = env.step(a)
             t += 1
+            if slog is not None:
+                slog.step(float(a[6]))
             if step.check(env):
                 ever = True
                 if gated:
@@ -687,24 +758,25 @@ def end_nearest(env, obs: dict, steps: list, k: int) -> str:
         return f"?{type(ex).__name__}"
 
 
-_STATE_SEED = {"seed": None}   # research D52: the chain seed whose step-start states are saved
+_STATE_SEED = {"seed": None, "chain": ""}   # research D52: the chain seed whose step-start states are saved
 
 
 def save_step_state(env, i: int, used: int) -> None:
     """RUA_SAVE_STEP_STATES=DIR: save the full simulator state at a step start (after homing and base placement,
-    right before the policy acts) as DIR/<seed>_<i>.npz (state, steps already used). Off by default."""
+    right before the policy acts) as DIR/<chain>_<seed>_<i>.npz (state, steps already used). Off by default. The chain
+    is in the name: chains share seed numbers (a first version without it let cab states overwrite fix states)."""
     out = os.environ.get("RUA_SAVE_STEP_STATES", "")
     if not out or _STATE_SEED["seed"] is None:
         return
     Path(out).mkdir(parents=True, exist_ok=True)
-    np.savez(Path(out) / f"{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
+    np.savez(Path(out) / f"{_STATE_SEED['chain']}_{_STATE_SEED['seed']}_{i}.npz", state=np.asarray(env.sim.get_state().flatten()),
              used=np.int64(used))
 
 
-def load_step_state(env, seed: int, i: int):
-    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<seed>_<i>.npz). Returns steps used, or None
+def load_step_state(env, chain: str, seed: int, i: int):
+    """Set the simulator to a saved step-start state (RUA_REPLAY_DIR/<chain>_<seed>_<i>.npz). Returns steps used, or None
     when no state was saved (that step was never reached)."""
-    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{seed}_{i}.npz"
+    f = Path(os.environ.get("RUA_REPLAY_DIR", "")) / f"{chain}_{seed}_{i}.npz"
     if not f.exists():
         return None
     z = np.load(f)
@@ -781,6 +853,10 @@ def main() -> None:
     ap.add_argument("--pointer", default="", help="pointing model checkpoint (gated_home_base_seen)")
     ap.add_argument("--starts-file", default="", help="fixture offsets / joints file for the oracle and seen modes "
                     "(default policy/ladder_starts.json, v1; the v2 modes need policy/ladder_starts_v2.json)")
+    ap.add_argument("--video-dir", default="", help="D81 failure notes: save each episode as mp4 (left + right + "
+                    "wrist views, every 2nd env step) to <dir>/<chain>_seed<seed>_<ok|fail>.mp4")
+    ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state for each chain step's "
+                    "policy segment, stage label of the first failed step (grading only)")
     ap.add_argument("--seeds-file", default="", help="JSON {chain: [seeds]}: run exactly these seeds "
                                                      "(episode = seed - seed0), not seed0..seed0+episodes-1")
     args = ap.parse_args()
@@ -812,6 +888,9 @@ def main() -> None:
         raise SystemExit(f"{args.mode} needs --starts-file (policy/ladder_starts_v2.json)")
     if args.mode == "gated_home_restore":
         homer, restore_ctx = restore_homer()
+    if os.environ.get("RUA_STEP_POINTER"):
+        from policy.pointer import Pointer
+        _STEP_POINTER["model"] = Pointer(os.environ["RUA_STEP_POINTER"], device=args.device)
     if seen:
         if not args.pointer:
             raise SystemExit("gated_home_base_seen needs --pointer")
@@ -827,6 +906,18 @@ def main() -> None:
         env = make_env(base, sorted(cams), depth=True)
     else:
         env = make_env(base, None if args.probe else sorted(set(runner.cams) | cams), depth=(seen or (runner is not None and runner.format in DEPTH_FORMATS)) and not args.probe)
+    VID = {"frames": None, "n": 0}
+    if args.video_dir:      # D81: one wrapper on env.step, so every policy, homing and drive step is recorded
+        vcams = [c for c in ("left", "right", "wrist") if c in (set(runner.cams) | cams)]
+        _st0 = env.step
+
+        def _vstep(a, _s=_st0):
+            out = _s(a)
+            if VID["frames"] is not None and VID["n"] % 2 == 0:
+                VID["frames"].append(np.concatenate(list(sim.images(out[0], vcams)), axis=1))
+            VID["n"] += 1
+            return out
+        env.step = _vstep
     step_ckpt = ""
     if args.ckpt:
         import re
@@ -841,7 +932,8 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         new = not out.exists()
         f = open(out, "a", newline="")
-        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+        d82c = ["d82_step", "d82_task"] + [f"d82_{c}" for c in __import__("policy.state_log", fromlist=["x"]).LABEL_COLS]
+        w = csv.DictWriter(f, fieldnames=COLS + (d82c if args.state_log else []), extrasaction="ignore")
         if new:
             w.writeheader()
     seed_list = [args.seed0 + i for i in range(args.episodes)]
@@ -855,6 +947,8 @@ def main() -> None:
         torch.manual_seed(seed)
         env.rng = np.random.default_rng(seed)
         obs = env.reset()
+        VID["frames"], VID["n"] = ([] if args.video_dir else None), 0
+        _SLOG["on"], _SLOG["logs"] = bool(args.state_log), []
         steps, why = build_chain(env, args.chain, obs)
         row = dict(task=f"ladder_{args.chain}", episode=i, seed=seed, llm_calls=0, input_tokens=0, output_tokens=0,
                    cost_usd=0, code_commit=commit, checkpoint_step=step_ckpt, format=runner.format if runner else "",
@@ -899,10 +993,11 @@ def main() -> None:
                 if w:
                     w.writerow(row); f.flush()
                 continue
-        _STATE_SEED["seed"] = seed
+        _STATE_SEED["seed"], _STATE_SEED["chain"] = seed, args.chain
+        _STEP_POINTER["log"] = []
         if args.mode.startswith("replay"):     # research D52: step k alone from a saved chain step-start state
             k = int(args.mode[6:]) - 1
-            used = load_step_state(env, seed, k)
+            used = load_step_state(env, args.chain, seed, k)
             if used is None:
                 row.update(valid=0, invalid_reason="no saved state", success=0, steps=0,
                            seconds=round(time.time() - t0, 2))
@@ -964,10 +1059,29 @@ def main() -> None:
                    seconds=round(time.time() - t0, 2), model_seconds=round(ms, 2),
                    step_success=",".join(map(str, succ)), step_ever=",".join(map(str, ever)),
                    step_steps=",".join(map(str, nst)),
+                   step_pointer=";".join(_STEP_POINTER["log"]),
                    shift_base_m=",".join(f"{x[0]:.3f}" for x in sh), shift_yaw_deg=",".join(f"{x[1]:.1f}" for x in sh),
                    shift_eef_m=",".join(f"{x[2]:.3f}" for x in sh), grip0=",".join(f"{x[3]:.3f}" for x in sh))
         print(json.dumps({k: row.get(k) for k in ("episode", "seed", "mode", "step_success", "step_steps",
                                                   "shift_eef_m", "seconds")}), flush=True)
+        if _SLOG["logs"]:       # D82: label the first failed step (gated chains stop there)
+            k = next((j for j, v in enumerate(succ) if not v), None)
+            if k is not None and k < len(_SLOG["logs"]):
+                tk, sl, bud = _SLOG["logs"][k]
+                lab = sl.label(bud, int(nst[k]), False, handover=handover_of(r, k))
+                if ever[k]:
+                    lab["tags"] = (lab["tags"] + " undid_success").strip()
+                row.update({f"d82_{c}": v for c, v in lab.items()}, d82_step=k + 1, d82_task=tk)
+            sd = Path(args.video_dir or (Path(args.out).parent if args.out else ".")) / "state"
+            sd.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(sd / f"{args.chain}_seed{seed}_state.npz",
+                                **{f"s{j + 1}_{c}": v for j, (_, sl, _) in enumerate(_SLOG["logs"])
+                                   for c, v in sl.arrays().items()})
+        if VID["frames"]:
+            import imageio
+            Path(args.video_dir).mkdir(parents=True, exist_ok=True)
+            imageio.mimsave(Path(args.video_dir) / f"{args.chain}_seed{seed}_{'ok' if row['success'] else 'fail'}.mp4",
+                            VID["frames"], fps=10)
         if w:
             w.writerow(row); f.flush()
 

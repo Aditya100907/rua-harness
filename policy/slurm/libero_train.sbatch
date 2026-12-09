@@ -12,6 +12,8 @@
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/train_%x_%j.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
 export LIBERO_DATA=$SCR/datasets/libero
+# research D67 (Dec 3): the objective must be explicit (policy.train defaults to meanflow; the LIBERO pilot lost ~200 SU)
+case " $ARGS " in *" --objective "*) ;; *) echo "refusing: ARGS has no --objective (mse or meanflow)"; exit 2;; esac
 OUT=$PROJ/checkpoints/$RUN
 mkdir -p $OUT
 echo "$ARGS" > $OUT/args.txt
@@ -33,3 +35,6 @@ elif [ "$STEP" -lt "$WANT" ] && [ -z "${NO_RESUBMIT:-}" ] && [ ! -f $OUT/STOP ];
     sbatch --job-name=$SLURM_JOB_NAME --partition=${PARTS:-$SLURM_JOB_PARTITION} ${CONSTRAINT:+--constraint=$CONSTRAINT} \
     --time=$(squeue -j $SLURM_JOB_ID -h -o %l) $REPO/policy/slurm/libero_train.sbatch
 fi
+# a finished run exits 0 (afterok dependencies), otherwise the training exit code
+[ "$STEP" -ge "$WANT" ] && exit 0
+exit $RC

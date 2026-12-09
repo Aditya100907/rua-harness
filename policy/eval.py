@@ -174,7 +174,7 @@ class PolicyRunner:
     def _images(self, obs: dict) -> np.ndarray:
         if getattr(self, "blank_images", False):          # control: no visual input
             return np.zeros((len(self.cams), 256, 256, 3), np.uint8)
-        if self.format in ("points_3d", "points_3d_dist", "sentence_pm"):   # geometric image from live depth
+        if self.format in ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist"):   # geometric image from live depth
             from policy.variants import pointmap_to_image
             from simlib.camera import views
             if self.env is None:
@@ -193,11 +193,12 @@ class PolicyRunner:
             for c in self.cams:
                 pm = v[sim.CAMERAS[c]].point_map()                      # [H, W, 3] world
                 pb = R.from_quat(st[3:7]).inv().apply(pm.reshape(-1, 3) - st[0:3]).reshape(pm.shape)
-                if self.format == "points_3d_dist":
-                    from policy.variants import distmap_to_image, world_to_base
+                if self.format in ("points_3d_dist", "points_3d_pmdist"):
+                    from policy.variants import distmap_to_image, pmdist_to_image, world_to_base
                     gp, pp = [world_to_base(self.cmd[k], st) if h else None
                               for k, h in zip(("grasp_world", "place_world"), self.cmd["has"])]
-                    out.append(distmap_to_image(pb.transpose(2, 0, 1), gp, pp))
+                    f = pmdist_to_image if self.format == "points_3d_pmdist" else distmap_to_image
+                    out.append(f(pb.transpose(2, 0, 1), gp, pp))
                 else:
                     out.append(pointmap_to_image(pb.transpose(2, 0, 1)))
             pmi = np.stack(out)
@@ -238,7 +239,7 @@ class PolicyRunner:
 
     def act(self, obs: dict, extra: dict | None = None) -> np.ndarray:
         torch = self.torch
-        from dem import preprocess_images
+        from policy.variants import prep_images as preprocess_images   # 5-channel points_3d_pmdist frames too
         qs, qa = self.quant
         sn = qs.normalize(sim.state16(obs))
         if self.stats.get("clip"):
@@ -267,7 +268,8 @@ class PolicyRunner:
 
 
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
-                reset_obs: dict | None = None, record: bool = False, on_step=None) -> dict:
+                reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0,
+                slog=None) -> dict:
     """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict."""
     t0 = time.time()
     if reset_obs is None:
@@ -277,15 +279,33 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
         obs = reset_obs
     traj = {"eef": [], "grip_cmd": [], "obj": []} if record else None
     success, t, model_s = False, 0, 0.0
+    prev = None
     while t < horizon and not success:
         tm = time.time()
         chunk = act_fn(obs, t)
         model_s += time.time() - tm
         if chunk is None or len(chunk) == 0:
             break
-        for a in sim.lerobot_to_env_action(np.asarray(chunk)[:execute]):
+        chunk = np.asarray(chunk)
+        if blend > 0:
+            # receding horizon with bridging (Adi, Dec 4): each chunk's executed horizon is `execute` steps, and the
+            # next chunk is queried `blend` steps before that horizon ends, so steps run in periods of
+            # execute - blend. In each period the step k < blend is a linear cross-fade from the previous chunk
+            # (its steps execute-blend .. execute-1) to the new chunk (its steps 0 .. blend-1).
+            period = execute - blend
+            run = chunk[:period].copy()
+            if prev is not None:
+                for k in range(min(blend, period)):
+                    w = (k + 1) / (blend + 1)
+                    run[k] = (1 - w) * prev[period + k] + w * chunk[k]
+            prev = chunk
+        else:
+            run = chunk[:execute]
+        for a in sim.lerobot_to_env_action(run):
             obs, _, _, _ = env.step(a)
             t += 1
+            if slog is not None:        # D82 state log (grading only)
+                slog.step(float(a[6]))
             if on_step is not None:
                 on_step(obs)
             if video is not None:
@@ -313,6 +333,47 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
     return out
 
 
+
+def _nav_signals(runner, obs: dict, chunk, execute: int) -> dict:
+    """--log-signals extras (research D78 trace): base pose, executed base/mode actions, the point token, and
+    whether the place (goal) point projects inside each agent-view camera. Empty when the command has no place point."""
+    from scipy.spatial.transform import Rotation as R
+    from policy.variants import world_to_base, base_to_pixel
+    cmd = getattr(runner, "cmd", None) or {}
+    st = sim.state16(obs)
+    ch = np.asarray(chunk)[:execute]
+    out = {"base": np.round(st[0:3], 3).tolist(),
+           "yaw": round(float(R.from_quat(st[3:7]).as_euler("xyz")[2]), 3),
+           "base_act": np.round(ch[:, 0:3].mean(0), 3).tolist(), "mode": round(float(ch[:, 4].mean()), 2)}
+    pw = cmd.get("place_world")
+    if pw is None:
+        return out
+    pb = world_to_base(np.asarray(pw, float), st)
+    out["goal_base"] = np.round(pb, 3).tolist()
+    for cam in ("left", "right"):
+        u, v, d = base_to_pixel(pb, cam)
+        out[f"goal_in_{cam}"] = int(d > 0 and 0 <= u < 256 and 0 <= v < 256)
+    if runner.format in ("points_3d", "points_3d_rgb"):
+        from policy.commands_gt import points_tensor_input
+        out["token"] = np.round(points_tensor_input(cmd, st), 3).tolist()
+    return out
+
+
+def done_seeds(out, task: str) -> set:
+    """RUA_RESUME=1 (scavenge with --requeue): (task, seed) episodes already in the output CSV, so a preempted and
+    requeued job redoes only the missing ones. A row cut off mid-write (no success value) does not count."""
+    import csv as _csv
+    import os as _os
+    from pathlib import Path as _P
+    if _os.environ.get("RUA_RESUME") != "1" or not _P(out).exists():
+        return set()
+    done = set()
+    with open(out, newline="") as fh:
+        for r in _csv.DictReader(fh):
+            if r.get("task") == task and r.get("seed") not in (None, "") and r.get("success") in ("0", "1"):
+                done.add(int(r["seed"]))
+    return done
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=None)
@@ -320,6 +381,7 @@ def main() -> None:
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed0", type=int, default=1000, help="episode i uses seed seed0 + i")
     ap.add_argument("--execute", type=int, default=8)
+    ap.add_argument("--blend", type=int, default=0, help="receding horizon: query the next chunk this many steps before the executed horizon ends and cross-fade the overlap (0 = off; Adi Dec 4: --execute 8 --blend 4)")
     ap.add_argument("--device", default=None)
     ap.add_argument("--wiring", action="store_true", help="D1 test 1: play demo actions through this loop")
     ap.add_argument("--video", type=int, default=2, help="save videos of the first N episodes per task")
@@ -336,7 +398,16 @@ def main() -> None:
                          "perfect grasp point (home rotation); 0 = off")
     ap.add_argument("--place-error-cm", type=float, default=0.0,
                     help="research D21: shift only the place point by this much, random horizontal direction")
+    ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state (distance to the "
+                    "target, contact, lift, forces) and a stage label per episode; grading only")
+    ap.add_argument("--grasp-shift-cm", type=float, default=0.0,
+                    help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
+                         "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
+    ap.add_argument("--referent-min-cm", type=float, default=0.0,
+                    help="D84: with --distractor, only objects at least this far from the target (pick tasks); "
+                         "drawer tasks then move the point to the nearest other drawer's handle. Logs referent and "
+                         "went_to (referent / target / neither, 5 cm)")
     ap.add_argument("--distractor-rate", type=float, default=0.0,
                     help="referent axis: per episode (by seed), put the grasp point on a distractor with this probability")
     ap.add_argument("--drop", default="", choices=["", "point", "name", "source", "all"],
@@ -413,6 +484,10 @@ def main() -> None:
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
+                       + (["execute", "blend"] if args.blend > 0 else [])
+                       + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
+                       + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
+                       + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
                        + (["mask", "mask_fill", "mask_refresh", "mask_prompts", "mask_keep_frac", "mask_iou",
@@ -431,10 +506,13 @@ def main() -> None:
         ds = paths.task_dir(task)
         H = args.horizon or paths.horizon(task)
         env = sim.make_env(ds, cams=sorted(set(cams) | {"left", "right"}), size=256,
-                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm") or args.mask in ("sam3", "sam3_ball"))))
+                           depth=bool(runner and (runner.format in ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist") or args.mask in ("sam3", "sam3_ball"))))
         n_ok = 0
+        skip = done_seeds(out, task)
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
+            if seed in skip:
+                continue
             frames = [] if i < args.video else None
             torch.manual_seed(seed)              # policy noise is reproducible per episode seed
             if runner is not None:               # depth noise too: every checkpoint sees the same noise per seed
@@ -455,7 +533,7 @@ def main() -> None:
                 extra_row["image_err0"] = float(np.abs(sim.images(obs0, ["left"])[0].astype(int) - v0).mean())
                 instr = sim.episode_extras(ds, i)[2].get("lang", "")
                 r = run_episode(env, task, seed, lambda o, t: acts[t:t + 16], len(acts) + 50,
-                                execute=args.execute, video=frames, reset_obs=obs0, record=args.save_traj)
+                                execute=args.execute, blend=args.blend, video=frames, reset_obs=obs0, record=args.save_traj)
             elif runner.format == "pose_path":
                 # held-out demo scenes: episodes not in the run's training split
                 tr = runner.cfg.get("episodes_json")
@@ -483,7 +561,7 @@ def main() -> None:
                 def act_fn(o, t):
                     t_ref[0] = t
                     return runner.act(o)
-                r = run_episode(env, task, seed, act_fn, H, execute=args.execute, video=frames,
+                r = run_episode(env, task, seed, act_fn, H, execute=args.execute, blend=args.blend, video=frames,
                                 reset_obs=obs0, record=args.save_traj)
                 extra_row.update(command_mode=f"demo_scene_{ep}" + ("_TRAINED" if ep in train_eps else ""))
             else:
@@ -517,7 +595,7 @@ def main() -> None:
                 wrong = args.distractor or (args.distractor_rate > 0 and
                                             np.random.default_rng(seed + 991).random() < args.distractor_rate)
                 opts = dict(point_error_cm=args.point_error_cm, place_error_cm=args.place_error_cm,
-                            distractor=wrong, drop=args.drop,
+                            distractor=wrong, drop=args.drop, referent_min_cm=args.referent_min_cm,
                             rename=args.rename.replace("_", " "), name_swap=args.name_swap)
                 if args.canonicalize:
                     opts["canonicalize"] = True
@@ -525,6 +603,10 @@ def main() -> None:
                     opts["sentence_rename"] = True
                 if args.twin_point:
                     opts["twin"] = True
+                if args.grasp_shift_cm > 0:
+                    ang = np.random.default_rng(seed + 5179).uniform(0, 2 * np.pi)
+                    opts["grasp_shift"] = args.grasp_shift_cm / 100.0 * np.array([np.cos(ang), np.sin(ang), 0.0])
+                    extra_row["grasp_shift_xyz"] = " ".join(f"{v:.4f}" for v in opts["grasp_shift"])
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
                 instr = cmd["text"]
                 if runner.masker is not None:
@@ -561,6 +643,7 @@ def main() -> None:
                             rec["dis"] = round(float(np.sqrt(((holder["prev"][args.execute:] - cn[:k]) ** 2).mean())), 4)
                         if monitor is not None:
                             rec["prog"] = round(monitor.progress(runner._last_vis, runner._last_sn, task), 4)
+                        rec.update(_nav_signals(runner, o, ch, args.execute))
                         holder["prev"] = cn
                         sig.append(rec)
                     return ch
@@ -595,9 +678,19 @@ def main() -> None:
                         ep_, er_ = homing.pose_error(sim.state16(obs0), pre, hp["quat"])
                         wp = {"waypoint_steps": hr["home_steps"],
                               "waypoint_err_cm": round(100 * float(np.linalg.norm(ep_)), 1)}
-                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute,
-                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l)
+                slog = None
+                if args.state_log:
+                    from policy.state_log import RoboCasaStateLog
+                    slog = RoboCasaStateLog(env, task)
+                    gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
+                    slog.T = None if gw_ is None else list(np.asarray(gw_, float))      # D83: T = commanded point
+                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
+                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog)
                 r.update(wp)
+                if slog is not None:
+                    extra_row.update(slog.label(H_run, r["steps"], bool(r["success"])))
+                    outdir.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(outdir / f"{task}_ep{i:03d}_state.npz", **slog.arrays())
                 if args.log_signals:
                     fin = {}
                     if monitor is not None:          # the state the episode ended in (success or horizon)
@@ -620,6 +713,12 @@ def main() -> None:
                                                                          if args.place_error_cm else 0.0),
                                  min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                                  min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "")
+                if args.referent_min_cm > 0 and wrong:
+                    dc_, dt_ = min(track["cmd"] or [np.inf]), min(track["true"] or [np.inf])
+                    extra_row.update(referent=cmd.get("distractor_name") or "",
+                                     referent_dist_cm=round(100 * float(np.linalg.norm(np.asarray(g_cmd) - np.asarray(g_true))), 1)
+                                     if g_cmd is not None and g_true is not None else "",
+                                     went_to=("neither" if min(dc_, dt_) > 0.05 else "referent" if dc_ < dt_ else "target"))
                 if args.waypoint_cm > 0:
                     extra_row["command_mode"] = f'{extra_row["command_mode"]}_waypoint{args.waypoint_cm:g}'
                     extra_row.update({k: r.get(k, "") for k in ("waypoint_steps", "waypoint_err_cm")})
@@ -652,6 +751,7 @@ def main() -> None:
                        z0=getattr(runner, "z0", ""),
                        determinism_fix=int(__import__("policy.determinism", fromlist=["x"]).enabled()),
                        depth_noise=(getattr(runner, "depth_noise", "") or "clean") if runner else "",
+                       **({"execute": args.execute, "blend": args.blend} if args.blend > 0 else {}),
                        **extra_row)
             w.writerow(row)
             f.flush()

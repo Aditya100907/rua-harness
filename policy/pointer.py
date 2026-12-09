@@ -160,10 +160,11 @@ def items(rows: list[dict]) -> list[tuple[int, str, str]]:
         for role in ("grasp", "place"):
             if s.get(f"{role}_world") is None:
                 continue
-            if role == "place" and not s["task"].startswith(("PickPlace", "CoffeeSetupMug")):
+            if role == "place" and not (s.get("has_place") or s["task"].startswith(("PickPlace", "CoffeeSetupMug"))):
                 continue
             for c in CAMS:
-                out.append((i, c, role))
+                if c in s.get("img", CAMS):     # LIBERO samples have no right camera; rows without images: all
+                    out.append((i, c, role))
     return out
 
 
@@ -260,6 +261,15 @@ def lift(uv, depth: np.ndarray, K: np.ndarray, T: np.ndarray) -> np.ndarray | No
     return np.asarray(pixel_to_world([u, v], depth.astype(np.float64), K.astype(np.float64), T), np.float64)
 
 
+def lift_pm(uv, pm) -> np.ndarray | None:
+    """LIBERO: a 256-px pixel -> the xyz of the [3, S, S] point map (robot base frame) at that pixel, as
+    policy/libero/full_system.pointer_point lifts it."""
+    S = pm.shape[-1]
+    k = S / 256
+    x = np.asarray(pm[:, min(int(max(uv[1], 0) * k), S - 1), min(int(max(uv[0], 0) * k), S - 1)], np.float64)
+    return x if np.isfinite(x).all() else None
+
+
 # ------------------------------------------------------------------ evaluation
 
 def evaluate(pointer: Pointer, rows: list[dict], role: str = "grasp", prior: dict | None = None,
@@ -271,26 +281,33 @@ def evaluate(pointer: Pointer, rows: list[dict], role: str = "grasp", prior: dic
     for s in rows:
         if s.get(f"{role}_world") is None:
             continue
-        imgs = {c: np.asarray(Image.open(io.BytesIO(s["img"][c])).convert("RGB")) for c in CAMS}
-        words = s[text_key] if text_key in ("kv_text", "lang") else s["object"]
+        cams_s = [c for c in CAMS if c in s["img"]]
+        imgs = {c: np.asarray(Image.open(io.BytesIO(s["img"][c])).convert("RGB")) for c in cams_s}
+        if text_key == "words":             # what full_system gives at test time: the object or the place words
+            words = s["object"] if role == "grasp" else s["target"]
+        else:
+            words = s[text_key] if text_key in ("kv_text", "lang") else s["object"]
         pred = pointer.point(imgs, words, role)
         true = np.asarray(s[f"{role}_world"])
         r = {"task": s["task"], "episode": s["episode"], "set": s.get("set", ""), "object": s["object"],
-             "text": words}
-        for c in CAMS:
+             "text": words, "role": role}
+        for c in cams_s:
             p, gt = pred[c], s[f"{role}_px"][c]
             r[f"vis_true_{c}"] = int(s[f"{role}_vis"][c])
             r[f"vis_prob_{c}"] = round(p["vis"], 3)
             r[f"peak_{c}"] = round(p["peak"], 3)
             r[f"px_err_{c}"] = round(float(np.hypot(p["u"] - gt[0], p["v"] - gt[1])), 1) if s[f"{role}_vis"][c] else ""
-            q = lift((p["u"], p["v"]), np.asarray(s["depth"][c], np.float32), s["K"][c], s["T"][c])
+            q = lift_pm((p["u"], p["v"]), s["pm"][c]) if "pm" in s else \
+                lift((p["u"], p["v"]), np.asarray(s["depth"][c], np.float32), s["K"][c], s["T"][c])
             r[f"err3d_{c}"] = round(100 * float(np.linalg.norm(q - true)), 1) if q is not None else ""
-            if prior is not None and s["task"] in prior and c in prior[s["task"]]:
+            if prior is not None and "pm" not in s and s["task"] in prior and c in prior[s["task"]]:
                 pu, pv = prior[s["task"]][c]
                 q = lift((pu, pv), np.asarray(s["depth"][c], np.float32), s["K"][c], s["T"][c])
                 r[f"prior3d_{c}"] = round(100 * float(np.linalg.norm(q - true)), 1) if q is not None else ""
                 r[f"prior_px_{c}"] = round(float(np.hypot(pu - gt[0], pv - gt[1])), 1) if s[f"{role}_vis"][c] else ""
         for name, cams in (("best", CAMS), ("best_lr", ("left", "right"))):
+            if not any(c in pred for c in cams):
+                continue
             c = choose_camera(pred, cams)
             r[f"cam_{name}"] = c
             r[f"err3d_{name}"] = r[f"err3d_{c}"]
@@ -381,7 +398,15 @@ def train(a):
                 torch.save(ck, out / "pointer.pt")
                 p = Pointer.__new__(Pointer)
                 p.head, p.bb, p.device, p.cfg = head.eval(), bb, dev, ck["config"]
-                summ = {n: summarize(evaluate(p, r, prior=prior)) for n, r in evs.items() if r}
+                summ = {}
+                for n, r in evs.items():
+                    if not r:
+                        continue
+                    if "pm" in r[0]:
+                        summ[n] = summarize(evaluate(p, r, "grasp", text_key="words"))
+                        summ[n + "_place"] = summarize(evaluate(p, r, "place", text_key="words"))
+                    else:
+                        summ[n] = summarize(evaluate(p, r, prior=prior))
                 head.train()
                 log.append({"step": step, **{n: s.get("ALL", {}) for n, s in summ.items()}})
                 print(json.dumps({"step": step, "eval": {n: {k: v for k, v in s["ALL"].items()

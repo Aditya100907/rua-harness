@@ -10,6 +10,8 @@
 #SBATCH --job-name=train_ddp
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/train_%x_%j.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
+# research D67 (Dec 3): the objective must be explicit (policy.train defaults to meanflow; the LIBERO pilot lost ~200 SU)
+case " $ARGS " in *" --objective "*) ;; *) echo "refusing: ARGS has no --objective (mse or meanflow)"; exit 2;; esac
 OUT=$PROJ/checkpoints/$RUN
 mkdir -p $OUT; echo "$ARGS" > $OUT/args.txt
 NG=$(nvidia-smi -L | wc -l)

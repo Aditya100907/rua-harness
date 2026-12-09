@@ -36,10 +36,65 @@ CAM_IN_BASE = {
 K256 = np.array([[221.703, 0, 128.0], [0, 221.703, 128.0], [0, 0, 1]])
 PATH_LEN, PATH_STRIDE = 8, 8
 POINT_FORMATS = ("points_3d", "points_3d_rgb")
-POINTMAP_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm")   # color replaced by a geometric image (depth)
+POINTMAP_FORMATS = ("points_3d", "points_3d_dist", "sentence_pm", "points_3d_pmdist")   # color replaced by a geometric image (depth)
 # sentence_pm (research D15): the xyz point-map image of points_3d with the demo sentence as the command (no point
 # tokens, no distance channels): separates the depth input from the 3D point.
 DIST_FORMATS = ("points_3d_dist",)   # per-pixel distance to the grasp and place points + height (no point tokens)
+# points_3d_pmdist (Adi Dec 5, Table 2 clean control): the xyz point map of points_3d (same depth input) plus two more
+# channels, distance to the grasp and to the place point, and no point tokens. Its pair is points_3d (xyz point map +
+# point tokens): same depth input, same target points, the target enters through the image here and as tokens there.
+# The vision stem takes 5 channels: pretrained weights on xyz, zero-initialized weights on the two distance channels,
+# so at step 0 the network equals the 3-channel one (and a points_3d run is the same net with those channels at 0).
+WIDE_FORMATS = ("points_3d_pmdist",)
+WIDE_CHANNELS = 5
+
+
+def pmdist_to_image(pm: np.ndarray, grasp, place) -> np.ndarray:
+    """[3, H, W] base-frame xyz + base-frame command points -> uint8 [H, W, 5]: the points_3d xyz image and the
+    points_3d_dist grasp and place distance channels."""
+    return np.concatenate([pointmap_to_image(pm), distmap_to_image(pm, grasp, place)[..., :2]], -1)
+
+
+def prep_images(frames, size: int = 256, device=None):
+    """dem.preprocess_images for 3-channel frames; for 5-channel ones (points_3d_pmdist) the same steps:
+    [..., H, W, C] uint8 -> [..., C, size, size] float in [0, 1]."""
+    import torch
+    import torch.nn.functional as F
+    x = frames if torch.is_tensor(frames) else torch.as_tensor(np.asarray(frames))
+    if x.shape[-1] != WIDE_CHANNELS:
+        from dem import preprocess_images
+        return preprocess_images(frames, size=size, device=device)
+    lead = x.shape[:-3]
+    x = x.reshape(-1, *x.shape[-3:]).permute(0, 3, 1, 2)
+    x = x.float() / 255.0 if x.dtype == torch.uint8 else x.float()
+    if device is not None:
+        x = x.to(device)
+    if x.shape[-2:] != (size, size):
+        x = F.interpolate(x, size=(size, size), mode="bilinear", align_corners=False, antialias=True)
+    return x.reshape(*lead, WIDE_CHANNELS, size, size).contiguous()
+
+
+def widen_stem(vision, channels: int = WIDE_CHANNELS) -> None:
+    """Give the vision encoder `channels` input channels: the first conv keeps its pretrained weights on channels
+    0-2 and gets zeros on the rest; the normalization buffers get mean 0.5, std 0.25 on the new channels."""
+    import torch
+    conv = next(m for m in vision.modules() if isinstance(m, torch.nn.Conv2d))
+    if conv.in_channels == channels:
+        return
+    new = torch.nn.Conv2d(channels, conv.out_channels, conv.kernel_size, conv.stride, conv.padding,
+                          bias=conv.bias is not None).to(conv.weight.device, conv.weight.dtype)
+    with torch.no_grad():
+        new.weight.zero_()
+        new.weight[:, :conv.in_channels] = conv.weight
+        if conv.bias is not None:
+            new.bias.copy_(conv.bias)
+    for name, m in vision.named_modules():
+        for cn, c in m.named_children():
+            if c is conv:
+                setattr(m, cn, new)
+    extra = channels - vision.px_mean.shape[1]
+    vision.px_mean = torch.cat([vision.px_mean, torch.full((1, extra, 1, 1), 0.5).to(vision.px_mean)], 1)
+    vision.px_std = torch.cat([vision.px_std, torch.full((1, extra, 1, 1), 0.25).to(vision.px_std)], 1)
 PM_RANGE = 1.5                              # metres: base-frame xyz in [-1.5, 1.5] -> [0, 1]
 
 
@@ -362,10 +417,11 @@ class CommandDataset:
                 from policy.rerender import PointMapStore
                 self._pm = PointMapStore()
             pms = [self._pm.point_map(self.tasks[ti], ep, t, cam=c, frame="base") for c in self.base.cams]
-            if self.fmt in DIST_FORMATS:
+            if self.fmt in DIST_FORMATS or self.fmt in WIDE_FORMATS:
                 gp = pts[0] if mask[0] else None
                 pp = pts[1] if mask[1] else None
-                s["images"] = np.stack([distmap_to_image(pm, gp, pp) for pm in pms])
+                f = pmdist_to_image if self.fmt in WIDE_FORMATS else distmap_to_image
+                s["images"] = np.stack([f(pm, gp, pp) for pm in pms])
             else:
                 s["images"] = np.stack([pointmap_to_image(pm) for pm in pms])
             if s.get("masked"):          # masked fine-tune on a point map: gray outside robot + target, as RGB
@@ -490,6 +546,9 @@ def _make_pointdem():
                 self.geo = GeoEncoder(7, PATH_LEN, d)
             elif fmt in GOAL_FORMATS:
                 self.geo = GeoEncoder(GOAL_DIM, 1, d)
+            elif fmt in WIDE_FORMATS:      # no tokens: the target is in the image channels
+                self.geo = None
+                widen_stem(self.vision)
             else:
                 raise ValueError(fmt)
             self._geo_cmd = None
@@ -514,6 +573,9 @@ def _make_pointdem():
 
         def _cond(self, vis_tokens, proprio, texts, lang, points, path):
             B = vis_tokens.shape[0]
+            if self.geo is None:
+                lt, lm = self._language_for(texts, lang, B)
+                return self.build_cond(vis_tokens, lt, lm, proprio)
             if points is None and path is None:
                 points, path = self._geo_cmd
             lt, lm = self._language_for(texts, lang, B)
@@ -544,7 +606,8 @@ def _make_pointdem():
 
         def parameter_groups(self, lr_head=1e-4, lr_vision=5e-5):
             g = super().parameter_groups(lr_head, lr_vision)
-            g[0]["params"] = g[0]["params"] + list(self.geo.parameters())
+            if self.geo is not None:
+                g[0]["params"] = g[0]["params"] + list(self.geo.parameters())
             return g
 
         def save(self, path, include_frozen=False):

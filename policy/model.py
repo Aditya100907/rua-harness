@@ -6,6 +6,8 @@
   points_3d      kv_text plus the two 3D points as 2 extra context tokens (small MLP), point-map input
   points_3d_rgb  as points_3d but with color images (separates the effect of points and of the image input)
   pose_path      kv_text plus a short future gripper-pose path as extra tokens, point-map input
+  points_3d_pmdist  points_3d's xyz point map plus grasp and place distance channels (5 channels), no point
+                 tokens: the Table 2 clean control for points_3d (policy/variants.py WIDE_FORMATS)
   sentence_goal  the sentence plus one goal-pose token (base goal in the robot frame) for NavigateKitchen,
                  masked out for every other task (policy/variants.py GoalDataset)
 
@@ -17,7 +19,7 @@ from __future__ import annotations
 import torch
 
 FORMATS = ("sentence", "kv_text", "points_2d", "points_3d", "points_3d_rgb", "pose_path", "points_3d_dist", "sentence_pm",
-           "sentence_spatial", "sentence_goal")
+           "sentence_spatial", "sentence_goal", "points_3d_pmdist")
 
 
 def build_policy(fmt: str = "sentence", cams: int = 2, offline: bool = False, freeze_vision: bool = False,
@@ -94,8 +96,8 @@ def mse_loss(policy, vis, batch, dev, extra):
 
 def forward_loss(policy, batch: dict, dev: str, use_bf16: bool, done_head=None, done_weight: float = 0.1,
                  objective: str = "meanflow"):
-    from dem import preprocess_images
-    images = preprocess_images(batch["images"].to(dev, non_blocking=True), size=256)
+    from policy.variants import prep_images      # dem.preprocess_images, plus 5-channel points_3d_pmdist frames
+    images = prep_images(batch["images"].to(dev, non_blocking=True), size=256)
     with torch.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
         vis = policy.encode_vision(images)
     extra = {k: batch[k].to(dev) for k in ("points", "path") if k in batch}

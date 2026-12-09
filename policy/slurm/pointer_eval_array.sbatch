@@ -23,7 +23,7 @@ NPROC=${NPROC:-12}; EPISODES=${EPISODES:-50}
 RUNID=$(basename $(dirname $CKPT)); STEP=$(basename $CKPT .pt | sed 's/ckpt_0*//')
 NOTE=${NOTE:-${RUNID}_${STEP}_pointer_$(basename $(dirname $POINTER))}
 D=$REPO/results/parts/${NOTE}_${TASK}
-mkdir -p $D; rm -f $D/shard*.csv
+mkdir -p $D; [ "${RUA_RESUME:-0}" = 1 ] || rm -f $D/shard*.csv   # RUA_RESUME=1: keep shards, skip written seeds
 echo "task $TASK note $NOTE on $(hostname)"
 for s in $(seq 0 $((NPROC-1))); do
   python -m policy.eval_pointer --ckpt $CKPT --pointer $POINTER --tasks $TASK --episodes $EPISODES \
@@ -42,4 +42,7 @@ if rows:
     w.writeheader(); w.writerows(rows)
 print(f"{len(rows)} rows, {sum(int(r['success']) for r in rows)} successes -> {sys.argv[2]}")
 PY
-grep -l Traceback $D/shard*.log && tail -20 $(grep -l Traceback $D/shard*.log | head -1)
+# a shard traceback fails the task (and prints it); a clean run exits 0 (the bare grep used to exit 1 when there was
+# no traceback, so every clean task was reported FAILED, Dec 2)
+if grep -l Traceback $D/shard*.log > /dev/null 2>&1; then tail -20 $(grep -l Traceback $D/shard*.log | head -1); exit 1; fi
+exit 0

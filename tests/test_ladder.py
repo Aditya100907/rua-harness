@@ -227,3 +227,113 @@ def test_restore_homer_keeps_earlier_steps_effects():
     _, h = homer(None, {}, steps[1])
     homer(None, {}, steps[2])
     assert calls == [{"A_j"}, {"A_j", "B_j"}] and h["restored"] == 0 and h["home_steps"] == 4
+
+
+def test_step_states_keyed_by_chain(tmp_path, monkeypatch):
+    """Saved step-start states carry the chain name: chains share seed numbers, so two chains must not overwrite
+    each other's states, and a replay must load its own chain's state."""
+    import numpy as np
+    from policy import ladder
+
+    class _State:
+        def __init__(self, v):
+            self.v = v
+
+        def flatten(self):
+            return np.array([self.v], float)
+
+    class _Sim:
+        def __init__(self, v):
+            self.v, self.loaded = v, None
+
+        def get_state(self):
+            return _State(self.v)
+
+        def set_state_from_flattened(self, x):
+            self.loaded = float(x[0])
+
+        def forward(self):
+            pass
+
+    class _Env:
+        def __init__(self, v):
+            self.sim = _Sim(v)
+
+    monkeypatch.setenv("RUA_SAVE_STEP_STATES", str(tmp_path))
+    for chain, v in (("fix", 1.0), ("cab", 2.0)):
+        ladder._STATE_SEED.update(seed=2005, chain=chain)
+        ladder.save_step_state(_Env(v), 0, 7)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["cab_2005_0.npz", "fix_2005_0.npz"]
+    monkeypatch.setenv("RUA_REPLAY_DIR", str(tmp_path))
+    e = _Env(0.0)
+    assert ladder.load_step_state(e, "fix", 2005, 0) == 7 and e.sim.loaded == 1.0
+    assert ladder.load_step_state(e, "cab", 2005, 1) is None
+    ladder._STATE_SEED.update(seed=None, chain="")
+
+
+def test_step_pointer_hook(monkeypatch):
+    """RUA_STEP_POINTER: with a pointing model loaded, each step's command goes through pointer_command (kv_text
+    words) and its errors are logged; without one, or for a runner with no command (sentence), nothing happens."""
+    from policy import ladder, eval_pointer
+    calls = []
+
+    def fake(model, env, obs, cmd, text, *a, **k):
+        calls.append(text)
+        cmd["grasp_world"] = [9, 9, 9]
+        return {"grasp_err_cm": 3.2}
+
+    monkeypatch.setattr(eval_pointer, "pointer_command", fake)
+
+    class R:
+        def __init__(self):
+            self.cmd = {"kv_text": "obj=handle", "grasp_world": [0, 0, 0], "place_world": [0, 0, 0],
+                        "has": [True, False]}
+
+    ladder._STEP_POINTER.update(model=None, log=[])
+    ladder.perceive_step_command(None, R(), {})
+    assert calls == [] and ladder._STEP_POINTER["log"] == []
+    ladder._STEP_POINTER["model"] = object()
+    r = R()
+    ladder.perceive_step_command(None, r, {})
+    assert calls == ["obj=handle"] and r.cmd["grasp_world"] == [9, 9, 9]
+    assert ladder._STEP_POINTER["log"] == ["grasp_err_cm=3.2"]
+
+    class S:
+        cmd = None
+
+    ladder.perceive_step_command(None, S(), {})
+    assert len(calls) == 1
+    ladder._STEP_POINTER.update(model=None, log=[])
+
+
+def test_step_pointer_face(monkeypatch):
+    """RUA_STEP_POINTER_FACE=1: a cabinet pick-place step takes its place point from the cabinet face when found;
+    other tasks keep the pointer's place point."""
+    import numpy as np
+    from policy import ladder, eval_pointer
+
+    def fake_ptr(model, env, obs, cmd, text, *a, **k):
+        cmd["place_world"] = [5.0, 5.0, 5.0]
+        return {"grasp_err_cm": 1.0, "place_err_cm": 90.0}
+
+    monkeypatch.setattr(eval_pointer, "pointer_command", fake_ptr)
+    monkeypatch.setattr(eval_pointer, "place_from_face", lambda *a, **k: {"found": True, "p": np.array([0.0, 0.1, 0.0])})
+    monkeypatch.setenv("RUA_STEP_POINTER_FACE", "1")
+
+    class R:
+        def __init__(self):
+            self.cmd = {"kv_text": "x", "grasp_world": [0, 0, 0], "place_world": [0.0, 0.0, 0.0], "has": [True, True]}
+
+    class St:
+        def __init__(self, task):
+            self.task = task
+
+    ladder._STEP_POINTER.update(model=object(), log=[])
+    r = R()
+    ladder.perceive_step_command(None, r, {}, St("PickPlaceCounterToCabinet"))
+    assert list(r.cmd["place_world"]) == [0.0, 0.1, 0.0]
+    assert ladder._STEP_POINTER["log"][-1] == "grasp_err_cm=1.0/place_err_cm=10.0/face_found=1"
+    r2 = R()
+    ladder.perceive_step_command(None, r2, {}, St("PickPlaceSinkToCounter"))
+    assert r2.cmd["place_world"] == [5.0, 5.0, 5.0]
+    ladder._STEP_POINTER.update(model=None, log=[])

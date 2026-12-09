@@ -35,7 +35,8 @@ def _is_pick(task: str) -> bool:
 def perfect_command(env, task: str, rng: np.random.Generator | None = None, point_error_cm: float = 0.0,
                     place_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
-                    name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False) -> dict:
+                    name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False,
+                    grasp_shift=None, referent_min_cm: float = 0.0) -> dict:
     from policy.paths import source_task
     from simlib.truth import object_names, object_position, target_part
     task = source_task(task)
@@ -47,7 +48,7 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
         tmpl["object"] = cat
     part = target_part(env, task)
     eef = np.asarray(env._get_observations()["robot0_eef_pos"])
-    grasp = place = None
+    grasp = place = true_fixture_grasp = None
     info = {"distractor_name": None}
     if task == "NavigateKitchen":
         place = part.pos
@@ -55,6 +56,11 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
         grasp, place = part.object_pos, part.dest_pos
         if distractor:
             others = [n for n in object_names(env) if n != "obj" and not n.startswith(("container", "plate"))]
+            if referent_min_cm > 0:     # D84 referent test: only objects at least this far from the target
+                others = [n for n in others
+                          if np.linalg.norm(object_position(env, n) - grasp) >= referent_min_cm / 100.0]
+                # "another graspable on the counter": counter objects first, others only if none
+                others = [n for n in others if "counter" in n] or others
             if others:
                 d = sorted(others, key=lambda n: np.linalg.norm(object_position(env, n) - grasp))[0]
                 grasp = object_position(env, d)
@@ -66,12 +72,28 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
     else:
         pos = part.positions or [part.pos]
         grasp = pos[int(np.argmin([np.linalg.norm(np.asarray(p) - eef) for p in pos]))]
+        true_fixture_grasp = grasp
+        if distractor and part.fixture_class == "Drawer":
+            # D84 referent test: the grasp point on the nearest OTHER drawer's handle
+            from simlib.truth import TASK_TARGETS, find_elements
+            cands = []
+            for nm, fx in getattr(env, "fixtures", {}).items():
+                if type(fx).__name__ != "Drawer" or fx.name == part.fixture:
+                    continue
+                kind, _, hp = find_elements(env, fx.name, TASK_TARGETS[task]["patterns"], {})
+                if kind is not None:
+                    h = np.mean(hp, 0)
+                    cands.append((float(np.linalg.norm(h - np.asarray(grasp))), fx.name, h))
+            if cands:
+                _, info["distractor_name"], grasp = min(cands, key=lambda c: c[0])
     pts = []
     for p in (grasp, place):
         if p is not None and point_error_cm > 0:
             v = rng.normal(size=3)
             p = np.asarray(p) + point_error_cm / 100.0 * v / np.linalg.norm(v)
         pts.append(None if p is None else np.asarray(p, dtype=np.float64))
+    if grasp_shift is not None and pts[0] is not None:     # D79 target-move test: grasp point only, fixed vector
+        pts[0] = pts[0] + np.asarray(grasp_shift, dtype=np.float64)
     if place_error_cm > 0 and pts[1] is not None:      # research D21: place point only, horizontal direction
         a = np.random.default_rng(int(rng.integers(1 << 31))).uniform(0, 2 * np.pi)
         pts[1] = pts[1] + place_error_cm / 100.0 * np.array([np.cos(a), np.sin(a), 0.0])
@@ -112,7 +134,7 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
         has = [False, pts[1] is not None and not no_pt]
     return {"kv_text": to_policy_text(cmd), "grasp_world": pts[0], "place_world": pts[1], "has": has,
             "true_grasp_world": None if part.object_pos is None and _is_pick(task) else
-            (part.object_pos if _is_pick(task) else grasp), **info}
+            (part.object_pos if _is_pick(task) else true_fixture_grasp), **info}
 
 
 def points_tensor_input(cmd: dict, state: np.ndarray) -> np.ndarray:
