@@ -269,7 +269,7 @@ class PolicyRunner:
 
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
                 reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0,
-                slog=None) -> dict:
+                slog=None, post_success: int = 0) -> dict:
     """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict."""
     t0 = time.time()
     if reset_obs is None:
@@ -280,7 +280,8 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
     traj = {"eef": [], "grip_cmd": [], "obj": []} if record else None
     success, t, model_s = False, 0, 0.0
     prev = None
-    while t < horizon and not success:
+    t_succ, extra = None, 0      # post_success (T4a): keep acting this many steps after the first success
+    while t < horizon + extra and (not success or (t_succ is not None and t < t_succ + post_success)):
         tm = time.time()
         chunk = act_fn(obs, t)
         model_s += time.time() - tm
@@ -321,11 +322,20 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
                 traj.setdefault("others", []).append(np.stack(
                     [np.asarray(env.sim.data.body_xpos[ob[k]]) for k in sorted(ob) if k != "obj"])
                     if len(ob) > 1 else np.zeros((0, 3)))
+            if t_succ is not None:
+                if t >= t_succ + post_success:
+                    break
+                continue
             if env._check_success():
                 success = True
-                break
+                if post_success <= 0:
+                    break
+                t_succ, extra = t, post_success
+                continue
             if t >= horizon:
                 break
+    if t_succ is not None:
+        t = t_succ               # the outcome and its step count are those of the first success
     out = {"success": int(success), "steps": t, "seconds": round(time.time() - t0, 2),
            "model_seconds": round(model_s, 2)}
     if record:
@@ -438,6 +448,9 @@ def main() -> None:
                     help="T4a done/stuck data: every N env steps (and at reset) save the RGB images of every rendered "
                          "camera, depth when rendered, and the 16-number state to <outdir>/frames/<task>_s<seed>.npz "
                          "with the outcome and the command; actions unchanged")
+    ap.add_argument("--post-success", type=int, default=0,
+                    help="T4a: after the first success keep acting this many steps (snapshots only; the row keeps the "
+                         "first success and its step count)")
     ap.add_argument("--z0", default="random", choices=["random", "zero"], help="sampling noise")
     ap.add_argument("--nfe", type=int, default=1, help="MeanFlow steps per action chunk")
     ap.add_argument("--demo-scenes", default="", help="JSON task -> demo episode ids: replay those initial scenes")
@@ -660,7 +673,7 @@ def main() -> None:
 
                 snaps = None
                 if args.save_frames > 0:
-                    snaps = {"t": [], "rgb": [], "depth": [], "state": [], "n": 0}
+                    snaps = {"t": [], "rgb": [], "depth": [], "state": [], "succ": [], "n": 0}
                     snap_cams = sorted(set(cams) | {"left", "right"})
 
                     def _snap(o, t_):
@@ -670,6 +683,7 @@ def main() -> None:
                         if all(k in o for k in dk):
                             snaps["depth"].append(np.stack([np.asarray(o[k])[::-1] for k in dk]).astype(np.float16))
                         snaps["state"].append(sim.state16(o))
+                        snaps["succ"].append(int(bool(env._check_success())))   # goal predicate g(t), labels only
                     _snap(obs0, 0)
 
                 def on_step_l(o):
@@ -713,13 +727,15 @@ def main() -> None:
                     gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
                     slog.T = None if gw_ is None else list(np.asarray(gw_, float))      # D83: T = commanded point
                 r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
-                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog)
+                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog,
+                                post_success=args.post_success)
                 r.update(wp)
                 if snaps is not None:
                     fd = outdir / "frames"
                     fd.mkdir(parents=True, exist_ok=True)
                     np.savez_compressed(fd / f"{task}_s{seed}.npz", t=np.asarray(snaps["t"]), rgb=np.stack(snaps["rgb"]),
                                         state=np.stack(snaps["state"]), cams=np.array(snap_cams),
+                                        succ=np.asarray(snaps["succ"]), post_success=args.post_success,
                                         success=r["success"], steps=r["steps"], horizon=H_run, seed=seed,
                                         command=json.dumps(getattr(runner, "cmd", None) or {}, default=str),
                                         **({"depth": np.stack(snaps["depth"])} if snaps["depth"] else {}))

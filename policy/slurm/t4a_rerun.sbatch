@@ -27,7 +27,7 @@ export RUA_RESUME=1
 NPROC=${NPROC:-8}
 for s in $(seq 0 $((NPROC - 1))); do
   python -m policy.eval --ckpt $CK --tasks $TASK --episodes 50 --seed0 1000 --only-seeds $SEEDS --shard $s --nshards $NPROC \
-    --video 0 --save-frames 4 --outdir $D --out $D/${TASK}_shard$s.csv > $D/${TASK}_shard$s.log 2>&1 &
+    --video 0 --save-frames 4 --post-success ${POST:-24} --outdir $D --out $D/${TASK}_shard$s.csv > $D/${TASK}_shard$s.log 2>&1 &
 done
 wait
 # fail loudly (Dec 18: a transient quota error once made every shard die and the element still read COMPLETED)
