@@ -10,6 +10,7 @@
 #SBATCH --job-name=eval
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/eval_%A_%a.out
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/common.sh
+echo "HOST $(hostname) $(sinfo -N -n $(hostname -s) -h -o %f 2>/dev/null | grep -o "cpugen:[a-z]*" | head -1)"   # CPU generation changes rollouts (Dec 18)
 T=($TASKS)
 TASK=${T[$SLURM_ARRAY_TASK_ID]}
 NPROC=${NPROC:-12}

@@ -16,6 +16,7 @@ if nvidia-smi -L > /dev/null 2>&1; then
   export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
   export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
 fi
+echo "HOST $(hostname) $(sinfo -N -n $(hostname -s) -h -o %f 2>/dev/null | grep -o "cpugen:[a-z]*" | head -1)"   # CPU generation changes rollouts (Dec 18)
 cd $REPO
 T=($TASKS); TASK=${T[$SLURM_ARRAY_TASK_ID]}
 OUT=${OUT:?}; mkdir -p $OUT || exit 1
