@@ -36,7 +36,7 @@ def load(note: str) -> dict:
             continue
         for r in csv.DictReader(open(f)):
             k = (r["task"], int(r["seed"]))
-            if k not in out and r.get("success") in ("0", "1"):
+            if k not in out and r.get("success") in ("0", "1") and 1000 <= k[1] < 1050:
                 out[k] = int(r["success"])
     return out
 
