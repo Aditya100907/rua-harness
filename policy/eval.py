@@ -429,6 +429,11 @@ def main() -> None:
                     help="write per-chunk signals (chunk overlap disagreement, hand position, gripper, monitor "
                          "progress) to <outdir>/signals_<task>_shard<k>.jsonl; actions unchanged")
     ap.add_argument("--monitor", default="", help="progress head from policy/done_head.py (logged, not acted on)")
+    ap.add_argument("--only-seeds", type=int, nargs="+", default=None,
+                    help="retry test: run only these episode seeds (seed0 + i), e.g. the failed ones")
+    ap.add_argument("--policy-seed-offset", type=int, default=0,
+                    help="retry test (Xiatao, Dec 18): same kitchen and start (env seed), policy noise seeded with "
+                         "seed + offset; logged as policy_seed_offset")
     ap.add_argument("--z0", default="random", choices=["random", "zero"], help="sampling noise")
     ap.add_argument("--nfe", type=int, default=1, help="MeanFlow steps per action chunk")
     ap.add_argument("--demo-scenes", default="", help="JSON task -> demo episode ids: replay those initial scenes")
@@ -485,6 +490,7 @@ def main() -> None:
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
                           if (args.twin or args.twin_point or args.twin_swap or any(t in paths.VIRTUAL_TASKS for t in args.tasks)) else [])
                        + (["execute", "blend"] if args.blend > 0 else [])
+                       + (["policy_seed_offset"] if args.policy_seed_offset or args.only_seeds else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
                        + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
@@ -511,13 +517,13 @@ def main() -> None:
         skip = done_seeds(out, task)
         for i in range(args.shard, args.episodes, args.nshards):
             seed = args.seed0 + i
-            if seed in skip:
+            if seed in skip or (args.only_seeds is not None and seed not in args.only_seeds):
                 continue
             frames = [] if i < args.video else None
-            torch.manual_seed(seed)              # policy noise is reproducible per episode seed
+            torch.manual_seed(seed + args.policy_seed_offset)   # policy noise is reproducible per episode seed
             if runner is not None:               # depth noise too: every checkpoint sees the same noise per seed
                 runner.noise_rng = np.random.default_rng(seed + 31)
-            extra_row = {}
+            extra_row = {"policy_seed_offset": args.policy_seed_offset} if args.policy_seed_offset or args.only_seeds else {}
             if args.wiring:
                 # demo i: reset to its saved state, check the obs pipeline against the recording,
                 # then play its actions through the same chunked loop
