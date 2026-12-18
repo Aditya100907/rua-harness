@@ -25,6 +25,28 @@ def _arr(z, prefix=""):
     return {k[len(prefix):]: z[k] for k in z.files if k.startswith(prefix)}
 
 
+def flat_episodes(d: Path, n: int = 50, seed: int = 85):
+    """T1d (Dec 18): retry_array.sbatch layout, offset 0 with --state-log: <task>_k0_shard*.csv rows and
+    media_k0/<task>_ep<i>_state.npz. Episodes that failed again; n of them, round robin over tasks (seeded)."""
+    fails = {}
+    for f in sorted(glob.glob(str(d / "*_k0_shard*.csv"))):
+        for r in csv.DictReader(open(f)):
+            if r.get("success") != "0":
+                continue
+            st = d / "media_k0" / f"{r['task']}_ep{int(r['episode']):03d}_state.npz"
+            if st.exists():
+                fails.setdefault(r["task"], []).append((r, st))
+    rng = np.random.default_rng(seed)
+    order = {t: [v[i] for i in rng.permutation(len(v))] for t, v in sorted(fails.items())}
+    picked = []
+    while len(picked) < n and any(order.values()):
+        for t in sorted(order):
+            if order[t] and len(picked) < n:
+                picked.append(order[t].pop(0))
+    for r, st in picked:
+        yield d.name, f"{r['task']}_s{r['seed']}", _arr(np.load(st)), r, False, {}
+
+
 def episodes(root: Path, relabel: Path | None):
     """yield (setting, episode id, arrays, csv row, bad_handover, extra)"""
     files = sorted(glob.glob(str(root / "robocasa_single" / "*.csv")))
@@ -76,10 +98,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True)
     ap.add_argument("--relabel", default="")
+    ap.add_argument("--flat", nargs="*", default=[], help="retry_array offset-0 --state-log folders (T1d), 50 each")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     rows = []
-    for setting, eid, arr, r, bad, extra in episodes(Path(a.root), Path(a.relabel) if a.relabel else None):
+    import itertools
+    src = itertools.chain(episodes(Path(a.root), Path(a.relabel) if a.relabel else None),
+                          *(flat_episodes(Path(d)) for d in a.flat))
+    for setting, eid, arr, r, bad, extra in src:
         has_obj = bool(np.isfinite(arr["obj_dz"]).any())
         lab = {rule: d85_offline(arr, rule, 20.0, has_obj, bad) for rule in RULES}
         rows.append({"setting": setting, "episode": eid, **{f"label_{k}": v["label"] for k, v in lab.items()},
