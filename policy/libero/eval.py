@@ -252,6 +252,9 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     ap.add_argument("--shard", type=int, default=0, help="run episodes shard, shard + nshards, ...")
     ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--reuse-env", action="store_true",
+                    help="keep one env per task across episodes (pre Dec 18 behaviour); default: a fresh env per "
+                         "episode (Adi, Dec 18: all new LIBERO runs)")
     ap.add_argument("--pro", action="store_true", help="--suite is a LIBERO-PRO suite (e.g. libero_goal_swap): "
                     "its BDDL + init states from --pro-dir, HexaShell's seed protocol, liberopro's fixture positions; "
                     "episode i is seed i")
@@ -278,7 +281,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     if runner:
         fmt = runner.format
-    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0", "fixture_err_cm", "grasp_shift_xyz"], extrasaction="ignore")
+    w = csv.DictWriter(f, fieldnames=COLS + ["suite", "model_seconds", "objective", "z0", "fixture_err_cm", "grasp_shift_xyz", "fresh_env"], extrasaction="ignore")
     if new:
         w.writeheader()
     tids = args.tasks if args.tasks is not None else list(range(sim.n_tasks(args.suite)))
@@ -295,7 +298,12 @@ def main() -> None:
         if runner:
             runner.set_task(key, info["language"])
         n_ok = 0
+        first = True
         for i in range(args.shard, args.episodes, args.nshards):
+            if not args.reuse_env and not first:     # fresh env per episode: nothing carries over from the last one
+                env.close()
+                env = sim.make_env(info["bddl"], size=sim.RAW_SIZE)
+            first = False
             frames = [] if i < args.video else None
             torch.manual_seed(i)
             if args.wiring:
@@ -351,6 +359,7 @@ def main() -> None:
                        instruction=(runner.cmd or {}).get("kv_text", info["language"]) if runner else info["language"],
                        suite=args.suite, model_seconds=r["model_seconds"],
                        objective=getattr(runner, "objective", ""), z0=getattr(runner, "z0", ""),
+                       fresh_env=int(not args.reuse_env),
                        **(row_extra if not args.wiring else {}))
             if args.pro:
                 row["task"], row["suite"] = info["tag"], args.suite

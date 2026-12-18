@@ -395,6 +395,9 @@ def main() -> None:
     ap.add_argument("--state-log", action="store_true", help="D82: per-step simulator state and a stage label")
     ap.add_argument("--ckpt-a", default=None, help="--handoff: the whole-task (arm A) checkpoint")
     ap.add_argument("--inits", type=int, nargs="+", default=None, help="seq mode: run these init states only")
+    ap.add_argument("--reuse-env", action="store_true",
+                    help="keep one env across episodes (pre Dec 18 behaviour); default: a fresh env per episode "
+                         "(Adi, Dec 18: all new LIBERO runs)")
     a = ap.parse_args()
     import torch
     suite, name = a.task.split("/")
@@ -413,7 +416,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
                                              "failed_at", "primitive"] + (["blend"] if a.blend > 0 else [])
-                       + (["handoff", "lifted_a"] if a.handoff else [])
+                       + (["handoff", "lifted_a"] if a.handoff else []) + ["fresh_env"]
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if a.state_log else []),
                        extrasaction="ignore")
     if new:
@@ -434,7 +437,12 @@ def main() -> None:
         runner_a = LiberoPolicyRunner(a.ckpt_a, device=a.device)
         runner_a.set_task(a.task, P.prim_text(seq[0]))      # its command text comes from task_command() per episode
     eps_run = a.inits if a.inits is not None else list(range(a.episodes))
+    first = True
     for i in eps_run[a.shard::a.nshards]:
+        if not a.reuse_env and not first:       # fresh env per episode: nothing carries over from the last one
+            env.close()
+            env = sim.make_env(bddl, size=sim.RAW_SIZE)
+        first = False
         torch.manual_seed(i)
         t0 = time.time()
         frames = [] if (a.mode == "seq" and i < a.video) else None
@@ -576,7 +584,8 @@ def main() -> None:
             row.update(seconds=round(time.time() - t0, 2), llm_calls=0, input_tokens=0, output_tokens=0, cost_usd=0,
                        code_commit=commit, checkpoint_step=step, format="points_3d_dist", run_id=ck.parent.name,
                        instruction=P.prim_text(row.get("primitive") or seq[0]), suite=suite, mode=a.mode,
-                       termination="oracle" if a.carry_rule == "dist8" else "oracle_carry_demo")
+                       termination="oracle" if a.carry_rule == "dist8" else "oracle_carry_demo",
+                       fresh_env=int(not a.reuse_env))
             w.writerow(row)
             print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "steps", "primitive",
                                                        "prim_ok", "failed_at")}), flush=True)
