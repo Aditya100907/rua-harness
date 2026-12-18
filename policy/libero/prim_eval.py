@@ -19,6 +19,9 @@ Oracle termination (debug, labelled oracle in the CSV; RoboCasa prim_eval's Grad
   turn / push / pull   the task's success check
   release  gripper open and not touching the target
   retreat  grip site within 5 cm of its target (10 cm above where it started)
+  pick     (pick / place cut, Xiatao Dec 18) gripper touching the target and the target 3 cm above its height at
+           the pick start
+  place    the task's success check
 Budget per primitive: 1.5 x the p90 length of that primitive in the training labels (multiple of 8).
 
     python -m policy.libero.prim_eval --ckpt CK --prims-dir DIR --task libero_90/KITCHEN_SCENE3_turn_on_the_stove \
@@ -41,7 +44,7 @@ from policy.libero import prims as P
 from policy.libero import sim
 from policy.libero.eval import COLS, LiberoPolicyRunner
 
-MOVES = ("carry", "turn", "push", "pull")
+MOVES = ("carry", "turn", "push", "pull", "place")
 
 
 def plan_stats(labels: dict, holdout: int) -> tuple[list[str], dict, dict]:
@@ -112,8 +115,10 @@ class Grader:
                                                      and th["dz_min"] <= d[2] <= th["dz_max"])
             return self.env.check_success() or (g is not None and self.touching() and
                                                  np.linalg.norm(self.target() - np.asarray(g)) < 0.08)
-        if name in ("turn", "push", "pull"):
+        if name in ("turn", "push", "pull", "place"):
             return bool(self.env.check_success())
+        if name == "pick":
+            return self.touching() and self.obj_z() - self.pick_z0 >= LIFT_M
         if name == "release":
             return not self.touching() and not self._last_close
         if name == "retreat":
@@ -124,6 +129,7 @@ class Grader:
     carry_rule = None       # per-task thresholds dict when --carry-rule demo
     grasp_need = 5          # closed + touching steps for grasp done (--grasp-rule hold15: 15)
     probe = None            # --grasp-rule lift3: (object z at carry start, steps) until the lift is confirmed
+    pick_z0 = 0.0           # pick: object z when the pick started
     lift_ok = None          # lift3 result of the last carry: True lifted, False lost or no lift, None not probed
 
     def obj_z(self) -> float:
@@ -151,11 +157,11 @@ class Grader:
 
 def oracle_cmd(name: str, g: Grader, disp: dict) -> dict:
     t = g.target()
-    if name in ("reach", "grasp", "release"):
+    if name in ("reach", "grasp", "release", "pick"):
         return {"target": t.tolist(), "goal": None}
     if name == "retreat":
         return {"target": (g.eef() + np.array([0, 0, 0.10])).tolist(), "goal": None}
-    if name == "carry" and g.place() is not None:
+    if name in ("carry", "place") and g.place() is not None:
         return {"target": t.tolist(), "goal": g.place().tolist()}
     d = disp.get(name, np.zeros(3))
     return {"target": t.tolist(), "goal": (t + d).tolist()}
@@ -494,10 +500,12 @@ def main() -> None:
                 k += 1
                 # held check (research D64 amendment): a carry or pull (push and turn need no hold) that starts with nothing in the
                 # gripper is not a test of that primitive; stop and record why instead of running it empty
-                if nm in ("carry", "pull") and not g.touching():
+                if nm in ("carry", "pull", "place") and not g.touching():
                     failed = f"{nm}_not_held"
                     break
                 cmd = oracle_cmd(nm, g, disp)
+                if nm == "pick":
+                    g.pick_z0 = g.obj_z()
                 if a.grasp_rule == "lift3" and nm == "carry" and k >= 2 and seq[k - 2] == "grasp":
                     g.probe, g.lift_ok = g.obj_z(), None
                 nb = budget.get(nm, 64)

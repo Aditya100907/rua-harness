@@ -276,6 +276,59 @@ def add_points(segs: list[dict], tr: dict) -> list[dict]:
     return segs
 
 
+LIFT_CUT_M = 0.03        # pick / place cut (Xiatao, Dec 18): the first frame the target is 3 cm up while touched
+
+
+def lift_frame(tr: dict) -> int | None:
+    """First frame where the gripper touches the target and the target is LIFT_CUT_M above its frame-0 height."""
+    z = np.asarray(tr["target_pos"])[:, 2]
+    up = np.asarray(tr["contact_target"], bool) & (z - z[0] >= LIFT_CUT_M)
+    return int(np.argmax(up)) if up.any() else None
+
+
+def cut_pick_place(move: str, tr: dict) -> list[dict] | None:
+    """Higher-granularity labels (Xiatao, Dec 18): a pick-and-place demo is cut once, at the 3 cm lift.
+    pick = [0, L) with target = the object at frame 0; place = [L, n) with target = the object at L and goal = the
+    BDDL place point (else the object's end position). Other tasks (turn, push, pull) stay one segment over the
+    whole demo, named by their move, target = object at frame 0, goal = object at the end. None: no lift found."""
+    base = (tr["base_pos"], tr["base_rot"])
+    tp, place, n = tr["target_pos"], tr["place_pos"], int(tr["n"])
+    b = lambda p: np.round(to_base(p, base), 4).tolist()   # noqa: E731
+    if move != "carry":
+        return [{"name": move, "start": 0, "end": n, "target": b(tp[0]), "goal": b(tp[n - 1])}]
+    L = lift_frame(tr)
+    if L is None or L < 1 or L >= n - 1:
+        return None
+    goal = place if not np.isnan(place).any() else tp[n - 1]
+    return [{"name": "pick", "start": 0, "end": L, "target": b(tp[0]), "goal": None},
+            {"name": "place", "start": L, "end": n, "target": b(tp[L]), "goal": b(goal)}]
+
+
+def cmd_pickplace(a) -> None:
+    """Write pick / place labels to --out from the traces in --src (traces are linked, not copied)."""
+    src, out = Path(a.src), Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if not (out / "traces").exists():
+        (out / "traces").symlink_to((src / "traces").resolve())
+    for task in a.tasks:
+        old = load_labels(str(src), task)
+        spec = old["spec"]
+        labels, fails = {}, []
+        for ep, v in old["episodes"].items():
+            fn = _trace_dir(str(src), task) / f"ep_{ep:03d}.npz"
+            tr = dict(np.load(fn, allow_pickle=False))
+            segs = cut_pick_place(spec["move"], tr)
+            if segs is None:
+                fails.append((ep, "no 3 cm lift in contact"))
+                continue
+            labels[ep] = {"segments": segs, "grasp": v["grasp"], "place": v["place"]}
+        p = labels_file(str(out), task)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"task": task, "spec": spec, "text": old["text"],
+                                 "rules": "policy/libero/prims.py cut_pick_place", "episodes": labels}))
+        report(task, labels, fails)
+
+
 def task_points(tr: dict) -> tuple[list, list | None]:
     """The whole-task 3D command (arm A): grasp = target at frame 0, place = BDDL place point (None for
     fixture tasks), both in the base frame."""
@@ -411,8 +464,12 @@ def main() -> None:
             p.add_argument("--eps", type=int, nargs="*", default=None)
             p.add_argument("--force", action="store_true")
             p.add_argument("--no-pm", action="store_true")
+    p = sub.add_parser("pickplace", help="pick / place labels cut at the 3 cm lift, from existing traces")
+    p.add_argument("--tasks", nargs="+", required=True)
+    p.add_argument("--src", required=True, help="a trace + segment output folder")
+    p.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"trace": cmd_trace, "segment": cmd_segment}[a.cmd](a)
+    {"trace": cmd_trace, "segment": cmd_segment, "pickplace": cmd_pickplace}[a.cmd](a)
 
 
 if __name__ == "__main__":
