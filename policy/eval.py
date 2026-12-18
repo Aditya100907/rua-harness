@@ -657,6 +657,11 @@ def main() -> None:
 
                 def act_logged(o, t):
                     ch = runner.act(o)
+                    if snaps is not None and getattr(runner, "_last_vis", None) is not None:
+                        from policy.done_head import pool       # T4: the policy's own pooled vision features
+                        snaps["feat_t"].append(int(t))
+                        snaps["feat"].append(pool(runner._last_vis, len(runner.cams))[0].cpu().numpy().astype(np.float16))
+                        snaps["feat_sn"].append(np.asarray(runner._last_sn, np.float32))
                     if args.log_signals:
                         cn = runner.quant[1].normalize(np.asarray(ch))
                         rec = {"t": int(t), "eef": np.round(np.asarray(o["robot0_eef_pos"]), 4).tolist(),
@@ -673,7 +678,8 @@ def main() -> None:
 
                 snaps = None
                 if args.save_frames > 0:
-                    snaps = {"t": [], "rgb": [], "depth": [], "state": [], "succ": [], "n": 0}
+                    snaps = {"t": [], "rgb": [], "depth": [], "state": [], "succ": [], "n": 0,
+                             "feat_t": [], "feat": [], "feat_sn": []}
                     snap_cams = sorted(set(cams) | {"left", "right"})
 
                     def _snap(o, t_):
@@ -736,6 +742,8 @@ def main() -> None:
                     np.savez_compressed(fd / f"{task}_s{seed}.npz", t=np.asarray(snaps["t"]), rgb=np.stack(snaps["rgb"]),
                                         state=np.stack(snaps["state"]), cams=np.array(snap_cams),
                                         succ=np.asarray(snaps["succ"]), post_success=args.post_success,
+                                        feat_t=np.asarray(snaps["feat_t"]), feat_sn=np.asarray(snaps["feat_sn"]),
+                                        **({"feat": np.stack(snaps["feat"])} if snaps["feat"] else {}),
                                         success=r["success"], steps=r["steps"], horizon=H_run, seed=seed,
                                         command=json.dumps(getattr(runner, "cmd", None) or {}, default=str),
                                         **({"depth": np.stack(snaps["depth"])} if snaps["depth"] else {}))
