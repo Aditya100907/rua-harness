@@ -434,6 +434,10 @@ def main() -> None:
     ap.add_argument("--policy-seed-offset", type=int, default=0,
                     help="retry test (Xiatao, Dec 18): same kitchen and start (env seed), policy noise seeded with "
                          "seed + offset; logged as policy_seed_offset")
+    ap.add_argument("--save-frames", type=int, default=0,
+                    help="T4a done/stuck data: every N env steps (and at reset) save the RGB images of every rendered "
+                         "camera, depth when rendered, and the 16-number state to <outdir>/frames/<task>_s<seed>.npz "
+                         "with the outcome and the command; actions unchanged")
     ap.add_argument("--z0", default="random", choices=["random", "zero"], help="sampling noise")
     ap.add_argument("--nfe", type=int, default=1, help="MeanFlow steps per action chunk")
     ap.add_argument("--demo-scenes", default="", help="JSON task -> demo episode ids: replay those initial scenes")
@@ -654,9 +658,27 @@ def main() -> None:
                         sig.append(rec)
                     return ch
 
+                snaps = None
+                if args.save_frames > 0:
+                    snaps = {"t": [], "rgb": [], "depth": [], "state": [], "n": 0}
+                    snap_cams = sorted(set(cams) | {"left", "right"})
+
+                    def _snap(o, t_):
+                        snaps["t"].append(t_)
+                        snaps["rgb"].append(sim.images(o, snap_cams))
+                        dk = [f"{sim.CAMERAS.get(c, c)}_depth" for c in snap_cams]
+                        if all(k in o for k in dk):
+                            snaps["depth"].append(np.stack([np.asarray(o[k])[::-1] for k in dk]).astype(np.float16))
+                        snaps["state"].append(sim.state16(o))
+                    _snap(obs0, 0)
+
                 def on_step_l(o):
                     holder["last"] = o
                     on_step(o)
+                    if snaps is not None:
+                        snaps["n"] += 1
+                        if snaps["n"] % args.save_frames == 0:
+                            _snap(o, snaps["n"])
                 H_run, wp = H, {}
                 if args.waypoint_cm > 0:
                     # research D44 (baseline): scripted move to a pre-grasp pose short of the perfect grasp point
@@ -693,6 +715,14 @@ def main() -> None:
                 r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
                                 video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog)
                 r.update(wp)
+                if snaps is not None:
+                    fd = outdir / "frames"
+                    fd.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(fd / f"{task}_s{seed}.npz", t=np.asarray(snaps["t"]), rgb=np.stack(snaps["rgb"]),
+                                        state=np.stack(snaps["state"]), cams=np.array(snap_cams),
+                                        success=r["success"], steps=r["steps"], horizon=H_run, seed=seed,
+                                        command=json.dumps(getattr(runner, "cmd", None) or {}, default=str),
+                                        **({"depth": np.stack(snaps["depth"])} if snaps["depth"] else {}))
                 if slog is not None:
                     extra_row.update(slog.label(H_run, r["steps"], bool(r["success"])))
                     outdir.mkdir(parents=True, exist_ok=True)
