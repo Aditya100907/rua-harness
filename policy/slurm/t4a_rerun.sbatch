@@ -21,7 +21,7 @@ read NOTE TASK <<< "$(sed -n "$((SLURM_ARRAY_TASK_ID + 1))p" $T4/pairs.txt)"
 [ -n "$TASK" ] || { echo "no pair at $SLURM_ARRAY_TASK_ID"; exit 2; }
 CK=$PROJ/checkpoints/$(python -c "import json; print(json.load(open('$SEL'))['runs']['$NOTE']['ckpt'])")
 SEEDS=$(python -c "import json; print(' '.join(map(str, json.load(open('$SEL'))['runs']['$NOTE']['tasks']['$TASK'])))")
-D=$T4/$NOTE; mkdir -p $D
+D=$T4/$NOTE; mkdir -p $D || { sleep 30; mkdir -p $D; } || { echo "cannot create $D"; exit 1; }
 echo "$NOTE $TASK ckpt $CK seeds $(echo $SEEDS | wc -w) on $(hostname)"
 export RUA_RESUME=1
 NPROC=${NPROC:-8}
@@ -30,4 +30,11 @@ for s in $(seq 0 $((NPROC - 1))); do
     --video 0 --save-frames 4 --outdir $D --out $D/${TASK}_shard$s.csv > $D/${TASK}_shard$s.log 2>&1 &
 done
 wait
+# fail loudly (Dec 18: a transient quota error once made every shard die and the element still read COMPLETED)
+WANT=$(echo $SEEDS | wc -w)
+HAVE=$(python -c "
+import csv, glob
+print(len({r['seed'] for f in glob.glob('$D/${TASK}_shard*.csv') for r in csv.DictReader(open(f)) if r.get('success') in ('0','1')}))")
+echo "rows $HAVE of $WANT"
+[ "$HAVE" -ge "$WANT" ] || { echo "T4A_INCOMPLETE $NOTE $TASK"; exit 1; }
 echo T4A_DONE $NOTE $TASK
