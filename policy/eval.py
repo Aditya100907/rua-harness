@@ -431,6 +431,7 @@ def done_seeds(out, task: str) -> set:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default=None)
+    ap.add_argument("--groot", default="", help="host:port of a policy/groot.py server: score GR00T instead of --ckpt")
     ap.add_argument("--tasks", nargs="+", default=paths.SMOKE_TASKS)
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--seed0", type=int, default=1000, help="episode i uses seed seed0 + i")
@@ -525,7 +526,12 @@ def main() -> None:
     dev = args.device or ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
 
     runner, step, run_id, fmt = None, "", "", "sentence"
-    if not args.wiring:
+    if args.groot:
+        from policy.groot import GrootRunner
+        runner = GrootRunner(args.groot)
+        runner.blank_images, runner.masker, runner.depth_noise = False, None, ""
+        fmt, run_id = runner.format, "gr00t_n15_target_only_atomic_seen"
+    elif not args.wiring:
         runner = PolicyRunner(args.ckpt, device=dev, nfe=args.nfe, z0=args.z0)
         runner.blank_images = args.blank_images
         runner.masker = None
@@ -589,6 +595,7 @@ def main() -> None:
             torch.manual_seed(seed + args.policy_seed_offset)   # policy noise is reproducible per episode seed
             if runner is not None:               # depth noise too: every checkpoint sees the same noise per seed
                 runner.noise_rng = np.random.default_rng(seed + 31)
+                runner.episode_seed = seed + args.policy_seed_offset      # GR00T's noise (policy/groot.py)
             extra_row = {"policy_seed_offset": args.policy_seed_offset} if args.policy_seed_offset or args.only_seeds else {}
             if args.wiring:
                 # demo i: reset to its saved state, check the obs pipeline against the recording,
