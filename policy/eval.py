@@ -267,6 +267,50 @@ class PolicyRunner:
         return qa.unnormalize(a[0].float().cpu().numpy())          # [16, 12] raw LeRobot order
 
 
+class score_on_referent:
+    """D84b: the env's own success check, with the referent in the target's slot. Pick tasks: the distractor object
+    takes the place of "obj" in env.objects and env.obj_body_id during the check; drawer tasks: the other drawer
+    takes the place of env.drawer. Instance-level override, removed by restore(); original() runs the unswapped check."""
+
+    def __init__(self, env, name: str):
+        self.env, self.name = env, name
+        self.kind = ("obj" if name in getattr(env, "objects", {}) and "obj" in env.objects else
+                     "drawer" if name in getattr(env, "fixtures", {}) and hasattr(env, "drawer") else None)
+        if self.kind is None:
+            raise ValueError(f"referent {name} is neither an object nor a drawer fixture of this env")
+        self._orig = type(env)._check_success
+        env._check_success = self.check
+
+    def _swap(self):
+        # only the "obj" keys change: robocasa's checks also look objects up by their own name (obj.name)
+        e = self.env
+        if self.kind == "obj":
+            self._saved = (e.objects["obj"], e.obj_body_id["obj"])
+            e.objects["obj"], e.obj_body_id["obj"] = e.objects[self.name], e.obj_body_id[self.name]
+        else:
+            self._drawer, e.drawer = e.drawer, e.fixtures[self.name]
+
+    def _unswap(self):
+        e = self.env
+        if self.kind == "obj":
+            e.objects["obj"], e.obj_body_id["obj"] = self._saved
+        else:
+            e.drawer = self._drawer
+
+    def check(self):
+        self._swap()
+        try:
+            return self._orig(self.env)
+        finally:
+            self._unswap()
+
+    def original(self):
+        return self._orig(self.env)
+
+    def restore(self):
+        self.env.__dict__.pop("_check_success", None)
+
+
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
                 reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0,
                 slog=None, post_success: int = 0) -> dict:
@@ -414,6 +458,10 @@ def main() -> None:
                     help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
                          "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
+    ap.add_argument("--referent-clean", action="store_true",
+                    help="D84b (with --distractor --referent-min-cm): text names the distractor too, and success is "
+                         "scored on it (the task's own check with the distractor in the target's slot); success on the "
+                         "original target logged as success_on_target")
     ap.add_argument("--referent-min-cm", type=float, default=0.0,
                     help="D84: with --distractor, only objects at least this far from the target (pick tasks); "
                          "drawer tasks then move the point to the nearest other drawer's handle. Logs referent and "
@@ -510,6 +558,7 @@ def main() -> None:
                        + (["policy_seed_offset"] if args.policy_seed_offset or args.only_seeds else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
                        + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
+                       + (["referent_scored", "referent_category", "success_on_target", "referent_done_at_reset"] if args.referent_clean else [])
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
                        + (["swap_ok", "swap_target_px_left", "swap_twin_px_left", "swap_contacts"] if args.twin_swap else [])
                        + (["scenes", "layout_id", "style_id"] if scene_cols else [])
@@ -620,6 +669,8 @@ def main() -> None:
                 opts = dict(point_error_cm=args.point_error_cm, place_error_cm=args.place_error_cm,
                             distractor=wrong, drop=args.drop, referent_min_cm=args.referent_min_cm,
                             rename=args.rename.replace("_", " "), name_swap=args.name_swap)
+                if args.referent_clean:
+                    opts["referent_clean"] = True
                 if args.canonicalize:
                     opts["canonicalize"] = True
                 if args.sentence_rename:
@@ -732,9 +783,21 @@ def main() -> None:
                     slog = RoboCasaStateLog(env, task)
                     gw_ = (getattr(runner, "cmd", None) or {}).get("grasp_world")
                     slog.T = None if gw_ is None else list(np.asarray(gw_, float))      # D83: T = commanded point
-                r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
-                                video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog,
-                                post_success=args.post_success)
+                swapped = None
+                if args.referent_clean and wrong and cmd.get("distractor_name"):
+                    swapped = score_on_referent(env, cmd["distractor_name"])
+                    extra_row["referent_done_at_reset"] = int(bool(swapped.check()))   # excluded in the readout
+                try:
+                    r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
+                                    video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog,
+                                    post_success=args.post_success)
+                finally:
+                    if swapped is not None:
+                        extra_row["success_on_target"] = int(bool(swapped.original()))
+                        swapped.restore()
+                if args.referent_clean:
+                    extra_row.update(referent_scored=int(swapped is not None),
+                                     referent_category=cmd.get("referent_category", ""))
                 r.update(wp)
                 if snaps is not None:
                     fd = outdir / "frames"

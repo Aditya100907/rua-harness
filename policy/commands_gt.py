@@ -15,6 +15,8 @@ Error modes (Part N):
   distractor      grasp point on a distractor object instead of the target (N2, F6 check)
   drop            "point" (mask all points), "name" (object name -> "object"), "source" (N3)
   rename          replace the object name with this string (N4)
+  referent_clean  D84b (with distractor): the text names the distractor's category too, so text and point agree
+                  (the place point is the task's destination, which is the same for the distractor)
   twin            grasp point on the twin of the target (twin scenes from policy/twin_data.py):
                   the counterfactual command, same name, the point on the other copy
 """
@@ -36,7 +38,7 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
                     place_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
                     name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False,
-                    grasp_shift=None, referent_min_cm: float = 0.0) -> dict:
+                    grasp_shift=None, referent_min_cm: float = 0.0, referent_clean: bool = False) -> dict:
     from policy.paths import source_task
     from simlib.truth import object_names, object_position, target_part
     task = source_task(task)
@@ -107,6 +109,12 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
         if others:
             obj = others[0]
             info["swapped_name"] = obj
+    if referent_clean and info["distractor_name"] and _is_pick(task) and obj:
+        # D84b clean referent test (Adi, Dec 18): name the object the grasp point is on
+        cat_b = (names["objects"].get(info["distractor_name"]) or "").replace("_", " ")
+        if cat_b:
+            obj = cat_b
+            info["referent_category"] = cat_b
     tgt = tmpl.get("target")
     if canonicalize:
         # run_skill-side fix (b): map the (agent's) words onto the task's training vocabulary; words and the
