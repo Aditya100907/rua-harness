@@ -34,3 +34,41 @@ def test_done_call_and_metrics():
     m = T.episode_metrics([0, 1], meta, score, 0.5)
     assert m["false_done"] == 0 and m["done_recall"] == 1 and abs(m["time_saved"] - (1 - 128 / 200)) < 1e-6
     assert abs(T.auroc([0.9, 0.8], [0.1, 0.2]) - 1.0) < 1e-9
+
+
+def test_first_delta_and_exact_threshold():
+    import numpy as np
+    from policy import t4_head as h
+    x = np.array([[1., 5.], [3., 5.], [10., 5.], [14., 5.]], np.float32)
+    z = h.add_first_delta(x, np.array([0, 0, 1, 1]), 1)
+    assert z[:, 2].tolist() == [0, 2, 0, 4] and z.shape == (4, 3)
+    rng = np.random.default_rng(0)
+    meta = [{"success": 0, "H": 80, "t_succ": -1} for _ in range(40)]
+    score = {e: (np.arange(10) * 8, rng.random(10)) for e in range(40)}
+    th = h.exact_threshold(range(40), meta, score)
+    assert h.episode_metrics(list(range(40)), meta, score, th)["false_done"] == 0.05      # 2 of 40, not more
+
+
+def test_fit2_learns_a_clear_signal(tmp_path, capsys):
+    import argparse
+    import json
+    import numpy as np
+    from policy import t4_head as h
+    rng = np.random.default_rng(0)
+    X, Y, T, E, meta = [], [], [], [], []
+    for e, seed in enumerate(s for s in range(1000, 1050) for _ in range(4)):
+        ok, n = e % 2, 12
+        t = np.arange(n) * 8
+        x = rng.normal(size=(n, 8 + 17)).astype(np.float32)
+        x[:, 0] += 50 * rng.normal()                       # scene offset: only the change within the episode matters
+        if ok:
+            x[9:, 0] += 12
+        X.append(x); T.append(t); E.append(np.full(n, e))
+        Y.append(np.where(np.arange(n) >= 9, 1, 0) if ok else np.full(n, 2))
+        meta.append({"run": "r", "task": "OpenDrawer", "seed": seed, "H": 200, "success": ok, "t_succ": 72 if ok else -1})
+    np.savez(tmp_path / "d.npz", x=np.concatenate(X), y=np.concatenate(Y), t=np.concatenate(T), ep=np.concatenate(E), meta=json.dumps(meta))
+    h.fit2(argparse.Namespace(data=str(tmp_path / "d.npz"), out=str(tmp_path / "p.npz"), steps=3000))
+    h.score2(argparse.Namespace(data=str(tmp_path / "d.npz"), pred=str(tmp_path / "p.npz"), variant="linear"))
+    line = [q for q in capsys.readouterr().out.splitlines() if q.startswith("SCORE test")][0]
+    r = json.loads(line.split("linear ", 1)[1])
+    assert r["done_recall"] > 0.8 and r["false_done"] <= 0.15

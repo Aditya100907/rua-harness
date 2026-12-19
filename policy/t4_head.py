@@ -217,6 +217,104 @@ def fit(a) -> None:
         Path(a.report).write_text(json.dumps(rep, indent=1))
 
 
+# --- fix round 1 (Dec 19): the first fit overfit (recall 37-73% on train seeds, 2-20% on tune seeds) ---
+VARIANTS = {"mlp": dict(hidden=256, drop=0.1, wd=1e-2, n=1, lr=1e-3), "linear": dict(hidden=0, drop=0.0, wd=1e-1, n=1, lr=3e-3),
+            "ens5": dict(hidden=64, drop=0.5, wd=1e-1, n=5, lr=3e-4)}
+
+
+def add_first_delta(x: np.ndarray, ep: np.ndarray, n: int) -> np.ndarray:
+    """Append each query's first n inputs (vision features, state) minus those of its episode's first query."""
+    first = np.r_[True, ep[1:] != ep[:-1]]
+    start = np.maximum.accumulate(np.where(first, np.arange(len(ep)), 0))
+    return np.concatenate([x, x[:, :n] - x[start][:, :n]], 1)
+
+
+def pair_score(p: np.ndarray) -> float:
+    """Highest threshold at which the 2-in-a-row rule still calls this episode."""
+    return float(np.minimum(p[1:], p[:-1]).max()) if len(p) > 1 else 0.0
+
+
+def exact_threshold(eps, meta, score, max_fd: float = 0.05) -> float:
+    """Lowest threshold with false done <= max_fd on the failed episodes of eps (called when a pair is above it)."""
+    f = sorted((pair_score(score[e][1]) for e in eps if not meta[e]["success"]), reverse=True)
+    return f[int(max_fd * len(f))] if f else 0.99
+
+
+def train_variant(torch, v: dict, x, y, xv, yv, steps: int) -> np.ndarray:
+    """Mean validation-stopped logit model(s); returns a function x -> probability."""
+    nets = []
+    X, Y, XV, YV = (torch.as_tensor(q) for q in (x, y, xv, yv))
+    pw = ((1 - Y.mean()) / Y.mean().clamp(min=1e-3)).clamp(max=20.0)
+    bce = torch.nn.BCEWithLogitsLoss(pos_weight=pw)
+    for k in range(v["n"]):
+        torch.manual_seed(k)
+        L, h = torch.nn, v["hidden"]
+        net = L.Sequential(L.Dropout(v["drop"]), L.Linear(x.shape[1], h), L.GELU(), L.Dropout(v["drop"]), L.Linear(h, 1)) \
+            if h else L.Linear(x.shape[1], 1)
+        opt = torch.optim.AdamW(net.parameters(), lr=v["lr"], weight_decay=v["wd"])
+        best, sd = float("inf"), None
+        for it in range(steps):
+            net.train()
+            i = torch.randint(0, len(X), (min(512, len(X)),))
+            loss = bce(net(X[i])[:, 0], Y[i])
+            opt.zero_grad(); loss.backward(); opt.step()
+            if it % 50 == 0:
+                net.eval()
+                with torch.no_grad():
+                    vl = float(bce(net(XV)[:, 0], YV))
+                if vl < best:
+                    best, sd = vl, {q: w.clone() for q, w in net.state_dict().items()}
+        net.load_state_dict(sd)
+        nets.append(net.eval())
+
+    def prob(z):
+        with torch.no_grad():
+            return torch.stack([torch.sigmoid(n(torch.as_tensor(z))[:, 0]) for n in nets]).mean(0).numpy()
+    return prob
+
+
+def _load(path: str):
+    d = np.load(path, allow_pickle=False)
+    meta = json.loads(str(d["meta"]))
+    return d["x"].astype(np.float32), d["y"], d["t"], d["ep"], meta, np.array([part(m) for m in meta])
+
+
+def fit2(a) -> None:
+    """Fit every variant; report TUNE seeds only, so a variant is chosen before anyone sees the test episodes."""
+    import torch
+    x, y, t, ep, meta, parts = _load(a.data)
+    x = add_first_delta(x, ep, x.shape[1] - 17)                 # 17 = state change over 4 queries (16) + elapsed share
+    tr, tu = (parts[ep] == "train") & (y >= 0), (parts[ep] == "tune") & (y >= 0)
+    x = (x - x[tr].mean(0)) / (x[tr].std(0) + 1e-6)
+    x = np.clip(x, -8, 8)
+    out = {}
+    tune = [e for e in range(len(meta)) if parts[e] == "tune"]
+    for name, v in VARIANTS.items():
+        for k, lab in (("done", 1), ("stuck", 2)):
+            f = train_variant(torch, v, x[tr], (y[tr] == lab).astype(np.float32), x[tu], (y[tu] == lab).astype(np.float32), a.steps)
+            out[f"{name}_{k}"] = f(x).astype(np.float32)
+        sc = {e: (t[ep == e], out[f"{name}_done"][ep == e]) for e in range(len(meta))}
+        th = exact_threshold(tune, meta, sc)
+        out[f"{name}_th"] = np.float32(th)
+        print("TUNE", name, json.dumps({"th": round(th, 4), **episode_metrics(tune, meta, sc, th)}), flush=True)
+    np.savez_compressed(a.out, **out)
+
+
+def score2(a) -> None:
+    """The chosen variant on the held-out seeds and the never-trained tasks."""
+    _, _, t, ep, meta, parts = _load(a.data)
+    p = np.load(a.pred)
+    sc = {e: (t[ep == e], p[f"{a.variant}_done"][ep == e]) for e in range(len(meta))}
+    for q in ("test", "holdout_task"):
+        eps = [e for e in range(len(meta)) if parts[e] == q]
+        early = {0: [], 1: []}
+        for e in eps:
+            s = p[f"{a.variant}_stuck"][ep == e]
+            early[int(meta[e]["success"])].append(s[min(np.searchsorted(t[ep == e], 0.25 * meta[e]["H"]), len(s) - 1)])
+        print("SCORE", q, a.variant, json.dumps({**episode_metrics(eps, meta, sc, float(p[f"{a.variant}_th"])),
+                                                 "stuck_auc": round(auroc(early[0], early[1]), 4)}), flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -229,8 +327,16 @@ def main() -> None:
     f.add_argument("--out", required=True)
     f.add_argument("--report", default=None)
     f.add_argument("--steps", type=int, default=3000)
+    g = sub.add_parser("fit2")
+    g.add_argument("--data", required=True)
+    g.add_argument("--out", required=True)
+    g.add_argument("--steps", type=int, default=3000)
+    c = sub.add_parser("score2")
+    c.add_argument("--data", required=True)
+    c.add_argument("--pred", required=True)
+    c.add_argument("--variant", required=True, choices=sorted(VARIANTS))
     a = ap.parse_args()
-    {"build": build, "fit": fit}[a.cmd](a)
+    {"build": build, "fit": fit, "fit2": fit2, "score2": score2}[a.cmd](a)
 
 
 if __name__ == "__main__":
