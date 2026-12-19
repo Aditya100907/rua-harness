@@ -422,7 +422,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + ["suite", "mode", "termination", "prim_seq", "prim_ok", "prim_steps", "prim_end",
                                              "failed_at", "primitive"] + (["blend"] if a.blend > 0 else [])
-                       + (["handoff", "lifted_a"] if a.handoff else []) + ["fresh_env"]
+                       + (["handoff", "lifted_a"] if a.handoff else []) + ["fresh_env", "objective", "z0"]
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if a.state_log else []),
                        extrasaction="ignore")
     if new:
@@ -593,7 +593,8 @@ def main() -> None:
                        code_commit=commit, checkpoint_step=step, format="points_3d_dist", run_id=ck.parent.name,
                        instruction=P.prim_text(row.get("primitive") or seq[0]), suite=suite, mode=a.mode,
                        termination="oracle" if a.carry_rule == "dist8" else "oracle_carry_demo",
-                       fresh_env=int(not a.reuse_env))
+                       fresh_env=int(not a.reuse_env), objective=getattr(runner, "objective", ""),
+                       z0=getattr(runner, "z0", ""))
             w.writerow(row)
             print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "steps", "primitive",
                                                        "prim_ok", "failed_at")}), flush=True)
