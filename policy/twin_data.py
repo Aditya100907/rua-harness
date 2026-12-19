@@ -597,6 +597,92 @@ def load_meta(base: Path | None = None) -> dict:
         return {m["episode"]: m for m in map(json.loads, filter(str.strip, f))}
 
 
+def load_placed_twin(env, info: dict, pos, quat) -> StateMap:
+    """Load the model with the twin at (pos, quat); returns the stock -> twin state map."""
+    env.reset_from_xml_string(twin_xml(info["xml"], pos, quat))
+    env.sim.reset()
+    m = env.sim.model._model
+    return StateMap(info["layout"], joint_layout(m), info["nq"], info["nv"], m.nq, m.nv,
+                    np.concatenate([pos, quat]), f"{TWIN}_joint0")
+
+
+def load_stored_twin(env, ds: Path, ep: int, meta: dict) -> tuple[StateMap, np.ndarray]:
+    """Demo `ep`'s model with its twin where twin_meta.jsonl says; returns (state map, saved stock states)."""
+    states, xml, _ = sim.episode_extras(ds, ep)
+    sim.reset_to_episode(env, ds, ep)
+    m = env.sim.model._model
+    info = {"xml": env.edit_model_xml(xml), "layout": joint_layout(m), "nq": m.nq, "nv": m.nv}
+    return load_placed_twin(env, info, np.asarray(meta["twin_pos"]), np.asarray(meta["twin_quat_wxyz"])), states
+
+
+# ------------------------------------------------------------------ depth for the point-map formats (T3b)
+
+def depth(episodes: list[int], depth_dir: Path, base: Path | None = None, cams=("left", "wrist"),
+          check_every: int = 10, max_mae: float = 4.0) -> list[dict]:
+    """Depth of the twin scenes, <depth_dir>/<TASK>/episode_NNNNNN.npz (policy/rerender.py format), with each twin
+    exactly where the RGB build put it (twin_meta.jsonl; no new placement). Demos without a twin link to the source
+    task's file, as the frame store holds the source's frames for them. Every `check_every`-th episode's RGB is
+    compared with the twin frame store (JPEG): over `max_mae` grey levels it is refused."""
+    from policy import rerender as rr
+    from policy.extract_frames import FrameStore, episode_lengths
+    ds, meta, depth_dir = paths.task_dir(SOURCE), load_meta(base), Path(depth_dir)
+    if not meta:
+        raise FileNotFoundError(f"no twin_meta.jsonl under {out_dir(base)} (run build and merge first)")
+    lens = episode_lengths(ds)
+    env, store, rows = None, None, []
+    for ep in episodes:
+        out = rr.episode_file(depth_dir, TASK, ep)
+        if out.exists():
+            continue
+        t0 = time.time()
+        if not meta[ep].get("has_twin"):
+            src = rr.episode_file(depth_dir, SOURCE, ep)
+            if not src.exists():
+                raise FileNotFoundError(f"episode {ep} has no twin and no source depth at {src}")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.symlink_to(src)
+            rows.append({"episode": ep, "linked": True})
+            continue
+        if env is None:
+            env = sim.make_env(ds, cams=list(cams), size=256, depth=True)
+            store = FrameStore(TASK, list(cams), base)
+        g0, check = int(np.sum(lens[:ep])), bool(check_every) and ep % check_every == 0
+        row = {"episode": ep}
+        try:
+            arrays = rr.rerender_episode(
+                env, ds, ep, list(cams), check_rgb=check, setup=lambda e, d, i: load_stored_twin(e, d, i, meta[i])[0],
+                rgb_ref=lambda c: np.stack([store.get(c, g0 + t) for t in range(lens[ep])]))
+            if check:
+                row.update({f"rgb_mae_{c}": round(float(np.nanmean(arrays[f"rgb_mae_{c}"])), 2) for c in cams})
+                if max(row[f"rgb_mae_{c}"] for c in cams) > max_mae:
+                    raise RuntimeError(f"RGB differs from the twin frame store: {row}")
+            rr.save_episode(out, arrays)
+        except Exception as e:       # one bad demo must not stop the chunk; the missing file shows it
+            row["error"] = f"{type(e).__name__}: {e}"
+        row["seconds"] = round(time.time() - t0, 1)
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+    if env is not None:
+        env.close()
+    return rows
+
+
+def twin_labels(labels_dir: Path, base: Path | None = None) -> int:
+    """<labels_dir>/<TASK>.jsonl from that folder's source labels (points on the true object) plus the twin fields.
+    merge() writes it for the default folder; the 3D runs train on labels_center."""
+    from policy.label_commands import load_labels
+    meta, n = load_meta(base), 0
+    tmp = Path(labels_dir) / f"{TASK}.jsonl.tmp"
+    with open(tmp, "w") as f:
+        for lb in load_labels(SOURCE, Path(labels_dir)):
+            mt = meta[lb["episode"]]
+            f.write(json.dumps(dict(lb, task=TASK, source_task=SOURCE, has_twin=mt["has_twin"],
+                                    twin_world=mt.get("twin_pos"), twin_cat=mt.get("category"))) + "\n")
+            n += 1
+    tmp.rename(tmp.with_suffix(""))
+    return n
+
+
 def reset_to_twin_episode(env, ds: Path, ep: int, meta: dict | None = None, swap: bool = False) -> dict:
     """Demo `ep`'s initial scene with its twin (placement from twin_meta.jsonl, else computed the
     same way as for training). Returns obs. The twin is a free body, so the policy can push it.
@@ -605,19 +691,11 @@ def reset_to_twin_episode(env, ds: Path, ep: int, meta: dict | None = None, swap
     if meta is None or not meta.get("has_twin"):
         info = stock_pass(env, ds, ep)
         best, smap, _ = place_twin(env, info, np.random.default_rng(10_000 + ep))
-        pos, quat = best["pos"], best["quat"]
+        smap, states = load_placed_twin(env, info, best["pos"], best["quat"]), info["states"]
     else:
-        states, xml, ep_meta = sim.episode_extras(ds, ep)
-        sim.reset_to_episode(env, ds, ep)
-        m = env.sim.model._model
-        info = {"xml": env.edit_model_xml(xml), "layout": joint_layout(m), "nq": m.nq, "nv": m.nv, "states": states}
-        pos, quat = np.asarray(meta["twin_pos"]), np.asarray(meta["twin_quat_wxyz"])
-    env.reset_from_xml_string(twin_xml(info["xml"], pos, quat))
-    env.sim.reset()
+        smap, states = load_stored_twin(env, ds, ep, meta)
     m = env.sim.model._model
-    smap = StateMap(info["layout"], joint_layout(m), info["nq"], info["nv"], m.nq, m.nv,
-                    np.concatenate([pos, quat]), f"{TWIN}_joint0")
-    s0 = smap(info["states"][0])
+    s0 = smap(states[0])
     if swap:
         s0 = swap_state(m, s0)
     env.sim.set_state_from_flattened(s0)
@@ -763,7 +841,28 @@ def main() -> None:
     sw.add_argument("--out", default=None, help="JSON lines, one per scene")
     sw.add_argument("--save-png", default=None)
     sw.add_argument("--n-png", type=int, default=3)
+    dp = sub.add_parser("depth", help="depth of the twin scenes, for the point-map formats")
+    dp.add_argument("--episodes", type=int, nargs="*", default=None)
+    dp.add_argument("--chunk", type=int, default=None)
+    dp.add_argument("--chunk-size", type=int, default=10)
+    dp.add_argument("--depth-dir", required=True, help="holds the source task's depth; the twin task is written beside it")
+    dp.add_argument("--out", default=None, help="frames base of the twin store")
+    dp.add_argument("--cams", nargs="+", default=["left", "wrist"])
+    lb = sub.add_parser("labels", help="twin labels for another label folder (labels_center)")
+    lb.add_argument("--labels", required=True)
+    lb.add_argument("--out", default=None)
     args = ap.parse_args()
+    if args.cmd == "labels":
+        print(f"{twin_labels(args.labels, args.out)} twin labels written to {args.labels}", flush=True)
+        return
+    if args.cmd == "depth":
+        n = len(load_meta(args.out))
+        eps = args.episodes or (list(range(n)) if args.chunk is None else
+                                list(range(args.chunk * args.chunk_size, min(n, (args.chunk + 1) * args.chunk_size))))
+        rows = depth(eps, args.depth_dir, args.out, args.cams)
+        bad = [r["episode"] for r in rows if "error" in r]
+        print(f"done: {len(rows) - len(bad)} written, {len(bad)} failed {bad}", flush=True)
+        raise SystemExit(1 if bad else 0)
     if args.cmd == "swap-check":
         eps = args.episodes or json.loads(Path(args.episodes_json).read_text())[TASK]
         rows = swap_check(eps, args.out, Path(args.save_png) if args.save_png else None, args.n_png)

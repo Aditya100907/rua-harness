@@ -112,16 +112,23 @@ def episode_states16(ds: Path, ep: int) -> np.ndarray:
 # ---------------------------------------------------------------- rendering
 
 def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
-                     check_rgb: bool = False, poses_only: bool = False) -> dict:
+                     check_rgb: bool = False, poses_only: bool = False, setup=None, rgb_ref=None) -> dict:
     """Render every frame of one demo. Returns the arrays to save (see the module docstring).
     poses_only: no rendering; camera poses and intrinsics only, depth stored as all-invalid (0). Enough for
-    points_2d --mark-all-cams (PointMapStore.camera), about 4x cheaper; never use such a folder for point maps."""
+    points_2d --mark-all-cams (PointMapStore.camera), about 4x cheaper; never use such a folder for point maps.
+    setup(env, ds, ep): loads another model of the same demo (twin scenes) and returns the map from a saved state to
+    that model's state; default is the stock reset. rgb_ref(cam): the frames check_rgb compares with (default: the
+    dataset video)."""
     t0 = time.time()
     states, _, _ = sim.episode_extras(ds, ep)
     T = len(states)
-    sim.reset_to_episode(env, ds, ep)
+    smap = None
+    if setup is None:
+        sim.reset_to_episode(env, ds, ep)
+    else:
+        smap = setup(env, ds, ep)
     t_reset = time.time() - t0
-    s = env.sim
+    s = env.sim                 # after setup: loading another model replaces env.sim
     near, far = C.near_far(s)
     names = {c: sim.CAMERAS.get(c, c) for c in cams}
     out: dict = {"cams": np.array(cams), "size": np.int64(size), "n_frames": np.int64(T)}
@@ -131,7 +138,7 @@ def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
     for c in cams:
         out[f"K_{c}"] = C.camera_K(s, names[c], size, size)
     for t in range(T):
-        s.set_state_from_flattened(states[t])
+        s.set_state_from_flattened(states[t] if smap is None else smap(states[t]))
         s.forward()
         for c in cams:
             poses[c][t] = C.camera_T(s, names[c])
@@ -157,7 +164,7 @@ def rerender_episode(env, ds: Path, ep: int, cams: list[str], size: int = 256,
     out["T_world_base"] = pose_from_state(s16).astype(np.float32)
     if check_rgb:
         for c in cams:
-            vid = decode_video(video_path(ds, c, ep))
+            vid = decode_video(video_path(ds, c, ep)) if rgb_ref is None else rgb_ref(c)
             n = min(len(vid), T)
             mae = np.full(T, np.nan, np.float32)
             mae[:n] = np.abs(vid[:n].astype(np.int16) - rgbs[c][:n].astype(np.int16)).mean(axis=(1, 2, 3))

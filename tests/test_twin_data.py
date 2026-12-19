@@ -107,3 +107,28 @@ def test_twin_position_raises_without_twin():
     mujoco.mj_forward(m2, d2)
     env.sim.model._model, env.sim.data.body_xpos = m2, d2.xpos
     assert np.allclose(td.twin_position(env), [0.5, 0.2, 0.9])
+
+
+def test_twin_depth_links_demos_without_a_twin_and_labels_follow_the_folder(tmp_path, monkeypatch):
+    """T3b: demos with no twin reuse the source depth (no simulator), and the twin labels are written from the label
+    folder they are asked for (labels_center), points unchanged."""
+    import json
+    from policy import extract_frames, rerender
+    frames, depth, labels = tmp_path / "frames", tmp_path / "depth", tmp_path / "labels_center"
+    (frames / td.TASK).mkdir(parents=True); labels.mkdir()
+    (frames / td.TASK / "twin_meta.jsonl").write_text(
+        json.dumps({"episode": 0, "has_twin": False}) + "\n" +
+        json.dumps({"episode": 1, "has_twin": True, "twin_pos": [1, 2, 3], "category": "cheese"}) + "\n")
+    (labels / f"{td.SOURCE}.jsonl").write_text("".join(
+        json.dumps({"episode": e, "task": td.SOURCE, "grasp_world": [e, 0, 0]}) + "\n" for e in (0, 1)))
+    monkeypatch.setattr(paths, "task_dir", lambda t, base=None: tmp_path)
+    monkeypatch.setattr(extract_frames, "episode_lengths", lambda ds: [3, 3])
+    with pytest.raises(FileNotFoundError):
+        td.depth([0], depth, frames)
+    src = rerender.episode_file(depth, td.SOURCE, 0)
+    src.parent.mkdir(parents=True); src.write_bytes(b"x")
+    assert td.depth([0], depth, frames) == [{"episode": 0, "linked": True}]
+    assert rerender.episode_file(depth, td.TASK, 0).read_bytes() == b"x"
+    assert td.twin_labels(labels, frames) == 2
+    out = [json.loads(l) for l in open(labels / f"{td.TASK}.jsonl")]
+    assert out[1]["grasp_world"] == [1, 0, 0] and out[1]["twin_world"] == [1, 2, 3] and not out[0]["has_twin"]
