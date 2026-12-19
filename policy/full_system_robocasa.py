@@ -311,10 +311,13 @@ def cmd_alone(a) -> None:
         torch.manual_seed(seed)
         text = instruction(a.chain, steps)
         H = int(a.horizon_factor * sum(step_budget(x.task) for x in steps))
+        todo = steps
+        if a.control_first_step:       # positive control: step 1's own sentence, statistics and limit, same code path
+            todo, text, stats, H = steps[:1], steps[0].sentence, steps[0].task, paths.horizon(steps[0].task)
         runner.set_task(stats, text)
         frames = [] if k < a.video else None
-        obs, t, ever = run_alone(env, runner, steps, obs, H, frames)
-        true = [bool(x.check(env)) for x in steps]
+        obs, t, ever = run_alone(env, runner, todo, obs, H, frames)
+        true = [bool(x.check(env)) for x in todo]
         if frames:
             import imageio.v3 as iio
             d = Path(a.epdir)
@@ -448,6 +451,7 @@ def main() -> None:
     ap.add_argument("--retry-budget", type=float, default=600.0)
     ap.add_argument("--epdir", default="runs/full_system_robocasa")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--control-first-step", action="store_true", help="alone: give only step 1's own sentence (positive control)")
     ap.add_argument("--stats-task", default="base", help="alone: whose action statistics to use (default: the chain env's own task)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
