@@ -25,3 +25,32 @@ def test_instruction_and_lookup():
     s[2].sentence = "Open the right drawer."          # renamed by a seam drive
     assert step_by_text(names, "open the left drawer") is s[2]
     assert step_by_text(names, "open the fridge") is None
+
+
+def test_run_alone_stops_on_success_and_horizon():
+    import numpy as np
+    from policy.full_system_robocasa import alone_stats_task, run_alone
+
+    class Env:
+        n = 0
+
+        def step(self, a):
+            self.n += 1
+            return {}, 0, False, {}
+
+    class Runner:
+        calls = 0
+
+        def act(self, obs):
+            self.calls += 1
+            return np.zeros((16, 12))
+    env, r = Env(), Runner()
+    blip = Step("OpenCabinet", "a", lambda e: e.n == 3)          # true once, then lost
+    late = Step("OpenDrawer", "b", lambda e: e.n >= 10)
+    _, t, ever = run_alone(env, r, [late], {}, 100)
+    assert (t, ever, r.calls) == (10, [True], 2)                             # 8 executed per call
+    env.n = 0
+    _, t, ever = run_alone(env, r, [blip, late], {}, 20)
+    assert (t, ever) == (20, [True, True])                                    # never both at once: runs to the horizon
+    assert alone_stats_task("sink", "base") == "PickPlaceSinkToCounter"
+    assert alone_stats_task("sink", "OpenCabinet") == "OpenCabinet"

@@ -271,6 +271,61 @@ def cmd_episode(a) -> None:
         print("EPISODE", row, flush=True)
 
 
+def run_alone(env, runner, steps: list, obs, horizon: int, frames=None, execute: int = 8):
+    """The policy acts on its one command until every chain step holds or the horizon ends. Returns obs, steps used,
+    and per chain step whether its check was ever true after a chunk step."""
+    ever, t = [False] * len(steps), 0
+    while t < horizon:
+        for x in sim.lerobot_to_env_action(runner.act(obs)[:execute]):
+            obs, _, _, _ = env.step(x)
+            t += 1
+            if frames is not None and t % 4 == 0:
+                frames.append(frame(obs))
+            now = [bool(x.check(env)) for x in steps]
+            ever = [e or n for e, n in zip(ever, now)]
+            if all(now) or t >= horizon:
+                return obs, t, ever
+    return obs, t, ever
+
+
+def alone_stats_task(chain: str, choice: str) -> str:
+    """Our checkpoints unnormalize actions with one task's statistics, and a joint instruction has no task of its own.
+    "base" = the chain env's own task. Only tasks whose demos drive have base motion in their statistics, so the
+    row records which task was used (docs: say so next to the score)."""
+    return ladder.CHAINS[chain][0] if choice == "base" else choice
+
+
+def cmd_alone(a) -> None:
+    """Policy alone (T6b): a sentence checkpoint gets the whole chain instruction once. Same scenes, horizon and
+    success check as `episode`; no LLM, no pointer, no scripted seam."""
+    import torch
+    a.oracle_targets, a.base = True, "oracle"          # no pointer is loaded; the seam is never called
+    runner, _, env = _setup_policy(a)
+    if runner.format != "sentence":
+        raise SystemExit(f"alone needs a sentence checkpoint, not {runner.format}: a point command names one step's target")
+    stats = alone_stats_task(a.chain, a.stats_task)
+    out = open_out(a, ["chain", "seed", "success", "steps", "horizon", "seconds", "steps_true", "steps_ever", "stats_task",
+                       "instruction", "ckpt"])
+    for k, (seed, steps, obs) in enumerate(scenes(a, env)):
+        t0 = time.time()
+        torch.manual_seed(seed)
+        text = instruction(a.chain, steps)
+        H = int(a.horizon_factor * sum(step_budget(x.task) for x in steps))
+        runner.set_task(stats, text)
+        frames = [] if k < a.video else None
+        obs, t, ever = run_alone(env, runner, steps, obs, H, frames)
+        true = [bool(x.check(env)) for x in steps]
+        if frames:
+            import imageio.v3 as iio
+            d = Path(a.epdir)
+            d.mkdir(parents=True, exist_ok=True)
+            iio.imwrite(d / f"alone_{a.chain}_{seed}_{'ok' if all(true) else 'fail'}.mp4", np.stack(frames), fps=10)
+        row = dict(chain=a.chain, seed=seed, success=int(all(true)), steps=t, horizon=H, seconds=round(time.time() - t0, 1),
+                   steps_true=json.dumps(true), steps_ever=json.dumps(ever), stats_task=stats, instruction=text, ckpt=a.ckpt)
+        out.writerow(row)
+        print("ALONE", row, flush=True)
+
+
 def _setup_policy(a):
     from policy.eval import PolicyRunner
     from policy.pointer import Pointer
@@ -366,7 +421,7 @@ def cmd_check(a) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("plan", "episode", "step", "check"))
+    ap.add_argument("cmd", choices=("plan", "episode", "step", "check", "alone"))
     ap.add_argument("--step-index", type=int, default=0)
     ap.add_argument("--chain", required=True, choices=sorted(ladder.CHAINS))
     ap.add_argument("--base", default="oracle", choices=sorted(SEAM_MODE))
@@ -393,11 +448,12 @@ def main() -> None:
     ap.add_argument("--retry-budget", type=float, default=600.0)
     ap.add_argument("--epdir", default="runs/full_system_robocasa")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--stats-task", default="base", help="alone: whose action statistics to use (default: the chain env's own task)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
     global STEP_MARGIN, BUDGET_PCT
     STEP_MARGIN, BUDGET_PCT = a.budget_margin, a.budget_pct
-    {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check}[a.cmd](a)
+    {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check, "alone": cmd_alone}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Full system v2 on RoboCasa chains (Table 3, policy/full_system_robocasa.py). CPU only. One chain per job.
-#   CMD=plan|episode CHAIN=cab BASE=oracle|seen EPISODES=1 ARGS="--video 1" NOTE=rc_g2 sbatch policy/slurm/full_system_robocasa.sbatch
+#   CMD=plan|episode|alone CHAIN=cab BASE=oracle|seen EPISODES=1 ARGS="--video 1" NOTE=rc_g2 sbatch policy/slurm/full_system_robocasa.sbatch
 #SBATCH --job-name=fsv2_rc
 #SBATCH --output=/nfs/roberts/project/pi_dr877/ak3288/apollo-lab/logs/fsv2_rc_%j.out
 #SBATCH --partition=day,scavenge
