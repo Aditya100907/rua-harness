@@ -7,8 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import n3_signal as N  # noqa: E402
 
 
-def test_fires_needs_three_steps_under_half_a_cm():
-    assert N.fires(np.array([np.nan, 0.4, 0.4, 0.6, 0.4, 0.4, 0.4])).tolist() == [False] * 6 + [True]
+def test_fires_needs_three_steps_at_most_1cm():
+    assert N.fires(np.array([np.nan, 0.9, 1.0, 1.1, 0.9, 0.8, 1.0])).tolist() == [False] * 6 + [True]
 
 
 def test_empty_close_and_held_close():
