@@ -1,7 +1,8 @@
 """N3 signal check (orders addendum Dec 20; definitions fixed in research file 405 before any result).
 
 Signal: "fully closed" = finger opening under 0.5 cm on 3 consecutive steps (state log field `opening`, recorded while
-the gripper is commanded closed). Truth: "holding" = gripper-target contact (`touch`) and the object at least 1 cm
+the gripper is commanded closed). NOTE: `opening` is the distance between the two pad centres, not the gap: an empty
+grip settles at about 0.8 cm, so 0.5 never fires (Dec 20). --open-cm sets another threshold. Truth: "holding" = gripper-target contact (`touch`) and the object at least 1 cm
 above its start height (`obj_dz`).
   empty detection: of the times the signal fires (first step of each firing run), the share where the object is not
                    held at that step (the signal is right that the grip is empty)
@@ -71,7 +72,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dirs", nargs="+", required=True)
     ap.add_argument("--tasks", nargs="+", required=True)
+    ap.add_argument("--open-cm", type=float, default=OPEN_CM, help="threshold on `opening` (pad-centre distance, cm; "
+                    "an empty grip settles at about 0.8)")
     a = ap.parse_args()
+    globals()["OPEN_CM"] = a.open_cm          # read by fires()
     tot = defaultdict(lambda: defaultdict(int))
     for d in a.dirs:
         for t in a.tasks:
