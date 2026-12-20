@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-OPEN_CM, RUN, LIFT_M = 0.5, 3, 0.01
+OPEN_CM, RUN, LIFT_M = 1.0, 3, 0.01        # 405 amendment: <= 1.0 cm (pad-centre distance) for 3 steps
 
 
 def periods(grip: np.ndarray) -> list[tuple[int, int]]:
@@ -40,8 +40,8 @@ def periods(grip: np.ndarray) -> list[tuple[int, int]]:
 
 
 def fires(opening: np.ndarray) -> np.ndarray:
-    """True at step t when the opening is under OPEN_CM at t-RUN+1..t."""
-    u = np.nan_to_num(np.asarray(opening, float), nan=np.inf) < OPEN_CM
+    """True at step t when the opening is at most OPEN_CM at t-RUN+1..t (file 405 amendment: at most 1.0 cm)."""
+    u = np.nan_to_num(np.asarray(opening, float), nan=np.inf) <= OPEN_CM
     f = np.zeros(len(u), bool)
     for t in range(RUN - 1, len(u)):
         f[t] = u[t - RUN + 1:t + 1].all()
@@ -52,11 +52,17 @@ def episode(a: dict) -> dict:
     held = (np.asarray(a["touch"]) > 0) & (np.nan_to_num(np.asarray(a["obj_dz"], float), nan=-1) >= LIFT_M)
     f = fires(a["opening"])
     onsets = [t for t in range(len(f)) if f[t] and (t == 0 or not f[t - 1])]
-    out = {"fire": len(onsets), "fire_empty": sum(not held[t] for t in onsets), "held_periods": 0, "held_false": 0}
+    touch = np.asarray(a["touch"]) > 0
+    out = {"fire": len(onsets), "fire_empty": sum(not held[t] for t in onsets),
+           # stricter "empty" (file 405 amendment): no gripper-target contact during the 3 steps that fire
+           "fire_nocontact": sum(not touch[max(0, t - RUN + 1):t + 1].any() for t in onsets),
+           "held_periods": 0, "held_false": 0, "held_reach_1cm_3": 0, "held_reach_while_held": 0}
     for s, e in periods(a["grip"]):
         if held[s:e].any():
             out["held_periods"] += 1
             out["held_false"] += int((f[s:e] & held[s:e]).any())
+            out["held_reach_1cm_3"] += int(f[s:e].any())                  # fires somewhere in the period
+            out["held_reach_while_held"] += int((f[s:e] & held[s:e]).any())
     return out
 
 
@@ -90,7 +96,9 @@ def main() -> None:
         s = tot[t]
         print(f"{t}: {s['episodes']} episodes; empty detection (signal fires, object not held) "
               f"{wilson(s['fire_empty'], s['fire'])}; held without the signal firing "
-              f"{wilson(s['held_periods'] - s['held_false'], s['held_periods'])}")
+              f"{wilson(s['held_periods'] - s['held_false'], s['held_periods'])}; empty by no contact in the 3 steps "
+              f"{wilson(s['fire_nocontact'], s['fire'])}; held periods in which the signal fires at all "
+              f"{s['held_reach_1cm_3']}, of them while held {s['held_reach_while_held']}")
 
 
 if __name__ == "__main__":
