@@ -35,6 +35,8 @@ def main():
     ap.add_argument("--tasks", nargs="+", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--text", default="kv_text", choices=["kv_text", "lang"],
+                    help="pointer query: the command's kv_text (Table 1) or the episode sentence (lang)")
     a = ap.parse_args()
     import torch
     from policy.eval import PolicyRunner
@@ -55,11 +57,12 @@ def main():
             cmd = runner.cmd
             v = views(env, obs0, [sim.CAMERAS[c] for c in CAMS])
             v = {c: v[sim.CAMERAS[c]] for c in CAMS}
-            rows, rec = [], {"task": task, "seed": seed, "text": cmd["kv_text"], "instr": instr}
+            qtext = cmd["kv_text"] if a.text == "kv_text" else instr
+            rows, rec = [], {"task": task, "seed": seed, "text": qtext, "query": a.text, "instr": instr}
             for key, role, k in (("grasp_world", "grasp", 0), ("place_world", "place", 1)):
                 if not cmd["has"][k]:
                     continue
-                pred = pointer.point({c: v[c].rgb for c in CAMS}, cmd["kv_text"], role)
+                pred = pointer.point({c: v[c].rgb for c in CAMS}, qtext, role)
                 best = choose_camera(pred, CAMS)
                 true = np.asarray(cmd[key], float)
                 tiles = []
