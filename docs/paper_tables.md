@@ -19,14 +19,18 @@ Per training seed, at matched steps (150k).
 - Same-seed paired at 150k, 3D vs sentence: seed 0 258 gained / 74 lost; seed 1 354 / 55; seed 2 401 / 26. 3D wins on every seed; its seed spread (61-68) is much smaller than the sentence's (26-48).
 - Sentence + point-map image without the 3D target (seed 0, 150k): 334/900 = 37% (Table 6); the gain comes from the 3D target.
 
-Large-model reference, scored in our own evaluation on the same 900 (task, seed) pairs:
+Large-model reference: GR00T N1.5 (public checkpoint, 60k steps, trained on the same target human demos, sentence command), scored in our own evaluation on the same 900 (task, seed) pairs: **570/900 = 63.3% [60.1, 66.4]**.
 
-| model | command | success | paired with our 3D policy, seeds 0 / 1 / 2 | paired with our sentence policy, seeds 0 / 1 / 2 |
+| our policy, 150k | seed 0 / 1 / 2 | mean | GR00T only / ours only, per seed | exact McNemar p |
 |---|---|---|---|---|
-| GR00T N1.5, trained on the same target human demos (public checkpoint, 60k steps) | sentence | 570/900 = 63.3% [60.1, 66.4] | 614 / 549 / 613 (p = 0.011 / 0.25 / 0.013) | 430 / 250 / 238 (p < 1e-13 each) |
+| 3D target, perfect | 614 / 549 / 613 | 65.8% | 123/167, 161/140, 123/166 | 0.011, 0.25, 0.013 |
+| 3D target from the pointing model | 519 / 467 / 497 | 54.9% | 171/120, 210/107, 195/122 | 0.003, 8e-9, 5e-5 |
+| sentence | 430 / 250 / 238 | 34.0% | 242/102, 370/50, 380/48 | < 1e-13 each |
 
-- The commands differ: GR00T gets a sentence, our 3D policy gets a perfect 3D target. With the pointing model's targets our 3D policy scores 54.9% (3 seeds).
-- One GR00T checkpoint, so its training-seed spread is unknown. In its own harness the same checkpoint scores 64.8% (mean of 18 tasks, unpaired).
+- Our 3D policy is level with GR00T only when it gets perfect (simulator) targets. With the pointing model's targets GR00T is ahead on every seed, by 8.4 points on average.
+- NavigateKitchen is a large part of that gap (GR00T 21/50, ours 0 / 0 / 1: the destination is out of view at the start). Without it: 64.6% vs 58.1%.
+- Size: the GR00T checkpoint holds 2,724M parameters; ours holds 195M (vision 88M, action head 107M), plus a frozen text encoder that is not stored in it.
+- One GR00T checkpoint, so its training-seed spread is unknown. In its own harness it scores 64.8% (mean of 18 tasks, unpaired).
 
 Published reference points (not paired with Table 1: different trial protocol and RoboCasa version):
 - GR00T N1.5 trained on the same target human demos (500 per task), atomic-seen tasks: 60.6% (RoboCasa365, Table 2; 30 trials per task in 10 kitchens, RoboCasa 1.0.0). With 2000 h of pretraining plus target data: 68.5% (Table 11 per task).
