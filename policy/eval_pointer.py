@@ -27,10 +27,13 @@ from policy.nav_controller import holding
 
 def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist"),
                     roles=("grasp", "place"), truth: dict | None = None, min_conf: float = -1.0,
-                    min_vis: float = -1.0) -> dict:
+                    min_vis: float = -1.0, lift: str = "pixel", push_m: float = 0.0) -> dict:
     """Replace the command's points with the pointing model's. Returns grading info. roles limits which points are
     re-pointed; truth ({key: world point}, grading only) is what errors are measured against (default: cmd itself,
-    the perfect command at reset); a point whose confidence is not above min_conf is left unchanged."""
+    the perfect command at reset); a point whose confidence is not above min_conf is left unchanged.
+    lift "pixel" (default) lifts with the pointed pixel's depth; "near9" with the nearest valid depth in the 9x9 window
+    around it (pointer track rank 2/3: thin parts and wire racks let the pixel's ray pass through); push_m then moves
+    the point that far further along the camera ray (rank 2, set on non-eval scenes)."""
     from policy.pointer import choose_camera
     from simlib.camera import views
     v = views(env, obs, [sim.CAMERAS[c] for c in ("left", "right", "wrist")])
@@ -46,7 +49,17 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
         d = v[c].depth[vv, u]
         if not np.isfinite(d) or d <= 0:
             continue                                   # keep the perfect point; logged as no_lift
-        p = np.asarray(v[c].pixel_to_world([u, vv]), np.float64).reshape(3)
+        if lift == "near9":
+            w = v[c].depth[max(vv - 4, 0):vv + 5, max(u - 4, 0):u + 5]
+            w = w[np.isfinite(w) & (w > 0)]
+            d = float(w.min()) if w.size else float(d)
+        elif lift != "pixel":
+            raise ValueError(f"lift {lift!r}")
+        from simlib.camera import pixel_to_world as _p2w
+        p = np.asarray(_p2w([u, vv], float(d), v[c].K, v[c].T_world_cam), np.float64).reshape(3)
+        if push_m:
+            o = np.asarray(v[c].T_world_cam, float)[:3, 3]
+            p = p + push_m * (p - o) / max(float(np.linalg.norm(p - o)), 1e-9)
         conf = pred[c]["vis"] * pred[c]["peak"]
         if conf <= min_conf or pred[c]["vis"] <= min_vis:
             info[f"{role}_skipped"] = 1
@@ -120,6 +133,10 @@ def main():
     ap.add_argument("--place-prior", default="", help="'fwd,lat': place point at this offset (m) in the robot's frame at "
                     "reset, height --face-z; no perception (a demo prior; valid when the robot starts at the task's "
                     "stock pose). Tuned on seeds 2000-2019: 0.62,-0.01")
+    ap.add_argument("--lift", default="pixel", choices=["pixel", "near9"],
+                    help="pointer track: depth for the lift (near9 = nearest valid depth in a 9x9 window)")
+    ap.add_argument("--push-m", type=float, default=0.0, help="pointer track: push the lifted point along the ray (m)")
+    ap.add_argument("--lift-tasks", nargs="*", default=None, help="apply --lift/--push-m to these tasks only (default all)")
     ap.add_argument("--probe", action="store_true", help="score the command points only, no policy episode")
     ap.add_argument("--out", required=True)
     ap.add_argument("--video-dir", default="", help="save every episode as <task>_seed<seed>_<ok|fail>.mp4 (failure notes)")
@@ -185,7 +202,8 @@ def main():
                              if _is_pick(task) else ATOMIC_SEEN[task].get("object", ""))
                 keep_place = runner.cmd["place_world"] if a.place == "perfect" else None
                 true_p0 = np.asarray(runner.cmd["place_world"]).copy() if runner.cmd["has"][1] else None
-                info = pointer_command(pointer, env, obs0, runner.cmd, words, tuple(a.pointer_cams))
+                lk = {} if (a.lift_tasks is not None and task not in a.lift_tasks) else {"lift": a.lift, "push_m": a.push_m}
+                info = pointer_command(pointer, env, obs0, runner.cmd, words, tuple(a.pointer_cams), **lk)
                 if keep_place is not None:
                     runner.cmd["place_world"] = keep_place
                     info.pop("place_err_cm", None)
@@ -255,7 +273,9 @@ def main():
                        format=runner.format, run_id=run_id, steps=r["steps"], instruction=cmd.get("text", instr),
                        model_seconds=r["model_seconds"], command_mode="pointer" + ("" if a.place == "pointer" else "_grasp")
                        + ("_place_prior_SHORTCUT" if a.place_prior else "") + ("_place_face" if a.place_face else "")
-                       + (f"_drop_{a.drop}" if a.drop else ""), demo_episode=demo_ep,
+                       + (f"_drop_{a.drop}" if a.drop else "")
+                       + (f"_lift_{a.lift}_push{a.push_m:g}" if (a.lift != "pixel" or a.push_m)
+                          and (a.lift_tasks is None or task in a.lift_tasks) else ""), demo_episode=demo_ep,
                        pointer_ckpt=str(Path(a.pointer).parent.name), pointer_text=a.text,
                        min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                        min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "",
