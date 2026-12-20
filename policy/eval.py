@@ -238,7 +238,9 @@ class PolicyRunner:
             imgs = self.masker(self.env, obs, imgs, self.cams)      # test-time masking (policy/masking.py)
         return imgs
 
-    def act(self, obs: dict, extra: dict | None = None) -> np.ndarray:
+    def act(self, obs: dict, extra: dict | None = None, n: int = 1) -> np.ndarray:
+        """One chunk [16, 12] (raw LeRobot order); with n > 1, n chunks [n, 16, 12] drawn in one batch from the same
+        observation (one image encoding; MeanFlow draws its own noise per row; N1 gate A)."""
         torch = self.torch
         from policy.variants import prep_images as preprocess_images   # 5-channel points_3d_pmdist frames too
         qs, qa = self.quant
@@ -264,8 +266,67 @@ class PolicyRunner:
         extra = dict(extra or {})
         if self.z0 == "zero":
             extra["z0"] = torch.zeros(1, 16, 12, device=self.device)
+        if n > 1:
+            vis, st = vis.expand(n, *vis.shape[1:]), st.expand(n, -1)
+            extra = {k: v.expand(n, *v.shape[1:]) for k, v in extra.items()}
+            a = self.policy.act(None, st, vis_tokens=vis.float(), nfe=self.nfe, **extra)
+            return qa.unnormalize(a.float().cpu().numpy())            # [n, 16, 12]
         a = self.policy.act(None, st, vis_tokens=vis.float(), nfe=self.nfe, **extra)
         return qa.unnormalize(a[0].float().cpu().numpy())          # [16, 12] raw LeRobot order
+
+
+N1_STEP_M = 0.0114        # N1 gate A: hand move per unit of commanded position per step (base frame); measured Dec 20
+                          # (8 steps at 1.0 moved 9.1-9.4 cm, at 0.3 moved 2.4-2.8 cm: the controller reaches ~23%
+                          # of the 5 cm/step commanded delta). A0 checks the prediction on the policy's own chunks.
+
+
+def n1_predict_end(o: dict, chunks: np.ndarray, execute: int) -> np.ndarray:
+    """World end points of the hand after `execute` steps of each chunk [n, 16, 12] (LeRobot order: 5:8 = eef
+    position delta in the base frame). Base motion is ignored (base held still in the probed tasks)."""
+    from policy.variants import base_to_world
+    s16 = sim.state16(o)
+    eb = np.asarray(o["robot0_base_to_eef_pos"], float)
+    ends_b = eb[None] + N1_STEP_M * np.asarray(chunks)[:, :execute, 5:8].sum(1)
+    return np.stack([base_to_world(e, s16) for e in ends_b])
+
+
+def n1_probe(env, runner, o, t, ch, task, seed, slog, g_cmd, g_true, holder, args) -> None:
+    """N1 gate A (orders addendum Dec 20; research file 405). Every --n1-every-th query: draw --n1-n chunks from the
+    same observation, predict each hand end point after --execute steps, and log them with the phase. On the first
+    --n1-exec probed queries of an episode, also run sample 0 for --execute steps from a saved simulator state, record
+    the actual hand end point (A0), and restore the state. The episode itself goes on with the policy's own chunk
+    `ch` (the extra draws change later noise, so probe episodes are not scored)."""
+    import json as _json
+    k = holder.setdefault("n1_q", 0)
+    holder["n1_q"] = k + 1
+    g = np.asarray(sim.lerobot_to_env_action(np.asarray(ch)[:args.execute])[:, 6]) > 0
+    closed_before = holder.get("n1_closed", False)
+    holder["n1_closed"] = closed_before or bool(g.any())
+    if k % args.n1_every:
+        return
+    many = runner.act(o, n=args.n1_n)
+    ends = n1_predict_end(o, many, args.execute)
+    eef = np.asarray(o["robot0_eef_pos"], float)
+    rec = {"task": task, "seed": int(seed), "t": int(t), "closed_before": bool(closed_before),
+           "dist_target": None if slog is None or not slog.rec["dist"] else round(float(slog.rec["dist"][-1]), 4),
+           "eef": np.round(eef, 4).tolist(), "ends": np.round(ends, 4).tolist(),
+           "g_cmd": None if g_cmd is None else np.round(np.asarray(g_cmd, float), 4).tolist(),
+           "g_true": None if g_true is None else np.round(np.asarray(g_true, float), 4).tolist()}
+    n_exec = holder.setdefault("n1_exec", 0)
+    if n_exec < args.n1_exec:
+        holder["n1_exec"] = n_exec + 1
+        st, ts = env.sim.get_state().flatten(), getattr(env, "timestep", None)
+        o2 = o
+        for a in sim.lerobot_to_env_action(many[0][:args.execute]):
+            o2, _, _, _ = env.step(a)
+        rec["a0_pred"] = np.round(ends[0], 4).tolist()
+        rec["a0_actual"] = np.round(np.asarray(o2["robot0_eef_pos"], float), 4).tolist()
+        env.sim.set_state_from_flattened(st)
+        env.sim.forward()
+        if ts is not None:
+            env.timestep = ts
+    with open(args.n1_probe.format(task=task, shard=args.shard), "a") as f:      # one file per shard (NFS appends)
+        f.write(_json.dumps(rec) + "\n")
 
 
 class score_on_referent:
@@ -493,6 +554,12 @@ def main() -> None:
                     help="write per-chunk signals (chunk overlap disagreement, hand position, gripper, monitor "
                          "progress) to <outdir>/signals_<task>_shard<k>.jsonl; actions unchanged")
     ap.add_argument("--monitor", default="", help="progress head from policy/done_head.py (logged, not acted on)")
+    ap.add_argument("--n1-probe", default="", help="N1 gate A: append sampled chunk end points to this jsonl (n1_probe); "
+                    "{task} and {shard} in the path are filled in")
+    ap.add_argument("--n1-n", type=int, default=64, help="N1 gate A: chunks drawn per probed query")
+    ap.add_argument("--n1-every", type=int, default=3, help="N1 gate A: probe every k-th query")
+    ap.add_argument("--n1-exec", type=int, default=2, help="N1 gate A: probed queries per episode whose sample 0 is "
+                    "executed from a saved state and compared with its prediction (A0)")
     ap.add_argument("--only-seeds", type=int, nargs="+", default=None,
                     help="retry test: run only these episode seeds (seed0 + i), e.g. the failed ones")
     ap.add_argument("--policy-seed-offset", type=int, default=0,
@@ -722,6 +789,8 @@ def main() -> None:
 
                 def act_logged(o, t):
                     ch = runner.act(o)
+                    if args.n1_probe:
+                        n1_probe(env, runner, o, t, ch, task, seed, slog, g_cmd, g_true, holder, args)
                     if snaps is not None and getattr(runner, "_last_vis", None) is not None:
                         from policy.done_head import pool       # T4: the policy's own pooled vision features
                         snaps["feat_t"].append(int(t))
