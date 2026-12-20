@@ -85,6 +85,17 @@ def main():
                     if np.isfinite(dd) and dd > 0:
                         lp = np.asarray(v[c].pixel_to_world([pu, pv]), float).reshape(3)
                         rec[f"{role}_{c}"]["lift_err_cm"] = round(100 * float(np.linalg.norm(lp - true)), 1)
+                    # candidate lift fixes, from the same frame: window median depth (5x5, 9x9) and the nearest
+                    # valid surface in a 9x9 window (smallest depth = first surface along the ray), each lifted at
+                    # the pointed pixel by scaling the pixel's own ray to that depth
+                    if np.isfinite(dd) and dd > 0:
+                        from simlib.camera import pixel_to_world as _p2w
+                        for name, half, fn in (("med5", 2, np.median), ("med9", 4, np.median), ("near9", 4, np.min)):
+                            w = v[c].depth[max(pv - half, 0):pv + half + 1, max(pu - half, 0):pu + half + 1]
+                            w = w[np.isfinite(w) & (w > 0)]
+                            if w.size:
+                                q = np.asarray(_p2w([pu, pv], float(fn(w)), v[c].K, v[c].T_world_cam), float).reshape(3)
+                                rec[f"{role}_{c}"][f"lift_{name}_cm"] = round(100 * float(np.linalg.norm(q - true)), 1)
                     rec[f"{role}_{c}"]["true_cam_z"] = round(float(tz), 3)
                     if tz > 0 and np.all(np.isfinite(tu)) and np.all((tu >= 0) & (tu < 256)):
                         tu_i = int(round(tu[0])), int(round(tu[1]))
