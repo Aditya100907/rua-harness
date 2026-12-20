@@ -3,7 +3,7 @@
 Valid episodes: the referent was scored and was not already done at reset; with --surface, only referents on that
 surface (the text "from counter" is true only there). Reports, per run and task: hand within 5 cm of the pointed
 point, success on the pointed object (--referent-clean scores the success column on it; success_on_target is the
-original object), no close; and run A against run B on the seeds valid in both (exact McNemar).
+original object), no close, and the went_to split (the closer of the two objects within 5 cm); and run A against run B on the seeds valid in both (exact McNemar).
 
     python scripts/referent_report.py --a t3b_twin_referent_clean_20k --b t3b_base_referent_clean_20k
 """
@@ -13,10 +13,11 @@ import argparse
 import csv
 import glob
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pair_report import REPO, mcnemar, wilson  # noqa: E402
+from pair_report import REPO, diff_text, mcnemar, wilson  # noqa: E402
 
 SURFACE = {"PickPlaceCounterToCabinet": "counter"}
 
@@ -47,6 +48,9 @@ def line(name: str, rows: list) -> str:
     for k in ("near", "success", "no_close"):
         v = sum(measures(r)[k] for r in rows)
         p.append(f"{k} {v}/{n} = {100 * v / max(n, 1):.0f}% [{wilson(v, n)[0]:.0f}, {wilson(v, n)[1]:.0f}]")
+    w = Counter(r.get("went_to") or "blank" for r in rows)
+    p.append("went_to " + ", ".join(f"{k} {w.pop(k, 0)}" for k in ("referent", "target", "neither"))
+             + "".join(f", {k} {v}" for k, v in sorted(w.items())))
     return f"{name}: " + "; ".join(p)
 
 
@@ -69,7 +73,7 @@ def main() -> None:
                 x = [(measures(V[a.a][s])[k], measures(V[a.b][s])[k]) for s in both]
                 b, c = sum(p > q for p, q in x), sum(p < q for p, q in x)
                 print(f"paired {k}: {len(both)} seeds, A {sum(p for p, _ in x)} vs B {sum(q for _, q in x)}, "
-                      f"A-only {b}, B-only {c}, exact McNemar p = {mcnemar(b, c):.4g}")
+                      f"A-only {b}, B-only {c}, exact McNemar p = {mcnemar(b, c):.4g}, {diff_text(b, c, len(both))}")
 
 
 if __name__ == "__main__":

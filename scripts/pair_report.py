@@ -54,6 +54,20 @@ def mcnemar(b: int, c: int) -> float:
     return min(1.0, 2 * p)
 
 
+def paired_diff(b: int, c: int, n: int, z: float = 1.96) -> tuple[float, float, float]:
+    """A minus B in points, with the Agresti-Min 95% interval for paired proportions (adds 0.5 to each cell)."""
+    if n == 0:
+        return (float("nan"),) * 3
+    b2, c2, n2 = b + 0.5, c + 0.5, n + 2
+    d = (b2 - c2) / n2
+    h = z * math.sqrt(b2 + c2 - (b2 - c2) ** 2 / n2) / n2
+    return (100 * (b - c) / n, 100 * max(-1.0, d - h), 100 * min(1.0, d + h))
+
+
+def diff_text(b: int, c: int, n: int) -> str:
+    return "A - B {:+.1f} points [{:+.1f}, {:+.1f}]".format(*paired_diff(b, c, n))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", required=True)
@@ -87,7 +101,7 @@ def main() -> None:
         c = sum(1 for k in common if A[k] == 0 and d[k] == 1)
         ka, kb = sum(A[k] for k in common), sum(d[k] for k in common)
         print(f"paired vs {nm}: {len(common)} episodes, A {ka} vs B {kb}, A-only {b}, B-only {c}, "
-              f"exact McNemar p = {mcnemar(b, c):.4g}")
+              f"exact McNemar p = {mcnemar(b, c):.4g}, {diff_text(b, c, len(common))}")
 
 
 if __name__ == "__main__":
