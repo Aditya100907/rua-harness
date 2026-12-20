@@ -2,7 +2,7 @@
 
 Success = episodes passed / episodes, 95% Wilson interval. Perfect commands = 3D targets from the simulator
 labels (the policy side of the format question); the pointing model's commands are reported separately.
-Last updated: Dec 4, 2026.
+Last updated: Dec 19, 2026.
 
 ## Table 1. Command format, 18 RoboCasa tasks (target kitchens, 50 episodes per task, seeds 1000-1049)
 
@@ -18,6 +18,15 @@ Per training seed, at matched steps (150k).
 - Seed spread is large for both formats: the sentence seed 0 retrained on current code reproduces seed 0 (50k: 313 vs 297 of 756 paired), so the spread is training noise, not a code change.
 - Same-seed paired at 150k, 3D vs sentence: seed 0 258 gained / 74 lost; seed 1 354 / 55; seed 2 401 / 26. 3D wins on every seed; its seed spread (61-68) is much smaller than the sentence's (26-48).
 - Sentence + point-map image without the 3D target (seed 0, 150k): 334/900 = 37% (Table 6); the gain comes from the 3D target.
+
+Large-model reference, scored in our own evaluation on the same 900 (task, seed) pairs:
+
+| model | command | success | paired with our 3D policy, seeds 0 / 1 / 2 | paired with our sentence policy, seeds 0 / 1 / 2 |
+|---|---|---|---|---|
+| GR00T N1.5, trained on the same target human demos (public checkpoint, 60k steps) | sentence | 570/900 = 63.3% [60.1, 66.4] | 614 / 549 / 613 (p = 0.011 / 0.25 / 0.013) | 430 / 250 / 238 (p < 1e-13 each) |
+
+- The commands differ: GR00T gets a sentence, our 3D policy gets a perfect 3D target. With the pointing model's targets our 3D policy scores 54.9% (3 seeds).
+- One GR00T checkpoint, so its training-seed spread is unknown. In its own harness the same checkpoint scores 64.8% (mean of 18 tasks, unpaired).
 
 Published reference points (not paired with Table 1: different trial protocol and RoboCasa version):
 - GR00T N1.5 trained on the same target human demos (500 per task), atomic-seen tasks: 60.6% (RoboCasa365, Table 2; 30 trials per task in 10 kitchens, RoboCasa 1.0.0). With 2000 h of pretraining plus target data: 68.5% (Table 11 per task).
