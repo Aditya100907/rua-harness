@@ -78,6 +78,17 @@ def main():
                     tiles.append(im)
                     rec[f"{role}_{c}"] = {"uv": [round(p["u"], 1), round(p["v"], 1)], "vis": round(p["vis"], 3),
                                           "peak": round(p["peak"], 3), "true_uv": [round(float(x), 1) for x in tu]}
+                    # lift check: the pointed pixel lifted with this camera's depth, and (occlusion) the depth seen at
+                    # the label's own pixel against the label's distance along the camera axis
+                    pu, pv = int(round(np.clip(p["u"], 0, 255))), int(round(np.clip(p["v"], 0, 255)))
+                    dd = float(v[c].depth[pv, pu])
+                    if np.isfinite(dd) and dd > 0:
+                        lp = np.asarray(v[c].pixel_to_world([pu, pv]), float).reshape(3)
+                        rec[f"{role}_{c}"]["lift_err_cm"] = round(100 * float(np.linalg.norm(lp - true)), 1)
+                    rec[f"{role}_{c}"]["true_cam_z"] = round(float(tz), 3)
+                    if tz > 0 and np.all(np.isfinite(tu)) and np.all((tu >= 0) & (tu < 256)):
+                        tu_i = int(round(tu[0])), int(round(tu[1]))
+                        rec[f"{role}_{c}"]["depth_at_true_px"] = round(float(v[c].depth[tu_i[1], tu_i[0]]), 3)
                 rec[f"{role}_best"] = best
                 rows.append(tiles)
             sheet = Image.new("RGB", (256 * 3, 256 * len(rows)))
