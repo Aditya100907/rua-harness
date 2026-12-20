@@ -96,6 +96,7 @@ def main():
                             if w.size:
                                 q = np.asarray(_p2w([pu, pv], float(fn(w)), v[c].K, v[c].T_world_cam), float).reshape(3)
                                 rec[f"{role}_{c}"][f"lift_{name}_cm"] = round(100 * float(np.linalg.norm(q - true)), 1)
+                                rec[f"{role}_{c}"][f"depth_{name}"] = round(float(fn(w)), 4)
                     rec[f"{role}_{c}"]["true_cam_z"] = round(float(tz), 3)
                     if tz > 0 and np.all(np.isfinite(tu)) and np.all((tu >= 0) & (tu < 256)):
                         tu_i = int(round(tu[0])), int(round(tu[1]))
