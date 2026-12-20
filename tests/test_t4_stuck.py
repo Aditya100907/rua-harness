@@ -33,7 +33,7 @@ def test_metrics_and_threshold():
     assert r["kept_cap"] == 1 and r["kept_stuck"] == 0
     th = T.stuck_threshold([0, 1], meta, caps, sc)
     r = T.stop_metrics([0, 1], meta, caps, sc, th)
-    assert 1.95 <= th < 4 and r["kept_stuck"] == 1 and r["sum_cap"] == 1.0 and r["sum_stuck"] == pytest.approx(0.64)
+    assert th == 2 and r["kept_stuck"] == 1 and r["sum_cap"] == 1.0 and r["sum_stuck"] == pytest.approx(0.64)
 
 
 def test_end_to_end_clear_signal(tmp_path, capsys):
@@ -52,3 +52,14 @@ def test_end_to_end_clear_signal(tmp_path, capsys):
     T.stuck(argparse.Namespace(data=str(f), steps=150, score=True))
     r = json.loads([v for v in capsys.readouterr().out.splitlines() if v.startswith("SCORE test")][0][len("SCORE test"):])
     assert r["sum_stuck"] < 0.9 * r["sum_cap"] and r["kept_stuck"] >= r["kept_cap"] - 1
+
+
+def test_threshold_has_no_upper_limit():
+    """The first version searched a grid up to 8 and returned inf for confident nets (Dec 19)."""
+    t = np.arange(0, 400, 8)
+    meta = [M(ok=1, ts=100) for _ in range(200)] + [M(ok=0)]
+    caps = np.full(201, 200.0)
+    sc = {e: (t, np.full(50, 10.0 + e / 100)) for e in range(200)} | {200: (t, np.full(50, 30.0))}
+    th = T.stuck_threshold(range(201), meta, caps, sc)
+    r = T.stop_metrics(range(201), meta, caps, sc, th)
+    assert 10 < th < 30 and r["kept_cap"] - r["kept_stuck"] == 2 and r["sum_stuck"] < r["sum_cap"]

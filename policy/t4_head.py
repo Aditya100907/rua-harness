@@ -472,12 +472,18 @@ def stop_metrics(eps, meta, caps, score, th: float) -> dict:
 
 
 def stuck_threshold(eps, meta, caps, score, max_lost: float = 0.01) -> float:
-    """Lowest threshold (logit) that loses at most max_lost of the successes the cap alone keeps."""
-    for th in np.linspace(-3, 8, 221):
-        r = stop_metrics(eps, meta, caps, score, th)
-        if r["kept_cap"] - r["kept_stuck"] <= max_lost * r["kept_cap"]:
-            return float(th)
-    return float("inf")
+    """Lowest threshold that loses at most max_lost of the successes the cap alone keeps. Exact on any score scale:
+    a success is lost when a pair of queries between 25% of the cap and the success is above the threshold."""
+    worst = []
+    for e in eps:
+        m, c = meta[e], caps[e]
+        if not m["success"] or not 0 <= m["t_succ"] <= c:
+            continue
+        t, p = score[e]
+        ok = (t[1:] >= 0.25 * c) & (t[1:] < m["t_succ"])
+        worst.append(float(np.minimum(p[1:], p[:-1])[ok].max()) if ok.any() else -np.inf)
+    worst.sort(reverse=True)
+    return worst[int(max_lost * len(worst))] if worst else float("inf")
 
 
 def stuck(a) -> None:
