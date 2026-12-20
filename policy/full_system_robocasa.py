@@ -204,6 +204,7 @@ def cmd_episode(a) -> None:
     for k, (seed, steps, obs) in enumerate(scenes(a, env)):
         t0 = time.time()
         torch.manual_seed(seed)
+        runner.episode_seed = seed        # GR00T's noise (policy/groot.py) follows the chain seed; unused by ours
         d = Path(a.epdir) / f"ep_{a.chain}_{seed}"
         d.mkdir(parents=True, exist_ok=True)
         for n in ("calls.jsonl", "steps.jsonl"):
@@ -238,7 +239,7 @@ def cmd_episode(a) -> None:
             # --step-end check: the step also ends when its own chain check holds (simulator: an oracle done signal,
             # a labelled reference row like --oracle-targets); default budget: only the budget or the whole chain
             obs, used, ms = run_step(env, runner, step, [step] if a.step_end == "check" else steps, obs, budget,
-                                     a.oracle_targets, frames)
+                                     a.oracle_targets, frames, execute=a.execute)
             t += used
             name = next(k for k, v in names.items() if v is step)
             ran.append(name)
@@ -309,6 +310,7 @@ def cmd_alone(a) -> None:
     for k, (seed, steps, obs) in enumerate(scenes(a, env)):
         t0 = time.time()
         torch.manual_seed(seed)
+        runner.episode_seed = seed        # GR00T's noise (policy/groot.py) follows the chain seed; unused by ours
         text = instruction(a.chain, steps)
         H = int(a.horizon_factor * sum(step_budget(x.task) for x in steps))
         todo = steps
@@ -316,7 +318,7 @@ def cmd_alone(a) -> None:
             todo, text, stats, H = steps[:1], steps[0].sentence, steps[0].task, paths.horizon(steps[0].task)
         runner.set_task(stats, text)
         frames = [] if k < a.video else None
-        obs, t, ever = run_alone(env, runner, todo, obs, H, frames)
+        obs, t, ever = run_alone(env, runner, todo, obs, H, frames, execute=a.execute)
         true = [bool(x.check(env)) for x in todo]
         if frames:
             import imageio.v3 as iio
@@ -335,7 +337,15 @@ def _setup_policy(a):
     if a.starts_file:
         from policy import ladder_home
         ladder_home.set_starts_file(a.starts_file)
-    runner = PolicyRunner(a.ckpt, device="cpu")
+    if a.groot:
+        # GR00T N1.5 as the executor (Adi, Dec 20, system table): plain sentence per step only, so no pointer targets
+        from policy.groot import GrootRunner
+        if not a.oracle_targets and a.pointer:
+            raise SystemExit("--groot takes the plain sentence only: run it with --oracle-targets and no --pointer")
+        a.oracle_targets = True
+        runner = GrootRunner(a.groot)
+    else:
+        runner = PolicyRunner(a.ckpt, device="cpu")
     pointer = Pointer(a.pointer, device="cpu") if a.pointer else None
     if not a.oracle_targets:
         if pointer is None:
@@ -364,6 +374,7 @@ def cmd_step(a) -> None:
     for n, (seed, steps, obs) in enumerate(scenes(a, env)):
         t0 = time.time()
         torch.manual_seed(seed)
+        runner.episode_seed = seed        # GR00T's noise (policy/groot.py) follows the chain seed; unused by ours
         for x in steps[:k]:
             if x.pre is not None:
                 x.pre(env)
@@ -378,7 +389,7 @@ def cmd_step(a) -> None:
             seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "drive_contacts",
                                               "tuck_err_cm", "goal_err_cm") if kk in hr}
         budget = max(step_budget(step.task) - used0, 1)
-        obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames)
+        obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames, execute=a.execute)
         ok = int(step.check(env))
         d = Path(a.epdir)
         d.mkdir(parents=True, exist_ok=True)
@@ -431,6 +442,8 @@ def main() -> None:
     ap.add_argument("--episodes", type=int, default=5)
     ap.add_argument("--seed0", type=int, default=2000)
     ap.add_argument("--ckpt", default="")
+    ap.add_argument("--groot", default="", help="host:port of a policy/groot.py server: GR00T N1.5 executes, not --ckpt")
+    ap.add_argument("--execute", type=int, default=8, help="actions run per chunk (ours 8; GR00T 16 as in T8b/T8c)")
     ap.add_argument("--pointer", default="")
     ap.add_argument("--oracle-targets", action="store_true")
     ap.add_argument("--starts-file", default="policy/ladder_starts_v2.json")
