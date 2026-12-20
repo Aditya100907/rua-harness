@@ -61,6 +61,7 @@ class PolicyRunner:
             raise ValueError(f"checkpoint format {ck_fmt} != config.json format {self.cfg['format']}")
         self.quant = None
         self.env = None
+        self.pickplace = "primitives_pp" in str(self.cfg.get("primitives_dir") or "")     # policy/pickplace.py
         if os.environ.get("RUA_SEG_STATS"):           # eval-only per-subtask statistics for an older checkpoint
             self.add_segment_stats(os.environ["RUA_SEG_STATS"])
 
@@ -313,8 +314,9 @@ class score_on_referent:
 
 def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 8, video=None,
                 reset_obs: dict | None = None, record: bool = False, on_step=None, blend: int = 0,
-                slog=None, post_success: int = 0) -> dict:
-    """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict."""
+                slog=None, post_success: int = 0, replan=None) -> dict:
+    """act_fn(obs, t) -> [H, 12] raw LeRobot actions. Returns a result dict. replan() is called after every step;
+    when it returns True the rest of the chunk is dropped and the policy is asked again (pick to place)."""
     t0 = time.time()
     if reset_obs is None:
         env.rng = np.random.default_rng(seed)
@@ -377,6 +379,9 @@ def run_episode(env, task: str, seed: int, act_fn, horizon: int, execute: int = 
                 t_succ, extra = t, post_success
                 continue
             if t >= horizon:
+                break
+            if replan is not None and replan():
+                prev = None
                 break
     if t_succ is not None:
         t = t_succ               # the outcome and its step count are those of the first success
@@ -555,7 +560,7 @@ def main() -> None:
     f = open(out, "a", newline="")
     import os as _os2
     scene_cols = bool(_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"))
-    w = csv.DictWriter(f, fieldnames=COLS + ["model_seconds", "state_err0", "image_err0", "command_mode", "point_error_cm",
+    w = csv.DictWriter(f, fieldnames=COLS + (["pp_lift_step"] if getattr(runner, "pickplace", False) else []) + ["model_seconds", "state_err0", "image_err0", "command_mode", "point_error_cm",
                                        "min_dist_cmd_cm", "min_dist_true_cm", "demo_episode", "img_rowdiff0", "waypoint_steps", "waypoint_err_cm",
                                        "objective", "nfe", "z0", "determinism_fix", "depth_noise"]
                        + (["min_dist_twin_cm", "went_to", "twin_moved_cm"]
@@ -690,6 +695,8 @@ def main() -> None:
                     extra_row["grasp_shift_xyz"] = " ".join(f"{v:.4f}" for v in opts["grasp_shift"])
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
                 instr = cmd["text"]
+                from policy.pickplace import commander
+                pp = commander(env, runner, task)        # pick / place checkpoints only, else None
                 if runner.masker is not None:
                     runner.masker.snap_dir = (outdir / "mask_snaps") if i < max(args.video, 3) else None
                     runner.masker.reset(env, task, instr, tag=f"{task}_ep{i:03d}")
@@ -797,7 +804,7 @@ def main() -> None:
                 try:
                     r = run_episode(env, task, seed, act_logged, H_run, execute=args.execute, blend=args.blend,
                                     video=frames, reset_obs=obs0, record=args.save_traj, on_step=on_step_l, slog=slog,
-                                    post_success=args.post_success)
+                                    post_success=args.post_success, replan=pp.switched if pp else None)
                 finally:
                     if swapped is not None:
                         extra_row["success_on_target"] = int(bool(swapped.original()))
@@ -872,6 +879,8 @@ def main() -> None:
                                  layout_id=int(getattr(env, "layout_id", -1)), style_id=int(getattr(env, "style_id", -1)))
             if runner is not None and runner.masker is not None:
                 extra_row.update(runner.masker.summary(), mask_refresh=args.mask_refresh)
+            if getattr(runner, "pickplace", False):
+                extra_row["pp_lift_step"] = "" if pp is None or pp.t_lift is None else pp.t_lift
             n_ok += r["success"]
             row = dict(task=task, episode=i, seed=seed, success=r["success"], seconds=r["seconds"], llm_calls=0,
                        input_tokens=0, output_tokens=0, cost_usd=0, code_commit=commit, checkpoint_step=step,

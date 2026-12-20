@@ -358,6 +358,8 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
     set_step(runner, env, step)
     perceive_step_command(env, runner, obs, step)
+    from policy.pickplace import commander
+    pp = commander(env, runner, step.task)        # pick / place checkpoints only, else None
     slog = None
     if _SLOG["on"]:
         from policy.state_log import RoboCasaStateLog
@@ -380,7 +382,7 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
                 ever = True
                 if gated:
                     return True, True, t, obs, ms
-            if t >= budget:
+            if t >= budget or (pp is not None and pp.switched()):
                 break
     return bool(step.check(env)), ever, t, obs, ms
 

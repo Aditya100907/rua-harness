@@ -327,7 +327,9 @@ class CommandDataset:
     def instructions(self):
         if getattr(self, "prims", None) is not None:
             from policy.primitives import prim_text
-            return sorted({prim_text(sg["name"]) for d in self.prims for segs in d.values() for sg in segs})
+            return sorted({prim_text(sg["name"]) if sg["name"] != "whole" else self.labels[ti][ep]["kv_text"]
+                           for ti, d in enumerate(self.prims) for ep, segs in d.items() for sg in segs
+                           if sg["name"] != "whole" or ep in self.labels[ti]})
         if self.fmt == "sentence":
             texts = set(self.base.instructions())
             if self.text_aug:
@@ -373,8 +375,9 @@ class CommandDataset:
         if getattr(self, "prims", None) is not None:
             from policy.primitives import prim_text
             sg = self._segment(ti, ep, t)
-            s["text"] = prim_text(sg["name"])
-            lb = {"grasp_world": sg.get("target_world"), "place_world": sg.get("goal_world")}
+            if sg["name"] != "whole":        # "whole" (policy/pickplace.py): an uncut demo keeps the whole-task command
+                s["text"] = prim_text(sg["name"])
+                lb = {"grasp_world": sg.get("target_world"), "place_world": sg.get("goal_world")}
         g = int(tb["starts"][ep]) + t
         state = tb["states"][g]
         rng = np.random.default_rng() if self.rng is None else self.rng
