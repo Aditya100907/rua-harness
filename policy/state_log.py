@@ -320,6 +320,8 @@ class StateLog:
             r["padax"].append(np.full(3, np.nan))
         r["opos"].append(self.obj_point())
         r["two"].append(int(bool(tl and tr)) if (self._lf and self._rf) else touch)
+        r.setdefault("touch_l", []).append(int(bool(tl)))      # contact per finger (orders addendum rule 19)
+        r.setdefault("touch_r", []).append(int(bool(tr)))
         r["coll"].append(max((float(np.linalg.norm(np.asarray(self.d.xpos[v]) - self._oth0[k])) for k, v in
                               self._oth.items()), default=0.0))
         r["cfix"].append(float(np.abs(np.array([self.d.qpos[a] for a in self.cjoints]) - self.cq0).max())

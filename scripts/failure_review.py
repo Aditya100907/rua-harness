@@ -41,7 +41,10 @@ def review(a: dict, pointed_is_other: bool) -> dict:
     cl = []
     for s in closes(a["grip"]):
         w = slice(s, min(s + WIN, len(gpos)))
-        cl.append(dict(step=s, g=gpos[s], dptr=dptr[s], dtgt=dtgt[s], touch=bool(touch[w].any()), two=bool(two[w].any())))
+        lf = bool(a["touch_l"][w].any()) if "touch_l" in a else None
+        rf = bool(a["touch_r"][w].any()) if "touch_r" in a else None
+        cl.append(dict(step=s, g=gpos[s], dptr=dptr[s], dtgt=dtgt[s], touch=bool(touch[w].any()), two=bool(two[w].any()),
+                       lf=lf, rf=rf))
     out = dict(n=len(gpos), dptr_min=np.nanmin(dptr) if np.isfinite(dptr).any() else math.nan,
                dptr_at=int(np.nanargmin(dptr)) if np.isfinite(dptr).any() else -1,
                dtgt_min=float(dtgt.min()), dtgt_at=int(dtgt.argmin()), closes=cl,
@@ -77,6 +80,7 @@ def label(o: dict, pointed_is_other: bool) -> str:
 def line(seed: int, o: dict) -> str:
     cl = "; ".join(f"s{c['step']} at ({c['g'][0]:.2f},{c['g'][1]:.2f},{c['g'][2]:.2f}) ptr {_cm(c['dptr'])} tgt "
                    f"{_cm(c['dtgt'])} cm touch {'Y' if c['touch'] else 'n'} two {'Y' if c['two'] else 'n'}"
+                   + ("" if c["lf"] is None else f" L {'Y' if c['lf'] else 'n'} R {'Y' if c['rf'] else 'n'}")
                    for c in o["closes"][:6]) or "none"
     more = f" (+{len(o['closes']) - 6} more)" if len(o["closes"]) > 6 else ""
     h = ("fixture joint move max %.3f" % o["jmove"]) if o["fixture"] else (
