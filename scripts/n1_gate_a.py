@@ -57,7 +57,7 @@ def a1(rows: list[dict]) -> dict:
             "p90_pooled_cm": float(100 * np.median(p90)) if p90 else None,
             "p90_ep_median_cm": float(100 * np.median(ep)) if ep else None,
             "median_spread_cm": float(100 * np.median(med)) if med else None,
-            "pass": bool(p90) and 100 * np.median(p90) >= 3.0}
+            "pass": bool(p90) and bool(100 * np.median(p90) >= 3.0)}
 
 
 def a2(rows: list[dict]) -> dict:
