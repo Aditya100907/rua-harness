@@ -377,11 +377,11 @@ def cmd_demo(a) -> None:
     np.savez_compressed(a.out, x=np.concatenate(X).astype(np.float16), y=np.array(Y), task=np.array(tasks)[K])
 
 
-def train_mix(torch, x, y, xd, yd, steps: int, seeds: int = 5):
+def train_mix(torch, x, y, xd, yd, steps: int, seeds: int = 5, share: tuple = (96, 256)):
     """Dropout ensemble on balanced batches: 96 rollout done, 96 demo done, 256 rollout other, 64 demo running.
     Returns x -> mean logit. Without demos (xd None) their share goes to the rollouts."""
     g = {k: torch.as_tensor(v) for k, v in (("rp", x[y == 1]), ("rn", x[y != 1]))}
-    n = {"rp": 96, "rn": 256}
+    n = {"rp": share[0], "rn": share[1]}
     if xd is not None:
         g |= {"dp": torch.as_tensor(xd[yd == 1]), "dn": torch.as_tensor(xd[yd != 1])}
         n |= {"dp": 96, "dn": 64}
@@ -441,6 +441,74 @@ def fit3(a) -> None:
             print("SCORE", q, name, json.dumps(episode_metrics([e for e in range(len(meta)) if parts[e] == q], meta, sc, th)), flush=True)
 
 
+# --- last round (Dec 19): a stuck signal read against a per-task time cap ---
+def task_caps(meta: list, mult: float = 1.2, min_n: int = 5) -> np.ndarray:
+    """Cap per episode: mult x p90 of the success steps of its task on seeds 1000-1039 (the horizon if under min_n)."""
+    ok: dict = {}
+    for m in meta:
+        if m["success"] and m["t_succ"] >= 0 and 1000 <= m["seed"] < 1040:
+            ok.setdefault(m["task"], []).append(m["t_succ"])
+    return np.array([min(m["H"], mult * np.percentile(ok[m["task"]], 90)) if len(ok.get(m["task"], [])) >= min_n else m["H"]
+                     for m in meta], float)
+
+
+def stop_step(p, t, th: float, start: float) -> float:
+    """First step, from start on, at which p > th on 2 consecutive queries (inf if never)."""
+    h = (p[1:] > th) & (p[:-1] > th) & (t[1:] >= start)
+    return float(t[1:][h][0]) if h.any() else float("inf")
+
+
+def stop_metrics(eps, meta, caps, score, th: float) -> dict:
+    """Robot time / horizon and successes kept (success reached by the stop), cap alone and cap + stuck signal."""
+    tc, ts, kc, ks = [], [], 0, 0
+    for e in eps:
+        m, c = meta[e], caps[e]
+        st = min(c, stop_step(score[e][1], score[e][0], th, 0.25 * c))
+        tc.append(c / m["H"]); ts.append(st / m["H"])
+        good = m["success"] and m["t_succ"] >= 0
+        kc += bool(good and m["t_succ"] <= c); ks += bool(good and m["t_succ"] <= st)
+    return {"n": len(eps), "n_success": sum(bool(meta[e]["success"]) for e in eps), "sum_cap": round(sum(tc), 3),
+            "sum_stuck": round(sum(ts), 3), "kept_cap": kc, "kept_stuck": ks}
+
+
+def stuck_threshold(eps, meta, caps, score, max_lost: float = 0.01) -> float:
+    """Lowest threshold (logit) that loses at most max_lost of the successes the cap alone keeps."""
+    for th in np.linspace(-3, 8, 221):
+        r = stop_metrics(eps, meta, caps, score, th)
+        if r["kept_cap"] - r["kept_stuck"] <= max_lost * r["kept_cap"]:
+            return float(th)
+    return float("inf")
+
+
+def stuck(a) -> None:
+    """Cross-fit over seeds 1000-1039, threshold on out-of-fold scores. --score opens the test parts, each fold's
+    model scored on its own (same scale as its threshold) and the sums averaged over folds."""
+    import torch
+    x, y, t, ep, meta, parts = _load(a.data)
+    caps = task_caps(meta)
+    x = np.concatenate([add_first_delta(x, ep, x.shape[1] - 17), (t / caps[ep])[:, None].astype(np.float32)], 1)
+    seed, dev = np.array([m["seed"] for m in meta]), np.isin(parts, ["train", "tune"])
+    q = dev[ep] & (y >= 0)
+    x = np.clip((x - x[q].mean(0)) / (x[q].std(0) + 1e-6), -8, 8).astype(np.float32)
+    oof, fold = np.full(len(y), -99.0, np.float32), []
+    for f in range(N_FOLDS):
+        hold = dev & (seed % N_FOLDS == f)
+        tr = q & ~hold[ep]
+        p = train_mix(torch, x[tr], (y[tr] == 2).astype(np.int64), None, None, a.steps, share=(176, 176))(x)
+        oof[hold[ep]] = p[hold[ep]]
+        fold.append(p)
+    at = [np.flatnonzero(ep == e) for e in range(len(meta))]
+    sc = lambda p: {e: (t[i], p[i]) for e, i in enumerate(at)}   # noqa: E731
+    de = [e for e in range(len(meta)) if dev[e]]
+    th = stuck_threshold(de, meta, caps, sc(oof))
+    print("OOF", json.dumps({"th": round(th, 3), **stop_metrics(de, meta, caps, sc(oof), th)}), flush=True)
+    if a.score:
+        for part_ in ("test", "holdout_task"):
+            eps = [e for e in range(len(meta)) if parts[e] == part_]
+            r = [stop_metrics(eps, meta, caps, sc(p), th) for p in fold]
+            print("SCORE", part_, json.dumps({k: round(float(np.mean([v[k] for v in r])), 3) for k in r[0]}), flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -472,8 +540,12 @@ def main() -> None:
     h.add_argument("--demo", nargs="*", default=[])
     h.add_argument("--steps", type=int, default=2000)
     h.add_argument("--score", action="store_true")
+    k = sub.add_parser("stuck")
+    k.add_argument("--data", required=True)
+    k.add_argument("--steps", type=int, default=2000)
+    k.add_argument("--score", action="store_true")
     a = ap.parse_args()
-    {"build": build, "fit": fit, "fit2": fit2, "score2": score2, "demo": cmd_demo, "fit3": fit3}[a.cmd](a)
+    {"build": build, "fit": fit, "fit2": fit2, "score2": score2, "demo": cmd_demo, "fit3": fit3, "stuck": stuck}[a.cmd](a)
 
 
 if __name__ == "__main__":
