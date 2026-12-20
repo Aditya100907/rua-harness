@@ -53,11 +53,15 @@ def a1(rows: list[dict]) -> dict:
     for r, v in zip(rs, p90):
         by_ep[(r["task"], r["seed"])].append(v)
     ep = [float(np.median(v)) for v in by_ep.values()]
-    return {"states": len(rs), "episodes": len(by_ep), "all_states": len(rows),
+    # research rule 3: which episodes carry the pooled number (reach-phase state count, median p90 spread in cm)
+    per_ep = sorted(([f"{t}:{sd}", len(v), round(100 * float(np.median(v)), 2)] for (t, sd), v in by_ep.items()),
+                    key=lambda x: -x[1])
+    return {"states": len(rs), "episodes": len(by_ep), "all_states": len(rows), "per_episode": per_ep,
             "p90_pooled_cm": float(100 * np.median(p90)) if p90 else None,
             "p90_ep_median_cm": float(100 * np.median(ep)) if ep else None,
             "median_spread_cm": float(100 * np.median(med)) if med else None,
-            "pass": bool(p90) and bool(100 * np.median(p90) >= 3.0)}
+            "pass_pooled": bool(p90) and bool(100 * np.median(p90) >= 3.0),
+            "per_episode_above_3cm": bool(ep) and bool(100 * np.median(ep) >= 3.0)}
 
 
 def a2(rows: list[dict]) -> dict:
