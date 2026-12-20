@@ -115,7 +115,7 @@ COLS = ["task", "episode", "seed", "success", "seconds", "llm_calls", "input_tok
         "shift_base_m", "shift_yaw_deg", "shift_eef_m", "grip0", "model_seconds", "invalid_reason",
         "fixture_base_xy", "home_steps", "home_from_cm", "home_from_deg", "home_err_cm", "home_err_deg",
         "home_cap", "prev_kept", "joint_dist_rad", "home_jfrom_rad", "fixture_off", "nav_steps", "nav_reason",
-        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "step_pointer", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members",
+        "nav_err_m", "off_goal", "off_after_nav", "off_after_home", "arm_err_after_drive", "second_home", "drive_contacts", "tuck_err_cm", "fixture_vis", "end_nearest", "replay_from", "step_pointer", "ens_dis", "ens_dis_post", "reset", "ens_thr", "ens_members", "retry_tries",
         "search_steps", "looks", "goal_err_cm", "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined",
         "seen_side", "n_cands", "rank", "seen_fx_cm", "map_steps", "map_looks", "map_found", "map_err_cm",
         "map_err_deg", "map_fx_ok", "map_fx_cm", "map_psi_err", "map_facing_ok", "map_cam", "map_look", "map_z",
@@ -354,8 +354,12 @@ def handover_of(r: dict, k: int) -> dict | None:
     return {"bad": bool(why), "why": " ".join(why) or (f"ok tilt {tilt:.0f}" if tilt is not None else "ok")}
 
 
-def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int = 8):
+EXECUTE = {"n": 8}         # actions run per chunk (--execute; GR00T N1.5 is scored with 16, as in its own harness)
+
+
+def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, execute: int | None = None):
     """Returns (passed_at_end, ever, steps, obs, model_seconds)."""
+    execute = execute or EXECUTE["n"]
     set_step(runner, env, step)
     perceive_step_command(env, runner, obs, step)
     from policy.pickplace import commander
@@ -385,6 +389,39 @@ def run_segment(env, runner, step: Step, obs: dict, budget: int, gated: bool, ex
             if t >= budget or (pp is not None and pp.switched()):
                 break
     return bool(step.check(env)), ever, t, obs, ms
+
+
+RETRY_MIN_STEPS = 40      # T5: no new try when fewer steps than this are left in the step's budget
+
+
+def retry_segment(caps: dict, segment=None, home=None, log: list | None = None):
+    """T5 (orders Dec 18; Adi Dec 20): retry on failure, triggered by the plain per-task time cap. A step runs for
+    min(cap, budget left); if its check has not passed by then, the arm is homed (home_arm, base kept) and the step
+    is tried again from there with the same command, until it passes or fewer than RETRY_MIN_STEPS of the step's
+    budget are left. Homing steps count against the budget, so the no-retry arm gets the same robot time per step.
+    The policy's own noise differs on each try (MeanFlow samples fresh noise on every call). caps: task -> steps.
+    Appends (task, tries, passed) to `log`."""
+    segment = segment or run_segment
+    home = home or home_arm
+
+    def seg(env, runner, step: Step, obs: dict, budget: int, gated: bool):
+        used, ms, ever, tries = 0, 0.0, False, 0
+        while True:
+            cap = caps.get(step.task)
+            left = budget - used
+            b = left if cap is None else min(int(cap), left)
+            ok, ev, n, obs, m = segment(env, runner, step, obs, max(b, 1), gated)
+            used, ms, ever, tries = used + n, ms + m, ever or ev, tries + 1
+            if ok or cap is None or budget - used < RETRY_MIN_STEPS:
+                break
+            obs, hr = home(env, obs, step)
+            used += int(hr.get("home_steps", hr.get("home_move_steps", 0)))
+            if budget - used < RETRY_MIN_STEPS:
+                break
+        if log is not None:
+            log.append((step.task, tries, int(ok)))
+        return ok, ever, used, obs, ms
+    return seg
 
 
 def home_arm(env, obs: dict, step: Step | None = None, max_steps: int = HOME_MAX_STEPS) -> tuple[dict, dict]:
@@ -835,6 +872,11 @@ def run_chain(env, runner, todo: list, obs: dict, gated: bool, home: bool, budge
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="")
+    ap.add_argument("--groot", default="", help="host:port of a policy/groot.py server: run GR00T instead of --ckpt "
+                    "(sentence command per step; noise seeded by the chain seed)")
+    ap.add_argument("--execute", type=int, default=8, help="actions run per predicted chunk")
+    ap.add_argument("--retry-caps", default="", help="T5: JSON task -> step cap; a step not passed by its cap is "
+                    "retried from a homed arm within the same budget (retry_segment)")
     ap.add_argument("--chain", required=True, choices=sorted(CHAINS))
     ap.add_argument("--mode", default="gated", help="gated | gated_home | gated_home_joint | gated_home_base_oracle "
                                                     "| blind | alone1 | alone2 | alone3")
@@ -869,7 +911,12 @@ def main() -> None:
     runner = None
     if args.map_probe:
         args.mode = "gated_home_base_map"
-    if not args.probe and not args.map_probe:
+    EXECUTE["n"] = args.execute
+    retry_caps = {k: float(v) for k, v in json.loads(Path(args.retry_caps).read_text()).items()} if args.retry_caps else {}
+    if args.groot and not args.probe and not args.map_probe:
+        from policy.groot import GrootRunner
+        runner = GrootRunner(args.groot)
+    elif not args.probe and not args.map_probe:
         from policy.eval import PolicyRunner
         runner = PolicyRunner(args.ckpt, device=args.device)      # load before the env (Mac render note in run_skill)
     ens_fn, thr = None, None
@@ -947,6 +994,8 @@ def main() -> None:
             continue
         t0 = time.time()
         torch.manual_seed(seed)
+        if runner is not None and hasattr(runner, "episode_seed"):
+            runner.episode_seed = seed            # GR00T's noise (policy/groot.py): per chain seed, not per shard
         env.rng = np.random.default_rng(seed)
         obs = env.reset()
         VID["frames"], VID["n"] = ([] if args.video_dir else None), 0
@@ -1025,8 +1074,12 @@ def main() -> None:
             row["invalid_reason"] = "" if pre_ok else "precondition not set"
         else:
             todo, gated = steps, args.mode == "gated" or args.mode in HOME_MODES
+        rlog = []
+        seg = retry_segment(retry_caps, log=rlog) if retry_caps else None
         obs, r = run_chain(env, runner, todo, obs, gated, home=args.mode in HOME_MODES,
-                           homer=homer, ens_fn=ens_fn, thr=thr, first_used=first_used)
+                           homer=homer, ens_fn=ens_fn, thr=thr, first_used=first_used, segment=seg)
+        if retry_caps:
+            row["retry_tries"] = ",".join(str(k) for _, k, _ in rlog)
         if args.mode == "gated_home_base_map1" and map1_ctx["mrow"] is not None:
             row.update(map1_ctx["mrow"])
         if ens_fn is not None:

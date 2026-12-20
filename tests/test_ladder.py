@@ -337,3 +337,38 @@ def test_step_pointer_face(monkeypatch):
     ladder.perceive_step_command(None, r2, {}, St("PickPlaceSinkToCounter"))
     assert r2.cmd["place_world"] == [5.0, 5.0, 5.0]
     ladder._STEP_POINTER.update(model=None, log=[])
+
+
+def _retry(outcomes, caps, budget=200, home_steps=10, seg_steps=None):
+    """retry_segment over a fake segment: outcomes per try; seg_steps steps used per try (default: all given)."""
+    calls, homes, log = [], [], []
+
+    def segment(env, runner, s, obs, b, gated):
+        calls.append(b)
+        ok = outcomes[len(calls) - 1]
+        return ok, ok, (seg_steps or b) if not ok else 5, obs, 1.0
+
+    def home(env, obs, step):
+        homes.append(1)
+        return obs, {"home_steps": home_steps}
+
+    seg = ladder.retry_segment(caps, segment=segment, home=home, log=log)
+    out = seg(None, None, ladder.Step("A", "a", lambda e: True), {}, budget, True)
+    return out, calls, homes, log
+
+
+def test_retry_runs_to_cap_homes_and_tries_again_within_the_budget():
+    (ok, ever, used, _, ms), calls, homes, log = _retry([False, False, True], {"A": 60})
+    assert ok and ever and calls == [60, 60, 60] and len(homes) == 2
+    assert used == 60 + 10 + 60 + 10 + 5 and ms == 3.0 and log == [("A", 3, 1)]
+
+
+def test_retry_last_try_gets_only_what_is_left_and_stops_under_the_minimum():
+    (ok, _, used, _, _), calls, homes, log = _retry([False] * 9, {"A": 90})
+    # 200 budget: 90 + home 10, then min(90, 100) = 90 -> 10 left, under the minimum: stop without homing
+    assert not ok and calls == [90, 90] and len(homes) == 1 and used == 190 and log == [("A", 2, 0)]
+
+
+def test_no_cap_means_one_try_with_the_whole_budget():
+    (ok, _, used, _, _), calls, homes, log = _retry([False], {})
+    assert not ok and calls == [200] and homes == [] and used == 200
