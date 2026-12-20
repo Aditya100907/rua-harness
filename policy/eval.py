@@ -312,15 +312,25 @@ def n1_probe(env, runner, o, t, ch, task, seed, slog, g_cmd, g_true, holder, arg
            "eef": np.round(eef, 4).tolist(), "ends": np.round(ends, 4).tolist(),
            "g_cmd": None if g_cmd is None else np.round(np.asarray(g_cmd, float), 4).tolist(),
            "g_true": None if g_true is None else np.round(np.asarray(g_true, float), 4).tolist()}
+    # base command per sample, summed over the executed steps (LeRobot 0:4 = base motion); states where it is large are
+    # flagged in the readout, since the prediction ignores base motion
+    rec["base_cmd"] = np.round(np.abs(np.asarray(many)[:, :args.execute, 0:3]).sum(1).max(1), 3).tolist()
     n_exec = holder.setdefault("n1_exec", 0)
-    if n_exec < args.n1_exec:
-        holder["n1_exec"] = n_exec + 1
+    late = closed_before and not holder.get("n1_late_done", False)        # one check after the first close
+    if n_exec < args.n1_exec or late:
+        if n_exec < args.n1_exec:
+            holder["n1_exec"] = n_exec + 1
+        else:
+            holder["n1_late_done"] = True
+            rec["a0_late"] = True
         st, ts = env.sim.get_state().flatten(), getattr(env, "timestep", None)
         o2 = o
         for a in sim.lerobot_to_env_action(many[0][:args.execute]):
             o2, _, _, _ = env.step(a)
         rec["a0_pred"] = np.round(ends[0], 4).tolist()
         rec["a0_actual"] = np.round(np.asarray(o2["robot0_eef_pos"], float), 4).tolist()
+        rec["a0_base_move"] = round(float(np.linalg.norm(np.asarray(o2["robot0_base_pos"], float)
+                                                         - np.asarray(o["robot0_base_pos"], float))), 4)
         env.sim.set_state_from_flattened(st)
         env.sim.forward()
         if ts is not None:
