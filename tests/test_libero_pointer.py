@@ -1,5 +1,7 @@
 import numpy as np
+import pytest
 
+pytest.importorskip("torch")        # GitHub's unit job has no torch; runs locally and on Bouchet
 from policy.pointer import items, lift_pm
 from policy.libero.pointer_data import scene
 
