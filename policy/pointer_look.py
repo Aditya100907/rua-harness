@@ -1,0 +1,95 @@
+"""Pointer track look (Dec 20): what does the pointer point at? For each task and seed, the reset images of all three
+cameras with the pointer's pixel per camera (red; the camera it trusts is boxed) and the label point projected (green),
+for the grasp role and, on pick tasks, the place role. Same reset and command as policy/eval_pointer.py.
+Ground truth is drawn for grading only.
+
+    python -m policy.pointer_look --ckpt CKPT --pointer POINTER --tasks SlideDishwasherRack --seeds 1000 1001 --out DIR
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from policy import paths, sim
+
+CAMS = ("left", "right", "wrist")
+
+
+def mark(d: ImageDraw.ImageDraw, uv, color, r=5, box=False):
+    u, v = uv
+    d.ellipse([u - r, v - r, u + r, v + r], outline=color, width=2)
+    d.line([u - r - 3, v, u + r + 3, v], fill=color)
+    d.line([u, v - r - 3, u, v + r + 3], fill=color)
+    if box:
+        d.rectangle([u - 9, v - 9, u + 9, v + 9], outline=color, width=1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", required=True, help="the policy checkpoint (only for the command, as eval_pointer)")
+    ap.add_argument("--pointer", required=True)
+    ap.add_argument("--tasks", nargs="+", required=True)
+    ap.add_argument("--seeds", type=int, nargs="+", required=True)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    import torch
+    from policy.eval import PolicyRunner
+    from policy.pointer import Pointer, choose_camera
+    from simlib.camera import views
+    runner = PolicyRunner(a.ckpt, device="cpu")
+    pointer = Pointer(a.pointer, device="cpu")
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    log = open(out / "look.jsonl", "a")
+    for task in a.tasks:
+        env = sim.make_env(paths.task_dir(task), cams=list(CAMS), size=256, depth=True)
+        for seed in a.seeds:
+            torch.manual_seed(seed)
+            env.rng = np.random.default_rng(seed)
+            obs0 = env.reset()
+            instr = env.get_ep_meta().get("lang", "")
+            runner.set_task(task, instr, env=env, rng=np.random.default_rng(seed + 7))
+            cmd = runner.cmd
+            v = views(env, obs0, [sim.CAMERAS[c] for c in CAMS])
+            v = {c: v[sim.CAMERAS[c]] for c in CAMS}
+            rows, rec = [], {"task": task, "seed": seed, "text": cmd["kv_text"], "instr": instr}
+            for key, role, k in (("grasp_world", "grasp", 0), ("place_world", "place", 1)):
+                if not cmd["has"][k]:
+                    continue
+                pred = pointer.point({c: v[c].rgb for c in CAMS}, cmd["kv_text"], role)
+                best = choose_camera(pred, CAMS)
+                true = np.asarray(cmd[key], float)
+                tiles = []
+                for c in CAMS:
+                    im = Image.fromarray(np.ascontiguousarray(v[c].rgb)).convert("RGB")
+                    d = ImageDraw.Draw(im)
+                    tu, tz = v[c].world_to_pixel(true)
+                    tu = np.asarray(tu, float)
+                    if tz > 0 and np.all(np.isfinite(tu)) and np.all((tu >= 0) & (tu < 256)):
+                        mark(d, tu, (0, 255, 0))
+                    p = pred[c]
+                    mark(d, (p["u"], p["v"]), (255, 0, 0), box=(c == best))
+                    d.rectangle([0, 0, 255, 13], fill=(0, 0, 0))
+                    d.text((2, 1), f"{role} {c} vis {p['vis']:.2f} peak {p['peak']:.2f}" + (" *" if c == best else ""),
+                           fill=(255, 255, 0))
+                    tiles.append(im)
+                    rec[f"{role}_{c}"] = {"uv": [round(p["u"], 1), round(p["v"], 1)], "vis": round(p["vis"], 3),
+                                          "peak": round(p["peak"], 3), "true_uv": [round(float(x), 1) for x in tu]}
+                rec[f"{role}_best"] = best
+                rows.append(tiles)
+            sheet = Image.new("RGB", (256 * 3, 256 * len(rows)))
+            for r, tiles in enumerate(rows):
+                for c, t in enumerate(tiles):
+                    sheet.paste(t, (256 * c, 256 * r))
+            ImageDraw.Draw(sheet).text((4, 256 * len(rows) - 12), f"{task} seed {seed}: {cmd['kv_text'][:90]}",
+                                       fill=(255, 255, 255))
+            sheet.save(out / f"{task}_seed{seed}.jpg", quality=90)
+            log.write(json.dumps(rec) + "\n"); log.flush()
+        env.close()
+
+
+if __name__ == "__main__":
+    main()
