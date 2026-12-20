@@ -315,6 +315,132 @@ def score2(a) -> None:
                                                  "stuck_auc": round(auroc(early[0], early[1]), 4)}), flush=True)
 
 
+# --- fix round 2 (Dec 19): demo end frames as extra "done" examples, threshold from out-of-fold scores ---
+DEMO_DONE, N_FOLDS = 15, 5       # success holds over a demo's last 15 steps (24 of 24 demos replayed, Dec 19)
+
+
+def demo_frames(n: int, n_run: int = 4) -> tuple[list[int], list[int]]:
+    """Frames of an n-step demo: [0, running frames..., done frames...] and their labels (frame 0 = running)."""
+    done = [k for k in (n - 14, n - 10, n - 6, n - 2) if k > 0]
+    last = n - DEMO_DONE - 9                       # leave a gap before success: those frames look done but are not
+    run = sorted({int(k) for k in np.linspace(8, last, n_run)}) if last >= 8 else []
+    return [0] + run + done, [0] * (1 + len(run)) + [1] * len(done)
+
+
+def demo_rows(feat, sn, frames, hist_sn, H: int) -> np.ndarray:
+    """Same inputs as a rollout query after add_first_delta (feat, sn, state change over 32 steps, t/H, deltas)."""
+    base = np.concatenate([feat, sn], 1)
+    return np.concatenate([base, sn - hist_sn, (np.asarray(frames) / H)[:, None], base - base[:1]], 1).astype(np.float32)
+
+
+def cmd_demo(a) -> None:
+    import os
+    import torch
+    from policy import paths
+    from policy.data import RoboCasaDataset, load_norm_stats
+    from policy.done_head import pool
+    from policy.model import load_policy, wrap_dataset
+    from policy.variants import prep_images
+    ck = Path(a.ckpt)
+    cfg = json.loads((ck.parent / "config.json").read_text())
+    if cfg.get("depth_dir"):
+        os.environ["RUA_DEPTH"] = cfg["depth_dir"]
+    st = load_norm_stats(ck.parent / "norm_stats.json")
+    tasks = [t for t in cfg["tasks"] if t not in HOLDOUT_TASKS][a.shard::a.nshards]
+    tr = json.loads(Path(cfg["episodes_json"]).read_text()) if cfg.get("episodes_json") else {}
+    from policy.extract_frames import episode_lengths
+    eps = {}
+    for t in tasks:
+        al = sorted(tr.get(t) or range(len(episode_lengths(paths.task_dir(t)))))
+        eps[t] = [al[int(i)] for i in np.linspace(0, len(al) - 1, min(a.demos, len(al)))]
+    base = RoboCasaDataset(tasks, cams=tuple(cfg["cams"]), norm_stats=st, episodes=eps, quantiles=cfg.get("quantiles", "dataset"))
+    ds = wrap_dataset(base, argparse.Namespace(**cfg))
+    if hasattr(ds, "noise_m"):
+        ds.noise_m = 0.0
+    at = {(int(r[0]), int(r[1]), int(r[2])): i for i, r in enumerate(base.index)}
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    pol = load_policy(str(ck)).to(dev).eval()
+    X, Y, K = [], [], []
+    for ti, t in enumerate(tasks):
+        H, tb = paths.horizon(t), base.tables[ti]
+        for ep in eps[t]:
+            n = int(tb["lens"][ep])
+            fr, lab = demo_frames(n)
+            it = [ds[at[(ti, ep, k)]] for k in fr]
+            with torch.no_grad():
+                im = torch.cat([prep_images(q["images"], size=256, device=dev)[None] for q in it])
+                f = pool(pol.encode_vision(im), len(cfg["cams"])).float().cpu().numpy()
+            sn = np.stack([q["state"] for q in it])
+            hist = np.stack([ds[at[(ti, ep, max(k - 8 * HIST, 0))]]["state"] for k in fr])
+            X.append(demo_rows(f, sn, fr, hist, H)); Y += lab; K += [ti] * len(fr)
+        print("DEMO", t, len(Y), flush=True)
+    np.savez_compressed(a.out, x=np.concatenate(X).astype(np.float16), y=np.array(Y), task=np.array(tasks)[K])
+
+
+def train_mix(torch, x, y, xd, yd, steps: int, seeds: int = 5):
+    """Dropout ensemble on balanced batches: 96 rollout done, 96 demo done, 256 rollout other, 64 demo running.
+    Returns x -> mean logit. Without demos (xd None) their share goes to the rollouts."""
+    g = {k: torch.as_tensor(v) for k, v in (("rp", x[y == 1]), ("rn", x[y != 1]))}
+    n = {"rp": 96, "rn": 256}
+    if xd is not None:
+        g |= {"dp": torch.as_tensor(xd[yd == 1]), "dn": torch.as_tensor(xd[yd != 1])}
+        n |= {"dp": 96, "dn": 64}
+    nets = []
+    for k in range(seeds):
+        torch.manual_seed(k)
+        L = torch.nn
+        net = L.Sequential(L.Dropout(0.5), L.Linear(x.shape[1], 64), L.GELU(), L.Dropout(0.5), L.Linear(64, 1))
+        opt = torch.optim.AdamW(net.parameters(), lr=3e-4, weight_decay=0.1)
+        Y = torch.cat([torch.full((m,), float(q in ("rp", "dp"))) for q, m in n.items()])
+        for _ in range(steps):
+            X = torch.cat([g[q][torch.randint(0, len(g[q]), (m,))] for q, m in n.items()])
+            loss = L.functional.binary_cross_entropy_with_logits(net(X)[:, 0], Y)
+            opt.zero_grad(); loss.backward(); opt.step()
+        nets.append(net.eval())
+
+    def logit(z):
+        with torch.no_grad():
+            return torch.stack([m(torch.as_tensor(z))[:, 0] for m in nets]).mean(0).numpy()
+    return logit
+
+
+def fit3(a) -> None:
+    """Cross-fit over seeds 1000-1039; threshold on out-of-fold scores; print those only. --score opens the test parts."""
+    import torch
+    x, y, t, ep, meta, parts = _load(a.data)
+    x = add_first_delta(x, ep, x.shape[1] - 17)
+    seed = np.array([m["seed"] for m in meta])
+    dev = np.isin(parts, ["train", "tune"])
+    fit_q = dev[ep] & (y >= 0)
+    mu, sd = x[fit_q].mean(0), x[fit_q].std(0) + 1e-6
+    z = lambda v: np.clip((v - mu) / sd, -8, 8).astype(np.float32)   # noqa: E731
+    x = z(x)
+    xd = yd = None
+    if a.demo:
+        q = [np.load(f) for f in a.demo]
+        assert not set(np.concatenate([v["task"] for v in q])) & set(HOLDOUT_TASKS)
+        xd, yd = z(np.concatenate([v["x"] for v in q]).astype(np.float32)), np.concatenate([v["y"] for v in q])
+        print("demo frames", len(yd), "done", int(yd.sum()), flush=True)
+    oof, rest = np.full(len(y), -99.0, np.float32), np.zeros(len(y), np.float32)
+    for f in range(N_FOLDS):
+        hold = dev & (seed % N_FOLDS == f)
+        fn = train_mix(torch, x[fit_q & ~hold[ep]], y[fit_q & ~hold[ep]], xd, yd, a.steps)
+        p = fn(x)
+        oof[hold[ep]] = p[hold[ep]]
+        rest += p / N_FOLDS
+    s = np.where(dev[ep], oof, rest)
+    sc = {e: (t[ep == e], s[ep == e]) for e in range(len(meta))}
+    de = [e for e in range(len(meta)) if dev[e]]
+    f = sorted((float(np.minimum(sc[e][1][1:], sc[e][1][:-1]).max()) if len(sc[e][1]) > 1 else -99.0
+                for e in de if not meta[e]["success"]), reverse=True)
+    th = f[int(0.05 * len(f))]
+    name = "demos" if a.demo else "no_demos"
+    print("OOF", name, json.dumps({"th": round(th, 3), **episode_metrics(de, meta, sc, th)}), flush=True)
+    if a.score:
+        for q in ("test", "holdout_task"):
+            print("SCORE", q, name, json.dumps(episode_metrics([e for e in range(len(meta)) if parts[e] == q], meta, sc, th)), flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -335,8 +461,19 @@ def main() -> None:
     c.add_argument("--data", required=True)
     c.add_argument("--pred", required=True)
     c.add_argument("--variant", required=True, choices=sorted(VARIANTS))
+    e = sub.add_parser("demo")
+    e.add_argument("--ckpt", required=True)
+    e.add_argument("--out", required=True)
+    e.add_argument("--demos", type=int, default=200, help="per task")
+    e.add_argument("--shard", type=int, default=0)
+    e.add_argument("--nshards", type=int, default=1)
+    h = sub.add_parser("fit3")
+    h.add_argument("--data", required=True)
+    h.add_argument("--demo", nargs="*", default=[])
+    h.add_argument("--steps", type=int, default=2000)
+    h.add_argument("--score", action="store_true")
     a = ap.parse_args()
-    {"build": build, "fit": fit, "fit2": fit2, "score2": score2}[a.cmd](a)
+    {"build": build, "fit": fit, "fit2": fit2, "score2": score2, "demo": cmd_demo, "fit3": fit3}[a.cmd](a)
 
 
 if __name__ == "__main__":

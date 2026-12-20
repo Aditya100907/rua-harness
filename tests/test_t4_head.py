@@ -72,3 +72,44 @@ def test_fit2_learns_a_clear_signal(tmp_path, capsys):
     line = [q for q in capsys.readouterr().out.splitlines() if q.startswith("SCORE test")][0]
     r = json.loads(line.split("linear ", 1)[1])
     assert r["done_recall"] > 0.8 and r["false_done"] <= 0.15
+
+
+def test_demo_frames_and_rows():
+    import numpy as np
+    from policy import t4_head as h
+    fr, lab = h.demo_frames(200)
+    assert fr[0] == 0 and fr == sorted(set(fr)) and fr[-1] == 198
+    assert all((k >= 185) == bool(q) for k, q in zip(fr, lab)) and sum(lab) == 4
+    assert max(k for k, q in zip(fr, lab) if not q) <= 176
+    assert h.demo_frames(20)[0][0] == 0
+    # same layout as a rollout query: feat, sn, change, t/H, then the change since the first query
+    feat, sn = np.arange(6.).reshape(3, 2), np.arange(48.).reshape(3, 16)
+    z = h.demo_rows(feat, sn, [0, 8, 16], np.stack([sn[0]] * 3), 100)
+    roll = np.concatenate([feat, sn, sn - sn[0], np.array([[0], [.08], [.16]])], 1).astype(np.float32)
+    assert np.allclose(z, h.add_first_delta(roll, np.zeros(3, int), roll.shape[1] - 17))
+
+
+def test_fit3_uses_demo_signal(tmp_path, capsys):
+    import argparse
+    import json
+    import numpy as np
+    from policy import t4_head as h
+    rng = np.random.default_rng(0)
+    X, Y, T, E, meta = [], [], [], [], []
+    for e, seed in enumerate(s for s in range(1000, 1050) for _ in range(4)):
+        ok, n = e % 2, 12
+        x = rng.normal(size=(n, 24 + 17)).astype(np.float32)      # 24 = 8 vision + 16 state
+        if ok:
+            x[9:, 0] += 6
+        X.append(x); T.append(np.arange(n) * 8); E.append(np.full(n, e))
+        Y.append(np.where(np.arange(n) >= 9, 1, 0) if ok else np.full(n, 2))
+        meta.append({"run": "r", "task": "OpenDrawer", "seed": seed, "H": 200, "success": ok, "t_succ": 72 if ok else -1})
+    np.savez(tmp_path / "d.npz", x=np.concatenate(X), y=np.concatenate(Y), t=np.concatenate(T), ep=np.concatenate(E), meta=json.dumps(meta))
+    xd = rng.normal(size=(400, 41 + 24)).astype(np.float32)
+    yd = np.arange(400) % 2
+    xd[yd == 1, 0] += 6; xd[yd == 1, 41] += 6
+    np.savez(tmp_path / "m.npz", x=xd, y=yd, task=np.array(["OpenDrawer"] * 400))
+    h.fit3(argparse.Namespace(data=str(tmp_path / "d.npz"), demo=[str(tmp_path / "m.npz")], steps=300, score=True))
+    out = capsys.readouterr().out.splitlines()
+    r = json.loads([q for q in out if q.startswith("SCORE test")][0].split("demos ", 1)[1])
+    assert r["done_recall"] > 0.8 and r["false_done"] <= 0.15
