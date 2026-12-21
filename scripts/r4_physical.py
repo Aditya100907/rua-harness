@@ -192,6 +192,8 @@ def main() -> None:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--tune", metavar="OUT_JSON")
     g.add_argument("--test", metavar="FROZEN_JSON")
+    ap.add_argument("--exclude", nargs="*", default=[], metavar="CHAIN:SEED",
+                    help="test-half scenes to drop (e.g. ones already seen), applied after the split")
     a = ap.parse_args()
     rows = load(a.dirs)
     if any(r["oracle"] for r in rows):
@@ -208,7 +210,9 @@ def main() -> None:
         print("frozen ->", a.tune)
     else:
         frozen = json.load(open(a.test))
-        test = [r for r in rows if r["half"] == "test"]
+        drop = {(c, int(sd)) for c, sd in (x.split(":") for x in a.exclude)}
+        test = [r for r in rows if r["half"] == "test" and (r["chain"], r["seed"]) not in drop]
+        print(f"test half: {len({(r['chain'], r['seed']) for r in test})} scenes, excluded {sorted(drop)}")
         for typ, p in frozen.items():
             print("TEST", report(typ, evaluate(test, typ, p)), "bars: false done <= 10%, missed done <= 20%")
 
