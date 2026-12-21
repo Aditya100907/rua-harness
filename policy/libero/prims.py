@@ -20,6 +20,8 @@ orientation (identity in every LIBERO scene checked), so values sit in the RoboC
 
     python -m policy.libero.prims trace --tasks libero_90/KITCHEN_SCENE3_turn_on_the_stove --out DIR
     python -m policy.libero.prims segment --tasks ... --out DIR
+    python -m policy.libero.prims trace|segment --data-root GEN_DIR --tasks ... --out DIR   # generated demos
+    (--data-root: the folder with <suite>/<task>_demo.hdf5, default $LIBERO_DATA; episode i = i-th demo key)
 """
 from __future__ import annotations
 
@@ -367,6 +369,10 @@ def labels_file(root: str, task: str) -> Path:
     return Path(root) / "labels" / f"{task.replace('/', '__')}.json"
 
 
+def _root(a) -> Path | None:
+    return Path(a.data_root) if getattr(a, "data_root", None) else None
+
+
 def cmd_trace(a) -> None:
     import h5py
     from policy.libero.data import demo_path
@@ -378,7 +384,7 @@ def cmd_trace(a) -> None:
         env = sim.make_env(bddl, size=sim.RAW_SIZE, render=True)
         out = _trace_dir(a.out, task)
         out.mkdir(parents=True, exist_ok=True)
-        with h5py.File(demo_path(task), "r") as f:
+        with h5py.File(demo_path(task, _root(a)), "r") as f:
             keys = sim.demo_keys(f)
             for i, k in enumerate(keys):
                 if a.eps and i not in a.eps:
@@ -399,7 +405,7 @@ def cmd_trace(a) -> None:
 def cmd_segment(a) -> None:
     from policy.libero.data import load_task_table
     for task in a.tasks:
-        tb = load_task_table(task)
+        tb = load_task_table(task, _root(a))
         labels, fails, spec = {}, [], None
         for ep in range(len(tb["lens"])):
             fn = _trace_dir(a.out, task) / f"ep_{ep:03d}.npz"
@@ -453,13 +459,14 @@ def load_labels(root: str, task: str) -> dict:
     return d
 
 
-def main() -> None:
+def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     for nm in ("trace", "segment"):
         p = sub.add_parser(nm)
         p.add_argument("--tasks", nargs="+", required=True)
         p.add_argument("--out", required=True)
+        p.add_argument("--data-root", default=None, help="demo folder (<suite>/<task>_demo.hdf5), default $LIBERO_DATA")
         if nm == "trace":
             p.add_argument("--eps", type=int, nargs="*", default=None)
             p.add_argument("--force", action="store_true")
@@ -468,7 +475,7 @@ def main() -> None:
     p.add_argument("--tasks", nargs="+", required=True)
     p.add_argument("--src", required=True, help="a trace + segment output folder")
     p.add_argument("--out", required=True)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     {"trace": cmd_trace, "segment": cmd_segment, "pickplace": cmd_pickplace}[a.cmd](a)
 
 

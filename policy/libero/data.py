@@ -47,14 +47,26 @@ def task_language(path: Path) -> str:
     return " ".join(words)
 
 
-def load_task_table(task: str, root: Path | None = None) -> dict:
+def load_task_table(task: str, root: Path | None = None, extra_root: Path | None = None) -> dict:
+    """One task's demos. With extra_root (generated demos, policy/libero/gen_demos.py), the task's file there, if
+    any, is appended after the human demos: episodes n_human.. are generated, read from paths[1]."""
     p = demo_path(task, root)
     low = sim.demo_lowdim(p)
+    n_human, paths = len(low["action"]), [p]
+    xp = demo_path(task, extra_root) if extra_root else None
+    if xp is not None and xp.exists():
+        x = sim.demo_lowdim(xp)
+        for k in ("keys", "state", "action"):
+            low[k] = low[k] + x[k]
+        paths.append(xp)
     lens = np.asarray([len(a) for a in low["action"]])
     starts = np.concatenate([[0], np.cumsum(lens)]).astype(np.int64)
-    return {"task": task, "path": p, "keys": low["keys"], "lens": lens, "starts": starts,
-            "states": np.concatenate(low["state"]), "actions": np.concatenate(low["action"]),
-            "instr": [task_language(p)] * len(lens)}
+    tb = {"task": task, "path": p, "keys": low["keys"], "lens": lens, "starts": starts,
+          "states": np.concatenate(low["state"]), "actions": np.concatenate(low["action"]),
+          "instr": [task_language(p)] * len(lens)}
+    if extra_root:
+        tb.update(paths=paths, n_human=n_human)
+    return tb
 
 
 class LiberoDataset:
@@ -64,10 +76,18 @@ class LiberoDataset:
                  norm_stats: dict | None = None, episodes: dict | None = None, root: Path | None = None,
                  size: int = 256, fmt: str = "sentence", labels_dir: str | None = None, mark_radius: int = 4,
                  prims_dir: str | None = None, primitives: bool = False, holdout: int = 0,
-                 point_noise_cm: float = 2.0, spline: bool = False, spline_out: str | None = None):
+                 point_noise_cm: float = 2.0, spline: bool = False, spline_out: str | None = None,
+                 extra_root: str | None = None, extra_prims_dir: str | None = None):
         self.tasks, self.cams, self.chunk, self.size = list(tasks), list(cams), chunk, size
         if fmt not in ("sentence", "points_2d", "points_3d_dist", "sentence_pm"):
             raise ValueError(f"LIBERO supports the sentence, points_2d, points_3d_dist and sentence_pm formats, not {fmt!r}")
+        # generated demos (--extra-data): appended per task after the human ones; holdout never applies to them
+        self.extra_root, self.extra_prims_dir = extra_root, extra_prims_dir
+        if extra_root and fmt == "points_2d":
+            raise ValueError("--extra-data does not support points_2d (no labels for generated demos)")
+        if extra_root and fmt in ("points_3d_dist", "sentence_pm") and not extra_prims_dir:
+            raise ValueError(f"{fmt} with --extra-data needs --extra-prims-dir (policy.libero.prims on the generated files)")
+        self.tables = [load_task_table(t, root, Path(extra_root) if extra_root else None) for t in self.tasks]
         self.fmt, self.mark_radius = fmt, mark_radius
         self.labels = None
         if fmt == "points_2d":      # kv_text + marks on agentview (policy/libero/points.py)
@@ -91,8 +111,16 @@ class LiberoDataset:
             seg_eps = {t: sorted(d["episodes"]) for t, d in zip(self.tasks, self.plabels)}
             if holdout:     # the last `holdout` demos of each task stay out (primitive scoring from demo states)
                 seg_eps = {t: [e for e in v if e < 50 - holdout] for t, v in seg_eps.items()}
+            if extra_root:  # generated demos' labels, episode ids shifted by n_human; added after the holdout cut
+                for ti, tb in enumerate(self.tables):
+                    if len(tb["paths"]) < 2:
+                        continue
+                    t, off = self.tasks[ti], tb["n_human"]
+                    xl = P.load_labels(extra_prims_dir, t)      # missing labels file: error, never a silent drop
+                    self.plabels[ti] = {**self.plabels[ti], "episodes": {**self.plabels[ti]["episodes"],
+                                        **{off + e: v for e, v in xl["episodes"].items() if off + e < len(tb["lens"])}}}
+                    seg_eps[t] = seg_eps[t] + sorted(off + e for e in xl["episodes"] if off + e < len(tb["lens"]))
             episodes = {t: [e for e in v if episodes is None or e in (episodes.get(t) or v)] for t, v in seg_eps.items()}
-        self.tables = [load_task_table(t, root) for t in self.tasks]
 
         def kept(tb):
             keep = episodes.get(tb["task"]) if episodes else None
@@ -153,15 +181,28 @@ class LiberoDataset:
             return sorted({c["kv_text"] for d in self.labels.values() for c in d.values()})
         return sorted({s for tb in self.tables for s in tb["instr"]})
 
-    def _file(self, ti: int):
-        f = self._fh.get(ti)
+    def _gen(self, ti: int, ep: int) -> bool:
+        """True for a generated demo (--extra-data)."""
+        return "n_human" in self.tables[ti] and ep >= self.tables[ti]["n_human"]
+
+    def demo_counts(self) -> dict:
+        """{suite: [human demos, generated demos]} that the training index actually uses."""
+        out: dict = {}
+        for ti, ep in {(int(r[0]), int(r[1])) for r in self.index}:
+            c = out.setdefault(self.tasks[ti].split("/")[0], [0, 0])
+            c[int(self._gen(ti, ep))] += 1
+        return dict(sorted(out.items()))
+
+    def _file(self, ti: int, ep: int = 0):
+        key = ("gen", ti) if self._gen(ti, ep) else ti
+        f = self._fh.get(key)
         if f is None:
             import h5py
-            f = self._fh[ti] = h5py.File(self.tables[ti]["path"], "r")
+            f = self._fh[key] = h5py.File(self.tables[ti]["paths"][1] if key != ti else self.tables[ti]["path"], "r")
         return f
 
     def _images(self, ti: int, ep: int, t: int) -> np.ndarray:
-        d = self._file(ti)["data"][self.tables[ti]["keys"][ep]]["obs"]
+        d = self._file(ti, ep)["data"][self.tables[ti]["keys"][ep]]["obs"]
         return np.stack([sim.upright(d[sim.CAMERAS[c][1]][t], self.size) for c in self.cams])
 
     def _pm(self, ti: int, ep: int) -> np.ndarray:
@@ -169,7 +210,11 @@ class LiberoDataset:
         a = self._fh.get(key)
         if a is None:
             from policy.libero.prims import pm_file
-            a = self._fh[key] = np.load(pm_file(self.prims_dir, self.tasks[ti], ep), mmap_mode="r")
+            if self._gen(ti, ep):
+                fn = pm_file(self.extra_prims_dir, self.tasks[ti], ep - self.tables[ti]["n_human"])
+            else:
+                fn = pm_file(self.prims_dir, self.tasks[ti], ep)
+            a = self._fh[key] = np.load(fn, mmap_mode="r")
         return a
 
     def _dist_images(self, ti: int, ep: int, t: int, grasp, place) -> np.ndarray:

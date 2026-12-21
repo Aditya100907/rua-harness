@@ -7,6 +7,11 @@ train_log.csv) is the RoboCasa code path. Runs in the `envs/libero` env (DEM is 
 in `envs/dem` (needs only h5py and opencv; no simulator).
 
     python -m policy.libero.train --suites libero_spatial --steps 30000 --out RUN_DIR [policy.train args]
+
+Generated demos (R1): --extra-data DIR (one folder, <suite>/<task>_demo.hdf5 as gen_demos.py writes) appends each
+selected task's generated demos after its human ones (same --suites and --task-filter; tasks with no file there get
+none). --libero-holdout cuts human demos only. points_3d_dist and sentence_pm also need --extra-prims-dir (prims
+trace + segment run on DIR). Without --extra-data the dataset and every batch are unchanged.
 """
 from __future__ import annotations
 
@@ -43,7 +48,14 @@ _FMT: dict = {}
 
 def _dataset(tasks, cams=sim.DEFAULT_CAMS, norm_stats=None, episodes=None, use_video=False, **_):
     from policy.libero.data import LiberoDataset
-    return LiberoDataset(tasks, cams=tuple(cams), norm_stats=norm_stats, episodes=episodes, **_FMT)
+    ds = LiberoDataset(tasks, cams=tuple(cams), norm_stats=norm_stats, episodes=episodes, **_FMT)
+    c = ds.demo_counts()        # dilution: demos the training index uses, after holdout and label filtering
+    for suite, (h, g) in c.items():
+        print(f"LIBERO demos {suite}: human {h} generated {g}", flush=True)
+    h, g = sum(v[0] for v in c.values()), sum(v[1] for v in c.values())
+    print(f"LIBERO demos total: human {h} generated {g} all {h + g} (generated share {g / max(1, h + g):.3f})"
+          f" | extra-data {_FMT.get('extra_root')} extra-prims-dir {_FMT.get('extra_prims_dir')}", flush=True)
+    return ds
 
 
 def main(argv=None) -> None:
@@ -57,6 +69,10 @@ def main(argv=None) -> None:
     ap.add_argument("--libero-spline", action="store_true", help="B-spline pilot: K x 13 spline tokens of the "
                     "remaining primitive segment as the target (policy/libero/spline_glue.py); needs --libero-primitives")
     ap.add_argument("--libero-holdout", type=int, default=0, help="last N demos per task left out (points_3d_dist)")
+    ap.add_argument("--extra-data", default=None, help="generated demos folder (<suite>/<task>_demo.hdf5), added "
+                    "after the human demos of each selected task; never held out")
+    ap.add_argument("--extra-prims-dir", default=None, help="policy.libero.prims output for --extra-data "
+                    "(points_3d_dist, sentence_pm)")
     a, rest = ap.parse_known_args(argv)
     fp = argparse.ArgumentParser(add_help=False)
     fp.add_argument("--format", default="sentence")
@@ -74,6 +90,8 @@ def main(argv=None) -> None:
             _SPLINE["on"] = True
     if fa.format == "sentence_pm":       # arm A's demos and holdout, point-map images, sentence command
         _FMT.update(prims_dir=a.prims_dir, holdout=a.libero_holdout)
+    if a.extra_data:     # only set with the flag, so runs without it build the dataset exactly as before
+        _FMT.update(extra_root=a.extra_data, extra_prims_dir=a.extra_prims_dir)
     from policy.libero.data import suite_tasks
     tasks = [t for s in a.suites for t in suite_tasks(s)]
     if a.task_filter:
