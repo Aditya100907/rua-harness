@@ -786,3 +786,19 @@ Main pattern: no episode reached a grasp. In 15 of 15, two-finger contact never 
 - Base motion: the camera views shift during episodes 1001, 1006, 1007, 1012 (large turn from s330), 1034 and others. The policy's base actions move the robot. The effect on the failures is not checked.
 - Objects settling at the start (1015 s23, 1043 s9) give tilt values with no robot contact; they are not robot events.
 - Finger placement at the close is hidden by the arm in one view for 1002, 1020 and 1030. In those, the right view and the contact data decide the label.
+
+---
+
+## Blind comparison (research labels, file 415)
+
+- Primary labels agree on 35 of 45. 7 differ only at a category boundary (same events seen; mostly close_miss here vs
+  short-of-target there, for closes 7-16 cm from the target centre): T1b drawer 005/013/033, T1b pick-place 094,
+  T2c cabinet 006, T2c sink 015, T3b 017. 3 differ on fact (where the hand went), for Adi to watch:
+  T1b PickPlaceCounterToCabinet ep029 (here no_approach, research wrong-target), T1b TurnOnMicrowave ep053 (here
+  no_approach, research wrong-target, low confidence), T2c PickPlaceCounterToCabinet ep029 (here wrong_object;
+  research accepts it).
+- Found only by research: empty-hand wandering after the miss in 13 of 15 T2c episodes; T1b OpenDrawer ep075 drawer
+  joint moved 1.2 cm with no logged contact (possible contact-logging gap; not checked).
+- Agreed: T3b ep001 is a correct failure under referent-clean (the hand moved A).
+- Next review, set before labelling: close_miss if the close is within 10 cm of the target's surface, else
+  no_approach, with the distance printed.
