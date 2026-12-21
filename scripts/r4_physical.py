@@ -14,9 +14,9 @@ Signals, one per step type:
 - knob/button: the hand came within `near_cm` of the perceived target, then settled there (path under
   `settle_cm` over `win` steps) for `dwell` steps in total since first contact.
 
-Threshold rule (fixed in 422 before any number): per step type, on the TUNE half (scenes 5000-5009) take the setting
+Threshold rule (fixed in 422 before any number): per step type, on the TUNE half (first 10 scenes per chain) take the setting
 with the lowest missed done subject to false done <= 10%; if none meets 10%, the lowest false done. Thresholds are
-frozen (written to the log) before the TEST half (5010-5019) is scored. Bars apply to the test half only.
+frozen (written to the log) before the TEST half (last 10 scenes per chain) is scored. Bars apply to the test half only.
 
     python scripts/r4_physical.py DIR [DIR ...] --tune            # grid on the tune half, prints frozen choice
     python scripts/r4_physical.py DIR [DIR ...] --test FROZEN.json  # score the test half with frozen thresholds
@@ -36,8 +36,20 @@ import numpy as np
 
 from scripts.r4_signals import score, step_type
 
-TUNE = range(5000, 5010)
-TEST = range(5010, 5020)
+# Split (fixed after the first read, research 422 intent): per chain, the first 10 traced scenes (sorted seeds) tune,
+# the last 10 test. The trace jobs skip seeds, so a fixed seed range (first version: 5000-5009 / 5010-5019) dropped
+# about half the traces.
+N_TUNE = 10
+
+
+def split(rows: list[dict]) -> None:
+    """Sets r["half"] to "tune" or "test": per chain, the first N_TUNE distinct seeds tune, the rest test."""
+    by = defaultdict(set)
+    for r in rows:
+        by[r["chain"]].add(r["seed"])
+    tune = {c: set(sorted(s)[:N_TUNE]) for c, s in by.items()}
+    for r in rows:
+        r["half"] = "tune" if r["seed"] in tune[r["chain"]] else "test"
 
 
 def _settled_from(eef: np.ndarray, t0: int, win: int, settle_cm: float) -> int | None:
@@ -114,8 +126,8 @@ def load(dirs: list[str]) -> list[dict]:
             z = np.load(f, allow_pickle=False)
             if "grasp_cmd" not in z.files:
                 raise SystemExit(f"{f}: no grasp_cmd (trace made before the arm-4 logging): rerun the trace")
-            seed = int(re.search(r"_(\d+)\.npz$", f).group(1))
-            rows.append({"file": os.path.basename(f), "seed": seed, "task": str(z["task"]),
+            m = re.search(r"_([a-z]+)_(\d+)\.npz$", f)
+            rows.append({"file": os.path.basename(f), "chain": m.group(1), "seed": int(m.group(2)), "task": str(z["task"]),
                          "type": step_type(str(z["task"])), "eef": z["eef"].astype(float),
                          "grip": z["grip"].astype(float), "flag": z["flag"], "grasp": z["grasp_cmd"].astype(float),
                          "place": z["place_cmd"].astype(float), "oracle": int(z["oracle_targets"])})
@@ -184,8 +196,9 @@ def main() -> None:
     rows = load(a.dirs)
     if any(r["oracle"] for r in rows):
         raise SystemExit("traces with oracle targets: arm 4 must use perceived targets")
+    split(rows)
     if a.tune:
-        tune = [r for r in rows if r["seed"] in TUNE]
+        tune = [r for r in rows if r["half"] == "tune"]
         frozen = {}
         for typ in GRIDS:
             p, b = choose(tune, typ)
@@ -195,7 +208,7 @@ def main() -> None:
         print("frozen ->", a.tune)
     else:
         frozen = json.load(open(a.test))
-        test = [r for r in rows if r["seed"] in TEST]
+        test = [r for r in rows if r["half"] == "test"]
         for typ, p in frozen.items():
             print("TEST", report(typ, evaluate(test, typ, p)), "bars: false done <= 10%, missed done <= 20%")
 
