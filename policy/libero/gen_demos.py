@@ -400,6 +400,20 @@ def touching(e, owners: list[str], pen: float | None = None) -> set[tuple[str, s
     return out
 
 
+def settled_touching(env, owners: list[str], n: int = 5) -> set[tuple[str, str]]:
+    """Owner pairs in contact after n no-op steps, then the state is restored. LIBERO's saved start states leave
+    resting objects a hair above their support (ncon 0 at reset), so contacts read at reset show nothing."""
+    from policy.libero import sim
+    e = env.env
+    st = e.sim.get_state()
+    for _ in range(n):
+        env.step(sim.NOOP)
+    tp = touching(e, owners)
+    e.sim.set_state(st)
+    e.sim.forward()
+    return tp
+
+
 def obj_pose(e, name: str) -> np.ndarray:
     i = e.obj_body_id[name]
     return pose(e.sim.data.body_xpos[i], np.asarray(e.sim.data.body_xmat[i]).reshape(3, 3))
@@ -525,7 +539,7 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
     z0 = {o: float(e.sim.data.body_xpos[e.obj_body_id[o]][2]) for o in movable}
     xy0 = {o: np.array(e.sim.data.body_xpos[e.obj_body_id[o]][:2]) for o in movable}
     R0 = {o: np.asarray(e.sim.data.body_xmat[e.obj_body_id[o]]).reshape(3, 3) for o in movable}
-    roots = support_groups(movable, z0, touching(e, owners))
+    roots = support_groups(movable, z0, settled_touching(env, owners))
     pen0 = touching(e, owners, PEN_M)
     groups = sorted({r for r in roots.values() if r is not None})
     key_root = roots.get(tr["grasp"])
@@ -848,9 +862,9 @@ def cmd_classify(a) -> None:
                 owners = [owner_of(n, list(e.objects_dict), list(getattr(e, "fixtures_dict", {}))) for n in names]
                 mov = sorted(free_joints(e))
                 z = {o: float(e.sim.data.body_xpos[e.obj_body_id[o]][2]) for o in mov}
-                roots = support_groups(mov, z, touching(e, owners))
+                tp = settled_touching(env, owners)
+                roots = support_groups(mov, z, tp)
                 g = body_name(env, spec["target"])
-                tp = touching(e, owners)
                 extra = {"ncon": int(e.sim.data.ncon), "touch_sample": sorted(tp)[:8]}
                 extra.update({"grasp": g, "grasp_moves": roots.get(g) is not None, "movable": mov,
                          "fixed": [o for o in mov if roots[o] is None]})
