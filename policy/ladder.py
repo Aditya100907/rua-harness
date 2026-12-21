@@ -444,9 +444,17 @@ def home_arm(env, obs: dict, step: Step | None = None, max_steps: int = HOME_MAX
     hr["home_retry"] = 0
     hr["home_err0_cm"] = hr["home_err_cm"]          # before any retry (logged, so the retry's effect is paired)
     if fix and hr["home_err_cm"] > HOME_RETRY_CM:
-        # chain fix 3: a miss (the arm caught on a door or fixture) gets one retry that first lifts the hand 5 cm
+        # chain fix 3b (Dec 21, after the first rerun): a Cartesian miss ends at the same ~28.6 cm in every fix-chain
+        # scene after the faucet step (the lifted retry of 2888979a did not move it), so the arm is held by its own
+        # configuration, not a collision. Retry: drive the 7 joints to the next task's demo median start (robot
+        # state only), then a Cartesian home
+        from policy import ladder_home
+        qt = ladder_home.joint_target(step.task if step is not None else "default")
+        box["obs"], hj = ladder_home.drive_joints(env, box["obs"], qt)
+        hr["home_joint_steps"] = hj.get("joint_steps", hj.get("home_steps", ""))
         h2 = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
-                               lift=0.05, max_steps=HOME_MAX_STEPS_FIX)
+                               max_steps=HOME_MAX_STEPS_FIX)
+        hr["home_steps"] += int(hj.get("home_steps", 0) or 0)
         hr["home_retry"] = 1
         hr["home_steps"] += h2["home_steps"]
         hr["home_move_steps"] += h2["home_move_steps"]
