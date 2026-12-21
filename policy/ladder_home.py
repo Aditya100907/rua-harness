@@ -42,6 +42,8 @@ JOINT_MAX_STEPS = 200
 JOINT_TOL = 0.05            # rad, norm over the 7 arm joints
 JOINT_STEP = 0.15           # rad, largest per-joint change of the per-step joint goal
 NAV_MAX_STEPS = 300
+BLOCK_WINDOW = 30       # chain fix 2 (RUA_SEAM_FIX): no-progress window that ends a blocked drive (steps)
+BACKOFF_M = 0.05        # chain fix 2: back-off after a blocked drive (m)
 HOLD_STEPS = 4          # D34: arm-mode homing steps per hold (RUA_DRIVE_ARM_HOLD=k: one hold every k drive steps)
 # Seam-drive arrival tolerance (research D28, Dec 01): the default 5 cm / 0.03 rad let long drives stop at the edge of the
 # window with 3 deg of yaw, putting the fixture 8-11 cm off its demo offset (fix chain drawer: 0/22 pass vs 9/13 for
@@ -262,15 +264,34 @@ def place_base(env, obs: dict, task: str, fx, max_steps: int = NAV_MAX_STEPS,
             r_ = homing.drive_home(_st, lambda: sim.state16(box["o"]), homing.home_pose(None), grip="open",
                                    max_steps=HOLD_STEPS, settle=0)
             hold["n"] += r_.get("home_move_steps", 0)
+    fix = bool(os.environ.get("RUA_SEAM_FIX"))
     r = navigate(env, goal_pose=goal, max_steps=max_steps, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0, plan=plan, pos_tol=NAV_POS_TOL, yaw_tol=NAV_YAW_TOL,
-                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL), on_step=on_step if (hold_k or log_contacts) else None)
+                 floor_tol=min(0.04, 0.8 * NAV_POS_TOL), on_step=on_step if (hold_k or log_contacts) else None,
+                 block_window=BLOCK_WINDOW if fix else 0)
     if hold_k:
         r["obs"] = env._get_observations(force_update=True)
     obs = r["obs"]
+    backoff = 0
+    if fix and r["reason"] == "blocked":
+        # chain fix 2: the base is pressed against something (in the Dec 21 probes: an open cabinet door of the
+        # target's stack); back straight off BACKOFF_M so the arm can home without hitting it (own pose only)
+        from policy import sim
+        from policy.nav_controller import base_command
+        from policy.variants import yaw_of
+        st = sim.state16(obs)
+        y0 = yaw_of(st[3:7])
+        back = st[0:2] - BACKOFF_M * np.array([np.cos(y0), np.sin(y0)])
+        for _ in range(30):
+            if np.linalg.norm(sim.state16(obs)[0:2] - back) < 0.01:
+                break
+            obs = env.step(sim.lerobot_to_env_action(base_command(sim.state16(obs), [back[0], back[1], y0],
+                                                                  gripper=-1.0)))[0]
+            backoff += 1
+        r["steps"] += backoff
     x1, y1, w1 = fixture_offset(obs, fx)
     return obs, {"nav_steps": r["steps"], "nav_reason": r["reason"], "nav_err_m": r["final_goal_dist_m"],
-                 "nav_yaw_err_deg": r.get("final_goal_yaw_err_deg"), "n_unstick": r.get("n_unstick"),
+                 "nav_yaw_err_deg": r.get("final_goal_yaw_err_deg"), "nav_backoff_steps": backoff, "n_unstick": r.get("n_unstick"),
                  "nav_path": r.get("path", []), "goal_pose": [round(float(v), 3) for v in r.get("goal_pose", [])],
                  "hold_steps": hold["n"],
                  "contacts": ";".join(f"{k}={v}" for k, v in sorted(contacts.items(), key=lambda kv: -kv[1])[:6]),

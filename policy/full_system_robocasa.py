@@ -31,7 +31,7 @@ BUDGET_PCT = 90       # step budget = STEP_MARGIN x this percentile of the task'
 SEAM_KEYS = ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m", "goal_err_cm", "goal_err_deg",
              "tuck_err_cm", "drive_contacts", "restored", "nav_yaw_err_deg", "n_unstick", "nav_path", "nav_goal",
              "home2_from_cm", "home2_cap", "home2_move_steps", "arm_err_after_drive", "off_goal", "off_after_nav",
-             "off_after_home", "home_cap")
+             "off_after_home", "home_cap", "home_retry", "home2_retry", "nav_backoff_steps")
 SEAM_MODE = {"oracle": "gated_home_base_oracle2", "seen": "gated_home_base_seen2"}
 LLM_CAMS = ("left", "wrist")
 
@@ -592,6 +592,9 @@ def main() -> None:
     ap.add_argument("--step-index", type=int, default=0)
     ap.add_argument("--seam-only", action="store_true", help="diag: run only the seam before step k (drive, homing)")
     ap.add_argument("--seeds", default="", help="comma list of scene seeds (overrides --seed0/--episodes)")
+    ap.add_argument("--seam-fix", action="store_true",
+                    help="chain fixes 2+3 (Dec 21): end a blocked base drive and back off 5 cm; homing cap 300 and "
+                         "one lifted retry on a miss > 2 cm (sets RUA_SEAM_FIX=1)")
     ap.add_argument("--seam-budget", default="full", choices=["full", "subtract"],
                     help="episode: full = each step its full budget (seam steps count to the horizon only); "
                          "subtract = budget minus the seam's steps (rows before Dec 21)")
@@ -633,6 +636,8 @@ def main() -> None:
                     help="with --step-end check: retry a step the simulator says failed, up to N more times (privileged)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
+    if a.seam_fix:
+        os.environ["RUA_SEAM_FIX"] = "1"
     global STEP_MARGIN, BUDGET_PCT
     STEP_MARGIN, BUDGET_PCT = a.budget_margin, a.budget_pct
     {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check, "alone": cmd_alone, "diag": cmd_diag}[a.cmd](a)

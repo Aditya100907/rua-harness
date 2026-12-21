@@ -178,12 +178,15 @@ def base_command(state: np.ndarray, goal_pose, kp: float = 2.0, kw: float = 2.0,
 def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, approach_yaw: float | None = None,
              max_steps: int = 600, pos_tol: float = 0.05, yaw_tol: float = 0.03, stop_on_success: bool = True,
              obs: dict | None = None, replan: bool = False, gripper: float | None = None, on_step=None,
-             unstick: bool = False, plan: bool = False, floor_tol: float = 0.04) -> dict:
+             unstick: bool = False, plan: bool = False, floor_tol: float = 0.04, block_window: int = 0) -> dict:
     """Drive to goal_pose, or to the standoff pose of `target`. Stops at the goal (own odometry), at
     `max_steps`, or (grading hook, as run_skill) when env._check_success() turns true.
     unstick: when the base has moved under 2 cm in the last 20 steps while still far from the goal (blocked by
     furniture), back off 0.3 m from the direction of travel and slide sideways for 1 s (alternating sides),
     then resume. Uses only the robot's own pose.
+    block_window (chain fix 2, Dec 21): stop with reason "blocked" when the goal distance has shrunk by under 1 cm
+    over the last block_window steps while short of the goal, and either within 0.3 m (where unstick never fires)
+    or after 2 unstick tries; uses only the robot's own pose.
     plan: drive through the waypoints of plan_path (map from the fixtures' footprints) to the goal; the heading
     goal is the final one throughout."""
     if obs is None:
@@ -214,6 +217,7 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
         wps = list(wps[:-1]) if wps is not None else []
     success, reason = False, "max_steps"
     trail, escape, side, n_escape = [], [], 1.0, 0
+    dh = []        # goal distance per step (block_window)
     path = []      # every 10 steps: base x, y (m), yaw (deg), goal distance (m), goal yaw error (deg); logged only
     while steps < max_steps:
         st = sim.state16(obs)
@@ -226,6 +230,11 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
                          round(float(f[4]), 3), round(float(np.degrees(np.arctan2(f[2], f[3]))), 1)])
         if f[4] < pos_tol and abs(np.arctan2(f[2], f[3])) < yaw_tol:
             reason = "at_goal"
+            break
+        dh.append(float(f[4]))
+        if (block_window and not escape and len(dh) > block_window and dh[-block_window - 1] - dh[-1] < 0.01
+                and (f[4] < 0.3 or n_escape >= 2)):
+            reason = "blocked"
             break
         yaw = yaw_of(st[3:7])
         if wps and np.linalg.norm(footprint_center(st[0:2], yaw) - wps[0]) < 0.15:

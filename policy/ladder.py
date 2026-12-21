@@ -130,6 +130,8 @@ SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "backoff", "nf_
              "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
              "seen_fx_cm"]
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
+HOME_MAX_STEPS_FIX = 300   # chain fix 3 (RUA_SEAM_FIX): homing cap
+HOME_RETRY_CM = 2.0        # chain fix 3: a homing that ends farther than this retries once with a 5 cm lift
 
 
 def make_env(task: str, cams: list[str] | None, seed: int | None = None, depth: bool = False):
@@ -433,9 +435,22 @@ def home_arm(env, obs: dict, step: Step | None = None, max_steps: int = HOME_MAX
     def _step(a12):
         box["obs"] = env.step(sim.lerobot_to_env_action(a12))[0]
         return True
+    fix = bool(os.environ.get("RUA_SEAM_FIX"))
+    if fix:
+        max_steps = max(max_steps, HOME_MAX_STEPS_FIX)
     hr = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
                            max_steps=max_steps)
     hr["home_cap"] = int(hr["home_move_steps"] >= max_steps)
+    hr["home_retry"] = 0
+    if fix and hr["home_err_cm"] > HOME_RETRY_CM:
+        # chain fix 3: a miss (the arm caught on a door or fixture) gets one retry that first lifts the hand 5 cm
+        h2 = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
+                               lift=0.05, max_steps=HOME_MAX_STEPS_FIX)
+        hr["home_retry"] = 1
+        hr["home_steps"] += h2["home_steps"]
+        hr["home_move_steps"] += h2["home_move_steps"]
+        hr["home_err_cm"], hr["home_err_deg"] = h2["home_err_cm"], h2["home_err_deg"]
+        hr["home_cap"] = int(h2["home_move_steps"] >= HOME_MAX_STEPS_FIX)
     hr["home_jfrom_rad"] = j0
     return box["obs"], hr
 
@@ -513,7 +528,8 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
                 hr["second_home"] = 1
         else:
             obs, h2 = home_arm(env, obs, step)
-        hr.update(nav_yaw_err_deg=nr.get("nav_yaw_err_deg"), n_unstick=nr.get("n_unstick"), nav_path=nr.get("nav_path"),
+        hr.update(nav_backoff_steps=nr.get("nav_backoff_steps"), home2_retry=h2.get("home_retry"),
+                  nav_yaw_err_deg=nr.get("nav_yaw_err_deg"), n_unstick=nr.get("n_unstick"), nav_path=nr.get("nav_path"),
                   nav_goal=nr.get("goal_pose"), home2_from_cm=h2.get("home_from_cm"), home2_cap=h2.get("home_cap"),
                   home2_move_steps=h2.get("home_move_steps"))
         hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
