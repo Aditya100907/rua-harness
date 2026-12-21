@@ -26,4 +26,4 @@ cd $REPO
 echo "cmd $CMD chain $CHAIN base ${BASE:-oracle} episodes ${EPISODES:-1} note $NOTE ckpt $CKPT on $(hostname)"
 python -m policy.full_system_robocasa $CMD --chain $CHAIN --base ${BASE:-oracle} --episodes ${EPISODES:-1} \
   --seed0 ${SEED0:-2000} --ckpt $CKPT --pointer $POINTER --epdir $EPDIR \
-  --out $REPO/results/parts/fsv2rc_${NOTE}_${CHAIN}.csv --note $NOTE ${ARGS:-}
+  --out $REPO/results/parts/fsv2rc_${NOTE}_${CHAIN}${OUTTAG:+_$OUTTAG}.csv --note $NOTE ${ARGS:-}
