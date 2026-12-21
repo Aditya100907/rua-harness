@@ -192,7 +192,7 @@ def main():
     extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
              "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm",
-             "face_found", "place_err_xy_cm", "face_facing_ok"]
+             "face_found", "place_err_xy_cm", "face_facing_ok", "grasp_tri_used", "place_tri_used"]
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
     if new:

@@ -28,6 +28,10 @@ from policy import ladder, paths, sim
 
 STEP_MARGIN = 1.2
 BUDGET_PCT = 90       # step budget = STEP_MARGIN x this percentile of the task's demo lengths (--budget-pct, --budget-margin)
+SEAM_KEYS = ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m", "goal_err_cm", "goal_err_deg",
+             "tuck_err_cm", "drive_contacts", "restored", "nav_yaw_err_deg", "n_unstick", "nav_path", "nav_goal",
+             "home2_from_cm", "home2_cap", "home2_move_steps", "arm_err_after_drive", "off_goal", "off_after_nav",
+             "off_after_home", "home_cap")
 SEAM_MODE = {"oracle": "gated_home_base_oracle2", "seen": "gated_home_base_seen2"}
 LLM_CAMS = ("left", "wrist")
 
@@ -176,6 +180,16 @@ def open_out(a, cols):
 
 def scenes(a, env):
     """Valid chain scenes from seed0 on (ladder's invalid scenes skipped): yields (seed, steps, obs)."""
+    if getattr(a, "seeds", ""):
+        for seed in (int(x) for x in a.seeds.split(",")):
+            env.rng = np.random.default_rng(seed)
+            obs = env.reset()
+            steps, why = ladder.build_chain(env, a.chain, obs)
+            if steps is None:
+                print(f"seed {seed} invalid: {why}", flush=True)
+                continue
+            yield seed, steps, ladder.refresh(env)
+        return
     got, seed = 0, a.seed0
     while got < a.episodes and seed < a.seed0 + 20 * max(a.episodes, 1):
         env.rng = np.random.default_rng(seed)
@@ -245,11 +259,15 @@ def cmd_episode(a) -> None:
             if ran:
                 obs, hr = homer(env, obs, step)
                 used0 = int(hr.get("home_steps", 0) or 0)
-                seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m",
-                                                  "drive_contacts", "tuck_err_cm", "goal_err_cm", "goal_err_deg")
-                        if kk in hr}
+                seam = {kk: hr.get(kk) for kk in SEAM_KEYS if kk in hr}
                 t += used0
-            budget = max(min(step_budget(step.task) - used0, H - t), 1)
+            # --seam-budget full (Adi, Dec 21 chain fix 1, default): every step gets its full budget, the seam's
+            # steps count only toward the chain horizon; subtract: the earlier rule (budget minus seam steps, which
+            # left some drawer steps 1 step after a 300-step drive)
+            if a.seam_budget == "full":
+                budget = step_budget(step.task)
+            else:
+                budget = max(min(step_budget(step.task) - used0, H - t), 1)
             # --step-end check: the step also ends when its own chain check holds (simulator: an oracle done signal,
             # a labelled reference row like --oracle-targets); default budget: only the budget or the whole chain
             obs, used, ms = run_step(env, runner, step, [step] if a.step_end == "check" else steps, obs, budget,
@@ -287,7 +305,7 @@ def cmd_episode(a) -> None:
             iio.imwrite(d / f"video_{'ok' if succ else 'fail'}.mp4", np.stack(frames), fps=10)
         row = dict(chain=a.chain, seed=seed, base=a.base, targets="oracle" if a.oracle_targets else "pointer",
                    step_end=a.step_end, step_retries=a.step_retries,
-                   privileged=int(a.step_end == "check" or a.oracle_targets), budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}",
+                   privileged=int(a.step_end == "check" or a.oracle_targets), budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}_{a.seam_budget}",
                    success=succ, steps=t, robot_seconds=round(t / 20, 1), seconds=round(time.time() - t0, 1),
                    llm_calls=chat.n, llm_seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
                    completion_tokens=chat.completion_tokens, n_skill=len(ran), skills=json.dumps(ran),
@@ -414,7 +432,7 @@ def cmd_step(a) -> None:
             used0 = int(hr.get("home_steps", 0) or 0)
             seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "drive_contacts",
                                               "tuck_err_cm", "goal_err_cm") if kk in hr}
-        budget = max(step_budget(step.task) - used0, 1)
+        budget = step_budget(step.task) if a.seam_budget == "full" else max(step_budget(step.task) - used0, 1)
         # --trace (R4 tuning): the step runs its whole budget (no stop on its flag, so a missed done is measurable)
         # and its trace is saved; the simulator flag in it is for grading only
         trace = {"eef": [], "grip": [], "flag": [], "img_t": [], "img": []} if a.trace else None
@@ -503,12 +521,21 @@ def cmd_diag(a) -> None:
         if k > 0:
             obs, hr = homer(env, obs, step)
             used0 = int(hr.get("home_steps", 0) or 0)
-            seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m",
-                                              "goal_err_cm", "goal_err_deg", "tuck_err_cm", "drive_contacts", "restored")
+            seam = {kk: hr.get(kk) for kk in SEAM_KEYS
                     if kk in hr}
         ladder.set_step(runner, env, step)
         st = start_state(env, obs, step, runner)
         start_img = frame(obs)
+        if a.seam_only:
+            # chain fix 2/3 probe: the seam alone (drive path, homing), no policy step
+            import imageio.v3 as iio
+            iio.imwrite(d / f"seam_{a.diag_mode}_k{k}_{a.chain}_{seed}.png", start_img)
+            row = dict(chain=a.chain, seed=seed, mode=a.diag_mode, step=k, task=step.task, prev_ok=json.dumps(prev_ok),
+                       step_ok="", used=0, budget=0, pointer="", start=json.dumps(st),
+                       seam=json.dumps(seam, default=str), seconds=round(time.time() - t0, 1))
+            out.writerow(row)
+            print("DIAG", row, flush=True)
+            continue
         ladder._STEP_POINTER["log"] = []
         frames = [] if nvid < a.video else None
         # full step budget whatever the seam used (the chain rows subtract seam steps, which left some drawer steps
@@ -563,6 +590,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=("plan", "episode", "step", "check", "alone", "diag"))
     ap.add_argument("--step-index", type=int, default=0)
+    ap.add_argument("--seam-only", action="store_true", help="diag: run only the seam before step k (drive, homing)")
+    ap.add_argument("--seeds", default="", help="comma list of scene seeds (overrides --seed0/--episodes)")
+    ap.add_argument("--seam-budget", default="full", choices=["full", "subtract"],
+                    help="episode: full = each step its full budget (seam steps count to the horizon only); "
+                         "subtract = budget minus the seam's steps (rows before Dec 21)")
     ap.add_argument("--diag-mode", default="clean", choices=["clean", "chain"],
                     help="diag: step k from a privileged clean start, or after the policy ran steps 0..k-1")
     ap.add_argument("--chain", required=True, choices=sorted(ladder.CHAINS))

@@ -214,12 +214,16 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
         wps = list(wps[:-1]) if wps is not None else []
     success, reason = False, "max_steps"
     trail, escape, side, n_escape = [], [], 1.0, 0
+    path = []      # every 10 steps: base x, y (m), yaw (deg), goal distance (m), goal yaw error (deg); logged only
     while steps < max_steps:
         st = sim.state16(obs)
         trail.append(st[0:2].copy())
         if replan and target is not None and approach_yaw is None:
             goal_pose = standoff_pose(target, st[0:2], standoff, None)
         f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
+        if steps % 10 == 0:
+            path.append([round(float(st[0]), 3), round(float(st[1]), 3), round(float(np.degrees(yaw_of(st[3:7]))), 1),
+                         round(float(f[4]), 3), round(float(np.degrees(np.arctan2(f[2], f[3]))), 1)])
         if f[4] < pos_tol and abs(np.arctan2(f[2], f[3])) < yaw_tol:
             reason = "at_goal"
             break
@@ -256,7 +260,7 @@ def navigate(env, target=None, goal_pose=None, standoff: float = STANDOFF, appro
     f = goal_features(st[0:2], yaw_of(st[3:7]), goal_pose[:2], float(goal_pose[2]))
     return {"status": "stopped", "reason": reason, "steps": steps, "robot_seconds": steps / 20, "obs": obs,
             "goal_pose": goal_pose.tolist(), "final_goal_dist_m": round(float(f[4]), 3),
-            "final_goal_yaw_err_deg": round(float(np.degrees(np.arctan2(f[2], f[3]))), 1), "n_unstick": n_escape,
+            "final_goal_yaw_err_deg": round(float(np.degrees(np.arctan2(f[2], f[3]))), 1), "n_unstick": n_escape, "path": path,
             "grading_only": {"success": bool(success)}}
 
 

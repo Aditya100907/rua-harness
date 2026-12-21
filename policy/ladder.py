@@ -513,6 +513,9 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
                 hr["second_home"] = 1
         else:
             obs, h2 = home_arm(env, obs, step)
+        hr.update(nav_yaw_err_deg=nr.get("nav_yaw_err_deg"), n_unstick=nr.get("n_unstick"), nav_path=nr.get("nav_path"),
+                  nav_goal=nr.get("goal_pose"), home2_from_cm=h2.get("home_from_cm"), home2_cap=h2.get("home_cap"),
+                  home2_move_steps=h2.get("home_move_steps"))
         hr.update(nav_steps=nr["nav_steps"], nav_reason=nr["nav_reason"], nav_err_m=nr["nav_err_m"],
                   off_goal=nr["off_goal"], off_after_nav=nr.get("off_after", ""), drive_contacts=nr.get("contacts", ""))
         x1, y1, w1 = ladder_home.fixture_offset(obs, step.fixture)       # D28b: after the second homing
