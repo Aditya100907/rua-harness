@@ -58,8 +58,27 @@ def run_side(side: str, out: str) -> None:
     import robosuite
     os.makedirs(out, exist_ok=True)
     meta = {"side": side, "robosuite": robosuite.__version__}
+    failed = {}
     for suite, idx in TASKS:
         tag = f"{suite}_t{idx}"
+        if side != "pro" and not _has_pro(out, tag):
+            continue
+        try:
+            _run_task(side, rev, out, meta, suite, idx, tag, OffScreenRenderEnv, RandomizationError,
+                      benchmark if side == "pro" else None, get_libero_path if side == "pro" else None)
+        except Exception as ex:     # e.g. liberopro's own BDDL fails to load: the task is dropped (research 423)
+            failed[tag] = f"{type(ex).__name__}: {ex}"
+            print("TASK_FAILED", side, tag, failed[tag], flush=True)
+    meta["failed"] = failed
+    json.dump(meta, open(os.path.join(out, f"{'prorev' if rev else side}_meta.json"), "w"), indent=1)
+
+
+def _has_pro(out: str, tag: str) -> bool:
+    """The pro side dumped every seed of this task (tasks liberopro could not load are skipped downstream)."""
+    return all(os.path.exists(os.path.join(out, f"pro_{tag}_s{s}.npz")) for s in SEEDS)
+
+
+def _run_task(side, rev, out, meta, suite, idx, tag, OffScreenRenderEnv, RandomizationError, benchmark, get_libero_path):
         if side == "pro":
             s = benchmark.get_benchmark_dict()[suite]()
             task = s.get_task(idx)
@@ -96,12 +115,14 @@ def run_side(side: str, out: str) -> None:
                 np.save(os.path.join(out, f"{side}_{tag}_s{seed}_eef.npy"), np.stack(path))
             print(side, tag, seed, flush=True)
         env.close()
-    json.dump(meta, open(os.path.join(out, f"{'prorev' if rev else side}_meta.json"), "w"), indent=1)
 
 
 def compare(out: str) -> None:
     rows = []
     for suite, idx in TASKS:
+        if not _has_pro(out, f"{suite}_t{idx}"):
+            print("SKIP (no pro dump)", suite, idx, flush=True)
+            continue
         tag = f"{suite}_t{idx}"
         for seed in SEEDS:
             a = np.load(os.path.join(out, f"pro_{tag}_s{seed}.npz"))
@@ -129,6 +150,9 @@ def compare(out: str) -> None:
 def compare_rev(out: str) -> None:
     """pro (seeds 0..9 in one process) vs pro_rev (9..0): max body position difference per scene."""
     for suite, idx in TASKS:
+        if not _has_pro(out, f"{suite}_t{idx}"):
+            print("SKIP (no pro dump)", suite, idx, flush=True)
+            continue
         tag = f"{suite}_t{idx}"
         errs = []
         for seed in SEEDS:
@@ -145,6 +169,9 @@ def check_eval(out: str) -> None:
     from policy.libero import sim
     res = []
     for suite, idx in TASKS:
+        if not _has_pro(out, f"{suite}_t{idx}"):
+            print("SKIP (no pro dump)", suite, idx, flush=True)
+            continue
         info = E.pro_task(suite, idx, Path(out))
         env = sim.make_env(info["bddl"], size=sim.RAW_SIZE)
         for seed in SEEDS:
@@ -172,6 +199,9 @@ def targets(out: str) -> None:
     from policy.libero import prims as P
     from policy.libero import sim
     for suite, idx in TASKS:
+        if not _has_pro(out, f"{suite}_t{idx}"):
+            print("SKIP (no pro dump)", suite, idx, flush=True)
+            continue
         info = E.pro_task(suite, idx, Path(out))
         b = sim.task_info(info["base"], idx)
         st = b["init_states"]
