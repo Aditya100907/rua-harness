@@ -105,6 +105,27 @@ def main():
                         tu_i = min(int(round(tu[0])), 255), min(int(round(tu[1])), 255)
                         rec[f"{role}_{c}"]["depth_at_true_px"] = round(float(v[c].depth[tu_i[1], tu_i[0]]), 3)
                 rec[f"{role}_best"] = best
+                # research 407 candidate: two-camera triangulation (left x right rays through the pointer's pixels,
+                # midpoint of closest approach; camera poses only, no depth)
+                from simlib.camera import pixel_to_world as _p2w
+                o_, d_ = [], []
+                for c in ("left", "right"):
+                    o = np.asarray(v[c].T_world_cam, float)[:3, 3]
+                    q = np.asarray(_p2w([pred[c]["u"], pred[c]["v"]], 1.0, v[c].K, v[c].T_world_cam), float).reshape(3)
+                    o_.append(o)
+                    d_.append((q - o) / np.linalg.norm(q - o))
+                w0 = o_[0] - o_[1]
+                b_, d1, e1, e2 = float(d_[0] @ d_[1]), float(d_[0] @ w0), float(d_[1] @ w0), 1.0 - float(d_[0] @ d_[1]) ** 2
+                if e2 > 1e-6:
+                    s1 = (b_ * e1 - d1) / e2
+                    s2 = (e1 - b_ * d1) / e2
+                    p1, p2 = o_[0] + s1 * d_[0], o_[1] + s2 * d_[1]
+                    tri = (p1 + p2) / 2
+                    rec[f"{role}_tri"] = {"err_cm": round(100 * float(np.linalg.norm(tri - true)), 1),
+                                          "gap_cm": round(100 * float(np.linalg.norm(p1 - p2)), 1),
+                                          "front": bool(s1 > 0 and s2 > 0),
+                                          "conf_l": round(pred["left"]["vis"] * pred["left"]["peak"], 3),
+                                          "conf_r": round(pred["right"]["vis"] * pred["right"]["peak"], 3)}
                 rows.append(tiles)
             sheet = Image.new("RGB", (256 * 3, 256 * len(rows)))
             for r, tiles in enumerate(rows):
