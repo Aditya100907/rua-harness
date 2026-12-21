@@ -192,7 +192,8 @@ def main():
     extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
              "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm",
-             "face_found", "place_err_xy_cm", "face_facing_ok", "grasp_tri_used", "place_tri_used"]
+             "face_found", "place_err_xy_cm", "face_facing_ok", "grasp_tri_used", "place_tri_used",
+             "grasp_cmd_world", "grasp_true_world", "eef_closest_true_world"]   # logging only (research 418, Dec 21)
     f = open(out, "a", newline="")
     w = csv.DictWriter(f, fieldnames=COLS + extra, extrasaction="ignore")
     if new:
@@ -280,7 +281,7 @@ def main():
                     if "place_err_cm" in inf:
                         rp["once"], rp["upd"], rp["err"] = True, 1, inf["place_err_cm"]
                 return runner.act(o)
-            track = {"cmd": [], "true": []}
+            track = {"cmd": [], "true": [], "eef": []}
             g_cmd = runner.cmd["grasp_world"] if runner.cmd is not None and runner.cmd["has"][0] else None
 
             def on_step(o):
@@ -289,6 +290,7 @@ def main():
                     track["cmd"].append(np.linalg.norm(e - g_cmd))
                 if true_g is not None:
                     track["true"].append(np.linalg.norm(e - true_g))
+                    track["eef"].append(e.copy())
             if a.probe:
                 row = dict(task=task, episode=i, seed=seed, success=0, code_commit=commit, command_mode="probe", **info)
                 w.writerow(row); f.flush()
@@ -317,6 +319,13 @@ def main():
                        min_dist_cmd_cm=round(100 * min(track["cmd"]), 1) if track["cmd"] else "",
                        min_dist_true_cm=round(100 * min(track["true"]), 1) if track["true"] else "",
                        objective=runner.objective, nfe=runner.nfe, z0=runner.z0, **info)
+            xyz = lambda v: json.dumps([round(float(x), 4) for x in v])  # noqa: E731
+            if g_cmd is not None:
+                row["grasp_cmd_world"] = xyz(g_cmd)
+            if true_g is not None:
+                row["grasp_true_world"] = xyz(true_g)
+                if track["eef"]:
+                    row["eef_closest_true_world"] = xyz(track["eef"][int(np.argmin(track["true"]))])
             w.writerow(row)
             f.flush()
             print(json.dumps({k: row.get(k) for k in ("task", "episode", "success", "grasp_err_cm", "grasp_cam",
