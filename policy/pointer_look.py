@@ -102,7 +102,7 @@ def main():
                                 rec[f"{role}_{c}"][f"depth_{name}"] = round(float(fn(w)), 4)
                     rec[f"{role}_{c}"]["true_cam_z"] = round(float(tz), 3)
                     if tz > 0 and np.all(np.isfinite(tu)) and np.all((tu >= 0) & (tu < 256)):
-                        tu_i = int(round(tu[0])), int(round(tu[1]))
+                        tu_i = min(int(round(tu[0])), 255), min(int(round(tu[1])), 255)
                         rec[f"{role}_{c}"]["depth_at_true_px"] = round(float(v[c].depth[tu_i[1], tu_i[0]]), 3)
                 rec[f"{role}_best"] = best
                 rows.append(tiles)
