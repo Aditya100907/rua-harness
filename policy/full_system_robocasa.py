@@ -438,6 +438,94 @@ def cmd_step(a) -> None:
         print("STEP", row, flush=True)
 
 
+def start_state(env, obs, step, runner) -> dict:
+    """Diagnostic (Adi, Dec 21): the robot and command at the moment a step's policy segment begins. Base xy and yaw
+    (world), hand in the base frame, arm joints, gripper opening, the step's fixture and true grasp/place points in
+    the base frame. Simulator state, for grading and diagnosis only."""
+    from scipy.spatial.transform import Rotation as Rot
+    bp, bq = ladder._base_pose(obs)
+    rec = {"base_xy": np.round(bp[:2], 3).tolist(),
+           "base_yaw_deg": round(float(np.degrees(Rot.from_quat(bq).as_euler("xyz")[2])), 1),
+           "eef_base": np.round(ladder._to_base(obs, obs["robot0_eef_pos"]), 3).tolist(),
+           "joints": np.round(np.asarray(obs["robot0_joint_pos"], float), 3).tolist(),
+           "grip_cm": round(100 * float(abs(obs["robot0_gripper_qpos"][0] - obs["robot0_gripper_qpos"][-1])), 2)}
+    fx = step.fixture
+    if fx is not None and hasattr(fx, "pos"):
+        fb = ladder._to_base(obs, ladder._fx_pos(fx))
+        rec["fixture_base"] = np.round(fb, 3).tolist()
+        rec["fixture_dist_m"] = round(float(np.linalg.norm(fb[:2])), 3)
+    cmd = getattr(runner, "cmd", None)
+    if cmd is not None and "has" in cmd:
+        for key, k in (("grasp_world", 0), ("place_world", 1)):
+            if cmd["has"][k]:
+                pb = ladder._to_base(obs, np.asarray(cmd[key], float))
+                rec[key.split("_")[0] + "_true_base"] = np.round(pb, 3).tolist()
+                rec[key.split("_")[0] + "_true_dist_m"] = round(float(np.linalg.norm(pb[:2])), 3)
+    return rec
+
+
+def cmd_diag(a) -> None:
+    """Diagnostic (Adi, Dec 21): why do later chain steps fail? Step --step-index k of each scene from two starts:
+    --diag-mode clean: earlier steps' effects set by privileged reset (as `step`), then the seam, then step k;
+    --diag-mode chain: the policy runs steps 0..k-1 in the chain's order (each ended by its simulator flag or its
+    budget, with the seam between steps), then the seam, then step k. Same scenes, policy, pointer and seam. One row
+    per scene: the start state of step k (start_state), its pointer error, and whether it succeeded."""
+    import torch
+    runner, homer, env = _setup_policy(a)
+    out = open_out(a, ["chain", "seed", "mode", "step", "task", "prev_ok", "step_ok", "used", "budget", "pointer",
+                       "start", "seam", "seconds"])
+    k = a.step_index
+    d = Path(a.epdir)
+    d.mkdir(parents=True, exist_ok=True)
+    nvid = 0
+    for seed, steps, obs in scenes(a, env):
+        t0 = time.time()
+        torch.manual_seed(seed)
+        runner.episode_seed = seed
+        prev_ok = []
+        if a.diag_mode == "clean":
+            for x in steps[:k]:
+                if x.pre is not None:
+                    x.pre(env)
+            obs = ladder.refresh(env)
+        else:
+            for j, x in enumerate(steps[:k]):
+                used0 = 0
+                if j > 0:
+                    obs, hr = homer(env, obs, x)
+                    used0 = int(hr.get("home_steps", 0) or 0)
+                ladder._STEP_POINTER["log"] = []
+                obs, _, _ = run_step(env, runner, x, [x], obs, max(step_budget(x.task) - used0, 1), a.oracle_targets,
+                                     None, execute=a.execute)
+                prev_ok.append(int(x.check(env)))
+        step = steps[k]
+        seam, used0 = None, 0
+        if k > 0:
+            obs, hr = homer(env, obs, step)
+            used0 = int(hr.get("home_steps", 0) or 0)
+            seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "goal_err_cm",
+                                              "goal_err_deg", "tuck_err_cm", "drive_contacts", "restored") if kk in hr}
+        ladder.set_step(runner, env, step)
+        st = start_state(env, obs, step, runner)
+        start_img = frame(obs)
+        ladder._STEP_POINTER["log"] = []
+        frames = [] if nvid < a.video else None
+        budget = max(step_budget(step.task) - used0, 1)
+        obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames, execute=a.execute)
+        ok = int(step.check(env))
+        import imageio.v3 as iio
+        tag = f"{a.diag_mode}_k{k}_{a.chain}_{seed}_{'ok' if ok else 'fail'}"
+        iio.imwrite(d / f"start_{tag}.png", start_img)
+        if frames is not None and not ok:
+            iio.imwrite(d / f"{tag}.mp4", np.stack(frames), fps=10)
+            nvid += 1
+        row = dict(chain=a.chain, seed=seed, mode=a.diag_mode, step=k, task=step.task, prev_ok=json.dumps(prev_ok),
+                   step_ok=ok, used=used, budget=budget, pointer=";".join(ladder._STEP_POINTER["log"]),
+                   start=json.dumps(st), seam=json.dumps(seam, default=str), seconds=round(time.time() - t0, 1))
+        out.writerow(row)
+        print("DIAG", row, flush=True)
+
+
 def cmd_check(a) -> None:
     """Gate 1 e: each chain step's check is False in the chain's start state and after the robot does nothing for the
     whole chain horizon, and True once the step's effect is set by privileged reset (door, drawer, faucet). The
@@ -470,8 +558,10 @@ def cmd_check(a) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("plan", "episode", "step", "check", "alone"))
+    ap.add_argument("cmd", choices=("plan", "episode", "step", "check", "alone", "diag"))
     ap.add_argument("--step-index", type=int, default=0)
+    ap.add_argument("--diag-mode", default="clean", choices=["clean", "chain"],
+                    help="diag: step k from a privileged clean start, or after the policy ran steps 0..k-1")
     ap.add_argument("--chain", required=True, choices=sorted(ladder.CHAINS))
     ap.add_argument("--base", default="oracle", choices=sorted(SEAM_MODE))
     ap.add_argument("--episodes", type=int, default=5)
@@ -510,7 +600,7 @@ def main() -> None:
     a = ap.parse_args()
     global STEP_MARGIN, BUDGET_PCT
     STEP_MARGIN, BUDGET_PCT = a.budget_margin, a.budget_pct
-    {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check, "alone": cmd_alone}[a.cmd](a)
+    {"plan": cmd_plan, "episode": cmd_episode, "step": cmd_step, "check": cmd_check, "alone": cmd_alone, "diag": cmd_diag}[a.cmd](a)
 
 
 if __name__ == "__main__":
