@@ -442,6 +442,7 @@ def home_arm(env, obs: dict, step: Step | None = None, max_steps: int = HOME_MAX
                            max_steps=max_steps)
     hr["home_cap"] = int(hr["home_move_steps"] >= max_steps)
     hr["home_retry"] = 0
+    hr["home_err0_cm"] = hr["home_err_cm"]          # before any retry (logged, so the retry's effect is paired)
     if fix and hr["home_err_cm"] > HOME_RETRY_CM:
         # chain fix 3: a miss (the arm caught on a door or fixture) gets one retry that first lifts the hand 5 cm
         h2 = homing.drive_home(_step, lambda: sim.state16(box["obs"]), homing.home_pose(None), grip="open",
@@ -528,7 +529,7 @@ def home_base_oracle(env, obs: dict, step: Step, side_aware: bool = False, plan:
                 hr["second_home"] = 1
         else:
             obs, h2 = home_arm(env, obs, step)
-        hr.update(nav_backoff_steps=nr.get("nav_backoff_steps"), home2_retry=h2.get("home_retry"),
+        hr.update(nav_backoff_steps=nr.get("nav_backoff_steps"), home2_retry=h2.get("home_retry"), home2_err0_cm=h2.get("home_err0_cm"),
                   nav_yaw_err_deg=nr.get("nav_yaw_err_deg"), n_unstick=nr.get("n_unstick"), nav_path=nr.get("nav_path"),
                   nav_goal=nr.get("goal_pose"), home2_from_cm=h2.get("home_from_cm"), home2_cap=h2.get("home_cap"),
                   home2_move_steps=h2.get("home_move_steps"))
