@@ -11,22 +11,23 @@
 source /nfs/roberts/project/pi_dr877/ak3288/apollo-lab/rua-harness/policy/slurm/libero_common.sh
 export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 OUT=${OUT:-$SCR/pro_simcheck}
+# PSARGS: extra pro_simcheck flags, e.g. "--task-ids 0 1 2 --nseeds 11" (default: the 3 swap suites, t0, seeds 0-9)
 cd $REPO
 if [ "${MODE:-}" = "targets" ]; then  # oracle targets, base vs swap scene
-  python -m policy.libero.pro_simcheck targets --out $OUT
+  python -m policy.libero.pro_simcheck targets --out $OUT ${PSARGS:-}
   exit
 fi
 if [ "${MODE:-}" = "extra" ]; then    # after a full run: seed-order check and our eval's pro_reset vs the dump
   echo "== pro side, seeds in reverse order"
-  ( source $PROJ/libero-pro/env.sh; unset CUDA_VISIBLE_DEVICES; $LIBERO_BENCH_PY -I policy/libero/pro_simcheck.py pro_rev --out $OUT ) || exit 1
-  python -m policy.libero.pro_simcheck compare_rev --out $OUT
+  ( source $PROJ/libero-pro/env.sh; unset CUDA_VISIBLE_DEVICES; $LIBERO_BENCH_PY -I policy/libero/pro_simcheck.py pro_rev --out $OUT ${PSARGS:-} ) || exit 1
+  python -m policy.libero.pro_simcheck compare_rev --out $OUT ${PSARGS:-}
   echo "== our eval pro_reset vs the pro dump"
-  python -m policy.libero.pro_simcheck check_eval --out $OUT
+  python -m policy.libero.pro_simcheck check_eval --out $OUT ${PSARGS:-}
   exit
 fi
 echo "== pro side"
-( source $PROJ/libero-pro/env.sh; unset CUDA_VISIBLE_DEVICES; $LIBERO_BENCH_PY -I policy/libero/pro_simcheck.py pro --out $OUT ) || exit 1
+( source $PROJ/libero-pro/env.sh; unset CUDA_VISIBLE_DEVICES; $LIBERO_BENCH_PY -I policy/libero/pro_simcheck.py pro --out $OUT ${PSARGS:-} ) || exit 1
 echo "== ours side"
-python -m policy.libero.pro_simcheck ours --out $OUT || exit 1
+python -m policy.libero.pro_simcheck ours --out $OUT ${PSARGS:-} || exit 1
 echo "== compare"
-python -m policy.libero.pro_simcheck compare --out $OUT
+python -m policy.libero.pro_simcheck compare --out $OUT ${PSARGS:-}

@@ -204,7 +204,17 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("side", choices=["pro", "pro_rev", "ours", "compare", "compare_rev", "check_eval", "targets"])
     ap.add_argument("--out", required=True)
+    ap.add_argument("--suites", nargs="+", default=None,
+                    help="LIBERO-PRO suites (default: the three _swap suites); with --task-ids replaces TASKS")
+    ap.add_argument("--task-ids", nargs="+", type=int, default=None, help="task ids per suite (default: 0)")
+    ap.add_argument("--nseeds", type=int, default=None, help="seeds 0..N-1 (default 10)")
     a = ap.parse_args()
+    global TASKS, SEEDS
+    if a.suites or a.task_ids:
+        suites = a.suites or [t[0] for t in TASKS]
+        TASKS = [(su, i) for su in suites for i in (a.task_ids or [0])]
+    if a.nseeds:
+        SEEDS = range(a.nseeds)
     if a.side == "compare":
         compare(a.out)
     elif a.side == "compare_rev":
