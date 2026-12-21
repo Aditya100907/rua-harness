@@ -141,6 +141,14 @@ def run_step(env, runner, step, steps: list, obs, budget: int, oracle_targets: b
     ladder.set_step(runner, env, step)
     if not oracle_targets:
         ladder.perceive_step_command(env, runner, obs, step)
+    if trace is not None and getattr(runner, "cmd", None) is not None:
+        # R4 arm 4 (logging only): the command's grasp/place points (world) as the policy got them, i.e. the
+        # pointer's perceived targets unless oracle_targets; NaN where the command has no such point
+        has = list(runner.cmd.get("has", [1, 1]))
+        for i, k in enumerate(("grasp_world", "place_world")):
+            v = runner.cmd.get(k)
+            trace[k.replace("_world", "_cmd")] = (np.asarray(v, float).copy() if v is not None and has[i]
+                                                  else np.full(3, np.nan))
     t, ms = 0, 0.0
     while t < budget:
         if trace is not None:
@@ -445,7 +453,10 @@ def cmd_step(a) -> None:
             np.savez_compressed(d / f"trace_step{k}_{a.chain}_{seed}.npz", eef=np.asarray(trace["eef"], np.float32),
                                 grip=np.asarray(trace["grip"], np.float32), flag=np.asarray(trace["flag"], bool),
                                 img_t=np.asarray(trace["img_t"], np.int32), img=np.asarray(trace["img"], np.uint8),
-                                task=step.task, sentence=step.sentence, budget=budget, execute=a.execute)
+                                task=step.task, sentence=step.sentence, budget=budget, execute=a.execute,
+                                grasp_cmd=trace.get("grasp_cmd", np.full(3, np.nan)),
+                                place_cmd=trace.get("place_cmd", np.full(3, np.nan)),
+                                oracle_targets=int(a.oracle_targets))
         if frames:
             import imageio.v3 as iio
             iio.imwrite(d / f"step{k}_{a.chain}_{seed}_{'ok' if ok else 'fail'}.mp4", np.stack(frames), fps=10)
