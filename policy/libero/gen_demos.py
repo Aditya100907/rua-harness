@@ -287,8 +287,13 @@ def owner_of(name: str, objects: list[str], fixtures: list[str]) -> str:
         return "robot"
     for o in sorted(list(objects) + list(fixtures), key=len, reverse=True):
         if name == o or name.startswith(o + "_"):
-            return "table" if "table" in o else o
-    return "table" if "table" in name else name
+            return "table" if _is_support(o) else o
+    return "table" if _is_support(name) else name
+
+
+def _is_support(name: str) -> bool:
+    """The scene's resting surface: the table (spatial, goal) or the floor (libero_object's floor scenes)."""
+    return "table" in name or "floor" in name
 
 
 def task_kind(goal: list) -> str:

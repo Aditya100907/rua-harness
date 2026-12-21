@@ -190,3 +190,10 @@ def test_written_demo_reads_with_our_loader(tmp_path):
         d = f["data/demo_3"]
         assert d.attrs["model_file"] == "<mujoco/>" and d.attrs["num_samples"] == n and d["dones"][-1] == 1
         assert '"bowl_1": 12.5' in d.attrs["displacement_cm"]
+
+
+def test_owner_of_floor_is_support():
+    from policy.libero.gen_demos import owner_of
+    assert owner_of("floor", ["milk_1"], []) == "table"
+    assert owner_of("main_table_top", ["milk_1"], []) == "table"
+    assert owner_of("milk_1_main", ["milk_1"], []) == "milk_1"
