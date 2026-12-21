@@ -128,7 +128,7 @@ SEEN_MODES = ("gated_home_base_seen", "gated_home_base_seen2", "gated_home_base_
 MAP_MODES = ("gated_home_base_map", "gated_home_base_map1")
 SEEN_KEYS = ["nav_steps", "nav_reason", "nav_err_m", "off_goal", "backoff", "nf_peak", "search_steps", "looks", "goal_err_cm",
              "goal_err_deg", "seen_conf", "seen_cam", "facing_ok", "refined", "seen_side", "n_cands", "rank",
-             "seen_fx_cm"]
+             "seen_fx_cm", "seen_query", "seen_uv", "seen_p", "seen_goal", "seen_fx_name"]
 HOME_MAX_STEPS = 100    # homing caps as the hand-off test (journal Nov 29 16:00)
 HOME_MAX_STEPS_FIX = 300   # chain fix 3 (RUA_SEAM_FIX): homing cap
 HOME_RETRY_CM = 2.0        # chain fix 3: a homing that ends farther than this retries once with a 5 cm lift

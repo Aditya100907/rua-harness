@@ -619,10 +619,16 @@ def place_base_seen2(env, obs: dict, task: str, sentence: str, pointer, fx=None)
     off, goal = choose(task, bxy, per["p"], per["psi"], side=side)
     cost.update(off_goal=f"{off['x']:.2f}/{off['y']:.2f}/{np.degrees(off['psi_rel']):.0f}",
                 facing_ok=per["facing_ok"])
+    # logging only: the query, the chosen pixel, its lifted 3D point and the base goal built from it
+    cost.update(seen_query=sentence, seen_uv=f'{per["cam"]}:{(per.get("uv") or ["", ""])[0]},{(per.get("uv") or ["", ""])[1]}',
+                seen_p=",".join(f"{float(v_):.3f}" for v_ in per["p"]),
+                seen_goal=",".join(f"{float(v_):.3f}" for v_ in goal))
     oracle = None
     if fx is not None:                                   # grading only
         oracle = oracle_goal(task, obs, fx, side=side)
         cost["seen_fx_cm"] = round(100 * float(np.linalg.norm(per["p"][:2] - np.asarray(fx.pos, float)[:2])), 1)
+        near = min(env.fixtures.values(), key=lambda f_: float(np.linalg.norm(np.asarray(f_.pos, float)[:2] - per["p"][:2])))
+        cost["seen_fx_name"] = f'{near.name}:{"target" if near is fx else "other"}:target={fx.name}'
     r = navigate(env, goal_pose=goal, max_steps=NAV_MAX_STEPS, obs=obs, stop_on_success=False, unstick=True,
                  gripper=-1.0)
     obs = r["obs"]

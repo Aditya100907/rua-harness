@@ -31,7 +31,10 @@ BUDGET_PCT = 90       # step budget = STEP_MARGIN x this percentile of the task'
 SEAM_KEYS = ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m", "goal_err_cm", "goal_err_deg",
              "tuck_err_cm", "drive_contacts", "restored", "nav_yaw_err_deg", "n_unstick", "nav_path", "nav_goal",
              "home2_from_cm", "home2_cap", "home2_move_steps", "arm_err_after_drive", "off_goal", "off_after_nav",
-             "off_after_home", "home_cap", "home_retry", "home2_retry", "nav_backoff_steps", "home_err0_cm", "home2_err0_cm")
+             "off_after_home", "home_cap", "home_retry", "home2_retry", "nav_backoff_steps", "home_err0_cm", "home2_err0_cm",
+             # base-seen detail (logging; seen_fx_name is grading only)
+             "seen_query", "seen_uv", "seen_p", "seen_goal", "seen_fx_name", "seen_fx_cm", "seen_cam", "seen_side",
+             "n_cands", "rank", "nf_peak", "facing_ok")
 SEAM_MODE = {"oracle": "gated_home_base_oracle2", "seen": "gated_home_base_seen2"}
 LLM_CAMS = ("left", "wrist")
 
