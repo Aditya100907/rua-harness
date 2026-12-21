@@ -38,7 +38,8 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
                     place_error_cm: float = 0.0,
                     distractor: bool = False, drop: str = "", rename: str = "", twin: bool = False,
                     name_swap: bool = False, canonicalize: bool = False, sentence_rename: bool = False,
-                    grasp_shift=None, referent_min_cm: float = 0.0, referent_clean: bool = False) -> dict:
+                    grasp_shift=None, referent_min_cm: float = 0.0, referent_clean: bool = False,
+                    wrong_fixture: bool = False) -> dict:
     from policy.paths import source_task
     from simlib.truth import object_names, object_position, target_part
     task = source_task(task)
@@ -88,6 +89,32 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
                     cands.append((float(np.linalg.norm(h - np.asarray(grasp))), fx.name, h))
             if cands:
                 _, info["distractor_name"], grasp = min(cands, key=lambda c: c[0])
+        elif wrong_fixture:
+            # ICML item 4 (research 410) wrong object, fixture tasks: the task's part on the nearest OTHER fixture of
+            # the same class; if there is none, the nearest other fixture that has the part; else the nearest other
+            # fixture's position. Text unchanged. info["wrong_rule"] says which rule applied.
+            from simlib.truth import TASK_TARGETS, find_elements
+            same, anyk, near = [], [], []
+            for nm, fx in getattr(env, "fixtures", {}).items():
+                if fx.name == part.fixture:
+                    continue
+                fpos = np.asarray(getattr(fx, "pos", np.full(3, np.nan)), float)
+                if np.all(np.isfinite(fpos)):
+                    near.append((float(np.linalg.norm(fpos - np.asarray(grasp))), fx.name, fpos))
+                try:
+                    kind, _, hp = find_elements(env, fx.name, TASK_TARGETS[task]["patterns"], {})
+                except Exception:
+                    kind = None
+                if kind is None:
+                    continue
+                h = np.mean(hp, 0)
+                c = (float(np.linalg.norm(h - np.asarray(grasp))), fx.name, h)
+                (same if type(fx).__name__ == part.fixture_class else anyk).append(c)
+            for rule, cands in (("same_class", same), ("has_part", anyk), ("nearest_fixture", near)):
+                if cands:
+                    _, info["distractor_name"], grasp = min(cands, key=lambda c: c[0])
+                    info["wrong_rule"] = rule
+                    break
     pts = []
     for p in (grasp, place):
         if p is not None and point_error_cm > 0:
