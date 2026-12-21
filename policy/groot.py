@@ -123,6 +123,7 @@ def load_groot(model_path: str):
     def predict(seed, obs):
         torch.manual_seed(seed)
         return pol.get_action(obs)
+    predict.policy = pol                       # policy/latency_bench.py counts its parameters
     return predict
 
 
