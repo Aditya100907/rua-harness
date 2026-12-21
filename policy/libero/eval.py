@@ -147,8 +147,21 @@ def pro_task(suite: str, tid: int, pro_dir: Path) -> dict:
     base = suite.rsplit("_", 1)[0]
     tag = f"{suite}_t{tid}"
     b = sim.task_info(base, tid)
-    return {"tag": tag, "bddl": str(pro_dir / f"{tag}.bddl"), "init_states": np.load(pro_dir / f"{tag}_init.npy"),
-            "key": f"{base}/{b['name']}", "language": b["language"], "base": base}
+    bddl = pro_dir / f"{tag}.bddl"
+    lang = b["language"]
+    if suite.endswith("_task"):     # _task changes the instruction and goal (research 423 / 410 amended):
+        lang = bddl_language(bddl)  # the sentence model gets the perturbed instruction; 3D targets come from
+    return {"tag": tag, "bddl": str(bddl), "init_states": np.load(pro_dir / f"{tag}_init.npy"),   # the env's goal
+            "key": f"{base}/{b['name']}", "language": lang, "base": base, "base_language": b["language"]}
+
+
+def bddl_language(path) -> str:
+    """The (:language ...) string of a BDDL file."""
+    import re
+    m = re.search(r"\(:language\s+([^)]*)\)", Path(path).read_text())
+    if not m:
+        raise ValueError(f"no (:language ...) in {path}")
+    return " ".join(m.group(1).split())
 
 
 def fixture_ids(env) -> list[int]:
@@ -365,7 +378,12 @@ def main() -> None:
                 row["task"], row["suite"] = info["tag"], args.suite
             w.writerow(row)
             f.flush()
-            print(json.dumps({k: row[k] for k in ("task", "episode", "success", "steps", "seconds")}), flush=True)
+            pr = {k: row[k] for k in ("task", "episode", "success", "steps", "seconds")}
+            if args.pro:     # research 423: the command must match the perturbed task (instruction, 3D target)
+                c = (runner.cmd or {}) if runner else {}
+                pr.update(instruction=row["instruction"], base_language=info.get("base_language"),
+                          goal=(c.get("spec") or {}).get("goal"), grasp_base=c.get("grasp"), place_base=c.get("place"))
+            print(json.dumps(pr, default=str), flush=True)
             if frames:
                 import imageio
                 vd = out.with_suffix("")
