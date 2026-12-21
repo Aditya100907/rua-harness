@@ -495,22 +495,25 @@ def cmd_diag(a) -> None:
                     obs, hr = homer(env, obs, x)
                     used0 = int(hr.get("home_steps", 0) or 0)
                 ladder._STEP_POINTER["log"] = []
-                obs, _, _ = run_step(env, runner, x, [x], obs, max(step_budget(x.task) - used0, 1), a.oracle_targets,
-                                     None, execute=a.execute)
+                obs, _, _ = run_step(env, runner, x, [x], obs, step_budget(x.task), a.oracle_targets, None,
+                                     execute=a.execute)
                 prev_ok.append(int(x.check(env)))
         step = steps[k]
         seam, used0 = None, 0
         if k > 0:
             obs, hr = homer(env, obs, step)
             used0 = int(hr.get("home_steps", 0) or 0)
-            seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "goal_err_cm",
-                                              "goal_err_deg", "tuck_err_cm", "drive_contacts", "restored") if kk in hr}
+            seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_reason", "nav_err_m",
+                                              "goal_err_cm", "goal_err_deg", "tuck_err_cm", "drive_contacts", "restored")
+                    if kk in hr}
         ladder.set_step(runner, env, step)
         st = start_state(env, obs, step, runner)
         start_img = frame(obs)
         ladder._STEP_POINTER["log"] = []
         frames = [] if nvid < a.video else None
-        budget = max(step_budget(step.task) - used0, 1)
+        # full step budget whatever the seam used (the chain rows subtract seam steps, which left some drawer steps
+        # 1 step); seam steps are logged in `seam`
+        budget = step_budget(step.task)
         obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames, execute=a.execute)
         ok = int(step.check(env))
         import imageio.v3 as iio
