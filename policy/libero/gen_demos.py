@@ -389,6 +389,7 @@ def free_joints(e) -> dict:
 def touching(e, owners: list[str], pen: float | None = None) -> set[tuple[str, str]]:
     """Owner pairs in contact (pen: only contacts deeper than pen metres)."""
     m, d = e.sim.model, e.sim.data
+    e.sim.forward()          # contacts are only filled by a forward pass (a state reset alone leaves ncon stale or 0)
     out = set()
     for c in d.contact[:d.ncon]:
         if pen is not None and c.dist > -pen:
@@ -849,8 +850,10 @@ def cmd_classify(a) -> None:
                 z = {o: float(e.sim.data.body_xpos[e.obj_body_id[o]][2]) for o in mov}
                 roots = support_groups(mov, z, touching(e, owners))
                 g = body_name(env, spec["target"])
-                extra = {"grasp": g, "grasp_moves": roots.get(g) is not None, "movable": mov,
-                         "fixed": [o for o in mov if roots[o] is None]}
+                tp = touching(e, owners)
+                extra = {"ncon": int(e.sim.data.ncon), "touch_sample": sorted(tp)[:8]}
+                extra.update({"grasp": g, "grasp_moves": roots.get(g) is not None, "movable": mov,
+                         "fixed": [o for o in mov if roots[o] is None]})
             print(json.dumps({"task": f"{suite}/{info['name']}", "id": tid, "kind": kind,
                               "goal": [list(x) for x in goal], **extra}), flush=True)
             env.close()
