@@ -534,6 +534,8 @@ def main() -> None:
     ap.add_argument("--grasp-shift-cm", type=float, default=0.0,
                     help="D79 target-move test: move only the grasp point this far, horizontally, direction seeded by "
                          "the episode seed (default_rng(seed + 5179)); the vector is logged (grasp_shift_xyz)")
+    ap.add_argument("--point-noise-cm", type=float, default=0.0, help="ICML item 4: error added to each command point")
+    ap.add_argument("--point-noise-mode", default="random", choices=["random", "ray"])
     ap.add_argument("--distractor", action="store_true", help="N2/F6: grasp point on a distractor object")
     ap.add_argument("--referent-clean", action="store_true",
                     help="D84b (with --distractor --referent-min-cm): text names the distractor too, and success is "
@@ -645,6 +647,7 @@ def main() -> None:
                        + (["execute", "blend"] if args.blend > 0 else [])
                        + (["policy_seed_offset"] if args.policy_seed_offset or args.only_seeds else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
+                       + (["point_noise", "grasp_noise_xyz", "place_noise_xyz"] if args.point_noise_cm > 0 else [])
                        + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
                        + (["referent_scored", "referent_category", "success_on_target", "referent_done_at_reset"] if args.referent_clean else [])
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
@@ -771,6 +774,25 @@ def main() -> None:
                     opts["grasp_shift"] = args.grasp_shift_cm / 100.0 * np.array([np.cos(ang), np.sin(ang), 0.0])
                     extra_row["grasp_shift_xyz"] = " ".join(f"{v:.4f}" for v in opts["grasp_shift"])
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
+                if args.point_noise_cm > 0 and runner.cmd is not None and "has" in runner.cmd:
+                    # ICML item 4 (research 410): a fixed-size error on every present command point. random: uniform
+                    # direction; ray: along the left agent camera's ray, behind on even seeds, in front on odd
+                    rn = np.random.default_rng(seed + 9091)
+                    for k_, key_ in enumerate(("grasp_world", "place_world")):
+                        if not runner.cmd["has"][k_] or runner.cmd.get(key_) is None:
+                            continue
+                        p_ = np.asarray(runner.cmd[key_], float)
+                        if args.point_noise_mode == "random":
+                            d_ = rn.normal(size=3)
+                        else:
+                            from simlib.camera import camera_T
+                            d_ = p_ - camera_T(env.sim, sim.CAMERAS["left"])[:3, 3]
+                            d_ = d_ * (1.0 if seed % 2 == 0 else -1.0)
+                        off_ = args.point_noise_cm / 100.0 * d_ / max(float(np.linalg.norm(d_)), 1e-9)
+                        runner.cmd[key_] = p_ + off_
+                        cmd[key_] = runner.cmd[key_]
+                        extra_row[f"{key_.split('_')[0]}_noise_xyz"] = " ".join(f"{v:.4f}" for v in off_)
+                    extra_row["point_noise"] = f"{args.point_noise_mode}_{args.point_noise_cm:g}cm"
                 instr = cmd["text"]
                 from policy.pickplace import commander
                 pp = commander(env, runner, task)        # pick / place checkpoints only, else None
