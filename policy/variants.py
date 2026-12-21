@@ -95,6 +95,22 @@ def widen_stem(vision, channels: int = WIDE_CHANNELS) -> None:
     extra = channels - vision.px_mean.shape[1]
     vision.px_mean = torch.cat([vision.px_mean, torch.full((1, extra, 1, 1), 0.5).to(vision.px_mean)], 1)
     vision.px_std = torch.cat([vision.px_std, torch.full((1, extra, 1, 1), 0.25).to(vision.px_std)], 1)
+_VISITS: dict = {}
+
+
+def sample_rng(i: int, stream: int = 0) -> np.random.Generator:
+    """Per-sample generator for the training noise (research 419, Dec 21: it used to be unseeded, so two runs of
+    the same code saw different inputs). Seeded by the DataLoader worker's base seed (from the loader's generator,
+    so from --seed), the sample index, how often this process has drawn it (new noise each epoch, also with
+    persistent workers) and a stream id. Same --seed and worker count (both in config.json) = same noise."""
+    import torch
+    w = torch.utils.data.get_worker_info()
+    base = w.seed if w is not None else torch.initial_seed()
+    k = (int(i), stream)
+    v = _VISITS[k] = _VISITS.get(k, -1) + 1
+    return np.random.default_rng([base % (1 << 63), int(i), v, stream])
+
+
 PM_RANGE = 1.5                              # metres: base-frame xyz in [-1.5, 1.5] -> [0, 1]
 
 
@@ -184,7 +200,7 @@ class GoalDataset:
             return s
         tb = self.tables[ti]
         state = tb["states"][int(tb["starts"][ep]) + t]
-        rng = np.random.default_rng()
+        rng = sample_rng(i)
         g = self.goal_world(ti, ep) + np.r_[rng.normal(0, self.noise_m, 2), rng.normal(0, self.rot_noise)]
         s["points"] = goal_input(g, state)
         return s
@@ -364,14 +380,14 @@ class CommandDataset:
             noisy = self._noisy_name(ti, ep) if self.name_noise else None
             if noisy is not None:
                 s["text"] = noisy
-            elif self.name_dropout and np.random.default_rng().random() < self.name_dropout:
+            elif self.name_dropout and sample_rng(i, 1).random() < self.name_dropout:
                 s["text"] = dropped_name_text(lb)
             elif self.text_aug:
                 from policy.paraphrase import augment
-                s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, np.random.default_rng())
+                s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, sample_rng(i, 2))
         elif self.text_aug:
             from policy.paraphrase import augment
-            s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, np.random.default_rng())
+            s["text"] = augment(s["text"], self._text_variants(ti, ep), self.text_aug, sample_rng(i, 2))
         if getattr(self, "prims", None) is not None:
             from policy.primitives import prim_text
             sg = self._segment(ti, ep, t)
@@ -380,7 +396,7 @@ class CommandDataset:
                 lb = {"grasp_world": sg.get("target_world"), "place_world": sg.get("goal_world")}
         g = int(tb["starts"][ep]) + t
         state = tb["states"][g]
-        rng = np.random.default_rng() if self.rng is None else self.rng
+        rng = sample_rng(i) if self.rng is None else self.rng
         if self.noise_per_episode:      # same noise draw for every frame of this episode
             rng = np.random.default_rng(int(ti) * 1_000_003 + int(ep))
         pts, mask = [], []

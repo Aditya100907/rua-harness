@@ -313,6 +313,7 @@ def main(argv=None) -> None:
         save_norm_stats(stats, out / "norm_stats.json")
     cfg = dict(vars(args), code_commit=paths.code_commit(), code_hash=code_hash(), n_samples=len(ds), world_size=world,
                global_batch=args.batch * world * args.grad_accum,
+               noise_rng="variants.sample_rng: loader seed (--seed) + worker seed + sample index + visit (Dec 21)",
                n_episodes=int(sum(len(t["lens"]) for t in ds.tables if not t.get("composite"))),
                n_mg_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_mg_task(t["task"]))),
                n_self_frames=int(sum(int(np.sum(t["lens"])) for t in ds.tables if paths.is_self_task(t["task"]))),
