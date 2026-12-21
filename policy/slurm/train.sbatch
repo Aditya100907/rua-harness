@@ -35,7 +35,7 @@ wait $PY; RC=$?
 while kill -0 $PY 2>/dev/null; do wait $PY; RC=$?; done   # a trapped TERM interrupts wait: wait again for the save
 sleep 1   # let tee flush
 STEP=$(python -c "import torch;print(torch.load('$OUT/train_state.pt',weights_only=False)['step'])" 2>/dev/null || echo 0)
-WANT=$(python -c "import sys,re;m=re.search(r'--steps\s+(\d+)', '''$ARGS''');print(m.group(1) if m else 20000)")
+WANT=$(python -c "import sys,re;m=re.search(r'--stop-at\s+(\d+)', '''$ARGS''') or re.search(r'--steps\s+(\d+)', '''$ARGS''');print(m.group(1) if m else 20000)")
 echo "finished at step $STEP of $WANT"
 if [ -n "$PREEMPTED" ] || grep -q "TRAIN STOPPED at [0-9]* (signal)" $OUT/last_job.log; then
   echo "stopped by a signal (preempted, requeued or cancelled) at step $STEP: no resubmit here; Slurm requeues a --requeue job, the watcher resubmits a dead one"

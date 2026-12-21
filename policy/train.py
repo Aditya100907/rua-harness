@@ -45,6 +45,8 @@ def parse_args(argv=None):
     ap.add_argument("--cams", nargs="+", default=["left", "right"])
     ap.add_argument("--format", default="sentence", help="command format (policy/model.py)")
     ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--stop-at", type=int, default=0,
+                    help="end at this step with the --steps schedule unchanged (schedule L: 300k cosine stopped at 150k)")
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--lr-head", type=float, default=1e-4)
@@ -456,7 +458,8 @@ def main(argv=None) -> None:
                 flag = torch.tensor([float(out_of_time)], device=dev)
                 dist.all_reduce(flag, op=dist.ReduceOp.MAX)
                 out_of_time = bool(flag.item())
-            if (step % args.save_every == 0 or step >= args.steps or out_of_time) and is_main:
+            at_stop = bool(args.stop_at and step >= args.stop_at)
+            if (step % args.save_every == 0 or step >= args.steps or out_of_time or at_stop) and is_main:
                 ck = save_ckpt(policy, out, step, args.format)
                 if done_head is not None:
                     torch.save(done_head.state_dict(), str(ck).replace(".pt", ".done.pt"))
@@ -466,7 +469,7 @@ def main(argv=None) -> None:
                             "ckpt": str(ck)}, state_path.with_suffix(".tmp"))
                 os.replace(state_path.with_suffix(".tmp"), state_path)
                 print(f"saved {ck}", flush=True)
-            if step >= args.steps or out_of_time:
+            if step >= args.steps or out_of_time or at_stop:
                 done = True
                 break
             t_d = time.time()
@@ -476,7 +479,8 @@ def main(argv=None) -> None:
         dist.destroy_process_group()
     if is_main:
         why = "signal" if _SIGNALLED else "time limit"
-        print("TRAIN DONE" if step >= args.steps else f"TRAIN STOPPED at {step} ({why})", flush=True)
+        print("TRAIN DONE" if step >= args.steps or (args.stop_at and step >= args.stop_at)
+              else f"TRAIN STOPPED at {step} ({why})", flush=True)
 
 
 if __name__ == "__main__":
