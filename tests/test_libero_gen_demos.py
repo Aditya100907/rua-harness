@@ -197,3 +197,19 @@ def test_owner_of_floor_is_support():
     assert owner_of("floor", ["milk_1"], []) == "table"
     assert owner_of("main_table_top", ["milk_1"], []) == "table"
     assert owner_of("milk_1_main", ["milk_1"], []) == "milk_1"
+
+
+def test_next_bin_fills_lowest():
+    assert G.next_bin({}, 0) == "0-10"
+    assert G.next_bin({"0-10": 2, "10-20": 2, "20-30": 1}, 0) == "20-30"
+    assert G.next_bin({"0-10": 1, "10-20": 1, "20-30": 1}, 4) == "10-20"
+
+
+def test_knocked():
+    I = np.eye(3)
+    before = {"a": (np.zeros(3), I), "b": (np.zeros(3), I), "c": (np.zeros(3), I)}
+    tilt = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)      # 90 deg about x
+    assert G.knocked(before, {"a": (np.array([0.1, 0, 0]), I), "b": (np.zeros(3), I), "c": (np.zeros(3), I)}, {"a"}) is None
+    assert G.knocked(before, {"a": (np.zeros(3), I), "b": (np.array([0.04, 0, 0]), I), "c": (np.zeros(3), I)}, set())[0] == "b"
+    assert G.knocked(before, {"a": (np.zeros(3), I), "b": (np.zeros(3), I), "c": (np.zeros(3), tilt)}, set())[0] == "c"
+    assert G.knocked(before, {"a": (np.array([0.02, 0, 0]), I), "b": (np.zeros(3), I), "c": (np.zeros(3), I)}, set()) is None

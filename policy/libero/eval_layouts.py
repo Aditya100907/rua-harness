@@ -32,8 +32,8 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--suites", nargs="+", default=SUITES)
     a = ap.parse_args()
-    from libero.libero import benchmark, get_libero_path
-    from libero.libero.envs import OffScreenRenderEnv
+    from liberopro.liberopro import benchmark, get_libero_path     # the LIBERO-PRO package (pro_simcheck.py)
+    from liberopro.liberopro.envs import OffScreenRenderEnv
     layouts, tasks = [], {}
     bd = benchmark.get_benchmark_dict()
     for suite in a.suites:

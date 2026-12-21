@@ -199,8 +199,40 @@ def disp_bin(m: float | None) -> str:
     return "20-30" if m <= MAX_DISP_M + 0.005 else ">30"   # settling may add a few mm past 30 cm
 
 
-def bin_for_attempt(i: int) -> tuple[float, float, str]:
+def bin_for_attempt(i: int, want: str | None = None) -> tuple[float, float, str]:
+    if want is not None:
+        return next(b for b in BINS if b[2] == want)
     return BINS[i % len(BINS)]
+
+
+def next_bin(kept: dict, i: int) -> str:
+    """Oversampling (research 411, Dec 20): the bin with the fewest kept demos so far; ties go round robin from i."""
+    names = [b[2] for b in BINS]
+    m = min(kept.get(n, 0) for n in names)
+    for j in range(len(names)):
+        n = names[(i + j) % len(names)]
+        if kept.get(n, 0) == m:
+            return n
+    return names[i % len(names)]
+
+
+KNOCK_M = 0.03          # knock filter: a non-target object moved more than 3 cm ...
+KNOCK_DEG = 30.0        # ... or tilted more than 30 degrees during execution -> rejected
+
+
+def knocked(before: dict, after: dict, exclude: set) -> tuple[str, float, float] | None:
+    """before/after: {object: (xyz, 3x3 R)}. First non-excluded object that moved > KNOCK_M or tilted > KNOCK_DEG
+    (angle between its z axes): (name, cm, deg); None if none did."""
+    for o in sorted(before):
+        if o in exclude or o not in after:
+            continue
+        (p0, R0), (p1, R1) = before[o], after[o]
+        d = float(np.linalg.norm(np.asarray(p1) - np.asarray(p0)))
+        cz = float(np.clip(np.asarray(R0)[:, 2] @ np.asarray(R1)[:, 2], -1, 1))
+        deg = math.degrees(math.acos(cz))
+        if d > KNOCK_M or deg > KNOCK_DEG:
+            return o, round(100 * d, 2), round(deg, 1)
+    return None
 
 
 def layout_distance(a: dict, b: dict) -> float:
@@ -265,10 +297,11 @@ def new_collisions(now: set[tuple[str, str]], before: set[tuple[str, str]], igno
     return sorted(p for p in norm(now) - norm(before) if not (set(p) & set(ignore)) and p[0] != p[1])
 
 
-def sample_offsets(roots: list[str], key_root: str | None, attempt: int, rng: np.random.Generator) -> dict:
+def sample_offsets(roots: list[str], key_root: str | None, attempt: int, rng: np.random.Generator,
+                   want: str | None = None) -> dict:
     """{group root: [dx, dy]}: the key root's radius inside the attempt's bin, others uniform in [0, 30] cm."""
     out = {}
-    lo, hi, _ = bin_for_attempt(attempt)
+    lo, hi, _ = bin_for_attempt(attempt, want)
     for r in roots:
         rad = rng.uniform(lo, hi) if r == key_root else rng.uniform(0.0, MAX_DISP_M)
         ang = rng.uniform(0, 2 * math.pi)
@@ -511,13 +544,14 @@ def _render(e) -> np.ndarray:
 
 
 def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, attempt: int, base_seed: int,
-                evals: list[dict] | None, max_steps: int = MAX_PLAN_STEPS) -> tuple[dict, dict | None, list]:
+                evals: list[dict] | None, max_steps: int = MAX_PLAN_STEPS, want: str | None = None,
+                guard_sources: str = "all") -> tuple[dict, dict | None, list]:
     """One layout + transfer. Returns (JSONL row, recorded demo or None, frames for a contact sheet)."""
     from policy.libero import sim
     e = env.env
     seed = layout_seed(base_seed, task, attempt)
     rng = np.random.default_rng(seed)
-    want = bin_for_attempt(attempt)[2]
+    want = bin_for_attempt(attempt, want)[2]
     row = {"task": task, "attempt": attempt, "layout_seed": seed, "bin_wanted": want, "kept": False,
            "reason": None, "source_demo": None, "displacement_cm": {}, "disp_bin": "none", "bin_object": None,
            "nearest_eval_cm": None, "guard": "no guard list" if evals is None else f"{len(evals)} eval layouts"}
@@ -560,7 +594,7 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
     #    layout inside the attempt's bin, no physics stepped), then settle
     st0 = e.sim.get_state()
     for draw in range(1, MAX_DRAWS + 1):
-        off = sample_offsets(groups, key_root, attempt, rng)
+        off = sample_offsets(groups, key_root, attempt, rng, want)
         for o in movable:
             if roots[o] is not None:
                 shift_xy(e, joints, o, off[roots[o]])
@@ -604,11 +638,21 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
         row["bin_disp_cm"] = round(100 * disp[bo], 2)
     if row["reason"]:
         return row, None, [_frame(obs)]
+    # guard, logged per source (research Dec 20: standard init states vs LIBERO-PRO swap states); --guard-sources
+    # swap guards against the swap states only
+    d_by = {}
+    if evals is not None:
+        for src_name, sel in (("standard", lambda ev: not str(ev.get("source", "")).endswith("_swap")),
+                              ("swap", lambda ev: str(ev.get("source", "")).endswith("_swap"))):
+            d_s, _ = nearest_eval(xy, [ev for ev in evals if sel(ev)], task)
+            d_by[src_name] = d_s
+            row[f"nearest_{src_name}_cm"] = round(100 * d_s, 2) if d_s is not None and np.isfinite(d_s) else None
     d_ev, i_ev = nearest_eval(xy, evals, task)
     if d_ev is not None:
         row["nearest_eval_cm"] = round(100 * d_ev, 2) if np.isfinite(d_ev) else None
         row["nearest_eval_idx"] = i_ev
-    if leaks(d_ev):
+    row["guard_hits"] = [k for k, v in d_by.items() if leaks(v)]
+    if (leaks(d_by.get("swap")) if guard_sources == "swap" else leaks(d_ev)):
         row["reason"] = "leakage_guard"
         return row, None, [_frame(obs)]
     # 3. reach check at the pre-grasp and place poses
@@ -628,6 +672,18 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
     # 4. restart from the settled state the way the replay test does, then execute
     s0 = env.get_sim_state()
     obs = sim.reset_to_demo(env, _Demo(src.attrs["model_file"], s0))
+
+    def poses_now() -> dict:
+        return {o: (np.array(e.sim.data.body_xpos[e.obj_body_id[o]]),
+                    np.asarray(e.sim.data.body_xmat[e.obj_body_id[o]]).reshape(3, 3).copy()) for o in movable}
+    before = poses_now()
+    tgt_roots = {roots.get(tr["grasp"]), key_root} - {None}
+    try:
+        from policy.libero.points import body_name
+        place_obj = body_name(env, tr["spec"]["place"])
+    except Exception:
+        place_obj = None
+    exclude = {tr["grasp"], place_obj} | {o for o in movable if roots.get(o) in tgt_roots}
     ps, rs = tr["scales"]
     rec = {k: [] for k in ("actions", "states", "agentview_rgb", "eye_in_hand_rgb", "ee_states", "gripper_states",
                            "joint_states", "ee_pos", "ee_ori")}
@@ -672,6 +728,13 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
     frames = [_frame({"agentview_image": rec["agentview_rgb"][i]}) for i in pick_frames(len(rec["actions"]))]
     if first < 0:
         row["reason"] = "too_long" if len(rec["actions"]) >= max_steps else "goal_not_met"
+        row["_video"] = rec["agentview_rgb"]          # popped before the row is written (reject videos, Dec 20)
+        return row, None, frames
+    kn = knocked(before, poses_now(), exclude)
+    if kn is not None:
+        row["reason"] = "knock"
+        row["knock"] = list(kn)
+        row["_video"] = rec["agentview_rgb"]
         return row, None, frames
     row["kept"], row["reason"], row["success_step"] = True, "kept", first
     rec["model_file"] = src.attrs["model_file"]
@@ -746,18 +809,41 @@ def cmd_generate(a) -> None:
                 g.attrs["generator_commit"] = commit
                 g.attrs["source_file"] = str(info["demo"])
             keys = sim.demo_keys(src)
-            for i in range(a.start, a.start + a.attempts):
+            # --kept-target N (research Dec 20): equal thirds of kept demos across the bins, each attempt aimed at the
+            # bin with the fewest kept so far; stop at N kept or 5 N attempts. Without it: --attempts, round robin.
+            kept_bins: dict = {}
+            for r in done.values():
+                if r.get("kept"):
+                    kept_bins[r.get("bin_wanted")] = kept_bins.get(r.get("bin_wanted"), 0) + 1
+            n_try = (5 * a.kept_target) if a.kept_target else a.attempts
+            n_vid = len(list(sheets.glob("rejected_*.mp4")))
+            for i in range(a.start, a.start + n_try):
+                if a.kept_target and sum(kept_bins.values()) >= a.kept_target:
+                    break
                 if i in done:
                     continue
                 t0 = time.time()
+                want = next_bin(kept_bins, i) if a.kept_target else None
                 try:
-                    row, rec, frames = run_attempt(env, task, src, keys, traces, i, a.seed, evals)
+                    row, rec, frames = run_attempt(env, task, src, keys, traces, i, a.seed, evals, want=want,
+                                                   guard_sources=a.guard_sources)
                 except Exception as ex:      # a crash in one layout must not end the job; logged with its reason
                     row, rec, frames = ({"task": task, "attempt": i, "layout_seed": layout_seed(a.seed, task, i),
                                          "kept": False, "reason": f"exception: {type(ex).__name__}: {ex}"[:300],
                                          "disp_bin": "none", "displacement_cm": {}}, None, [])
                 row["seconds"] = round(time.time() - t0, 1)
                 row["commit"] = commit
+                video = row.pop("_video", None)
+                if row.get("kept"):
+                    kept_bins[row["bin_wanted"]] = kept_bins.get(row["bin_wanted"], 0) + 1
+                if video is not None and n_vid < SHEETS_PER_KIND:     # executed rejects (goal_not_met, knock)
+                    try:
+                        import imageio
+                        imageio.mimwrite(sheets / f"rejected_{i:04d}_{row['reason']}.mp4",
+                                         [sim.upright(x, None) for x in video], fps=20)
+                        n_vid += 1
+                    except Exception as ex:
+                        print("  (no reject mp4:", type(ex).__name__, ex, ")", flush=True)
                 if rec is not None:
                     key = f"demo_{i}"
                     if key in dst["data"]:     # a partial write from a killed run of this same attempt
@@ -925,6 +1011,10 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", required=True)
     p.add_argument("--eval-layouts", default=None, help="JSON list of eval layouts for the leakage guard")
+    p.add_argument("--guard-sources", default="all", choices=["all", "swap"],
+                   help="all: standard init states and LIBERO-PRO swap states; swap: swap states only")
+    p.add_argument("--kept-target", type=int, default=0,
+                   help="kept demos per task, equal thirds per bin, at most 5x attempts (replaces --attempts)")
     p = sub.add_parser("replay")
     p.add_argument("--dir", required=True)
     p.add_argument("--n", type=int, default=10, help="kept demos per task")
