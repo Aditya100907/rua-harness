@@ -29,10 +29,14 @@ trap "kill $SRV 2>/dev/null" EXIT
 for i in $(seq 120); do grep -q GROOT_SERVER_READY $SLOG && break; kill -0 $SRV 2>/dev/null || break; sleep 5; done
 grep -q GROOT_SERVER_READY $SLOG || { echo "server did not start"; tail -30 $SLOG; exit 1; }
 cd $REPO
+# BASE=seen (research 425): the base goal comes from the pointer (perceived fixture), as our --base seen rows;
+# GR00T itself still gets only the sentence (--oracle-targets keeps the pointer out of the arm's command)
+BASEARGS="--base ${BASE:-oracle}"
+[ "${BASE:-oracle}" = seen ] && BASEARGS="$BASEARGS --pointer ${POINTER:-$PROJ/checkpoints/pointer_v1/pointer.pt}"
 P=()
 for CMD in $ROWS; do
   for CH in $CHAINS; do
-    python -m policy.full_system_robocasa $CMD --chain $CH --base oracle --episodes ${EPISODES:-10} --seed0 ${SEED0:-2000} \
+    python -m policy.full_system_robocasa $CMD --chain $CH $BASEARGS --episodes ${EPISODES:-10} --seed0 ${SEED0:-2000} \
       --groot $ADDR --execute 16 --oracle-targets --epdir $SCR/full_system_robocasa/${NOTE}_$CMD \
       --out $REPO/results/parts/fsv2rc_${NOTE}_${CMD}_${CH}.csv --note ${NOTE}_$CMD ${ARGS:-} \
       > $ROOT/logs/groot_system_${SLURM_JOB_ID}_${CMD}_${CH}.log 2>&1 &

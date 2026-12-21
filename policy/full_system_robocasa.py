@@ -392,8 +392,9 @@ def _setup_policy(a):
     if a.groot:
         # GR00T N1.5 as the executor (Adi, Dec 20, system table): plain sentence per step only, so no pointer targets
         from policy.groot import GrootRunner
-        if not a.oracle_targets and a.pointer:
-            raise SystemExit("--groot takes the plain sentence only: run it with --oracle-targets and no --pointer")
+        if not a.oracle_targets and a.pointer:   # a --pointer with --oracle-targets serves --base seen only
+            raise SystemExit("--groot takes the plain sentence only: run it with --oracle-targets (a --pointer then "
+                             "serves --base seen only)")
         a.oracle_targets = True
         runner = GrootRunner(a.groot)
     else:
