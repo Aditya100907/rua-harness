@@ -96,6 +96,9 @@ def parse_args(argv=None):
     ap.add_argument("--noise-per-episode", action="store_true", help="hold the point noise fixed for each episode")
     ap.add_argument("--depth-noise", default="", help="depth-noise level for point-map formats (policy/noise SWEEP)")
     ap.add_argument("--depth-dir", default=None, help="re-rendered depth folder for point-map formats (sets RUA_DEPTH)")
+    ap.add_argument("--norm-stats-from", default=None,
+                    help="use this norm_stats.json instead of computing it (R1: the k50 run reuses the k=0 run's "
+                         "stats so the added samples are the only change); ignored on resume")
     ap.add_argument("--init-from", default=None,
                     help="start from this checkpoint (e.g. a converted research checkpoint, policy/research_ckpt.py); "
                          "its folder's norm_stats.json is used, not recomputed")
@@ -260,6 +263,14 @@ def main(argv=None) -> None:
     state_path = out / "train_state.pt"
     resuming = args.resume and state_path.exists()
     stats = load_norm_stats(out / "norm_stats.json") if resuming else None
+    if args.norm_stats_from and not resuming:
+        if args.init_from:
+            raise ValueError("--norm-stats-from and --init-from both set the statistics: pick one")
+        stats = load_norm_stats(Path(args.norm_stats_from))
+        missing = [t for t in args.tasks if t not in stats["per_task"]]
+        if missing:
+            raise ValueError(f"--norm-stats-from stats lack tasks {missing}")
+        print(f"norm stats from {args.norm_stats_from}", flush=True)
     if args.init_from and not resuming:
         stats = load_norm_stats(Path(args.init_from).parent / "norm_stats.json")
         missing = [t for t in args.tasks + [paths.source_task(t) for t in list(args.self_tasks) + list(args.mg_tasks)]
