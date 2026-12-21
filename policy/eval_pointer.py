@@ -27,7 +27,7 @@ from policy.nav_controller import holding
 
 def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "right", "wrist"),
                     roles=("grasp", "place"), truth: dict | None = None, min_conf: float = -1.0,
-                    min_vis: float = -1.0, lift: str = "pixel", push_m: float = 0.0) -> dict:
+                    min_vis: float = -1.0, lift: str = "pixel", push_m: float = 0.0, tri_roles=()) -> dict:
     """Replace the command's points with the pointing model's. Returns grading info. roles limits which points are
     re-pointed; truth ({key: world point}, grading only) is what errors are measured against (default: cmd itself,
     the perfect command at reset); a point whose confidence is not above min_conf is left unchanged.
@@ -57,20 +57,52 @@ def pointer_command(pointer, env, obs, cmd: dict, text: str, cams=("left", "righ
             raise ValueError(f"lift {lift!r}")
         from simlib.camera import pixel_to_world as _p2w
         p = np.asarray(_p2w([u, vv], float(d), v[c].K, v[c].T_world_cam), np.float64).reshape(3)
+        if role in tri_roles:
+            # RACK-TRI-v1 (research 407, frozen Dec 20): the closest-approach midpoint of the left and right pointer
+            # rays, used when it lies in front of both cameras; otherwise the lift above stays
+            tri = triangulate(pred, v)
+            info[f"{role}_tri_used"] = int(tri is not None)
+            if tri is not None:
+                p, c = tri, "tri"
         if push_m:
             o = np.asarray(v[c].T_world_cam, float)[:3, 3]
             p = p + push_m * (p - o) / max(float(np.linalg.norm(p - o)), 1e-9)
-        conf = pred[c]["vis"] * pred[c]["peak"]
-        if conf <= min_conf or pred[c]["vis"] <= min_vis:
+        cc = choose_camera(pred, cams) if c == "tri" else c
+        conf = pred[cc]["vis"] * pred[cc]["peak"]
+        if conf <= min_conf or pred[cc]["vis"] <= min_vis:
             info[f"{role}_skipped"] = 1
             continue
         true = np.asarray((truth or cmd)[key], np.float64)
         info[f"{role}_err_cm"] = round(100 * float(np.linalg.norm(p - true)), 1)
         info[f"{role}_cam"] = c
         info[f"{role}_uv"] = f"{u},{vv}"
-        info[f"{role}_conf"] = round(pred[c]["vis"] * pred[c]["peak"], 3)
+        info[f"{role}_conf"] = round(conf, 3)
         cmd[key] = p
     return info
+
+
+def triangulate(pred: dict, v: dict) -> np.ndarray | None:
+    """Two-camera triangulation (pointer_look.py, research 407): rays from the left and right cameras through the
+    pointer's pixels; the midpoint of their closest approach, or None when the rays are parallel or the point is
+    not in front of both cameras."""
+    from simlib.camera import pixel_to_world as _p2w
+    o_, d_ = [], []
+    for c in ("left", "right"):
+        if c not in pred or c not in v:
+            return None
+        o = np.asarray(v[c].T_world_cam, float)[:3, 3]
+        q = np.asarray(_p2w([pred[c]["u"], pred[c]["v"]], 1.0, v[c].K, v[c].T_world_cam), float).reshape(3)
+        o_.append(o)
+        d_.append((q - o) / np.linalg.norm(q - o))
+    w0 = o_[0] - o_[1]
+    b, d1, e1 = float(d_[0] @ d_[1]), float(d_[0] @ w0), float(d_[1] @ w0)
+    den = 1.0 - b * b
+    if den <= 1e-6:
+        return None
+    s1, s2 = (b * e1 - d1) / den, (e1 - b * d1) / den
+    if not (s1 > 0 and s2 > 0):
+        return None
+    return (o_[0] + s1 * d_[0] + o_[1] + s2 * d_[1]) / 2
 
 
 def place_from_face(env, obs, pointer, sentence: str, depth_in: float, z: float, z_range=(1.1, 1.9)) -> dict:
@@ -137,6 +169,9 @@ def main():
                     help="pointer track: depth for the lift (near9 = nearest valid depth in a 9x9 window)")
     ap.add_argument("--push-m", type=float, default=0.0, help="pointer track: push the lifted point along the ray (m)")
     ap.add_argument("--lift-tasks", nargs="*", default=None, help="apply --lift/--push-m to these tasks only (default all)")
+    ap.add_argument("--rack-tri", action="store_true",
+                    help="RACK-TRI-v1 (research 407): SlideDishwasherRack grasp from two-camera triangulation when the "
+                         "point is in front of both cameras (default off)")
     ap.add_argument("--probe", action="store_true", help="score the command points only, no policy episode")
     ap.add_argument("--out", required=True)
     ap.add_argument("--video-dir", default="", help="save every episode as <task>_seed<seed>_<ok|fail>.mp4 (failure notes)")
@@ -203,6 +238,8 @@ def main():
                 keep_place = runner.cmd["place_world"] if a.place == "perfect" else None
                 true_p0 = np.asarray(runner.cmd["place_world"]).copy() if runner.cmd["has"][1] else None
                 lk = {} if (a.lift_tasks is not None and task not in a.lift_tasks) else {"lift": a.lift, "push_m": a.push_m}
+                if a.rack_tri and task == "SlideDishwasherRack":
+                    lk["tri_roles"] = ("grasp",)
                 info = pointer_command(pointer, env, obs0, runner.cmd, words, tuple(a.pointer_cams), **lk)
                 if keep_place is not None:
                     runner.cmd["place_world"] = keep_place
