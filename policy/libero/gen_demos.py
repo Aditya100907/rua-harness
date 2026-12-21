@@ -62,6 +62,7 @@ POS_SCALE, ROT_SCALE = 0.05, 0.5   # robosuite OSC_POSE: action 1.0 = 5 cm, 0.5 
 INTERP_M, INTERP_RAD = 0.02, 0.10  # join interpolation: at most 2 cm and 0.1 rad per step
 INTERP_MIN, INTERP_MAX = 3, 60
 SETTLE = 15                    # no-op steps after moving objects
+MAX_DRAWS = 30                 # layout redraws per attempt before "collision" (no physics stepped per draw)
 PEN_M = 0.003                  # contact deeper than 3 mm between owners not touching in the source = collision
 FALL_M, SLIDE_M, TIP_DEG = 0.03, 0.02, 25.0
 SHOULDER_Z, REACH_MIN, REACH_MAX = 0.333, 0.25, 0.85   # Panda: link1 height over the base, usable reach radius
@@ -554,15 +555,23 @@ def run_attempt(env, task: str, demo_file, src_keys: list[str], traces: dict, at
             key_root = roots.get(body_name(env, tr["spec"]["place"]))
         except KeyError:
             key_root = None
-    off = sample_offsets(groups, key_root, attempt, rng)
-    row["offsets_cm"] = {r: np.round(np.asarray(v) * 100, 2).tolist() for r, v in off.items()}
     row["fixed_objects"] = [o for o in movable if roots[o] is None]
-    # 2. move, collision check, settle
-    for o in movable:
-        if roots[o] is not None:
-            shift_xy(e, joints, o, off[roots[o]])
-    e.sim.forward()
-    coll = new_collisions(touching(e, owners, PEN_M), pen0)
+    # 2. move, collision check (redraw the layout up to MAX_DRAWS times: rejection sampling of a collision-free
+    #    layout inside the attempt's bin, no physics stepped), then settle
+    st0 = e.sim.get_state()
+    for draw in range(1, MAX_DRAWS + 1):
+        off = sample_offsets(groups, key_root, attempt, rng)
+        for o in movable:
+            if roots[o] is not None:
+                shift_xy(e, joints, o, off[roots[o]])
+        e.sim.forward()
+        coll = new_collisions(touching(e, owners, PEN_M), pen0)
+        if not coll:
+            break
+        e.sim.set_state(st0)
+        e.sim.forward()
+    row["draws"] = draw
+    row["offsets_cm"] = {r: np.round(np.asarray(v) * 100, 2).tolist() for r, v in off.items()}
     if coll:
         row["reason"] = "collision"
         row["collisions"] = [list(p) for p in coll[:5]]
