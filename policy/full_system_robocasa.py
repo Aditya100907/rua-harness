@@ -122,14 +122,25 @@ def frame(obs) -> np.ndarray:
     return np.concatenate(list(sim.images(obs, ["left", "wrist"])), axis=1)
 
 
-def run_step(env, runner, step, steps: list, obs, budget: int, oracle_targets: bool, frames=None, execute: int = 8):
+def trace_row(obs, step, env) -> tuple:
+    """R4 trace, one env step: hand xyz (world), gripper opening (m), and the simulator's step flag (grading only:
+    no stop signal reads it)."""
+    q = np.asarray(obs["robot0_gripper_qpos"], float)
+    return (np.asarray(obs["robot0_eef_pos"], float).copy(), float(abs(q[0] - q[-1])), bool(step.check(env)))
+
+
+def run_step(env, runner, step, steps: list, obs, budget: int, oracle_targets: bool, frames=None, execute: int = 8,
+             trace: dict | None = None):
     """One skill: its command (perfect, then replaced by the pointer's unless oracle_targets), then the policy until
-    the budget ends or every chain step holds. Returns obs, steps used, model seconds."""
+    the budget ends or every chain step holds. Returns obs, steps used, model seconds. With `trace` (R4), every env
+    step appends hand xyz, gripper opening and the step flag, and every chunk appends a half-size left+wrist image."""
     ladder.set_step(runner, env, step)
     if not oracle_targets:
         ladder.perceive_step_command(env, runner, obs, step)
     t, ms = 0, 0.0
     while t < budget:
+        if trace is not None:
+            trace["img_t"].append(t); trace["img"].append(frame(obs)[::2, ::2].copy())
         tm = time.time()
         chunk = runner.act(obs)
         ms += time.time() - tm
@@ -138,7 +149,10 @@ def run_step(env, runner, step, steps: list, obs, budget: int, oracle_targets: b
             t += 1
             if frames is not None and t % 2 == 0:
                 frames.append(frame(obs))
-            if all(x.check(env) for x in steps) or t >= budget:
+            if trace is not None:
+                e, g, c = trace_row(obs, step, env)
+                trace["eef"].append(e); trace["grip"].append(g); trace["flag"].append(c)
+            if (steps and all(x.check(env) for x in steps)) or t >= budget:
                 return obs, t, ms
     return obs, t, ms
 
@@ -401,10 +415,19 @@ def cmd_step(a) -> None:
             seam = {kk: hr.get(kk) for kk in ("home_steps", "home_err_cm", "nav_steps", "nav_err_m", "drive_contacts",
                                               "tuck_err_cm", "goal_err_cm") if kk in hr}
         budget = max(step_budget(step.task) - used0, 1)
-        obs, used, _ = run_step(env, runner, step, [step], obs, budget, a.oracle_targets, frames, execute=a.execute)
+        # --trace (R4 tuning): the step runs its whole budget (no stop on its flag, so a missed done is measurable)
+        # and its trace is saved; the simulator flag in it is for grading only
+        trace = {"eef": [], "grip": [], "flag": [], "img_t": [], "img": []} if a.trace else None
+        obs, used, _ = run_step(env, runner, step, [] if a.trace else [step], obs, budget, a.oracle_targets, frames,
+                                execute=a.execute, trace=trace)
         ok = int(step.check(env))
         d = Path(a.epdir)
         d.mkdir(parents=True, exist_ok=True)
+        if trace is not None:
+            np.savez_compressed(d / f"trace_step{k}_{a.chain}_{seed}.npz", eef=np.asarray(trace["eef"], np.float32),
+                                grip=np.asarray(trace["grip"], np.float32), flag=np.asarray(trace["flag"], bool),
+                                img_t=np.asarray(trace["img_t"], np.int32), img=np.asarray(trace["img"], np.uint8),
+                                task=step.task, sentence=step.sentence, budget=budget, execute=a.execute)
         if frames:
             import imageio.v3 as iio
             iio.imwrite(d / f"step{k}_{a.chain}_{seed}_{'ok' if ok else 'fail'}.mp4", np.stack(frames), fps=10)
@@ -475,6 +498,9 @@ def main() -> None:
     ap.add_argument("--retries", type=int, default=50)
     ap.add_argument("--retry-budget", type=float, default=600.0)
     ap.add_argument("--epdir", default="runs/full_system_robocasa")
+    ap.add_argument("--trace", action="store_true",
+                    help="step: R4 tuning trace (hand, gripper, step flag per env step; an image per chunk); the step "
+                         "runs its whole budget")
     ap.add_argument("--out", required=True)
     ap.add_argument("--control-first-step", action="store_true", help="alone: give only step 1's own sentence (positive control)")
     ap.add_argument("--stats-task", default="base", help="alone: whose action statistics to use (default: the chain env's own task)")
