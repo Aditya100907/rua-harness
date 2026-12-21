@@ -198,7 +198,7 @@ def cmd_plan(a) -> None:
 def cmd_episode(a) -> None:
     import torch
     runner, homer, env = _setup_policy(a)
-    out = open_out(a, ["chain", "seed", "base", "targets", "step_end", "budget_rule", "success", "steps", "robot_seconds", "seconds",
+    out = open_out(a, ["chain", "seed", "base", "targets", "step_end", "step_retries", "privileged", "budget_rule", "success", "steps", "robot_seconds", "seconds",
                        "llm_calls", "llm_seconds", "prompt_tokens", "completion_tokens", "n_skill", "skills",
                        "steps_true", "end_reason", "agent_claimed_success", "false_success", "instruction"])
     for k, (seed, steps, obs) in enumerate(scenes(a, env)):
@@ -241,10 +241,21 @@ def cmd_episode(a) -> None:
             obs, used, ms = run_step(env, runner, step, [step] if a.step_end == "check" else steps, obs, budget,
                                      a.oracle_targets, frames, execute=a.execute)
             t += used
+            tries = 1
+            # --step-retries (privileged: the simulator check decides a step failed): home the arm and run the same
+            # step again, at most N more times, inside the chain horizon; homing steps count
+            while (a.step_retries and a.step_end == "check" and tries <= a.step_retries and t < H
+                   and not step.check(env)):
+                obs, hr = homer(env, obs, step)
+                t += int(hr.get("home_steps", 0) or 0)
+                b2 = max(min(step_budget(step.task), H - t), 1)
+                obs, u2, _ = run_step(env, runner, step, [step], obs, b2, a.oracle_targets, frames, execute=a.execute)
+                t += u2
+                tries += 1
             name = next(k for k, v in names.items() if v is step)
             ran.append(name)
             rec = {"call": chat.n, "skill": name, "sentence_now": step.sentence, "task": step.task, "seam": seam, "used": used,
-                   "budget": budget, "pointer": ";".join(ladder._STEP_POINTER["log"]),
+                   "budget": budget, "tries": tries, "pointer": ";".join(ladder._STEP_POINTER["log"]),
                    "step_check": bool(step.check(env)), "all_checks": [bool(x.check(env)) for x in steps], "t": t}
             with open(d / "steps.jsonl", "a") as f:
                 f.write(json.dumps(rec, default=str) + "\n")
@@ -261,7 +272,8 @@ def cmd_episode(a) -> None:
             import imageio.v3 as iio
             iio.imwrite(d / f"video_{'ok' if succ else 'fail'}.mp4", np.stack(frames), fps=10)
         row = dict(chain=a.chain, seed=seed, base=a.base, targets="oracle" if a.oracle_targets else "pointer",
-                   step_end=a.step_end, budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}",
+                   step_end=a.step_end, step_retries=a.step_retries,
+                   privileged=int(a.step_end == "check" or a.oracle_targets), budget_rule=f"{a.budget_margin}xp{a.budget_pct:g}",
                    success=succ, steps=t, robot_seconds=round(t / 20, 1), seconds=round(time.time() - t0, 1),
                    llm_calls=chat.n, llm_seconds=round(chat.seconds, 1), prompt_tokens=chat.prompt_tokens,
                    completion_tokens=chat.completion_tokens, n_skill=len(ran), skills=json.dumps(ran),
@@ -466,6 +478,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--control-first-step", action="store_true", help="alone: give only step 1's own sentence (positive control)")
     ap.add_argument("--stats-task", default="base", help="alone: whose action statistics to use (default: the chain env's own task)")
+    ap.add_argument("--step-retries", type=int, default=0,
+                    help="with --step-end check: retry a step the simulator says failed, up to N more times (privileged)")
     ap.add_argument("--note", default="")
     a = ap.parse_args()
     global STEP_MARGIN, BUDGET_PCT
