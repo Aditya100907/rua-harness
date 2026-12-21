@@ -98,9 +98,12 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
             for nm, fx in getattr(env, "fixtures", {}).items():
                 if fx.name == part.fixture:
                     continue
+                # not a target: housings (the box an appliance sits in, e.g. micro_housing), walls, floors, accessories
+                if any(w in type(fx).__name__ for w in ("Housing", "Wall", "Floor", "Accessory")):
+                    continue
                 fpos = np.asarray(getattr(fx, "pos", np.full(3, np.nan)), float)
                 if np.all(np.isfinite(fpos)):
-                    near.append((float(np.linalg.norm(fpos - np.asarray(grasp))), fx.name, fpos))
+                    near.append((float(np.linalg.norm(fpos - np.asarray(grasp))), fx.name, fpos, type(fx).__name__))
                 try:
                     kind, _, hp = find_elements(env, fx.name, TASK_TARGETS[task]["patterns"], {})
                 except Exception:
@@ -108,11 +111,11 @@ def perfect_command(env, task: str, rng: np.random.Generator | None = None, poin
                 if kind is None:
                     continue
                 h = np.mean(hp, 0)
-                c = (float(np.linalg.norm(h - np.asarray(grasp))), fx.name, h)
+                c = (float(np.linalg.norm(h - np.asarray(grasp))), fx.name, h, type(fx).__name__)
                 (same if type(fx).__name__ == part.fixture_class else anyk).append(c)
             for rule, cands in (("same_class", same), ("has_part", anyk), ("nearest_fixture", near)):
                 if cands:
-                    _, info["distractor_name"], grasp = min(cands, key=lambda c: c[0])
+                    _, info["distractor_name"], grasp, info["wrong_class"] = min(cands, key=lambda c: c[0])
                     info["wrong_rule"] = rule
                     break
     pts = []

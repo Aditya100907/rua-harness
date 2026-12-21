@@ -650,7 +650,7 @@ def main() -> None:
                        + (["policy_seed_offset"] if args.policy_seed_offset or args.only_seeds else [])
                        + (["grasp_shift_xyz"] if args.grasp_shift_cm > 0 else [])
                        + (["point_noise", "grasp_noise_xyz", "place_noise_xyz"] if args.point_noise_cm > 0 else [])
-                       + (["wrong_name", "wrong_rule"] if args.wrong_fixture else [])
+                       + (["wrong_name", "wrong_rule", "wrong_class"] if args.wrong_fixture else [])
                        + (["referent", "referent_dist_cm", "went_to"] if args.referent_min_cm > 0 else [])
                        + (["referent_scored", "referent_category", "success_on_target", "referent_done_at_reset"] if args.referent_clean else [])
                        + (__import__("policy.state_log", fromlist=["x"]).LABEL_COLS if args.state_log else [])
@@ -781,7 +781,8 @@ def main() -> None:
                 cmd = runner.set_task(task, instr, env=env, cmd_opts=opts, rng=np.random.default_rng(seed + 7))
                 if args.wrong_fixture:
                     extra_row.update(wrong_name=(runner.cmd or {}).get("distractor_name") or "",
-                                     wrong_rule=(runner.cmd or {}).get("wrong_rule") or ("object" if wrong else ""))
+                                     wrong_rule=(runner.cmd or {}).get("wrong_rule") or ("object" if wrong else ""),
+                                     wrong_class=(runner.cmd or {}).get("wrong_class") or "")
                 if args.point_noise_cm > 0 and runner.cmd is not None and "has" in runner.cmd:
                     # ICML item 4 (research 410): a fixed-size error on every present command point. random: uniform
                     # direction; ray: along the left agent camera's ray, behind on even seeds, in front on odd
