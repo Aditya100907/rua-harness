@@ -39,14 +39,18 @@ grep VLA_SERVER_READY $PROJ/apollo-lab/logs/libero_vla_${SLURM_JOB_ID}_server.lo
 unset PYTHONPATH
 source $REPO/policy/slurm/libero_common.sh
 export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+# the simulator client renders with mesa's software EGL device, as our own LIBERO evals do (same images for every
+# arm); it needs no CUDA, and robosuite 1.4.1 asserts MUJOCO_EGL_DEVICE_ID is in CUDA_VISIBLE_DEVICES when that is
+# set (job 38140290 failed on it), so the client runs with CUDA_VISIBLE_DEVICES empty. The server keeps the GPU.
 export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-export MUJOCO_EGL_DEVICE_ID=$(python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+export MUJOCO_EGL_DEVICE_ID=$(CUDA_VISIBLE_DEVICES= python -c "from mujoco.egl import egl_ext as E; print(len(E.eglQueryDevicesEXT()) - 1)")
+echo "client: software EGL device $MUJOCO_EGL_DEVICE_ID"
 case " $CMD " in *" episode "*) module load ycrc-llm >/dev/null 2>&1; echo "endpoint ${OPENAI_BASE_URL:-none}";; esac
 cd $REPO
 RC=0
 for C in $CMD; do      # several commands share one server: CMD="solo episode" -> notes ${NOTE}_solo, ${NOTE}_episode
   N=$NOTE; [ $(echo $CMD | wc -w) -gt 1 ] && N=${NOTE}_$C
-  python -m policy.libero.full_system $C --policy $KIND --vla 127.0.0.1:$PORT --render-size 256 \
+  CUDA_VISIBLE_DEVICES= python -m policy.libero.full_system $C --policy $KIND --vla 127.0.0.1:$PORT --render-size 256 \
     --tasks ${TASKS:-0 2 3} --scenes ${SCENES:-1} --start ${START:-0} --video ${VIDEO:-1} \
     --epdir $SCR/full_system_v2/$N --out $REPO/results/parts/fsv2_${N}.csv --note $N ${ARGS:-} || RC=$?
 done
