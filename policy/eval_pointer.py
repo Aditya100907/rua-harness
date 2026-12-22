@@ -188,7 +188,7 @@ def main():
     run_id = ck.parent.name
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    new = not out.exists()
+    new = not out.exists() or out.stat().st_size == 0   # a killed shard can leave an empty file (Dec 22 faucet reruns: resumed shards had no header)
     extra = ["model_seconds", "command_mode", "demo_episode", "pointer_ckpt", "pointer_text", "grasp_err_cm", "place_err_cm",
              "grasp_cam", "place_cam", "grasp_uv", "place_uv", "grasp_conf", "place_conf", "min_dist_cmd_cm",
              "min_dist_true_cm", "objective", "nfe", "z0", "repoint_calls", "repoint_updates", "place_err_final_cm",
