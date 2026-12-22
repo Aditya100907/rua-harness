@@ -522,7 +522,7 @@ def cmd_solo(a) -> None:
     """Matched control (429 L2s/L3s): the VLA alone on the full LIBERO-10 instruction, no agent, no seams, until the
     task succeeds or --horizon steps."""
     runner = make_runner(a)
-    out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "steps_true", "policy",
+    out = open_out(a, ["task", "scene", "success", "success_step", "steps", "robot_seconds", "seconds", "steps_true", "policy",
                        "execute", "horizon", "instruction"])
     H = a.horizon or sim.MAX_STEPS["libero_10"]
     for task in a.tasks:
@@ -539,7 +539,8 @@ def cmd_solo(a) -> None:
             obs, t = run_step(env, runner, obs, info, None, None, H, frames, execute_n(a))
             succ = int(env.check_success())
             save_video(frames, d / f"video_{'ok' if succ else 'fail'}.mp4")
-            row = dict(task=task, scene=i, success=succ, steps=t, robot_seconds=round(t / 20, 1),
+            row = dict(task=task, scene=i, success=succ, success_step=t if succ else "", steps=t,
+                       robot_seconds=round(t / 20, 1),
                        seconds=round(time.time() - t0, 1), steps_true=json.dumps([pred_holds(env, g) for g in preds]),
                        policy=a.policy, execute=execute_n(a), horizon=H, instruction=lang)
             out.writerow(row)
@@ -552,7 +553,8 @@ def cmd_episode(a) -> None:
     runner = make_runner(a)
     vla = a.policy != "ours"
     pointer = None if (a.oracle_targets or vla) else Pointer(a.pointer, device="cpu")
-    out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "llm_calls", "llm_seconds",
+    out = open_out(a, ["task", "scene", "success", "success_step", "steps", "robot_seconds", "seconds", "llm_calls",
+                       "llm_seconds",
                        "prompt_tokens", "completion_tokens", "n_skill", "skills", "steps_true", "end_reason", "agent_claimed_success",
                        "false_success", "targets", "policy", "execute"])
     H = a.horizon or sim.MAX_STEPS["libero_10"]
@@ -627,8 +629,8 @@ def cmd_episode(a) -> None:
             save_video(frames, d / f"video_{'ok' if succ else 'fail'}.mp4")
             if a.final_size:      # done-check at full resolution: the final scene, both cameras, plus the sim state
                 save_final(env, d, a.final_size)
-            row = dict(task=task, scene=i, success=succ, steps=t, robot_seconds=round(t / 20, 1),
-                       seconds=round(time.time() - t0, 1), llm_calls=chat.n, llm_seconds=round(chat.seconds, 1),
+            row = dict(task=task, scene=i, success=succ, success_step=t if succ else "", steps=t,
+                       robot_seconds=round(t / 20, 1), seconds=round(time.time() - t0, 1), llm_calls=chat.n, llm_seconds=round(chat.seconds, 1),
                        prompt_tokens=chat.prompt_tokens, completion_tokens=chat.completion_tokens,
                        n_skill=len(skills), skills=json.dumps(skills),
                        steps_true=json.dumps([pred_holds(env, g) for g in preds]), end_reason=end,
@@ -682,7 +684,8 @@ def main() -> None:
                     help="actions executed per chunk; 0 = 8 for ours, the checkpoint's own eval setting for a VLA")
     ap.add_argument("--render-size", type=int, default=sim.RAW_SIZE,
                     help="env render size; the VLAs were trained on 256 px renders (ours: 128)")
-    ap.add_argument("--horizon", type=int, default=0, help="robot steps per episode; 0 = LIBERO-10's 520")
+    ap.add_argument("--horizon", type=int, default=0, help="robot steps per episode; 0 = LIBERO-10's 520. Research 429 (Dec 21 22:58): every scored row "
+                         "(L1-L3, L2s, L3s) uses 720; success_step gives the 520 cut as a secondary column")
     ap.add_argument("--seam", choices=("home", "home_backoff", "none"), default="home",
                     help="between steps: return to the start pose (home), the same after opening fully and backing "
                          "straight off 6 cm (home_backoff, Adi Dec 4 moka seam fix), or start where the last step ended")
