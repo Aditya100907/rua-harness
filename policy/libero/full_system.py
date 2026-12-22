@@ -6,6 +6,12 @@ step's 3D target, the whole-task 3D policy (arm A, points_3d_dist) executes it.
     python -m policy.libero.full_system step  --ckpt CKPT --pointer CKPT --tasks 0 2 3 --scenes 3 --video 3  # gate 1 c
     python -m policy.libero.full_system check --tasks 0 2 3              # gate 1 e
     python -m policy.libero.full_system episode --ckpt CKPT --pointer CKPT --tasks 0 2 3 --scenes 1 --video 1  # gates 2-5
+    python -m policy.libero.full_system episode --policy pi05 --vla 127.0.0.1:6101 --render-size 256 ...  # 429 L2/L3
+    python -m policy.libero.full_system solo --policy groot17 --vla 127.0.0.1:6101 --render-size 256 ...   # 429 L2s/L3s
+
+--policy pi05|groot17 (research 429): the same agent, skills, step budgets and seam, but the step runs a public LIBERO
+VLA (policy/libero/vla.py) given the step's libero_90 task language; no pointer. `solo` runs the VLA alone on the full
+LIBERO-10 instruction (the matched control), until task success or --horizon.
 
 Skills: the 13 libero_90 tasks arm A was trained on, named to the LLM by their instruction. A chosen skill fixes the
 policy's task statistics, its command text (prims.command_text of that task's BDDL goal) and the words the pointer
@@ -99,11 +105,18 @@ def skill_info(key: str) -> dict:
     place = spec["place"]
     words_place = None if place is None else human(place_name(place))
     info = {"key": "libero_90/" + key, "goal": [x.lower() for x in g], "spec": spec,
-            "kv_text": P.command_text(spec), "grasp_words": human(spec["target"]) if spec["pred"] in ("on", "in")
+            "kv_text": P.command_text(spec), "language": libero90_language(key), "grasp_words": human(spec["target"]) if spec["pred"] in ("on", "in")
             else P.command_text(spec).split(" object ", 1)[1], "place_words": words_place,
             "budget": step_budget("libero_90/" + key)}
     _SKILL_CACHE[key] = info
     return info
+
+
+def libero90_language(name: str) -> str:
+    """The libero_90 task's own instruction (what a sentence policy is given for this skill)."""
+    from libero.libero import benchmark
+    bm = benchmark.get_benchmark_dict()["libero_90"]()
+    return bm.get_task([bm.get_task(i).name for i in range(bm.n_tasks)].index(name)).language
 
 
 def step_budget(task_key: str) -> int:
@@ -168,8 +181,8 @@ def err_cm(a, b) -> float | None:
 
 
 # ------------------------------------------------------------------ env and policy
-def make(task: int):
-    env = sim.make_env(bddl_path("libero_10", L10[task]), size=sim.RAW_SIZE)
+def make(task: int, size: int = sim.RAW_SIZE):
+    env = sim.make_env(bddl_path("libero_10", L10[task]), size=size)
     from libero.libero import benchmark
     bm = benchmark.get_benchmark_dict()["libero_10"]()
     tid = [bm.get_task(i).name for i in range(bm.n_tasks)].index(L10[task])
@@ -187,7 +200,7 @@ def reset(env, states, i: int):
 def run_step(env, runner, obs, info: dict, grasp, place, budget: int, frames=None, execute: int = 8):
     """One skill with the given base-frame points; stops on its budget or the whole task's success."""
     runner.env = env
-    runner.set_task(info["key"], info["kv_text"])
+    runner.set_task(info["key"], info["language"] if getattr(runner, "sentence", False) else info["kv_text"])
     runner.set_points(info["kv_text"], grasp, place)
     t = 0
     while t < budget:
@@ -487,17 +500,64 @@ def cmd_check(a) -> None:
 
 
 # ------------------------------------------------------------------ full episode (gates 2-5)
+def make_runner(a):
+    """Ours (arm A checkpoint) or a public VLA through its server (research 429)."""
+    if a.policy == "ours":
+        from policy.libero.eval import LiberoPolicyRunner
+        return LiberoPolicyRunner(a.ckpt, device="cpu")
+    from policy.libero.vla import VLARunner
+    r = VLARunner(a.vla, a.policy)
+    print("VLA", a.policy, r.info, "execute", a.execute, "render", a.render_size, flush=True)
+    return r
+
+
+def execute_n(a) -> int:
+    if a.execute:
+        return a.execute
+    from policy.libero.vla import EXECUTE
+    return EXECUTE.get(a.policy, 8)
+
+
+def cmd_solo(a) -> None:
+    """Matched control (429 L2s/L3s): the VLA alone on the full LIBERO-10 instruction, no agent, no seams, until the
+    task succeeds or --horizon steps."""
+    runner = make_runner(a)
+    out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "steps_true", "policy",
+                       "execute", "horizon", "instruction"])
+    H = a.horizon or sim.MAX_STEPS["libero_10"]
+    for task in a.tasks:
+        env, states, lang = make(task, a.render_size)
+        preds = [step_pred(env, skill_info(k)) for k in EXPECTED[task]["steps"]]
+        for i in range(a.start, a.start + a.scenes):
+            t0 = time.time()
+            d = Path(a.epdir) / f"solo_t{task}_s{i}"
+            d.mkdir(parents=True, exist_ok=True)
+            obs = reset(env, states, i)
+            runner.seed, runner.calls = 1000 * task + i, 0
+            frames = [] if i - a.start < a.video else None
+            info = {"key": "libero_10/" + L10[task], "kv_text": lang, "language": lang}
+            obs, t = run_step(env, runner, obs, info, None, None, H, frames, execute_n(a))
+            succ = int(env.check_success())
+            save_video(frames, d / f"video_{'ok' if succ else 'fail'}.mp4")
+            row = dict(task=task, scene=i, success=succ, steps=t, robot_seconds=round(t / 20, 1),
+                       seconds=round(time.time() - t0, 1), steps_true=json.dumps([pred_holds(env, g) for g in preds]),
+                       policy=a.policy, execute=execute_n(a), horizon=H, instruction=lang)
+            out.writerow(row)
+            print("SOLO", row, flush=True)
+        env.close()
+
+
 def cmd_episode(a) -> None:
-    from policy.libero.eval import LiberoPolicyRunner
     from policy.pointer import Pointer
-    runner = LiberoPolicyRunner(a.ckpt, device="cpu")
-    pointer = None if a.oracle_targets else Pointer(a.pointer, device="cpu")
+    runner = make_runner(a)
+    vla = a.policy != "ours"
+    pointer = None if (a.oracle_targets or vla) else Pointer(a.pointer, device="cpu")
     out = open_out(a, ["task", "scene", "success", "steps", "robot_seconds", "seconds", "llm_calls", "llm_seconds",
                        "prompt_tokens", "completion_tokens", "n_skill", "skills", "steps_true", "end_reason", "agent_claimed_success",
-                       "false_success", "targets"])
-    H = sim.MAX_STEPS["libero_10"]
+                       "false_success", "targets", "policy", "execute"])
+    H = a.horizon or sim.MAX_STEPS["libero_10"]
     for task in a.tasks:
-        env, states, lang = make(task)
+        env, states, lang = make(task, a.render_size)
         preds = [step_pred(env, skill_info(k)) for k in EXPECTED[task]["steps"]]
         for i in range(a.start, a.start + a.scenes):
             t0 = time.time()
@@ -507,6 +567,8 @@ def cmd_episode(a) -> None:
             (d / "steps.jsonl").unlink(missing_ok=True)
             chat = chat_from_args(a, d / "calls.jsonl")
             obs = reset(env, states, i)
+            if vla:
+                runner.seed, runner.calls = 1000 * task + i, 0
             home = (np.asarray(obs["robot0_eef_pos"], np.float64).copy(), np.asarray(obs["robot0_eef_quat"], np.float64).copy())
             frames = [] if i - a.start < a.video else None
             msgs = [system_msg(), images_msg(obs, f"Instruction: {lang}")]
@@ -523,14 +585,16 @@ def cmd_episode(a) -> None:
                 info = skill_info(k)
                 g = step_pred(env, info)
                 og, op = (None, None) if g is None else oracle_points(env, g)
-                if pointer is None and g is not None:
+                if vla:                 # the VLA gets the sentence only; simulator points are logged for grading
+                    gp, pp, tg = og, op, None
+                elif pointer is None and g is not None:
                     gp, pp, tg = og, op, None
                 elif pointer is None:
                     gp, pp, tg = None, None, None
                 else:
                     tg = step_targets(pointer, env, obs, info)
                     gp, pp = tg["grasp"]["xyz"], (None if tg["place"] is None else tg["place"]["xyz"])
-                if gp is None:
+                if gp is None and not vla:
                     rec = {"call": chat.n, "skill": skill_text(k), "skipped": "no grasp point"}
                     msgs.append(images_msg(obs, "The skill could not run (no target found). Choose again."))
                 else:
@@ -542,7 +606,7 @@ def cmd_episode(a) -> None:
                         t += hu
                         seam = {"steps": hu, "err_cm": herr, "contact_steps": htouch}
                     budget = min(info["budget"], H - t)
-                    obs, used = run_step(env, runner, obs, info, gp, pp, budget, frames)
+                    obs, used = run_step(env, runner, obs, info, gp, pp, budget, frames, execute_n(a))
                     t += used
                     rec = {"call": chat.n, "skill": skill_text(k), "used": used, "budget": budget,
                            "grasp": gp, "place": pp, "oracle_grasp": og, "oracle_place": op,
@@ -569,7 +633,8 @@ def cmd_episode(a) -> None:
                        n_skill=len(skills), skills=json.dumps(skills),
                        steps_true=json.dumps([pred_holds(env, g) for g in preds]), end_reason=end,
                        agent_claimed_success=int(end == "llm_done"), false_success=int(end == "llm_done" and not succ),
-                       targets="oracle" if pointer is None else "pointer")
+                       targets="none" if vla else ("oracle" if pointer is None else "pointer"), policy=a.policy,
+                       execute=execute_n(a))
             out.writerow(row)
             print("EPISODE", row, flush=True)
         env.close()
@@ -595,7 +660,7 @@ def open_out(a, cols):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("plan", "point", "step", "check", "episode"))
+    ap.add_argument("cmd", choices=("plan", "point", "step", "check", "episode", "solo"))
     ap.add_argument("--tasks", type=int, nargs="+", default=sorted(L10))
     ap.add_argument("--scenes", type=int, default=5)
     ap.add_argument("--start", type=int, default=0)
@@ -610,6 +675,14 @@ def main() -> None:
     ap.add_argument("--final-size", type=int, default=0, help="episode: save the final front/wrist images at this size "
                     "and the sim state (done-check at full resolution); 0 = off")
     ap.add_argument("--max-calls", type=int, default=6)
+    ap.add_argument("--policy", choices=("ours", "pi05", "groot17"), default="ours",
+                    help="episode/solo: the step policy; pi05/groot17 = public LIBERO VLA via --vla (research 429)")
+    ap.add_argument("--vla", default="127.0.0.1:6101", help="VLA server address (policy/libero/vla.py serve)")
+    ap.add_argument("--execute", type=int, default=0,
+                    help="actions executed per chunk; 0 = 8 for ours, the checkpoint's own eval setting for a VLA")
+    ap.add_argument("--render-size", type=int, default=sim.RAW_SIZE,
+                    help="env render size; the VLAs were trained on 256 px renders (ours: 128)")
+    ap.add_argument("--horizon", type=int, default=0, help="robot steps per episode; 0 = LIBERO-10's 520")
     ap.add_argument("--seam", choices=("home", "home_backoff", "none"), default="home",
                     help="between steps: return to the start pose (home), the same after opening fully and backing "
                          "straight off 6 cm (home_backoff, Adi Dec 4 moka seam fix), or start where the last step ended")
@@ -623,7 +696,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--note", default="")
     a = ap.parse_args()
-    {"plan": cmd_plan, "point": cmd_point, "step": cmd_step, "check": cmd_check, "episode": cmd_episode}[a.cmd](a)
+    {"plan": cmd_plan, "point": cmd_point, "step": cmd_step, "check": cmd_check, "episode": cmd_episode,
+     "solo": cmd_solo}[a.cmd](a)
 
 
 if __name__ == "__main__":
