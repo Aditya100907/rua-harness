@@ -102,6 +102,10 @@ def parse_args(argv=None):
     ap.add_argument("--init-from", default=None,
                     help="start from this checkpoint (e.g. a converted research checkpoint, policy/research_ckpt.py); "
                          "its folder's norm_stats.json is used, not recomputed")
+    ap.add_argument("--init-new-task-stats", action="store_true",
+                    help="with --init-from: --tasks missing from the init's norm_stats.json get their own q01/q99 "
+                         "(recomputed over their frames; the init's z-score stage is kept) instead of an error. "
+                         "R6 real-arm fine-tuning (research 430). Off: unchanged")
     ap.add_argument("--quantiles", default="recompute", choices=["recompute", "dataset"],
                     help="stage-1 q01/q99: recompute over training frames, or the dataset's shipped meta/stats.json")
     ap.add_argument("--composite-tasks", nargs="*", default=[],
@@ -228,6 +232,23 @@ def save_ckpt(policy, out: Path, step: int, fmt: str = "sentence") -> Path:
     return p
 
 
+def add_new_task_stats(stats: dict, tasks: list[str], episodes: dict | None, quantiles: str = "recompute") -> dict:
+    """--init-new-task-stats (R6, research 430): tasks the init checkpoint never saw (e.g. real-arm tasks) get their
+    own stage-1 q01/q99 over their training frames; the init's z-score stage is kept, so the checkpoint's
+    normalizers stay as trained. Constant (padded) dims stay constant (Quantile.valid: unit range) and decode back exactly."""
+    from policy.data import load_task_table, norm_stats_from_arrays
+    for t in tasks:
+        tb = load_task_table(t)
+        keep = (episodes or {}).get(t)
+        s, a = tb["states"], tb["actions"]
+        if keep is not None:
+            rows = np.concatenate([np.arange(tb["starts"][e], tb["starts"][e] + tb["lens"][e]) for e in keep])
+            s, a = s[rows], a[rows]
+        stats["per_task"][t] = norm_stats_from_arrays({t: (s, a)}, stats.get("clip", 0.0), quantiles)["per_task"][t]
+        print(f"init-new-task-stats: {t} q01/q99 from its {len(a)} frames (z-score from --init-from)", flush=True)
+    return stats
+
+
 def main(argv=None) -> None:
     import sys
     av = list(sys.argv[1:] if argv is None else argv)
@@ -275,8 +296,11 @@ def main(argv=None) -> None:
         stats = load_norm_stats(Path(args.init_from).parent / "norm_stats.json")
         missing = [t for t in args.tasks + [paths.source_task(t) for t in list(args.self_tasks) + list(args.mg_tasks)]
                    if t not in stats["per_task"]]
-        if missing:
-            raise ValueError(f"--init-from stats lack tasks {missing}")
+        new_tasks = [t for t in missing if t in args.tasks] if args.init_new_task_stats else []
+        if [t for t in missing if t not in new_tasks]:
+            raise ValueError(f"--init-from stats lack tasks {[t for t in missing if t not in new_tasks]}")
+    else:
+        new_tasks = []
     os.environ["RUA_MG_EPISODES"] = str(args.mg_episodes)   # read by policy.data (inherited by workers)
     os.environ["RUA_MG_EPISODES_TASK"] = args.mg_episodes_task
     if args.frames_base:
@@ -295,6 +319,8 @@ def main(argv=None) -> None:
         pe = train_episodes(args.tasks, Path(args.primitives_dir), args.prim_holdout)
         episodes = {t: [e for e in pe[t] if episodes is None or e in set(episodes.get(t, pe[t]))]
                     for t in args.tasks} | {k: v for k, v in (episodes or {}).items() if k not in pe}
+    if new_tasks:
+        add_new_task_stats(stats, new_tasks, episodes, args.quantiles)
     from policy.model import wrap_dataset
     ds = RoboCasaDataset(args.tasks + list(args.self_tasks) + list(args.pre_tasks) + list(args.mg_tasks), cams=tuple(args.cams), norm_stats=stats, episodes=episodes,
                          use_video=args.video, clip=args.clip_norm, quantiles=args.quantiles,
