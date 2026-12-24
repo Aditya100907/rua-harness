@@ -2,7 +2,8 @@
 
 Input, one folder per episode, <raw>/<Task>/ep_000, ep_001, ... (what the recorder writes, 20 Hz, T frames):
   episode.json   {"sentence": "Open the drawer.", "skill": "open", "object": "drawer", "target": null, "source": null,
-                  "clicks": {"grasp": ["left", u, v], "place": null}}   pixels of the RAW colour image, first frame
+                  "clicks": {"grasp": ["left", u, v], "place": null},   pixels of the RAW colour image, first frame
+                  "layout": 7}   start layout id (optional; `split` keeps demos of one layout on one side)
   lowdim.npz     eef_pos [T,3] m and eef_quat [T,4] xyzw: gripper tool point in the robot base frame
                  gripper_open [T]: 0 closed .. 1 fully open
                  act_pos [T,3] m and act_rot [T,3] rad (axis-angle): the commanded motion of this step, base frame
@@ -18,6 +19,8 @@ Output under <out> (RUA_DATA=<out>):
 
     python -m policy.realarm convert --raw RAW --out OUT --tasks RealOpenDrawer RealMugToBin
     python -m policy.realarm check --out OUT --tasks RealOpenDrawer RealMugToBin     # reads it back as training does
+    python -m policy.realarm split --out OUT --tasks ... --held 5       # OUT/splits/train.json (--episodes-json), held.json
+    python -m policy.realarm openloop --out OUT --run RUN_DIR            # held-out action error of every ckpt_*.pt in RUN_DIR
 
 Images: centre crop to a square, then 256x256 (colour averaged; depth takes the nearest reading, never a mix of two
 surfaces). The base is the world frame. Actions are stored in simulator controller units: 1 = 5 cm or 0.5 rad per step;
@@ -142,7 +145,7 @@ def label(task: str, ep: int, e: dict) -> dict:
     return {"episode": ep, "task": task, "method": "click", "grasp_world": out["grasp"], "place_world": out["place"],
             "command": {"skill": cmd.skill, "object": vars(cmd.object), "target": vars(cmd.target) if cmd.target else None,
                         "source": cmd.source, "direction": None, "max_seconds": cmd.max_seconds},
-            "kv_text": to_policy_text(cmd), "lang": i["sentence"], "clicks": i["clicks"], "n_frames": len(e["eef_pos"])}
+            "kv_text": to_policy_text(cmd), "lang": i["sentence"], "clicks": i["clicks"], "layout": i.get("layout"), "n_frames": len(e["eef_pos"])}
 
 
 def write_mp4(path: Path, frames: np.ndarray, fps: int = FPS) -> None:
@@ -268,15 +271,120 @@ def check_task(out: Path, task: str) -> dict:
             "gripper_to_grasp_target_cm_max": round(float(np.max(tip)), 1), "texts": pmd.instructions() + ds.instructions()}
 
 
+def split(out: Path, tasks: list[str], held: int = 5, seed: int = 0) -> dict:
+    """At least `held` demos per task kept out of training, whole start layouts at a time (two demos of one layout look
+    alike, so one of them in training would make the held-out error too good). Both policies use the same files."""
+    from policy.label_commands import load_labels
+    tr, he = {}, {}
+    for t in tasks:
+        by: dict = {}
+        for lb in load_labels(t, Path(out) / "labels"):
+            by.setdefault(("ep", lb["episode"]) if lb.get("layout") is None else ("layout", lb["layout"]), []).append(lb["episode"])
+        keys, h = sorted(by, key=str), []
+        for i in np.random.default_rng(seed).permutation(len(keys)):
+            if len(h) >= held:
+                break
+            h += by[keys[i]]
+        he[t] = sorted(h)
+        tr[t] = sorted(e for v in by.values() for e in v if e not in set(h))
+        if not tr[t]:
+            raise ValueError(f"{t}: nothing left to train on")
+    d = Path(out) / "splits"
+    d.mkdir(parents=True, exist_ok=True)
+    for n, x in (("train", tr), ("held", he)):
+        if (d / f"{n}.json").exists():
+            raise FileExistsError(f"{d / n}.json exists; both policies must share one split")
+        (d / f"{n}.json").write_text(json.dumps(x, indent=1))
+    return {"train": {k: len(v) for k, v in tr.items()}, "held": he}
+
+
+def group_errors(pred: np.ndarray, true: np.ndarray, execute: int = 8) -> dict:
+    """[N, 16, 12] raw actions -> mean errors over the executed steps: position (cm per step, 3D distance), rotation
+    (degrees per step, norm of the axis-angle difference), share of steps with the right gripper command."""
+    p, q = pred[:, :execute], true[:, :execute]
+    return {"pos_err_cm": float(np.linalg.norm(p[..., 5:8] - q[..., 5:8], axis=-1).mean() * POS_UNIT_M * 100),
+            "rot_err_deg": float(np.rad2deg(np.linalg.norm(p[..., 8:11] - q[..., 8:11], axis=-1).mean() * ROT_UNIT_RAD)),
+            "gripper_right": float(((p[..., 11] > 0) == (q[..., 11] > 0)).mean())}
+
+
+def openloop(out: Path, run: Path, device: str = "cuda", stride: int = 4) -> list[dict]:
+    """Every checkpoint of a run against the held-out demos, one CSV row per checkpoint and task (<run>/openloop_held.csv). The
+    policy gets what training gave it (its own images and command, no target noise) and acts as at test time (z0 = 0,
+    one step). `mean_*`: the same errors for always playing the training demos' mean action."""
+    import csv
+    import torch
+    os.environ.update(RUA_DATA=str(out), RUA_FRAMES=str(Path(out) / "frames"), RUA_DEPTH=str(Path(out) / "depth"))
+    from policy.data import RoboCasaDataset, load_norm_stats, task_quantiles
+    from policy.model import load_policy
+    from policy.variants import CommandDataset, prep_images
+    run = Path(run)
+    cfg = json.loads((run / "config.json").read_text())
+    if cfg["objective"] != "mse":
+        raise ValueError(f"objective {cfg['objective']}: only mse policies act with z0 = 0")
+    held = json.loads((Path(out) / "splits" / "held.json").read_text())
+    if not cfg.get("episodes_json"):
+        raise ValueError(f"{run} trained without --episodes-json: no demo is held out")
+    train = json.loads(Path(cfg["episodes_json"]).read_text())
+    for t in cfg["tasks"]:
+        if set(train[t]) & set(held[t]):
+            raise ValueError(f"{t}: episodes {sorted(set(train[t]) & set(held[t]))} are in training and held out")
+    stats, rows = load_norm_stats(run / "norm_stats.json"), []
+    data = {}
+    for t in cfg["tasks"]:
+        ds = RoboCasaDataset([t], cams=tuple(cfg["cams"]), norm_stats=stats, episodes={t: held[t]})
+        d = ds if cfg["format"] == "sentence" else CommandDataset(ds, cfg["format"], labels_dir=Path(out) / "labels", point_noise_cm=0)
+        tb = ds.tables[0]
+        mean = np.concatenate([tb["actions"][tb["starts"][e]:tb["starts"][e] + tb["lens"][e]] for e in train[t]]).mean(0)
+        data[t] = (d, ds, range(0, len(d), stride), mean)
+    cks = sorted(run.glob("ckpt_???????.pt"))
+    if not cks:
+        raise FileNotFoundError(f"no ckpt_*.pt in {run}")
+    for ck in cks:
+        pol = load_policy(ck).to(device).eval()
+        for t, (d, ds, idx, mean) in data.items():
+            qa, P, Q = task_quantiles(stats, t)[1], [], []
+            for i in idx:
+                x = d[i]
+                pol.set_instruction(x["text"])
+                with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16, enabled=device.startswith("cuda")):
+                    a = pol.act(prep_images(torch.as_tensor(x["images"])[None].to(device), size=SIZE),
+                                torch.as_tensor(x["state"])[None].to(device), nfe=1, z0=torch.zeros(1, 16, 12, device=device))
+                P.append(qa.unnormalize(a[0].float().cpu().numpy()))
+                Q.append(ds.raw(i)["actions"])
+            P, Q = np.stack(P), np.stack(Q)
+            m = group_errors(np.broadcast_to(mean, Q.shape), Q)
+            rows.append({"run": run.name, "format": cfg["format"], "step": int(ck.stem.split("_")[1]), "task": t, "demos": len(held[t]),
+                         "samples": len(P), **{k: round(v, 4) for k, v in group_errors(P, Q).items()},
+                         **{f"mean_{k}": round(v, 4) for k, v in m.items()}})
+            print("HELD", json.dumps(rows[-1]), flush=True)
+        del pol
+    with open(run / "openloop_held.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["convert", "check"])
+    ap.add_argument("cmd", choices=["convert", "check", "split", "openloop"])
     ap.add_argument("--raw")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--tasks", nargs="+", required=True)
+    ap.add_argument("--tasks", nargs="+", default=[])
+    ap.add_argument("--held", type=int, default=5)
+    ap.add_argument("--run", help="openloop: a training run folder (ckpt_*.pt, config.json, norm_stats.json)")
+    ap.add_argument("--device", default="cuda")
     a = ap.parse_args()
-    for t in a.tasks:
-        print(json.dumps(convert_task(Path(a.raw), Path(a.out), t) if a.cmd == "convert" else check_task(Path(a.out), t)))
+    out = Path(a.out)
+    if a.cmd == "openloop":
+        openloop(out, Path(a.run), a.device)
+    elif not a.tasks:
+        ap.error("--tasks is needed")
+    elif a.cmd == "split":
+        print(json.dumps(split(out, a.tasks, a.held)))
+    else:
+        for t in a.tasks:
+            print(json.dumps(convert_task(Path(a.raw), out, t) if a.cmd == "convert" else check_task(out, t)))
 
 
 if __name__ == "__main__":

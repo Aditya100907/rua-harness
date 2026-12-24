@@ -42,7 +42,7 @@ def write_raw(root, task, n=3, place=False, clock=True, **over):
         wrist = np.stack([look_down(0.5 + 0.002 * t, 0.02 * k, 0.6, 0.01 * t) for t in range(T)])
         a = np.linspace(0, 1, T)[:, None]
         a = a * a * (3 - 2 * a)                                # speeds up, slows down; a side swing differs per episode
-        eef = START * (1 - a) + GRASP * a + np.array([0, 0.03 * (k + 1), 0]) * np.sin(np.pi * a)
+        eef = START * (1 - a) + GRASP * a + np.array([0, 0.03 * (1 + k % 3), 0]) * np.sin(np.pi * a)
         low = dict(eef_pos=eef, eef_quat=np.tile(R.from_euler("x", 180, degrees=True).as_quat(), (T, 1)),
                    gripper_open=np.linspace(1, 0, T), act_pos=np.gradient(eef, axis=0), act_rot=0.01 * np.sin(np.arange(T))[:, None] * np.array([1, 2, 3]),
                    act_close=(np.arange(T) > 15).astype(float), K_left=K, K_wrist=K, T_base_cam_left=left, T_base_cam_wrist=wrist)
@@ -50,7 +50,7 @@ def write_raw(root, task, n=3, place=False, clock=True, **over):
         np.savez(d / "lowdim.npz", **low)
         info = {"sentence": "Pick up the mug and place it in the bin." if place else "Open the drawer.",
                 "skill": "pick_place" if place else "open", "object": "mug" if place else "drawer", "target": "bin" if place else None,
-                "source": "table" if place else None,
+                "source": "table" if place else None, "layout": k // 2,
                 "clicks": {"grasp": ["left", *pixel(GRASP, left)], "place": ["left", *pixel(PLACE, left)] if place else None}}
         info.update(over.get("info", {}))
         (d / "episode.json").write_text(json.dumps(info))
@@ -156,3 +156,51 @@ def test_bad_recordings_stop(tmp_path, over, msg):
     write_raw(tmp_path / "raw", "RealOpenDrawer", n=1, **over)
     with pytest.raises(ValueError, match=msg):
         ra.convert_task(tmp_path / "raw", tmp_path / "out", "RealOpenDrawer")
+
+
+def test_split_keeps_layouts_together_and_feeds_training(tmp_path, monkeypatch):
+    write_raw(tmp_path / "raw", "RealOpenDrawer", n=8)                  # layouts 0 0 1 1 2 2 3 3
+    out = tmp_path / "out"
+    ra.convert_task(tmp_path / "raw", out, "RealOpenDrawer")
+    r = ra.split(out, ["RealOpenDrawer"], held=3)
+    h = r["held"]["RealOpenDrawer"]
+    assert len(h) == 4 and all((e ^ 1) in h for e in h)                  # both demos of a layout, or neither
+    tr = json.loads((out / "splits" / "train.json").read_text())
+    assert sorted(tr["RealOpenDrawer"] + h) == list(range(8))
+    with pytest.raises(FileExistsError):
+        ra.split(out, ["RealOpenDrawer"])
+    monkeypatch.setenv("RUA_DATA", str(out))
+    monkeypatch.setenv("RUA_FRAMES", str(out / "frames"))
+    from policy import train
+    from policy.data import RoboCasaDataset, load_task_table
+    st = train.add_new_task_stats({"per_task": {}, "zscore": {}, "clip": 0.0}, ["RealOpenDrawer"], tr)   # with --episodes-json
+    tb = load_task_table("RealOpenDrawer")
+    rows = np.concatenate([np.arange(e * T, e * T + T) for e in tr["RealOpenDrawer"]])
+    assert np.allclose(st["per_task"]["RealOpenDrawer"]["action"]["q99"], np.quantile(tb["actions"][rows], 0.99, 0))
+    ds = RoboCasaDataset(["RealOpenDrawer"], cams=ra.CAMS, episodes=tr)
+    assert set(ds.index[:, 1]) == set(tr["RealOpenDrawer"])
+
+
+def test_group_errors_units():
+    t = np.zeros((2, 16, 12))
+    p = t.copy()
+    p[..., 5] = 0.2                    # 0.2 units = 1 cm
+    p[..., 9] = np.deg2rad(3) / 0.5
+    t[..., 11] = 1
+    p[..., 11] = np.where(np.arange(16) < 2, -1, 1)
+    p[:, 8:] = 99                      # after the 8 executed steps: ignored
+    e = ra.group_errors(p, t)
+    assert np.isclose(e["pos_err_cm"], 1) and np.isclose(e["rot_err_deg"], 3) and np.isclose(e["gripper_right"], 0.75)
+
+
+def test_openloop_refuses_a_leaky_or_missing_split(tmp_path):
+    out, run = tmp_path / "out", tmp_path / "run"
+    (out / "splits").mkdir(parents=True)
+    run.mkdir()
+    (out / "splits" / "held.json").write_text(json.dumps({"A": [1, 2]}))
+    (tmp_path / "tr.json").write_text(json.dumps({"A": [0, 2]}))
+    cfg = {"objective": "mse", "tasks": ["A"], "cams": ["left", "wrist"], "format": "sentence", "episodes_json": None}
+    for ej, msg in ((None, "no demo is held out"), (str(tmp_path / "tr.json"), "in training and held out")):
+        (run / "config.json").write_text(json.dumps({**cfg, "episodes_json": ej}))
+        with pytest.raises(ValueError, match=msg):
+            ra.openloop(out, run, "cpu")
