@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t3,0,0,0,42.57,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.77,mse,zero,0.0,,1
+libero_object_swap_t3,1,1,1,30.32,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,184,skill pick place object bbq sauce to basket,libero_object_swap,13.64,mse,zero,0.0,,1
+libero_object_swap_t3,2,2,0,42.46,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.88,mse,zero,0.0,,1
+libero_object_swap_t3,3,3,0,42.36,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.49,mse,zero,0.0,,1
+libero_object_swap_t3,4,4,0,42.41,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.94,mse,zero,0.0,,1
+libero_object_swap_t3,5,5,1,22.75,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,129,skill pick place object bbq sauce to basket,libero_object_swap,10.3,mse,zero,0.0,,1
+libero_object_swap_t3,6,6,0,42.86,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.94,mse,zero,0.0,,1
+libero_object_swap_t3,7,7,0,42.19,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.47,mse,zero,0.0,,1
+libero_object_swap_t3,8,8,0,42.97,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.84,mse,zero,0.0,,1
+libero_object_swap_t3,9,9,1,36.19,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,229,skill pick place object bbq sauce to basket,libero_object_swap,17.47,mse,zero,0.0,,1
+libero_object_swap_t3,10,10,0,42.76,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object bbq sauce to basket,libero_object_swap,20.71,mse,zero,0.0,,1

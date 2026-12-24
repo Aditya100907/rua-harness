@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_swap_t5,0,0,0,57.31,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.17,mse,zero,0.0,,1
+libero_spatial_swap_t5,1,1,0,57.54,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.07,mse,zero,0.0,,1
+libero_spatial_swap_t5,2,2,0,56.75,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.11,mse,zero,0.0,,1
+libero_spatial_swap_t5,3,3,0,57.05,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.04,mse,zero,0.0,,1
+libero_spatial_swap_t5,4,4,0,57.85,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.02,mse,zero,0.0,,1
+libero_spatial_swap_t5,5,5,0,56.72,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.09,mse,zero,0.0,,1
+libero_spatial_swap_t5,6,6,0,56.41,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,10.59,mse,zero,0.0,,1
+libero_spatial_swap_t5,7,7,0,56.63,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,10.77,mse,zero,0.0,,1
+libero_spatial_swap_t5,8,8,0,57.44,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,10.99,mse,zero,0.0,,1
+libero_spatial_swap_t5,9,9,0,56.51,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,10.75,mse,zero,0.0,,1
+libero_spatial_swap_t5,10,10,0,57.32,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl on the ramekin and place it on the plate,libero_spatial_swap,11.16,mse,zero,0.0,,1

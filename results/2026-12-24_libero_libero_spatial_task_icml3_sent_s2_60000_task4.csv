@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_task_t4,0,0,0,40.12,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.83,mse,zero,0.0,,1
+libero_spatial_task_t4,1,1,0,39.72,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.62,mse,zero,0.0,,1
+libero_spatial_task_t4,2,2,0,39.88,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.95,mse,zero,0.0,,1
+libero_spatial_task_t4,3,3,0,39.69,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.67,mse,zero,0.0,,1
+libero_spatial_task_t4,4,4,0,40.02,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.86,mse,zero,0.0,,1
+libero_spatial_task_t4,5,5,0,40.39,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,14.14,mse,zero,0.0,,1
+libero_spatial_task_t4,6,6,0,39.51,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,14.26,mse,zero,0.0,,1
+libero_spatial_task_t4,7,7,0,39.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,13.59,mse,zero,0.0,,1
+libero_spatial_task_t4,8,8,0,40.25,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,14.26,mse,zero,0.0,,1
+libero_spatial_task_t4,9,9,0,40.4,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,14.05,mse,zero,0.0,,1
+libero_spatial_task_t4,10,10,0,40.92,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,Pick the akita black bowl on the top of the wooden cabinet and place it on the plate,libero_spatial_task,14.13,mse,zero,0.0,,1

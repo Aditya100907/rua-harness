@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t4,0,0,0,66.97,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,19.46,mse,zero,0.0,,1
+libero_goal_task_t4,1,1,0,66.17,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,18.82,mse,zero,0.0,,1
+libero_goal_task_t4,2,2,0,63.3,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,17.84,mse,zero,0.0,,1
+libero_goal_task_t4,3,3,0,64.27,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,18.64,mse,zero,0.0,,1
+libero_goal_task_t4,4,4,0,64.88,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,18.99,mse,zero,0.0,,1
+libero_goal_task_t4,5,5,0,65.08,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,18.77,mse,zero,0.0,,1
+libero_goal_task_t4,6,6,0,66.71,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,19.37,mse,zero,0.0,,1
+libero_goal_task_t4,7,7,0,65.73,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,18.45,mse,zero,0.0,,1
+libero_goal_task_t4,8,8,0,66.63,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,19.5,mse,zero,0.0,,1
+libero_goal_task_t4,9,9,0,63.59,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,19.0,mse,zero,0.0,,1
+libero_goal_task_t4,10,10,0,67.18,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object plate to wooden cabinet 1 top side,libero_goal_task,19.06,mse,zero,0.0,,1

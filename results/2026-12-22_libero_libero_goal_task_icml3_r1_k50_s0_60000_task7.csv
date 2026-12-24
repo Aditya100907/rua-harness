@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t7,0,0,1,13.18,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,45,skill turn off object flat stove,libero_goal_task,4.69,mse,zero,0.0,,1
+libero_goal_task_t7,1,1,1,13.17,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,48,skill turn off object flat stove,libero_goal_task,4.16,mse,zero,0.0,,1
+libero_goal_task_t7,2,2,1,11.73,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,44,skill turn off object flat stove,libero_goal_task,3.88,mse,zero,0.0,,1
+libero_goal_task_t7,3,3,0,66.05,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill turn off object flat stove,libero_goal_task,27.06,mse,zero,0.0,,1
+libero_goal_task_t7,4,4,1,12.06,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,44,skill turn off object flat stove,libero_goal_task,3.9,mse,zero,0.0,,1
+libero_goal_task_t7,5,5,1,13.08,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,44,skill turn off object flat stove,libero_goal_task,4.58,mse,zero,0.0,,1
+libero_goal_task_t7,6,6,1,13.06,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,43,skill turn off object flat stove,libero_goal_task,4.07,mse,zero,0.0,,1
+libero_goal_task_t7,7,7,1,13.91,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,50,skill turn off object flat stove,libero_goal_task,4.82,mse,zero,0.0,,1
+libero_goal_task_t7,8,8,1,13.49,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,46,skill turn off object flat stove,libero_goal_task,4.01,mse,zero,0.0,,1
+libero_goal_task_t7,9,9,1,12.77,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,41,skill turn off object flat stove,libero_goal_task,4.54,mse,zero,0.0,,1
+libero_goal_task_t7,10,10,1,13.03,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,43,skill turn off object flat stove,libero_goal_task,4.09,mse,zero,0.0,,1

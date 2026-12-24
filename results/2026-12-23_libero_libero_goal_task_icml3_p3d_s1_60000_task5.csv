@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t5,0,0,1,42.51,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,180,skill pick place object cream cheese to main table stove,libero_goal_task,12.49,mse,zero,0.0,,1
+libero_goal_task_t5,1,1,1,19.58,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,69,skill pick place object cream cheese to main table stove,libero_goal_task,4.94,mse,zero,0.0,,1
+libero_goal_task_t5,2,2,1,22.58,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,86,skill pick place object cream cheese to main table stove,libero_goal_task,5.97,mse,zero,0.0,,1
+libero_goal_task_t5,3,3,0,64.21,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill pick place object cream cheese to main table stove,libero_goal_task,19.44,mse,zero,0.0,,1
+libero_goal_task_t5,4,4,1,36.41,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,151,skill pick place object cream cheese to main table stove,libero_goal_task,10.02,mse,zero,0.0,,1
+libero_goal_task_t5,5,5,1,31.64,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,133,skill pick place object cream cheese to main table stove,libero_goal_task,8.72,mse,zero,0.0,,1
+libero_goal_task_t5,6,6,1,21.15,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,78,skill pick place object cream cheese to main table stove,libero_goal_task,5.42,mse,zero,0.0,,1
+libero_goal_task_t5,7,7,1,25.13,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,97,skill pick place object cream cheese to main table stove,libero_goal_task,7.04,mse,zero,0.0,,1
+libero_goal_task_t5,8,8,1,20.53,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,75,skill pick place object cream cheese to main table stove,libero_goal_task,5.38,mse,zero,0.0,,1
+libero_goal_task_t5,9,9,0,65.2,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill pick place object cream cheese to main table stove,libero_goal_task,19.67,mse,zero,0.0,,1
+libero_goal_task_t5,10,10,0,63.44,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill pick place object cream cheese to main table stove,libero_goal_task,19.17,mse,zero,0.0,,1

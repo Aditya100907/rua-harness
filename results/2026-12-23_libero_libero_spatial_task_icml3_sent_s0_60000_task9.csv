@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_task_t9,0,0,0,48.98,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.09,mse,zero,0.0,,1
+libero_spatial_task_t9,1,1,0,49.83,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.18,mse,zero,0.0,,1
+libero_spatial_task_t9,2,2,0,49.46,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,9.46,mse,zero,0.0,,1
+libero_spatial_task_t9,3,3,0,50.87,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.24,mse,zero,0.0,,1
+libero_spatial_task_t9,4,4,0,48.68,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.63,mse,zero,0.0,,1
+libero_spatial_task_t9,5,5,0,50.03,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.2,mse,zero,0.0,,1
+libero_spatial_task_t9,6,6,0,50.3,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,9.93,mse,zero,0.0,,1
+libero_spatial_task_t9,7,7,0,49.68,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,9.79,mse,zero,0.0,,1
+libero_spatial_task_t9,8,8,0,50.61,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.11,mse,zero,0.0,,1
+libero_spatial_task_t9,9,9,1,35.97,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,150,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,7.04,mse,zero,0.0,,1
+libero_spatial_task_t9,10,10,0,49.73,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl on the stove and place it on the plate,libero_spatial_task,10.04,mse,zero,0.0,,1

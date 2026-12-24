@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_swap_t4,0,0,0,69.59,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,25.71,mse,zero,0.0,,1
+libero_goal_swap_t4,1,1,0,68.96,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.28,mse,zero,0.0,,1
+libero_goal_swap_t4,2,2,0,68.54,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.14,mse,zero,0.0,,1
+libero_goal_swap_t4,3,3,0,66.91,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,25.12,mse,zero,0.0,,1
+libero_goal_swap_t4,4,4,0,70.08,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.19,mse,zero,0.0,,1
+libero_goal_swap_t4,5,5,0,69.84,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.28,mse,zero,0.0,,1
+libero_goal_swap_t4,6,6,0,68.35,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,25.42,mse,zero,0.0,,1
+libero_goal_swap_t4,7,7,0,68.32,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.32,mse,zero,0.0,,1
+libero_goal_swap_t4,8,8,0,68.71,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,24.77,mse,zero,0.0,,1
+libero_goal_swap_t4,9,9,0,68.84,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,26.03,mse,zero,0.0,,1
+libero_goal_swap_t4,10,10,0,69.38,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the bowl on top of the cabinet,libero_goal_swap,27.44,mse,zero,0.0,,1

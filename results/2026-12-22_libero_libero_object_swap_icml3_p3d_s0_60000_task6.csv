@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t6,0,0,0,44.5,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,21.16,mse,zero,0.0,,1
+libero_object_swap_t6,1,1,0,44.66,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,21.06,mse,zero,0.0,,1
+libero_object_swap_t6,2,2,0,43.86,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.58,mse,zero,0.0,,1
+libero_object_swap_t6,3,3,0,43.43,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.78,mse,zero,0.0,,1
+libero_object_swap_t6,4,4,0,44.42,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,21.0,mse,zero,0.0,,1
+libero_object_swap_t6,5,5,0,43.81,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.95,mse,zero,0.0,,1
+libero_object_swap_t6,6,6,0,44.18,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.95,mse,zero,0.0,,1
+libero_object_swap_t6,7,7,0,43.92,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.87,mse,zero,0.0,,1
+libero_object_swap_t6,8,8,0,43.76,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.75,mse,zero,0.0,,1
+libero_object_swap_t6,9,9,0,44.05,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.98,mse,zero,0.0,,1
+libero_object_swap_t6,10,10,0,44.89,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,280,skill pick place object butter to basket,libero_object_swap,20.84,mse,zero,0.0,,1

@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_swap_t7,0,0,0,88.9,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.94,mse,zero,0.0,,1
+libero_goal_swap_t7,1,1,0,85.46,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.0,mse,zero,0.0,,1
+libero_goal_swap_t7,2,2,0,87.51,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.52,mse,zero,0.0,,1
+libero_goal_swap_t7,3,3,0,86.03,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.23,mse,zero,0.0,,1
+libero_goal_swap_t7,4,4,0,90.14,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.98,mse,zero,0.0,,1
+libero_goal_swap_t7,5,5,0,86.7,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.54,mse,zero,0.0,,1
+libero_goal_swap_t7,6,6,0,87.3,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.38,mse,zero,0.0,,1
+libero_goal_swap_t7,7,7,0,87.64,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.71,mse,zero,0.0,,1
+libero_goal_swap_t7,8,8,0,89.27,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.93,mse,zero,0.0,,1
+libero_goal_swap_t7,9,9,0,87.56,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.86,mse,zero,0.0,,1
+libero_goal_swap_t7,10,10,0,86.04,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,300,skill turn on object flat stove,libero_goal_swap,23.2,mse,zero,0.0,,1

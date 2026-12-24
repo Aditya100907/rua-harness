@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_swap_t6,0,0,0,46.57,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.75,mse,zero,0.0,,1
+libero_spatial_swap_t6,1,1,0,46.28,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.7,mse,zero,0.0,,1
+libero_spatial_swap_t6,2,2,0,46.23,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.48,mse,zero,0.0,,1
+libero_spatial_swap_t6,3,3,0,45.47,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,13.89,mse,zero,0.0,,1
+libero_spatial_swap_t6,4,4,0,45.81,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.57,mse,zero,0.0,,1
+libero_spatial_swap_t6,5,5,0,45.78,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.39,mse,zero,0.0,,1
+libero_spatial_swap_t6,6,6,0,45.84,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.56,mse,zero,0.0,,1
+libero_spatial_swap_t6,7,7,0,49.8,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.19,mse,zero,0.0,,1
+libero_spatial_swap_t6,8,8,0,46.28,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.61,mse,zero,0.0,,1
+libero_spatial_swap_t6,9,9,0,46.23,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.53,mse,zero,0.0,,1
+libero_spatial_swap_t6,10,10,0,45.6,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,220,pick up the black bowl next to the cookie box and place it on the plate,libero_spatial_swap,14.5,mse,zero,0.0,,1

@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t3,0,0,0,51.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,20.06,mse,zero,0.0,,1
+libero_goal_task_t3,1,1,0,50.39,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.96,mse,zero,0.0,,1
+libero_goal_task_t3,2,2,0,51.03,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.63,mse,zero,0.0,,1
+libero_goal_task_t3,3,3,0,49.6,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.42,mse,zero,0.0,,1
+libero_goal_task_t3,4,4,0,52.03,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,20.71,mse,zero,0.0,,1
+libero_goal_task_t3,5,5,0,50.14,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.41,mse,zero,0.0,,1
+libero_goal_task_t3,6,6,0,50.93,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,20.16,mse,zero,0.0,,1
+libero_goal_task_t3,7,7,0,50.54,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,20.04,mse,zero,0.0,,1
+libero_goal_task_t3,8,8,0,50.53,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.88,mse,zero,0.0,,1
+libero_goal_task_t3,9,9,0,50.12,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,19.98,mse,zero,0.0,,1
+libero_goal_task_t3,10,10,0,51.68,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,300,Open the top layer of the drawer and put the cream cheese inside,libero_goal_task,20.17,mse,zero,0.0,,1

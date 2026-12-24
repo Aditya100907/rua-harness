@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_task_t9,0,0,0,45.13,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.7,mse,zero,0.0,,1
+libero_object_task_t9,1,1,0,47.2,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.93,mse,zero,0.0,,1
+libero_object_task_t9,2,2,0,44.83,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.55,mse,zero,0.0,,1
+libero_object_task_t9,3,3,0,45.31,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.71,mse,zero,0.0,,1
+libero_object_task_t9,4,4,0,45.92,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.87,mse,zero,0.0,,1
+libero_object_task_t9,5,5,0,46.33,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.69,mse,zero,0.0,,1
+libero_object_task_t9,6,6,0,45.65,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.72,mse,zero,0.0,,1
+libero_object_task_t9,7,7,0,45.29,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.68,mse,zero,0.0,,1
+libero_object_task_t9,8,8,0,44.69,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.53,mse,zero,0.0,,1
+libero_object_task_t9,9,9,0,46.66,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.67,mse,zero,0.0,,1
+libero_object_task_t9,10,10,0,45.71,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the chocolate pudding and place it in the basket,libero_object_task,13.62,mse,zero,0.0,,1

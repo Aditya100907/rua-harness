@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_task_t6,0,0,0,45.49,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,13.45,mse,zero,0.0,,1
+libero_object_task_t6,1,1,0,45.69,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,13.7,mse,zero,0.0,,1
+libero_object_task_t6,2,2,0,43.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.53,mse,zero,0.0,,1
+libero_object_task_t6,3,3,0,45.36,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,13.67,mse,zero,0.0,,1
+libero_object_task_t6,4,4,0,44.61,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,13.66,mse,zero,0.0,,1
+libero_object_task_t6,5,5,0,43.5,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.45,mse,zero,0.0,,1
+libero_object_task_t6,6,6,0,43.33,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.72,mse,zero,0.0,,1
+libero_object_task_t6,7,7,0,43.12,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.58,mse,zero,0.0,,1
+libero_object_task_t6,8,8,0,42.66,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.4,mse,zero,0.0,,1
+libero_object_task_t6,9,9,0,44.56,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.69,mse,zero,0.0,,1
+libero_object_task_t6,10,10,0,42.91,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,280,Pick the orange juice and place it in the basket,libero_object_task,12.38,mse,zero,0.0,,1

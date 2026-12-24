@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t7,0,0,1,13.29,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,44,Turn off the stove,libero_goal_task,2.33,mse,zero,0.0,,1
+libero_goal_task_t7,1,1,1,12.98,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,41,Turn off the stove,libero_goal_task,2.4,mse,zero,0.0,,1
+libero_goal_task_t7,2,2,1,13.98,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,47,Turn off the stove,libero_goal_task,2.53,mse,zero,0.0,,1
+libero_goal_task_t7,3,3,1,13.34,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,43,Turn off the stove,libero_goal_task,2.45,mse,zero,0.0,,1
+libero_goal_task_t7,4,4,1,13.53,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,45,Turn off the stove,libero_goal_task,2.39,mse,zero,0.0,,1
+libero_goal_task_t7,5,5,1,13.79,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,48,Turn off the stove,libero_goal_task,2.4,mse,zero,0.0,,1
+libero_goal_task_t7,6,6,1,13.45,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,45,Turn off the stove,libero_goal_task,2.51,mse,zero,0.0,,1
+libero_goal_task_t7,7,7,1,13.22,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,44,Turn off the stove,libero_goal_task,2.37,mse,zero,0.0,,1
+libero_goal_task_t7,8,8,1,13.77,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,48,Turn off the stove,libero_goal_task,2.35,mse,zero,0.0,,1
+libero_goal_task_t7,9,9,1,13.23,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,45,Turn off the stove,libero_goal_task,2.33,mse,zero,0.0,,1
+libero_goal_task_t7,10,10,1,13.02,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,42,Turn off the stove,libero_goal_task,2.39,mse,zero,0.0,,1

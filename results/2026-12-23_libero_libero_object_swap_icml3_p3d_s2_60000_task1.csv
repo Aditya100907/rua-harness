@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t1,0,0,0,41.54,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.34,mse,zero,0.0,,1
+libero_object_swap_t1,1,1,0,39.95,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.22,mse,zero,0.0,,1
+libero_object_swap_t1,2,2,0,40.63,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.07,mse,zero,0.0,,1
+libero_object_swap_t1,3,3,0,40.08,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.31,mse,zero,0.0,,1
+libero_object_swap_t1,4,4,0,41.01,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.53,mse,zero,0.0,,1
+libero_object_swap_t1,5,5,0,40.87,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.35,mse,zero,0.0,,1
+libero_object_swap_t1,6,6,0,40.23,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.5,mse,zero,0.0,,1
+libero_object_swap_t1,7,7,0,40.13,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.25,mse,zero,0.0,,1
+libero_object_swap_t1,8,8,0,39.98,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.22,mse,zero,0.0,,1
+libero_object_swap_t1,9,9,0,40.39,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.41,mse,zero,0.0,,1
+libero_object_swap_t1,10,10,0,42.22,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,280,skill pick place object cream cheese to basket,libero_object_swap,19.22,mse,zero,0.0,,1

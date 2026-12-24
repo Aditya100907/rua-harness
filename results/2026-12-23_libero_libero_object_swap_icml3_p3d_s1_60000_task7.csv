@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t7,0,0,0,46.22,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,22.0,mse,zero,0.0,,1
+libero_object_swap_t7,1,1,0,46.77,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.61,mse,zero,0.0,,1
+libero_object_swap_t7,2,2,0,45.96,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.46,mse,zero,0.0,,1
+libero_object_swap_t7,3,3,0,46.84,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,22.19,mse,zero,0.0,,1
+libero_object_swap_t7,4,4,0,47.06,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,22.04,mse,zero,0.0,,1
+libero_object_swap_t7,5,5,0,45.85,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.76,mse,zero,0.0,,1
+libero_object_swap_t7,6,6,0,46.21,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.83,mse,zero,0.0,,1
+libero_object_swap_t7,7,7,0,46.23,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.95,mse,zero,0.0,,1
+libero_object_swap_t7,8,8,0,46.2,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,22.16,mse,zero,0.0,,1
+libero_object_swap_t7,9,9,0,45.25,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.27,mse,zero,0.0,,1
+libero_object_swap_t7,10,10,0,46.01,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object milk to basket,libero_object_swap,21.62,mse,zero,0.0,,1

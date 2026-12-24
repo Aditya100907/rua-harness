@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_task_t2,0,0,0,48.09,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.16,mse,zero,0.0,,1
+libero_object_task_t2,1,1,0,48.85,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.44,mse,zero,0.0,,1
+libero_object_task_t2,2,2,0,48.18,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.69,mse,zero,0.0,,1
+libero_object_task_t2,3,3,0,48.43,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.86,mse,zero,0.0,,1
+libero_object_task_t2,4,4,0,48.64,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.88,mse,zero,0.0,,1
+libero_object_task_t2,5,5,0,48.22,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.89,mse,zero,0.0,,1
+libero_object_task_t2,6,6,0,48.84,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.59,mse,zero,0.0,,1
+libero_object_task_t2,7,7,0,47.75,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.68,mse,zero,0.0,,1
+libero_object_task_t2,8,8,0,48.19,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.57,mse,zero,0.0,,1
+libero_object_task_t2,9,9,0,48.5,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.67,mse,zero,0.0,,1
+libero_object_task_t2,10,10,0,49.36,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,280,Pick the tomato sauce and place it in the basket,libero_object_task,20.96,mse,zero,0.0,,1

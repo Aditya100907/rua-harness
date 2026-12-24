@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t3,0,0,0,63.46,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.95,mse,zero,0.0,,1
+libero_goal_task_t3,1,1,0,67.0,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,26.35,mse,zero,0.0,,1
+libero_goal_task_t3,2,2,0,63.34,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.92,mse,zero,0.0,,1
+libero_goal_task_t3,3,3,0,58.5,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.74,mse,zero,0.0,,1
+libero_goal_task_t3,4,4,0,64.63,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,26.48,mse,zero,0.0,,1
+libero_goal_task_t3,5,5,0,62.41,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.77,mse,zero,0.0,,1
+libero_goal_task_t3,6,6,0,59.41,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.26,mse,zero,0.0,,1
+libero_goal_task_t3,7,7,0,60.27,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.66,mse,zero,0.0,,1
+libero_goal_task_t3,8,8,0,63.52,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,26.35,mse,zero,0.0,,1
+libero_goal_task_t3,9,9,0,63.43,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.51,mse,zero,0.0,,1
+libero_goal_task_t3,10,10,0,59.45,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,300,skill pick place object cream cheese to wooden cabinet,libero_goal_task,25.8,mse,zero,0.0,,1

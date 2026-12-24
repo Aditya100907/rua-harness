@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_swap_t8,0,0,0,73.25,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.92,mse,zero,0.0,,1
+libero_goal_swap_t8,1,1,0,72.04,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.65,mse,zero,0.0,,1
+libero_goal_swap_t8,2,2,0,70.13,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,19.81,mse,zero,0.0,,1
+libero_goal_swap_t8,3,3,0,71.77,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.52,mse,zero,0.0,,1
+libero_goal_swap_t8,4,4,0,69.67,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,19.64,mse,zero,0.0,,1
+libero_goal_swap_t8,5,5,0,73.5,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,21.2,mse,zero,0.0,,1
+libero_goal_swap_t8,6,6,0,71.34,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.44,mse,zero,0.0,,1
+libero_goal_swap_t8,7,7,0,69.4,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.01,mse,zero,0.0,,1
+libero_goal_swap_t8,8,8,0,70.78,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.49,mse,zero,0.0,,1
+libero_goal_swap_t8,9,9,0,71.34,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,19.81,mse,zero,0.0,,1
+libero_goal_swap_t8,10,10,0,71.53,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object akita black bowl to plate,libero_goal_swap,20.41,mse,zero,0.0,,1

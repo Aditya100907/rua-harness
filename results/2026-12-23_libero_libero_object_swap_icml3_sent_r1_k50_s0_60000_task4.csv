@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t4,0,0,0,43.61,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,19.11,mse,zero,0.0,,1
+libero_object_swap_t4,1,1,0,44.13,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,19.61,mse,zero,0.0,,1
+libero_object_swap_t4,2,2,0,41.43,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,17.93,mse,zero,0.0,,1
+libero_object_swap_t4,3,3,0,41.99,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.31,mse,zero,0.0,,1
+libero_object_swap_t4,4,4,0,41.32,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.33,mse,zero,0.0,,1
+libero_object_swap_t4,5,5,0,41.27,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.39,mse,zero,0.0,,1
+libero_object_swap_t4,6,6,0,42.59,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,17.98,mse,zero,0.0,,1
+libero_object_swap_t4,7,7,0,41.21,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.22,mse,zero,0.0,,1
+libero_object_swap_t4,8,8,0,42.17,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.46,mse,zero,0.0,,1
+libero_object_swap_t4,9,9,0,41.45,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,18.63,mse,zero,0.0,,1
+libero_object_swap_t4,10,10,0,40.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,280,pick up the ketchup and place it in the basket,libero_object_swap,17.52,mse,zero,0.0,,1

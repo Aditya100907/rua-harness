@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t0,0,0,0,50.12,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.17,mse,zero,0.0,,1
+libero_object_swap_t0,1,1,0,51.16,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.93,mse,zero,0.0,,1
+libero_object_swap_t0,2,2,0,50.32,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.55,mse,zero,0.0,,1
+libero_object_swap_t0,3,3,0,51.54,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,24.43,mse,zero,0.0,,1
+libero_object_swap_t0,4,4,0,50.17,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.31,mse,zero,0.0,,1
+libero_object_swap_t0,5,5,0,50.34,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.68,mse,zero,0.0,,1
+libero_object_swap_t0,6,6,0,50.66,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.94,mse,zero,0.0,,1
+libero_object_swap_t0,7,7,0,50.43,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.61,mse,zero,0.0,,1
+libero_object_swap_t0,8,8,0,50.35,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.65,mse,zero,0.0,,1
+libero_object_swap_t0,9,9,0,50.16,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.64,mse,zero,0.0,,1
+libero_object_swap_t0,10,10,0,50.88,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s1,280,skill pick place object alphabet soup to basket,libero_object_swap,23.84,mse,zero,0.0,,1

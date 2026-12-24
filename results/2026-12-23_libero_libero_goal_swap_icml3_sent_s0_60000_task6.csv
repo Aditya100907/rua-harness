@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_swap_t6,0,0,0,56.53,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.58,mse,zero,0.0,,1
+libero_goal_swap_t6,1,1,0,57.54,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,22.05,mse,zero,0.0,,1
+libero_goal_swap_t6,2,2,0,57.61,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.93,mse,zero,0.0,,1
+libero_goal_swap_t6,3,3,0,57.63,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,22.04,mse,zero,0.0,,1
+libero_goal_swap_t6,4,4,0,58.57,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.48,mse,zero,0.0,,1
+libero_goal_swap_t6,5,5,0,60.3,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,22.06,mse,zero,0.0,,1
+libero_goal_swap_t6,6,6,0,57.35,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,22.34,mse,zero,0.0,,1
+libero_goal_swap_t6,7,7,0,57.61,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.52,mse,zero,0.0,,1
+libero_goal_swap_t6,8,8,0,59.11,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.09,mse,zero,0.0,,1
+libero_goal_swap_t6,9,9,0,57.92,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.91,mse,zero,0.0,,1
+libero_goal_swap_t6,10,10,0,59.44,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,300,put the cream cheese in the bowl,libero_goal_swap,21.76,mse,zero,0.0,,1

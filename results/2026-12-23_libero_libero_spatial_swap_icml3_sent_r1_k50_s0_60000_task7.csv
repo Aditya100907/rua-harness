@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_swap_t7,0,0,1,30.86,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,126,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.9,mse,zero,0.0,,1
+libero_spatial_swap_t7,1,1,1,30.24,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,122,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.73,mse,zero,0.0,,1
+libero_spatial_swap_t7,2,2,1,31.13,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,128,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.95,mse,zero,0.0,,1
+libero_spatial_swap_t7,3,3,1,30.51,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,126,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.87,mse,zero,0.0,,1
+libero_spatial_swap_t7,4,4,1,32.28,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,133,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,6.15,mse,zero,0.0,,1
+libero_spatial_swap_t7,5,5,1,30.93,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,128,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.93,mse,zero,0.0,,1
+libero_spatial_swap_t7,6,6,1,31.69,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,132,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,6.15,mse,zero,0.0,,1
+libero_spatial_swap_t7,7,7,1,32.99,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,137,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,6.5,mse,zero,0.0,,1
+libero_spatial_swap_t7,8,8,1,30.36,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,124,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,5.85,mse,zero,0.0,,1
+libero_spatial_swap_t7,9,9,1,32.24,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,134,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,6.17,mse,zero,0.0,,1
+libero_spatial_swap_t7,10,10,1,31.62,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_r1_k50_s0,129,pick up the black bowl on the stove and place it on the plate,libero_spatial_swap,6.19,mse,zero,0.0,,1

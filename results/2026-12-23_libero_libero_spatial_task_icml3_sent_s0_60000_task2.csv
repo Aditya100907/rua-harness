@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_spatial_task_t2,0,0,0,51.17,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.79,mse,zero,0.0,,1
+libero_spatial_task_t2,1,1,0,50.67,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,15.96,mse,zero,0.0,,1
+libero_spatial_task_t2,2,2,0,52.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.41,mse,zero,0.0,,1
+libero_spatial_task_t2,3,3,0,51.4,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.21,mse,zero,0.0,,1
+libero_spatial_task_t2,4,4,0,53.09,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.46,mse,zero,0.0,,1
+libero_spatial_task_t2,5,5,0,52.26,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.9,mse,zero,0.0,,1
+libero_spatial_task_t2,6,6,0,52.23,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.27,mse,zero,0.0,,1
+libero_spatial_task_t2,7,7,0,52.28,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.68,mse,zero,0.0,,1
+libero_spatial_task_t2,8,8,0,51.47,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.51,mse,zero,0.0,,1
+libero_spatial_task_t2,9,9,0,52.31,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.38,mse,zero,0.0,,1
+libero_spatial_task_t2,10,10,0,51.18,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s0,220,Pick the akita black bowl next to the plate and place it on the plate,libero_spatial_task,16.69,mse,zero,0.0,,1

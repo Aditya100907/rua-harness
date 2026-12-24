@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t6,0,0,0,65.33,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,15.2,mse,zero,0.0,,1
+libero_goal_task_t6,1,1,0,64.38,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,15.09,mse,zero,0.0,,1
+libero_goal_task_t6,2,2,0,66.64,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.56,mse,zero,0.0,,1
+libero_goal_task_t6,3,3,0,64.53,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.65,mse,zero,0.0,,1
+libero_goal_task_t6,4,4,0,60.66,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.52,mse,zero,0.0,,1
+libero_goal_task_t6,5,5,0,61.46,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.64,mse,zero,0.0,,1
+libero_goal_task_t6,6,6,0,62.11,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.43,mse,zero,0.0,,1
+libero_goal_task_t6,7,7,0,62.98,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.71,mse,zero,0.0,,1
+libero_goal_task_t6,8,8,0,64.77,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.81,mse,zero,0.0,,1
+libero_goal_task_t6,9,9,0,65.74,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.84,mse,zero,0.0,,1
+libero_goal_task_t6,10,10,0,62.58,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s1,300,put the wine bottle in the bowl,libero_goal_task,14.65,mse,zero,0.0,,1

@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_swap_t2,0,0,0,40.8,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.37,mse,zero,0.0,,1
+libero_object_swap_t2,1,1,0,41.23,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.53,mse,zero,0.0,,1
+libero_object_swap_t2,2,2,0,40.29,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,16.99,mse,zero,0.0,,1
+libero_object_swap_t2,3,3,0,40.74,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.34,mse,zero,0.0,,1
+libero_object_swap_t2,4,4,0,40.6,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.35,mse,zero,0.0,,1
+libero_object_swap_t2,5,5,0,39.51,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.21,mse,zero,0.0,,1
+libero_object_swap_t2,6,6,0,39.87,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,16.85,mse,zero,0.0,,1
+libero_object_swap_t2,7,7,0,40.41,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.58,mse,zero,0.0,,1
+libero_object_swap_t2,8,8,0,40.51,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.46,mse,zero,0.0,,1
+libero_object_swap_t2,9,9,0,39.81,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,16.97,mse,zero,0.0,,1
+libero_object_swap_t2,10,10,0,40.98,0,0,0,0,bf2ab2fa,60000,sentence,icml3_sent_s2,280,pick up the salad dressing and place it in the basket,libero_object_swap,17.1,mse,zero,0.0,,1

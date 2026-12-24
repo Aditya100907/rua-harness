@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_task_t1,0,0,0,65.56,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,27.08,mse,zero,0.0,,1
+libero_goal_task_t1,1,1,0,62.39,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,25.42,mse,zero,0.0,,1
+libero_goal_task_t1,2,2,0,62.31,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,25.14,mse,zero,0.0,,1
+libero_goal_task_t1,3,3,0,64.01,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.34,mse,zero,0.0,,1
+libero_goal_task_t1,4,4,0,62.21,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.34,mse,zero,0.0,,1
+libero_goal_task_t1,5,5,0,67.64,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,27.42,mse,zero,0.0,,1
+libero_goal_task_t1,6,6,0,67.3,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.13,mse,zero,0.0,,1
+libero_goal_task_t1,7,7,0,63.8,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.07,mse,zero,0.0,,1
+libero_goal_task_t1,8,8,0,64.55,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.73,mse,zero,0.0,,1
+libero_goal_task_t1,9,9,0,67.35,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.05,mse,zero,0.0,,1
+libero_goal_task_t1,10,10,0,66.5,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s0,300,skill pick place object plate to flat stove 1 cook,libero_goal_task,26.25,mse,zero,0.0,,1

@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_object_task_t3,0,0,0,42.75,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.17,mse,zero,0.0,,1
+libero_object_task_t3,1,1,0,43.22,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.49,mse,zero,0.0,,1
+libero_object_task_t3,2,2,0,42.66,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.04,mse,zero,0.0,,1
+libero_object_task_t3,3,3,0,43.01,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.41,mse,zero,0.0,,1
+libero_object_task_t3,4,4,0,43.05,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.38,mse,zero,0.0,,1
+libero_object_task_t3,5,5,0,43.36,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.46,mse,zero,0.0,,1
+libero_object_task_t3,6,6,0,42.69,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.2,mse,zero,0.0,,1
+libero_object_task_t3,7,7,1,24.7,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,147,skill pick place object ketchup to basket,libero_object_task,11.08,mse,zero,0.0,,1
+libero_object_task_t3,8,8,0,43.17,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.51,mse,zero,0.0,,1
+libero_object_task_t3,9,9,0,42.98,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.37,mse,zero,0.0,,1
+libero_object_task_t3,10,10,0,43.27,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_r1_k50_s0,280,skill pick place object ketchup to basket,libero_object_task,20.58,mse,zero,0.0,,1

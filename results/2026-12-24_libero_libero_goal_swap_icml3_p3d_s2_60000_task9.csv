@@ -1,0 +1,12 @@
+task,episode,seed,success,seconds,llm_calls,input_tokens,output_tokens,cost_usd,code_commit,checkpoint_step,format,run_id,steps,instruction,suite,model_seconds,objective,z0,fixture_err_cm,grasp_shift_xyz,fresh_env
+libero_goal_swap_t9,0,0,0,67.31,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.1,mse,zero,0.0,,1
+libero_goal_swap_t9,1,1,0,69.79,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.34,mse,zero,0.0,,1
+libero_goal_swap_t9,2,2,0,67.81,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,19.87,mse,zero,0.0,,1
+libero_goal_swap_t9,3,3,0,71.0,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.35,mse,zero,0.0,,1
+libero_goal_swap_t9,4,4,0,68.91,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,19.74,mse,zero,0.0,,1
+libero_goal_swap_t9,5,5,0,68.34,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,19.95,mse,zero,0.0,,1
+libero_goal_swap_t9,6,6,0,66.25,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,19.44,mse,zero,0.0,,1
+libero_goal_swap_t9,7,7,0,65.57,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,19.44,mse,zero,0.0,,1
+libero_goal_swap_t9,8,8,0,70.08,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.7,mse,zero,0.0,,1
+libero_goal_swap_t9,9,9,0,67.0,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.01,mse,zero,0.0,,1
+libero_goal_swap_t9,10,10,0,68.39,0,0,0,0,bf2ab2fa,60000,points_3d_dist,icml3_p3d_s2,300,skill pick place object wine bottle to wine rack,libero_goal_swap,20.16,mse,zero,0.0,,1
