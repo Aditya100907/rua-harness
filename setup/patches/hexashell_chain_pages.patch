@@ -1,0 +1,41 @@
+--- a/hexashell/benches/robocasa/protocol.py
++++ b/hexashell/benches/robocasa/protocol.py
+@@ -56,6 +56,11 @@
+ #: rua-harness chains -> (chain of policy/ladder.py, the RoboCasa task whose environment it runs in)
+ CHAINS = {"ChainCab": ("cab", "PickPlaceCounterToCabinet"), "ChainSink": ("sink", "PickPlaceSinkToCounter"),
+           "ChainFix": ("fix", "TurnOnSinkFaucet")}
++#: the RoboCasa tasks of a chain's steps, in ALPHABETICAL order (not the chain's: the order is the agent's to find).
++#: Their guidance pages go on the chain's card (research 460)
++CHAIN_PAGES = {"ChainCab": ("OpenCabinet", "OpenDrawer", "PickPlaceCounterToCabinet"),
++               "ChainSink": ("OpenCabinet", "PickPlaceSinkToCounter", "TurnOnSinkFaucet"),
++               "ChainFix": ("OpenCabinet", "OpenDrawer", "TurnOnSinkFaucet")}
+ HORIZON = {task: steps for tasks in TASKS.values() for task, steps in tasks}
+ TASK_SET = {task: name for name, tasks in TASKS.items() for task, _ in tasks}
+ 
+--- a/hexashell/benches/robocasa/session.py
++++ b/hexashell/benches/robocasa/session.py
+@@ -76,10 +76,20 @@
+         lines.append(f"Pictures 1-{len(shown)} below: {words}, at the start; they stay in the conversation.")
+         used = {"task": self.task, "skill": False}
+         if settings.skills:
+-            text = skill(self.task)
+-            if text:
+-                lines += ["", "## Notes for this task", "", text]
+-                used["skill"] = True
++            pages = P.CHAIN_PAGES.get(self.task)
++            if pages:  # rua-harness chains: the pages of the three step tasks
++                texts = [skill(t) for t in pages]
++                if not all(texts):
++                    raise FileNotFoundError(f"guidance page missing for {self.task}: {pages}")
++                lines += ["", "## Notes for parts of this task", "",
++                          "These pages cover parts of this task. They are in alphabetical order; the step limits in them are those of "
++                          "each part on its own.", "", "\n\n".join(texts)]
++                used["skill"], used["pages"] = True, list(pages)
++            else:
++                text = skill(self.task)
++                if text:
++                    lines += ["", "## Notes for this task", "", text]
++                    used["skill"] = True
+         return "\n".join(lines) + "\n", used
+ 
+     def result_fields(self, verdict: dict) -> dict[str, Any]:

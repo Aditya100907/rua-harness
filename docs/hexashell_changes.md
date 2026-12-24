@@ -171,3 +171,19 @@ So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `secon
 **Checks.** Fresh scenes equal ours on 15 of 15 seeds (5 per chain, 7000+; layout, style, objects, every joint and body), RoboCasa b4684e6 against 425684d. Start states equal ours on 15 of 15. The three checks agree with ours on 33 of 33 saved states (six solved endings included), and an untouched scene gives no on all three chains (jobs 38439475, 38441637).
 
 **SAM 3.** `hexashell_sam3_cpu.patch` (2d) is applied to this copy too.
+
+### 2g. Guidance pages for the chains, and the settings of the agent-alone rows (research 460, Dec 24 2026)
+**Why.** HexaShell's reported RoboCasa365 success is 85.6% with a page of guidance per task and 59.3% without (GPT-6-Astra; its README). A chain has no page of its own, so the row with pages needs the pages of the chain's steps.
+
+**Where.** Our copy only, patch `setup/patches/hexashell_chain_pages.patch`, on top of 2f. The pages themselves are unchanged.
+
+| file | change |
+|---|---|
+| `hexashell/benches/robocasa/protocol.py` | `CHAIN_PAGES`: the three step tasks of each chain, in alphabetical order (not the chain's order) |
+| `hexashell/benches/robocasa/session.py` | with `skills` on, a chain's card gets those three pages under "Notes for parts of this task" and one line: "These pages cover parts of this task. They are in alphabetical order; the step limits in them are those of each part on its own." A missing page stops the episode. Single tasks and runs with `skills` off are unchanged |
+
+**Settings (environment variables, no code change).** Both rows: `max_tokens` 32000 (default 8192), `reasoning_effort` xhigh (default high), `max_turns` 150 (100 for composite tasks), `history_reasoning` off. Row P: pages on, picture window 20/14. Row N: pages off, 50/30. Everything else is HexaShell's default.
+
+**Why not the defaults.** In the first wiring check (job 38472847, 8192 tokens per reply) four replies of the cabinet chain were all reasoning, cut at the limit, and the episode ended after 112 of 2986 steps.
+
+**Learned-policy tool.** `run_skill` is not in this copy: commit 0a2099b has no such call in its code, prompts or RoboCasa pages.
