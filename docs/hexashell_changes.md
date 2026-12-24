@@ -155,3 +155,19 @@ So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `secon
 **What changes.** Nothing in HexaShell's code or prompts. Our bridge (`policy/hexashell_tool/casa.py`, `run_on_casa`) reads `$RUA_SKILL_HOME` (in the server's env file); when it is 1, each `run_skill` call first drives the gripper to the task's home pose (`policy/home_poses.json`, from `policy/homing.py compute`) with the env's own arm controller, through `CasaSim.step` (so the steps count in HexaShell's episode and its success check runs on each), base still, gripper opened (`$RUA_SKILL_HOME_GRIP=keep` keeps a closed gripper closed), at most 100 motion steps (`$RUA_SKILL_HOME_STEPS`), stopping within 1 cm and 0.05 rad, then 5 still steps. The policy's step limit is then capped by the steps left. The homing record (steps, start and end error) goes in the `policy` field of the `run_skill` event in events.jsonl, which the model does not see; the `Skill` the model gets is unchanged (its `steps` are the policy's own; `steps_left` includes the homing steps). `$RUA_SKILL_HOME=start` (added Nov 29 evening) homes only on a call at the episode's first step; the policy-alone script uses it, since its scripted cell re-calls run_skill every 30 s and re-homing would reset the arm (and open the gripper) mid-task. With `$RUA_SKILL_HOME` unset or 0 (the default), behaviour is exactly as before: William-matched rows and prompt v2/v3/v4 rows are not affected.
 
 **Runs.** `policy/slurm/hexashell_bench_agent_plus_policy.sh` (or `_cpu.sh`) with `SKILL_HOME=1`, its own TAG and CONDITION, e.g. `PROMPT_VARIANT=skill_first SKILL_HOME=1 TAG=sentence_all18_300k_prompt_v3_home CONDITION=agent_plus_policy_pretrain_prompt_v3_home`.
+
+### 2f. Three-step chains in our copy (research 447, Dec 24 2026)
+**Why.** The agent-alone row needs the same chains (cab, sink, fix) as our system rows. HexaShell runs one registered RoboCasa task per episode.
+
+**Where.** Our copy only (`hexashell_ours` on Bouchet), patch `setup/patches/hexashell_chains.patch`. William's folder is untouched. Prompts are unchanged.
+
+| file | change |
+|---|---|
+| `hexashell/benches/robocasa/protocol.py` | tasks `ChainCab`, `ChainSink`, `ChainFix`; step limits 2986, 3162, 2826 (the chain horizons of our rows); 100 replies, as composite tasks |
+| `hexashell/benches/robocasa/sim.py` | for a chain task: build the base task's environment (split target only), then call our `policy/ladder.build_chain` for the start state and `full_system_robocasa.instruction` for the instruction; success = all three step checks hold at once. The three flags go to `$HEXASHELL_CHAIN_LOG` for grading; the model does not get them. Needs `RUA_REPO` |
+
+**Label.** As in the original, the episode ends by itself when the simulator says the task is done. Our system rows end the same way when the whole chain holds.
+
+**Checks.** Fresh scenes equal ours on 15 of 15 seeds (5 per chain, 7000+; layout, style, objects, every joint and body), RoboCasa b4684e6 against 425684d. Start states equal ours on 15 of 15. The three checks agree with ours on 33 of 33 saved states (six solved endings included), and an untouched scene gives no on all three chains (jobs 38439475, 38441637).
+
+**SAM 3.** `hexashell_sam3_cpu.patch` (2d) is applied to this copy too.

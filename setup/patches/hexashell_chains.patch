@@ -1,0 +1,113 @@
+--- a/hexashell/benches/robocasa/protocol.py
++++ b/hexashell/benches/robocasa/protocol.py
+@@ -55,7 +55,13 @@
+         ("PortionHotDogs", 2250), ("RecycleBottlesByType", 2850), ("SeparateFreezerRack", 2400),
+         ("WaffleReheat", 4050), ("WashFruitColander", 3150), ("WeighIngredients", 3000),
+     ),
++    # rua-harness (research 447): three-step chains, split target only; the step limit is the chain horizon of
++    # policy/full_system_robocasa.py (2 x the sum of the step budgets), as the paired rows use
++    "chain": (("ChainCab", 2986), ("ChainSink", 3162), ("ChainFix", 2826)),
+ }
++#: rua-harness chains -> (chain of policy/ladder.py, the RoboCasa task whose environment it runs in)
++CHAINS = {"ChainCab": ("cab", "PickPlaceCounterToCabinet"), "ChainSink": ("sink", "PickPlaceSinkToCounter"),
++          "ChainFix": ("fix", "TurnOnSinkFaucet")}
+ HORIZON = {task: steps for tasks in TASKS.values() for task, steps in tasks}
+ TASK_SET = {task: name for name, tasks in TASKS.items() for task, _ in tasks}
+ 
+@@ -90,7 +96,7 @@
+ }
+ 
+ #: replies of the model per episode, by task set (the step budget is the official horizon)
+-REPLIES = {"atomic_seen": 40, "composite_seen": 100, "composite_unseen": 100}
++REPLIES = {"atomic_seen": 40, "composite_seen": 100, "composite_unseen": 100, "chain": 100}
+ #: wall-clock budget of an episode (s)
+ EPISODE_S = 7200.0
+ 
+--- a/hexashell/benches/robocasa/sim.py
++++ b/hexashell/benches/robocasa/sim.py
+@@ -16,6 +16,9 @@
+ 
+ import contextlib
+ import copy
++import json
++import os
++import sys
+ import time
+ 
+ import numpy as np
+@@ -126,7 +129,12 @@
+         self.size = int(size)
+         self.split = P.split_of(split)
+         self.horizon = P.HORIZON[task]
+-        self.env = make(task, self.size, self.split)
++        # rua-harness chains: the base task's environment, then our own start state, instruction and three checks
++        self.chain, base_task = P.CHAINS.get(task, (None, task))
++        if self.chain and self.split != "target":
++            raise ValueError(f"{task} runs on split target only")
++        self.chain_steps: list = []
++        self.env = make(base_task, self.size, self.split)
+         self.steps = 0
+         self.success = False
+         self.drawn = False  # a picture rendered since the episode began
+@@ -149,6 +157,7 @@
+             env.reset()
+         if self.split != "pretrain50":  # the kitchen the seed drew
+             layout, style = int(env.layout_id), int(env.style_id)
++        chain_text = self._start_chain() if self.chain else None
+         self.model = env.sim.model._model
+         self.data = env.sim.data._data
+         self.steps = 0
+@@ -164,11 +173,43 @@
+             "task": self.task, "seed": seed, "split": self.split, "task_set": P.task_set(self.task),
+             "seed_set": P.seed_set(seed) if self.split == "pretrain50" else None,
+             "layout_id": int(getattr(env, "layout_id", layout)), "style_id": int(getattr(env, "style_id", style)),
+-            "kitchen": [layout, style], "instruction": str(meta.get("lang", "")).strip(),
++            "kitchen": [layout, style], "instruction": chain_text or str(meta.get("lang", "")).strip(),
+             "horizon": self.horizon, "step_s": P.STEP_S,
+         }
+         return self.facts
+ 
++    def _start_chain(self) -> str:
++        """rua-harness: policy/ladder.build_chain (the function the paired rows use) puts the scene in the chain's start
++        state and gives the steps with their checks; returns the chain's instruction."""
++        repo = os.environ["RUA_REPO"]  # the rua-harness checkout (the server's PYTHONPATH is this folder only)
++        if repo not in sys.path:
++            sys.path.append(repo)
++        from policy import full_system_robocasa, ladder
++
++        steps, why = ladder.build_chain(self.env, self.chain, self.env._get_observations(force_update=True))
++        if steps is None:
++            raise ValueError(f"scene cannot host chain {self.chain}: {why}")
++        ladder.refresh(self.env)
++        self.chain_steps, self._flags = steps, None
++        return full_system_robocasa.instruction(self.chain, steps)
++
++    def chain_flags(self) -> list[bool]:
++        return [bool(x.check(self.env)) for x in self.chain_steps]
++
++    def _check(self) -> bool:
++        """The official success check, or all three of the chain's. A chain's flags go to $HEXASHELL_CHAIN_LOG when
++        they change (for grading only: neither the status nor the model gets them)."""
++        if not self.chain:
++            return bool(self.env._check_success())
++        flags = self.chain_flags()
++        log = os.environ.get("HEXASHELL_CHAIN_LOG")
++        if log and flags != self._flags:
++            with open(log, "a") as f:
++                f.write(json.dumps({"task": self.task, "seed": self.facts.get("seed"), "step": self.steps, "flags": flags,
++                                    "steps": [x.sentence for x in self.chain_steps]}) + "\n")
++        self._flags = flags
++        return all(flags)
++
+     def _ids(self) -> None:
+         import mujoco
+ 
+@@ -202,7 +243,7 @@
+             return False
+         self.env.step(np.asarray(action, dtype=np.float64))
+         self.steps += 1
+-        if bool(self.env._check_success()):
++        if self._check():
+             self.success = True
+         return not self.over
+ 
