@@ -48,3 +48,18 @@ def test_episode_subset(monkeypatch):
 def test_flag_default_off():
     assert train.parse_args(["--tasks", "OpenDrawer", "--out", "x"]).init_new_task_stats is False
     assert train.parse_args(["--tasks", "OpenDrawer", "--out", "x", "--init-new-task-stats"]).init_new_task_stats
+
+
+def test_init_from_loads_the_3d_distance_policy_as_is(monkeypatch):
+    """points_3d_dist is a plain DEM (the target is in the image channels). --init-from used to send it to PointDEM, which
+    refuses it, so the real-arm 3D fine-tune (research 430) could not start."""
+    from types import SimpleNamespace
+    from policy import model
+
+    class Net:
+        def to(self, dev):
+            return self
+    net = Net()
+    monkeypatch.setattr(model, "load_policy", lambda path: net)
+    for fmt in ("sentence", "kv_text", "points_2d", "sentence_pm", "points_3d_dist"):
+        assert train.init_from(SimpleNamespace(init_from="x", format=fmt), "cpu") is net
