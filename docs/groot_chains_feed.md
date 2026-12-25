@@ -19,7 +19,8 @@ Run: job 37924803, `policy/slurm/groot_chains.sbatch`, NOTE groot_n15_chains, re
    it is paired with.
 4. Between steps: the paper seam rule (oracle2 base): arm homed, tucked (RUA_DRIVE_TUCK -0.10,0,-0.25), base driven
    to the next fixture's start offset from the fixture's simulator pose (`ladder_starts_v2.json`), arm homed again.
-   Seam steps count against the next step's budget. GR00T does not move the base itself.
+   Seam steps count against the next step's budget. Between steps this
+   scripted drive moves the base; within a step GR00T's own base commands are executed.
 5. Action use: GR00T returns a 16-step chunk; all 16 are executed (`--execute 16`), ours execute 8. Noise is seeded
    per chain seed and call count (`SeedSequence([episode_seed, calls])`), so shards do not change results.
 
