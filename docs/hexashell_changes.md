@@ -182,8 +182,10 @@ So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `secon
 | `hexashell/benches/robocasa/protocol.py` | `CHAIN_PAGES`: the three step tasks of each chain, in alphabetical order (not the chain's order) |
 | `hexashell/benches/robocasa/session.py` | with `skills` on, a chain's card gets those three pages under "Notes for parts of this task" and one line: "These pages cover parts of this task. They are in alphabetical order; the step limits in them are those of each part on its own." A missing page stops the episode. Single tasks and runs with `skills` off are unchanged |
 
-**Settings (environment variables, no code change).** Both rows: `max_tokens` 32000 (default 8192), `reasoning_effort` xhigh (default high), `max_turns` 150 (100 for composite tasks), `history_reasoning` off. Row P: pages on, picture window 20/14. Row N: pages off, 50/30. Everything else is HexaShell's default.
+**Settings (environment variables, no code change).** Both rows: `max_tokens` 32000 (default 8192), `reasoning_effort` xhigh (default high), `max_turns` 150 (100 for composite tasks), `history_reasoning` off, `budget_s` 14400 (default 7200; changed Dec 25). Row P: pages on, picture window 20/14. Row N: pages off, 50/30. Everything else is HexaShell's default.
 
 **Why not the defaults.** In the first wiring check (job 38472847, 8192 tokens per reply) four replies of the cabinet chain were all reasoning, cut at the limit, and the episode ended after 112 of 2986 steps.
+
+**Time budget (Dec 25 2026).** With xhigh a reply takes about 60 seconds, so 150 replies need about 2.6 hours. The default budget of 2 hours would stop the agent near reply 114. It is now 4 hours, for every agent-alone row. HexaShell writes the budget into the prompt ("You have up to 150 replies and 240 minutes for this episode"), so that line changes too. SAM 3 runs on 4 CPU threads in these rows.
 
 **Learned-policy tool.** `run_skill` is not in this copy: commit 0a2099b has no such call in its code, prompts or RoboCasa pages.
