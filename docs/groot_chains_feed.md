@@ -10,7 +10,9 @@ Run: job 37924803, `policy/slurm/groot_chains.sbatch`, NOTE groot_n15_chains, re
    `GrootRunner.set_task(task, sentence)`. The sentences are the ladder's own: `door_sentence(fixture)`,
    `drawer_sentence(env, obs, fixture)`, "Turn on the sink faucet.", and the base env's own `lang` for its
    pick-place step. No points, no targets: `GrootRunner.set_task` raises if any command option is passed.
-   The whole-chain instruction is never shown to GR00T.
+   The whole-chain instruction is never shown to GR00T. `set_task` ignores the task name: GR00T uses one set of
+   statistics for all tasks. Our policies use it to pick the statistics that scale state and actions, so they get the
+   name of the step's task as well as its command.
 3. When the next step starts: gated. A step ends the moment its simulator check passes (`run_segment`, gated=True)
    or its budget runs out; a failed step ends the chain. This check is an ORACLE done signal (simulator ground
    truth), so the T8c row is "GR00T with oracle step order and oracle step end", the same rule as our 3D tuck rows

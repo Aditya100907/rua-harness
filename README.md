@@ -6,6 +6,11 @@ simulator. The policy is DEM (a decoupled embodiment model: frozen NeoBERT langu
 vision encoder, and an action head that predicts 16 actions and executes 8). We retrain it once per command format
 and compare formats, then measure the agent alone against the agent plus the policy on success, time and tokens.
 
+**The policy also needs the name of the task.** It scales the robot state it reads and the actions it returns with the
+statistics (1st and 99th percentile) of one of its 18 training tasks. In the single-task evaluation the task is given;
+in the agent system the skill the LLM names sets it. Every command format gets the same statistics. GR00T N1.5, our
+large-model reference, uses one set of statistics for all tasks and gets only the sentence.
+
 APOLLO Lab, Yale University. Adi Kothari and William Gu, advised by Xiatao Sun.
 
 [![tests](https://github.com/Aditya100907/rua-harness/actions/workflows/tests.yml/badge.svg)](https://github.com/Aditya100907/rua-harness/actions/workflows/tests.yml)

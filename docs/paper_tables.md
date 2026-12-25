@@ -27,6 +27,7 @@ Large-model reference: GR00T N1.5 (public checkpoint, 60k steps, trained on the 
 | 3D target from the pointing model | 519 / 467 / 497 | 54.9% | 171/120, 210/107, 195/122 | 0.003, 8e-9, 5e-5 |
 | sentence | 430 / 250 / 238 | 34.0% | 242/102, 370/50, 380/48 | < 1e-13 each |
 
+- **Inputs differ beyond the command.** Our policy is given the task name, which picks the statistics (q01, q99) that scale its state and actions; GR00T uses one set for all tasks and gets only the sentence. Ours executes 8 of its 16 predicted actions from 2 cameras (the 3D rows also use depth), GR00T executes 16 from 3 cameras. Step limits are RoboCasa's per task and the same for both.
 - Our 3D policy is level with GR00T only when it gets perfect (simulator) targets. With the pointing model's targets GR00T is ahead on every seed, by 8.4 points on average.
 - NavigateKitchen is a large part of that gap (GR00T 21/50, ours 0 / 0 / 1: the destination is out of view at the start). Without it: 64.6% vs 58.1%.
 - Size: the GR00T checkpoint holds 2,724M parameters; ours holds 195M (vision 88M, action head 107M), plus a frozen text encoder that is not stored in it.

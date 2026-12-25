@@ -128,7 +128,11 @@ $256\times256$ with a fine-tuned DINOv3 ConvNeXt-B \citep{simeoni2025dinov3},
 encodes up to 32 language tokens with a frozen NeoBERT
 \citep{lebreton2025neobert}, and reads a 16-number robot state (base position
 and orientation, end-effector position and orientation relative to the base,
-two gripper joints). A MeanFlow action head \citep{geng2025meanflow}
+two gripper joints). State and actions are scaled with the statistics (1st and
+99th percentile) of the task the policy is asked to do, so the policy needs the
+name of a training task as well as its command: the evaluation gives it in the
+single-task runs, and the skill the agent names sets it in the system. Every
+command format gets the same statistics. A MeanFlow action head \citep{geng2025meanflow}
 predicts a chunk of 16 actions of 12 numbers each (base motion and torso,
 control mode, end-effector position and rotation deltas, gripper) in one
 step, and the robot executes the first 8 before predicting again. We do not
