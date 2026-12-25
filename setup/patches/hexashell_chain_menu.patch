@@ -1,0 +1,161 @@
+--- a/hexashell/benches/robocasa/protocol.py
++++ b/hexashell/benches/robocasa/protocol.py
+@@ -62,11 +62,11 @@
+ #: rua-harness chains -> (chain of policy/ladder.py, the RoboCasa task whose environment it runs in)
+ CHAINS = {"ChainCab": ("cab", "PickPlaceCounterToCabinet"), "ChainSink": ("sink", "PickPlaceSinkToCounter"),
+           "ChainFix": ("fix", "TurnOnSinkFaucet")}
+-#: the RoboCasa tasks of a chain's steps, in ALPHABETICAL order (not the chain's: the order is the agent's to find).
+-#: Their guidance pages go on the chain's card (research 460)
+-CHAIN_PAGES = {"ChainCab": ("OpenCabinet", "OpenDrawer", "PickPlaceCounterToCabinet"),
+-               "ChainSink": ("OpenCabinet", "PickPlaceSinkToCounter", "TurnOnSinkFaucet"),
+-               "ChainFix": ("OpenCabinet", "OpenDrawer", "TurnOnSinkFaucet")}
++#: the RoboCasa tasks of a chain's steps, in the order of policy/ladder.py CHAINS: the order in which the paired
++#: rows' skill menu lists them. Their guidance pages go on the chain's card (research 460, amendment 6)
++CHAIN_PAGES = {"ChainCab": ("OpenCabinet", "PickPlaceCounterToCabinet", "OpenDrawer"),
++               "ChainSink": ("TurnOnSinkFaucet", "PickPlaceSinkToCounter", "OpenCabinet"),
++               "ChainFix": ("TurnOnSinkFaucet", "OpenCabinet", "OpenDrawer")}
+ HORIZON = {task: steps for tasks in TASKS.values() for task, steps in tasks}
+ TASK_SET = {task: name for name, tasks in TASKS.items() for task, _ in tasks}
+ 
+--- a/hexashell/benches/robocasa/session.py
++++ b/hexashell/benches/robocasa/session.py
+@@ -75,6 +75,12 @@
+         words = "; ".join(f"{c} ({CAMERA_WORDS[c]})" for c in shown)
+         lines.append(f"Pictures 1-{len(shown)} below: {words}, at the start; they stay in the conversation.")
+         used = {"task": self.task, "skill": False}
++        if self.task in P.CHAINS:  # rua-harness chains: the three step sentences, as the paired rows' skill menu lists them
++            parts = [str(s) for s in f.get("parts") or []]
++            if len(parts) != 3:
++                raise ValueError(f"{self.task}: expected three step sentences, got {parts}")
++            lines += ["", "Parts of this task:"] + [f"- {s}" for s in parts]
++            used["parts"] = parts
+         if settings.skills:
+             pages = P.CHAIN_PAGES.get(self.task)
+             if pages:  # rua-harness chains: the pages of the three step tasks
+@@ -82,8 +88,7 @@
+                 if not all(texts):
+                     raise FileNotFoundError(f"guidance page missing for {self.task}: {pages}")
+                 lines += ["", "## Notes for parts of this task", "",
+-                          "These pages cover parts of this task. They are in alphabetical order; the step limits in them are those of "
+-                          "each part on its own.", "", "\n\n".join(texts)]
++                          "These pages cover parts of this task; the step limits in them are those of each part on its own.", "", "\n\n".join(texts)]
+                 used["skill"], used["pages"] = True, list(pages)
+             else:
+                 text = skill(self.task)
+--- a/hexashell/benches/robocasa/sim.py
++++ b/hexashell/benches/robocasa/sim.py
+@@ -176,6 +176,8 @@
+             "kitchen": [layout, style], "instruction": chain_text or str(meta.get("lang", "")).strip(),
+             "horizon": self.horizon, "step_s": P.STEP_S,
+         }
++        if self.chain:  # the texts of the paired rows' skill menu for this scene, in its order (the card shows them)
++            self.facts["parts"] = [x.sentence for x in self.chain_steps]
+         return self.facts
+ 
+     def _start_chain(self) -> str:
+@@ -189,10 +191,39 @@
+         steps, why = ladder.build_chain(self.env, self.chain, self.env._get_observations(force_update=True))
+         if steps is None:
+             raise ValueError(f"scene cannot host chain {self.chain}: {why}")
+-        ladder.refresh(self.env)
++        obs = ladder.refresh(self.env)
+         self.chain_steps, self._flags = steps, None
++        self._open_doors_log(obs)
+         return full_system_robocasa.instruction(self.chain, steps)
+ 
++    def _open_doors_log(self, obs) -> None:
++        """For grading only, as the chain flags: how far every cabinet and drawer near the start was opened
++        ($HEXASHELL_CHAIN_LOG + ".doors.json"). An error here is written to that file and never ends the episode."""
++        self._doors, log = None, os.environ.get("HEXASHELL_CHAIN_LOG")
++        self._doors_file = log + ".doors.json" if log else None
++        if log:
++            self._doors_do(lambda: self._new_doors(obs))
++
++    def _new_doors(self, obs) -> None:
++        from .chain_doors import Doors
++
++        self._doors = Doors(self.env, self.chain_steps, obs)
++
++    def _doors_do(self, call) -> None:
++        try:
++            call()
++        except (Exception, SystemExit) as e:
++            self._doors = None
++            with contextlib.suppress(OSError), open(self._doors_file, "w") as f:
++                f.write(json.dumps({"task": self.task, "step": self.steps, "error": repr(e)}) + "\n")
++
++    def _doors_step(self) -> None:
++        d, first = self._doors, self._doors.first
++        d.step()
++        if self.steps % 10 == 0 or self.over or d.first != first:  # the file is at most 9 steps behind
++            with open(self._doors_file, "w") as f:
++                f.write(json.dumps({"task": self.task, "seed": self.facts.get("seed"), "step": self.steps, **d.row()}) + "\n")
++
+     def chain_flags(self) -> list[bool]:
+         return [bool(x.check(self.env)) for x in self.chain_steps]
+ 
+@@ -245,6 +276,8 @@
+         self.steps += 1
+         if self._check():
+             self.success = True
++        if self.chain and self._doors is not None:
++            self._doors_do(self._doors_step)
+         return not self.over
+ 
+     def status(self) -> dict:
+--- /dev/null
++++ b/hexashell/benches/robocasa/chain_doors.py
+@@ -0,0 +1,53 @@
++"""rua-harness, grading only: how far every cabinet door and drawer within 2 m of the base start was opened.
++The class is copied unchanged from the policy-alone rows (runs/alone455/alone_x.py). It only reads joint positions;
++neither the status nor the model gets any of it."""
++import json
++
++import numpy as np
++
++from policy import ladder  # on sys.path once CasaSim._start_chain has added $RUA_REPO
++
++RADIUS, OPEN = 2.0, {"cabinet": 0.90, "drawer": 0.95}      # RoboCasa's own thresholds: is_open for cabinets, the chain's drawer check
++KIND = {"OpenCabinet": "cabinet", "OpenDrawer": "drawer"}
++
++
++class Doors:
++    """Opening (0 shut, 1 open) of the targets and of every other cabinet and drawer whose centre is within 2 m of the base start.
++    Only reads joint positions. "any" = the cabinet / drawer step also counts when another cabinet (all doors) or drawer meets the threshold."""
++    def __init__(self, env, steps, obs):
++        from robocasa.models.fixtures.cabinets import Drawer, HingeCabinet, SingleCabinet
++        self.env, self.steps, self.n, self.first, self.fx = env, steps, 0, None, []
++        base = np.asarray(ladder._base_pose(obs)[0], float)[:2]; target = {id(x.fixture) for x in steps if x.task in KIND}
++        for name, f in getattr(env, "fixtures", {}).items():
++            kind = "drawer" if isinstance(f, Drawer) else "cabinet" if isinstance(f, (HingeCabinet, SingleCabinet)) else None
++            d = float(np.linalg.norm(np.asarray(f.pos, float)[:2] - base)) if kind else 9e9
++            if kind and (id(f) in target or (d <= RADIUS and (kind == "drawer" or f.door_joint_names))):
++                self.fx.append(dict(name=name, kind=kind, target=int(id(f) in target), dist=round(d, 2), f=f))
++        for x in self.fx: x["start"] = self.read(x); x["max"] = dict(x["start"]); x["open0"] = min(x["start"].values()) >= OPEN[x["kind"]]      # another fixture already open at the start never counts
++        lost = [x.task for x in steps if x.task in KIND and x.fixture is not None and not any(y["f"] is x.fixture for y in self.fx)]
++        if lost: raise SystemExit(f"DOORS_STOP target not found for {lost}")
++
++    def read(self, x):
++        v = x["f"].get_door_state(env=self.env) if x["kind"] == "drawer" else x["f"].get_joint_state(self.env, x["f"].door_joint_names)
++        return {k.replace(x["name"] + "_", ""): float(o) for k, o in v.items()}
++
++    def any(self):
++        ok = {k: any(x["kind"] == k and (x["target"] or not x["open0"]) and min(x["now"].values()) >= OPEN[k] for x in self.fx) for k in OPEN}
++        return [ok[KIND[s.task]] if s.task in KIND else None for s in self.steps]      # None: a step without a cabinet or drawer, decided by its own check
++
++    def step(self):
++        self.n += 1
++        for x in self.fx:
++            x["now"] = self.read(x)
++            for k, o in x["now"].items(): x["max"][k] = max(x["max"][k], o)
++        if self.first is None and all(a is not False for a in self.any()) and all(self.full()): self.first = self.n
++
++    def full(self):
++        return [bool(s.check(self.env)) if a is None else a for a, s in zip(self.any(), self.steps)]
++
++    def row(self):
++        for x in self.fx: x["now"] = self.read(x)
++        t, r = self.full(), lambda v: {k: round(o, 3) for k, o in v.items()}
++        return dict(steps_true=json.dumps([bool(s.check(self.env)) for s in self.steps]), steps_true_any=json.dumps(t), any_success=int(all(t)),
++                    any_first_step=self.first or "", fixtures=json.dumps([dict(name=x["name"], kind=x["kind"], target=x["target"], dist=x["dist"],
++                                                                                start=r(x["start"]), max=r(x["max"]), end=r(x["now"])) for x in self.fx]))

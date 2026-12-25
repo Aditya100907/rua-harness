@@ -189,3 +189,15 @@ So each SAM 3 call costs about 0.4 to 1.8 s more on the CPU. An episode's `secon
 **Reply limit and time budget (Dec 25 2026).** Both are now 300 replies and 6 hours, for every agent-alone row and its control, set before any scored scene ran. The first values were 150 replies and 2 hours, then 4 hours. In three practice episodes (seed 7000) all three chains ended at reply 150 with 696, 1,382 and 734 robot steps left, so the reply limit, not the task's step limit, ended them. At their own pace, using every robot step takes 196 to 266 replies. A slow reply takes about 60 seconds, so 300 need up to 5 hours. HexaShell writes both limits into the prompt, so that line changes too: "You have up to 300 replies and 360 minutes for this episode". The robot step limits are unchanged. Each row also reports its successes within 100 and within 150 replies; those come from runs that were told 300, so they are not the same as runs with a lower limit. SAM 3 runs on 4 CPU threads in these rows.
 
 **Learned-policy tool.** `run_skill` is not in this copy: commit 0a2099b has no such call in its code, prompts or RoboCasa pages.
+
+### 2h. The chain's three step sentences on the card (research 460, amendment 6, Dec 25 2026)
+**Why.** In the paired rows the LLM picks from a menu of the chain's three skills, listed in a working order, and the drawer's sentence names its side ("Open the left drawer."). The agent alone had only the chain's instruction ("the drawer") and pages in alphabetical order, so it could open another drawer and be scored a failure. No scored scene had run.
+
+**Where.** Our copy only, patch `setup/patches/hexashell_chain_menu.patch`, on top of 2g. It replaces 2g's page order and neutral line. Single tasks (control C) are unchanged.
+
+| file | change |
+|---|---|
+| `hexashell/benches/robocasa/session.py` | every chain card, with pages or without, gets "Parts of this task:" and one line per step, "- <sentence>". The card does not say that the list is ordered. The line above the pages is now "These pages cover parts of this task; the step limits in them are those of each part on its own." |
+| `hexashell/benches/robocasa/protocol.py` | `CHAIN_PAGES`: same pages, now in the order of `policy/ladder.py` `CHAINS` |
+| `hexashell/benches/robocasa/sim.py` | passes the sentences of `ladder.build_chain` to the card (the source of the paired rows' menu); logs cabinets and drawers (next row) |
+| `hexashell/benches/robocasa/chain_doors.py` | new, grading only: how far every cabinet door and drawer within 2 m of the start was opened, written next to the chain log. The class is copied unchanged from the policy-alone rows. The model never gets it, and an error in it does not end the episode |
