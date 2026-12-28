@@ -489,6 +489,13 @@ def _nav_signals(runner, obs: dict, chunk, execute: int) -> dict:
     return out
 
 
+def needs_header(out) -> bool:
+    """True for a missing or empty output CSV. A preempted try can leave an empty file; rows added to it without a
+    header are unreadable for done_seeds and for the merge."""
+    from pathlib import Path as _P
+    return not _P(out).exists() or _P(out).stat().st_size == 0
+
+
 def done_seeds(out, task: str) -> set:
     """RUA_RESUME=1 (scavenge with --requeue): (task, seed) episodes already in the output CSV, so a preempted and
     requeued job redoes only the missing ones. A row cut off mid-write (no success value) does not count."""
@@ -637,7 +644,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     outdir = Path(args.outdir) if args.outdir else out.with_suffix("")
     commit = paths.code_commit()
-    new = not out.exists()
+    new = needs_header(out)
     f = open(out, "a", newline="")
     import os as _os2
     scene_cols = bool(_os2.environ.get("RUA_SCENES") or _os2.environ.get("RUA_SPLIT"))
